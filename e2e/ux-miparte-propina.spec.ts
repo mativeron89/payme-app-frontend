@@ -43,6 +43,31 @@ async function releerLaMesa(page: Page): Promise<void> {
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 }
 
+/** Cuenta las lecturas de la mesa (`api.getMesa`) para saber que una relectura ya volvió. */
+async function contarLecturas(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as { api: Record<string, unknown> };
+    const w = window as unknown as { __lecturas: number };
+    w.__lecturas = 0;
+    const original = api.getMesa as (...a: unknown[]) => Promise<unknown>;
+    api.getMesa = async (...a: unknown[]) => {
+      const r = await original(...a);
+      w.__lecturas += 1;
+      return r;
+    };
+  });
+}
+const lecturas = (page: Page) => page.evaluate(() => (window as unknown as { __lecturas: number }).__lecturas);
+
+/** Dispara una relectura y espera a que vuelva (y a que React dibuje lo leído). */
+async function releerYEsperar(page: Page): Promise<void> {
+  const antes = await lecturas(page);
+  await releerLaMesa(page);
+  await expect.poll(() => lecturas(page)).toBeGreaterThan(antes);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
 async function hastaLaHoja(page: Page): Promise<string> {
   const code = await hastaCompartir(page, { ocr: 'descuento', modo: 'consumo' });
   await page.getByRole('button', { name: /^(Listo|Continuar)$/, exact: true }).click();
@@ -109,6 +134,51 @@ test.describe('C318 · la propina de la mesa en la hoja del engranaje', () => {
     expect(await pedidosDePropina(page)).toBe(0);
   });
 
+  test('🔴 e06:H1 · con 10 % guardado, lo que se tipea en «Monto en pesos» no se pisa al releer el mismo valor', async ({ page }) => {
+    const code = await hastaLaHoja(page);
+    await guardarEnElServidor(page, code, { tip_bps: 1000 });
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Tu mesa', exact: true })).toBeVisible();
+    await contarLecturas(page);
+    await abrirConfiguracionDeLaMesa(page);
+    await expect(pastilla(page, '10%')).toHaveAttribute('aria-pressed', 'true');
+    await pastilla(page, 'Monto en pesos').click();
+    const campo = selectorDePropina(page).getByRole('textbox');
+    await campo.pressSequentially('12');
+    await expect(campo).toHaveValue('12');
+    // Tres relecturas con el MISMO valor guardado (otro objeto, mismo 10 %): el campo sigue abierto con lo tipeado.
+    for (let i = 0; i < 3; i += 1) {
+      await releerYEsperar(page);
+      await expect(campo).toBeVisible();
+      await expect(campo).toHaveValue('12');
+    }
+    await expect(pastilla(page, '10%')).toHaveAttribute('aria-pressed', 'true');
+    expect(await lecturas(page)).toBeGreaterThanOrEqual(3);
+    expect(await pedidosDePropina(page)).toBe(0);
+  });
+
+  test('🔴 e06:H1 · dos montos propios distintos del servidor: el campo muestra cada uno', async ({ page }) => {
+    const code = await hastaLaHoja(page);
+    await guardarEnElServidor(page, code, { tip_cents: 15050 });
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Tu mesa', exact: true })).toBeVisible();
+    await contarLecturas(page);
+    await abrirConfiguracionDeLaMesa(page);
+    const campo = selectorDePropina(page).getByRole('textbox');
+    await expect(pastilla(page, 'Monto en pesos')).toHaveAttribute('aria-pressed', 'true');
+    await expect(campo).toHaveValue('150.50');
+    // Mismo tipo («Monto en pesos»), otro monto: la clave del valor cambia y el campo lo sigue.
+    await guardarEnElServidor(page, code, { tip_cents: 20000 });
+    await releerYEsperar(page);
+    await expect(campo).toHaveValue('200.00');
+    await expect(pastilla(page, 'Monto en pesos')).toHaveAttribute('aria-pressed', 'true');
+    expect(await marcadas(page)).toEqual(['Monto en pesos']);
+    // Y el mismo monto releído no cambia nada.
+    await releerYEsperar(page);
+    await expect(campo).toHaveValue('200.00');
+    expect(await pedidosDePropina(page)).toBe(0);
+  });
+
   test('🔴 elegir 0 % se guarda y no frena nada: se eligen platos y se guarda la parte', async ({ page }) => {
     await hastaLaHoja(page);
     await abrirConfiguracionDeLaMesa(page);
@@ -140,6 +210,14 @@ test.describe('C318 · la propina de la mesa en la hoja del engranaje', () => {
     expect(estilo.letra).toBeGreaterThanOrEqual(16);
     expect(estilo.duracion.split(',').map((d) => d.trim())).toEqual(['0.18s', '0.18s', '0.18s']);
     expect(estilo.curva).toContain('ease-in-out');
+    // e06:H2 · «Monto en pesos» ocupa la fila entera (el ancho de las cinco pastillas) y su texto no desborda.
+    const otro = pastilla(page, 'Monto en pesos');
+    const cajaOtro = (await otro.boundingBox())!;
+    const cajaGrupo = (await selectorDePropina(page).locator('.propina-mesa-opciones').boundingBox())!;
+    expect(Math.abs(cajaOtro.width - cajaGrupo.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(cajaOtro.x - cajaGrupo.x)).toBeLessThanOrEqual(1);
+    const desborde = await otro.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+    expect(desborde.scroll).toBeLessThanOrEqual(desborde.client);
     const tituloLetra = await selectorDePropina(page).locator('.propina-mesa-titulo')
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     expect(tituloLetra).toBeGreaterThanOrEqual(16);
