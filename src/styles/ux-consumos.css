@@ -74,3 +74,10 @@
   from { background-color: var(--surface); border-color: transparent; }
   to { background-color: var(--teal-l); border-color: var(--action-2); }
 }
+
+/* En pantallas bajas, el aviso de guardado comparte el alto con la barra fija. */
+@media (max-height: 620px) {
+  .mesa-con-accion-ancha:has(.mesa-guardado) .appbar-accion {
+    padding-bottom: var(--sp-1);
+  }
+}
