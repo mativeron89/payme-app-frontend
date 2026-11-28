@@ -77,7 +77,7 @@ describe('C318 · lo que el selector NO muestra', () => {
     }
   });
 
-  it('🔴 sin «Nadie más en la mesa verá tu porcentaje.»: la propina de la mesa la ven todos', () => {
+  it('🔴 sin la línea «Nadie más en la mesa…» del porcentaje: la propina de la mesa la ven todos', () => {
     expect(dibujar({ tip_bps: 1000 })).not.toContain('Nadie más');
     expect(readFileSync(new URL('../PropinaDeLaMesa.tsx', import.meta.url), 'utf8')).not.toContain('Nadie más');
   });
