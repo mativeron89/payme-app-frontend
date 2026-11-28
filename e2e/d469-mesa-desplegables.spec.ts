@@ -72,6 +72,7 @@ async function laMesaVencio(page: Page, code: string): Promise<void> {
 
 test.describe('D469 · «Tu mesa»: engranaje arriba a la derecha y tres desplegables cerrados', () => {
   test('🔴 después de «Listo»: engranaje a la derecha, sin la línea de la propina y «Quiénes», «Tu parte», «Tus consumos» cerrados y en orden', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
     await tuMesaDespuesDeListo(page);
 
     // 1 · el engranaje, arriba a la derecha de la tarjeta del encabezado.
@@ -106,7 +107,7 @@ test.describe('D469 · «Tu mesa»: engranaje arriba a la derecha y tres despleg
     // 4 · el orden y los tres cerrados.
     for (const nombre of ['Quiénes están en la mesa', 'Tu parte', 'Tus consumos']) {
       await expect(cabecera(page, nombre), nombre).toHaveAttribute('aria-expanded', 'false');
-      await expect(cabecera(page, nombre), nombre).toHaveText(nombre);
+      await expect(cabecera(page, nombre).locator('.desplegable-titulo')).toHaveText(nombre);
     }
     const orden = await page.evaluate(() => {
       const selectores = ['.desplegable.quienes', '.desplegable.mi-parte-desglose', '.desplegable.tus-consumos', '.mesa-cerrar'];
@@ -117,10 +118,19 @@ test.describe('D469 · «Tu mesa»: engranaje arriba a la derecha y tres despleg
     });
     expect(orden).toBe('en orden');
     await expect(region(page, 'Tu parte').locator('.desplegable-flecha')).toBeVisible();
+
+    const total = cabecera(page, 'Tu parte').locator('.desplegable-resumen');
+    await expect(total).toBeVisible();
+    await expect(total).toHaveText('$210.90');
+    await expect(total).toHaveCSS('font-size', '40px');
+    await expect(total).toHaveCSS('font-family', /^"Plus Jakarta Sans"/);
+    await expect(total).toHaveCSS('font-variant-numeric', 'tabular-nums');
+    await total.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await expect(total).toBeInViewport({ ratio: 1 });
     await capturar(page, 'd469-01-tu-mesa-despues-de-listo');
 
     // 2 · «Tu parte» abierto: platos, descuento, propina y total; se vuelve a cerrar.
-    await cabecera(page, 'Tu parte').click();
+    await cabecera(page, 'Tu parte').press('Enter');
     await expect(cabecera(page, 'Tu parte')).toHaveAttribute('aria-expanded', 'true');
     const filas = await region(page, 'Tu parte').locator('.mi-parte-desglose-fila').evaluateAll((fs) =>
       fs.map((f) => (f as HTMLElement).innerText.replace(/\s+/g, ' ').trim()));
@@ -131,7 +141,9 @@ test.describe('D469 · «Tu mesa»: engranaje arriba a la derecha y tres despleg
       'Total $210.90',
     ]);
     await capturar(page, 'd469-02-tu-parte-abierto');
-    await cabecera(page, 'Tu parte').click();
+    await cabecera(page, 'Tu parte').press('Space');
+    await expect(total).toBeVisible();
+    await expect(total).toHaveText('$210.90');
     await expect(cabecera(page, 'Tu parte')).toHaveAttribute('aria-expanded', 'false');
     await expect(region(page, 'Tu parte').locator('.mi-parte-desglose-fila').first()).toBeHidden();
 

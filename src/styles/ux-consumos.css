@@ -1,0 +1,76 @@
+.consumo-importe,
+.mi-parte-desglose .desplegable-resumen {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-kerning: none;
+}
+
+.mi-parte-desglose .desplegable-resumen {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.mi-parte-desglose .desplegable-titulo,
+.mi-parte-desglose .mi-parte-desglose-fila,
+.mi-parte-desglose .mi-parte-plato,
+.mi-parte-desglose .mi-parte-cuenta-propina dd,
+.mesa-selection-scroll .qc-opcion,
+.mesa-selection-scroll .qc-soltar,
+.mesa-selection-scroll .qc-pildora,
+.mesa-selection-title .mi-meta-amt,
+.consumos-progreso {
+  font-size: 16px;
+}
+
+.appbar-above:has(> [data-guia="mi-parte"]:empty) {
+  padding: 0;
+  border: 0;
+}
+
+.consumos-progreso {
+  margin: var(--sp-3) 0;
+}
+
+.consumos-progreso p {
+  margin: 0;
+}
+
+.consumos-progreso button {
+  min-height: var(--tap-min);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--action);
+  text-decoration: underline;
+}
+
+.mesa-selection-scroll .qc-opcion {
+  min-width: 44px;
+}
+
+.mesa-selection-scroll .qc-opcion::after {
+  inset-inline: 0;
+}
+
+.mesa-selection-scroll .qc-porciones {
+  flex-wrap: wrap;
+}
+
+.mesa-selection-scroll .qc-selector {
+  flex-basis: min(100%, 184px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mesa-selection-scroll .qc-mia {
+    animation: consumo-elegido 150ms ease-out;
+  }
+}
+
+@keyframes consumo-elegido {
+  from { background-color: var(--surface); border-color: transparent; }
+  to { background-color: var(--teal-l); border-color: var(--action-2); }
+}

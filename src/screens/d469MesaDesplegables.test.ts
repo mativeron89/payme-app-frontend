@@ -32,7 +32,7 @@ describe('D469 · «Tu mesa»: engranaje y tres desplegables cerrados', () => {
   });
 
   it('«Tu parte» es un desplegable sin el título viejo; adentro platos, propina y «Total»', () => {
-    expect(vista).toContain("<Desplegable className=\"mi-parte-desglose\" titulo={t('Tu parte')} abierto={abierto} onToggle={onToggle}>");
+    expect(vista).toContain("<Desplegable className=\"mi-parte-desglose\" titulo={t('Tu parte')} resumen={formatMXN(mia.total_cents)} abierto={abierto} onToggle={onToggle}>");
     expect(vista).not.toContain("t('Cómo se arma tu parte')");
     expect(vista).not.toContain('mi-parte-desglose-titulo');
     // AF-1 conserva los platos en consumo y muestra la parte en reparto igual.

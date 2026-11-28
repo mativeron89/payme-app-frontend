@@ -171,6 +171,8 @@ export type ConfirmedConsumptionProgress =
   | {
       readonly status: 'known';
       readonly assignedCents: number;
+      /** Renglones con alguna porción elegida, incluido el plato de $0 cubierto. */
+      readonly platosElegidos: number;
       /** Positivo = falta asignar; negativo = las líneas exceden el total legacy. */
       readonly differenceCents: number;
       readonly itemsTotalCents: number;
@@ -228,6 +230,7 @@ export function confirmedConsumptionProgress(
   const ids = new Set<string>();
   let assigned = 0n;
   let itemsTotal = 0n;
+  let platosElegidos = 0;
   let allAssigned = mesa.items.length > 0;
   const maxSafe = BigInt(Number.MAX_SAFE_INTEGER);
 
@@ -250,6 +253,7 @@ export function confirmedConsumptionProgress(
     if (itemsTotal > maxSafe) return { status: 'unknown', reason: 'overflow' };
 
     const takenBps = 10000 - restante;
+    if (takenBps > 0 || (ceroCubierto && line === 0n)) platosElegidos++;
     allAssigned = allAssigned && (takenBps === 10000 || (ceroCubierto && line === 0n));
     try {
       assigned += BigInt(fractionAmount(Number(line), takenBps));
@@ -276,6 +280,7 @@ export function confirmedConsumptionProgress(
 
   return {
     status: 'known',
+    platosElegidos,
     assignedCents,
     differenceCents: mesa.total_cents - assignedCents,
     itemsTotalCents,

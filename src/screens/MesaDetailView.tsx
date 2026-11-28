@@ -1,3 +1,4 @@
+import '../styles/ux-consumos.css';
 import { origenDelRecorteEnMesa } from '../api/recortePorConsumo';
 import { InformacionDelConsumo } from '../components/InformacionDelConsumo';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -383,6 +384,12 @@ export function etiquetaDeLoMio(item: MesaItem, t: (s: string, ...a: unknown[]) 
   return item.my_bps >= 10000 ? t('Lo elegiste') : t('Elegiste {0}', bpsLabel(item.my_bps));
 }
 
+/** Conserva el orden de la traducción y marca sólo los importes ya formateados. */
+function conImportes(texto: string) {
+  return texto.split(/([+−-]?\$\d+(?:,\d{3})*(?:\.\d{2})?)/g).map((parte, indice) =>
+    indice % 2 ? <span key={indice} className="consumo-importe">{parte}</span> : parte);
+}
+
 /**
  * AF-34 · ¿se ofrece «Cerrar mesa»? Organizador, mesa SIN garantía y `open`.
  * Con pagos encendidos el dueño responde 409 `close_not_applicable` y el botón
@@ -459,9 +466,9 @@ function HojaAntesDeCerrar({
         </div>
         {sinDueno && (
           <p className="note note-amber cerrar-mesa-sin-dueno">
-            <strong>{sinDueno.cantidad === 1
+            <strong>{conImportes(sinDueno.cantidad === 1
               ? t('Queda 1 plato sin dueño ({0})', formatMXN(sinDueno.montoCents))
-              : t('Quedan {0} platos sin dueño ({1})', sinDueno.cantidad, formatMXN(sinDueno.montoCents))}</strong>
+              : t('Quedan {0} platos sin dueño ({1})', sinDueno.cantidad, formatMXN(sinDueno.montoCents)))}</strong>
             {' '}{t('Si cierras ahora, esos platos quedan fuera de las partes.')}
           </p>
         )}
@@ -551,18 +558,18 @@ function DesgloseDeMiParte({
     else if (resultado === 'sin_portapapeles') toast(t('No se pudo copiar: tu navegador no habilitó el portapapeles'));
   };
   return (
-    <Desplegable className="mi-parte-desglose" titulo={t('Tu parte')} abierto={abierto} onToggle={onToggle}>
+    <Desplegable className="mi-parte-desglose" titulo={t('Tu parte')} resumen={formatMXN(mia.total_cents)} abierto={abierto} onToggle={onToggle}>
       <dl>
         <div className="mi-parte-desglose-fila">
           <dt>{esConsumo ? t('Tus platos') : rotuloDePartesIguales(partes, t)}</dt>
-          <dd>{formatMXN(mia.items_cents)}</dd>
+          <dd className="consumo-importe">{formatMXN(mia.items_cents)}</dd>
         </div>
         {platos.map((plato) => (
           <div key={plato.id} className="mi-parte-plato">
             <dt>{plato.nombre}{plato.porcion && <span className="mi-parte-plato-porcion"> · {plato.porcion}</span>}
               <InformacionDelConsumo caja={plato.ticket_crop} nombre={plato.nombre} origen={origen} />
             </dt>
-            <dd>{plato.montoCents !== null ? formatMXN(plato.montoCents) : (
+            <dd>{plato.montoCents !== null ? <span className="consumo-importe">{formatMXN(plato.montoCents)}</span> : (
               <><span aria-hidden="true">—</span><span className="cuadre-ticket-anuncio">{t('Monto no disponible')}</span></>
             )}</dd>
           </div>
@@ -570,20 +577,20 @@ function DesgloseDeMiParte({
         {renglon && (
           <div className="mi-parte-desglose-fila">
             <dt>{rotuloDeAjustes(renglon, t)}</dt>
-            <dd>{montoDeAjustes(mia)}</dd>
+            <dd className="consumo-importe">{montoDeAjustes(mia)}</dd>
           </div>
         )}
         {/* D360 · P47 · «Poner en negrita la propina»: el renglón entero. */}
         <div className="mi-parte-desglose-fila mi-parte-desglose-propina">
           <dt>{rotuloDePropina(tipSetting, t)}</dt>
-          <dd>{montoDePropina(tipSetting, mia, t)}</dd>
+          <dd>{conImportes(montoDePropina(tipSetting, mia, t))}</dd>
         </div>
         {cuentaPropina && (
-          <div className="mi-parte-cuenta-propina"><dt>{t('Propina')}</dt><dd>{cuentaPropina}</dd></div>
+          <div className="mi-parte-cuenta-propina"><dt>{t('Propina')}</dt><dd>{conImportes(cuentaPropina)}</dd></div>
         )}
         <div className="mi-parte-desglose-fila mi-parte-desglose-total">
           <dt>{t('Total')}</dt>
-          <dd>{formatMXN(mia.total_cents)}</dd>
+          <dd className="consumo-importe">{formatMXN(mia.total_cents)}</dd>
         </div>
       </dl>
       {platos.some(plato => plato.montoCents === null) && (
@@ -750,7 +757,7 @@ export function MesaDetailView({
     [mesa, esTitular, ejemplo, t],
   );
   const propinaLeida = mesa.guarantee_mode === false && parteDelDueno.tipSetting !== undefined
-    ? textoDeLaPropinaDeLaMesa(parteDelDueno.tipSetting, t)
+    ? conImportes(textoDeLaPropinaDeLaMesa(parteDelDueno.tipSetting, t))
     : null;
   /**
    * D469 · el engranaje se ve también después de «Listo». Antes salía sólo si la
@@ -962,6 +969,7 @@ export function MesaDetailView({
   useLayoutEffect(() => { if (!busy) repartoPrevio.current = repartoCalculado; });
   const reparto = busy ? repartoPrevio.current : repartoCalculado;
   const repartoConocido = reparto?.status === 'known' ? reparto : null;
+  const sinAsignar = repartoConocido ? mesa.items.length - repartoConocido.platosElegidos : 0;
   const pctPagado = mesa.total_cents > 0 ? Math.round((mesa.paid_amount_cents / mesa.total_cents) * 100) : 0;
   const pct = repartoConocido?.visualPercent ?? (reparto ? 0 : pctPagado);
   const availableSlots = availableSlotsOf(mesa);
@@ -1025,9 +1033,9 @@ export function MesaDetailView({
    */
   const faltaElegir = esConsumo && selected.size === 0 && !mia?.items_cents;
 
-  const miParte = faltaElegir ? null : (
-    <div data-guia="mi-parte" className="mi-parte" aria-live="polite" aria-atomic="true">
-      {nothingLeft ? (
+  const miParte = (
+    <div data-guia="mi-parte" className={faltaElegir ? 'cuadre-ticket-anuncio' : 'mi-parte'} aria-live="polite" aria-atomic="true">
+      {faltaElegir ? null : nothingLeft ? (
         <span>{pagosCortados ? t('No queda nada por elegir') : t('No queda nada por pagar')}</span>
       ) : !esConsumo && availableSlots === 0 ? (
         <span>{t('No quedan partes')}</span>
@@ -1148,6 +1156,18 @@ export function MesaDetailView({
       document.fonts.removeEventListener('loadingdone', ajustar);
     };
   }, [mesa.restaurant.name, divisionLabel]);
+
+  const progresoDePlatillos = repartoConocido && mesa.items.length > 0 && !ejemplo && (
+    <div className="consumos-progreso">
+      <p>{t('{0} de {1} platillos elegidos', repartoConocido.platosElegidos, mesa.items.length)}</p>
+      {sinAsignar > 0 && (
+        <p>
+          {sinAsignar === 1 ? t('Queda 1 platillo sin asignar') : t('Quedan {0} platillos sin asignar', sinAsignar)}
+          {' '}<button type="button" onClick={() => llevarALaLista(true)}>{t('Ver consumos')}</button>
+        </p>
+      )}
+    </div>
+  );
 
   /**
    * La lista de «¿Qué consumiste?» (y la nota de «Ya pagaste»). Quien no es
@@ -1320,6 +1340,7 @@ export function MesaDetailView({
                 className="qc-fila qc-mia"
                 data-estado={sel ? 'mio' : 'registrado'}
                 role="group"
+                aria-description={t('Elegido')}
                 aria-label={`${registrado ? `${nombreAria}${t(', {0}', etiquetaDeLoMio(i, t))}` : nombreAria}${ariaQuien}`}
               >
                 {sel && !editBloqueado ? (
@@ -1510,11 +1531,14 @@ export function MesaDetailView({
                 (porcentaje)», sin «asignados» ni «por asignar». */}
             {/* Regla 8 · «$X / $840.00 (N%)»: lo elegido fuerte, el resto tenue. */}
             {repartoConocido ? (
-              <>{t('Elegido {0} de {1}', formatMXN(repartoConocido.assignedCents), formatMXN(mesa.total_cents))}</>
+              conImportes(t('Elegido {0} de {1}', formatMXN(repartoConocido.assignedCents), formatMXN(mesa.total_cents)))
             ) : reparto ? (
               t('No pudimos calcular el reparto confirmado')
             ) : (
-              <><b>{formatMXN(mesa.paid_amount_cents)}</b><span className="mi-meta-resto"> / {formatMXN(mesa.total_cents)} ({pct}%)</span></>
+              <>
+                <b><span className="consumo-importe">{formatMXN(mesa.paid_amount_cents)}</span></b>
+                <span className="mi-meta-resto"> / <span className="consumo-importe">{formatMXN(mesa.total_cents)}</span> ({pct}%)</span>
+              </>
             )}
           </span>
           <span className={`mi-count ${urgente ? 'urgent' : ''}`}>
@@ -1532,7 +1556,7 @@ export function MesaDetailView({
           <div ref={avisoGuardadoRef} className="card mesa-guardado" role="status" tabIndex={-1}>
             <span className="mesa-guardado-check" aria-hidden="true"><Icon name="check" size={24} /></span>
             <div><strong>{t('Listo, quedó guardado')}</strong>
-              {avisoGuardado.importeCents !== null && <p>{t('Tu parte: {0}', formatMXN(avisoGuardado.importeCents))}</p>}
+              {avisoGuardado.importeCents !== null && <p>{conImportes(t('Tu parte: {0}', formatMXN(avisoGuardado.importeCents)))}</p>}
             </div>
           </div>
         )}
@@ -1722,6 +1746,7 @@ export function MesaDetailView({
               </div>
             )}
             {desgloseDeMiParte}
+            {progresoDePlatillos}
             {/* D369 · sin subtítulo: ni «Toca para elegir» ni «N elegidos · toca
                 para modificar». La barra de abajo ya dice cuántos platos elegiste,
                 y la cabecera queda en un renglón que no cambia al elegir. */}
@@ -1760,6 +1785,7 @@ export function MesaDetailView({
             {/* D344 · R5: quien no organiza ve la propina de la mesa y su parte, sin cambiar nada. */}
             {propinaLeida && <p className="propina-mesa-lectura">{propinaLeida}</p>}
             {desgloseDeMiParte}
+            {progresoDePlatillos}
             {listaDeConsumos}
             {finalizar}
           </>

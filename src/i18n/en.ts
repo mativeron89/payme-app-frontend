@@ -1588,4 +1588,10 @@ export const EN: Record<string, string> = {
   "Sin fijar": "Not set",
   "Monto no disponible": "Amount unavailable",
   "No pudimos calcular el importe de cada plato. El total de tu parte no cambia.": "We couldn't work out the amount for each dish. Your total doesn't change.",
+  // C317 · inicio
+  "Elegido": "Selected",
+  "{0} de {1} platillos elegidos": "{0} of {1} dishes selected",
+  "Queda 1 platillo sin asignar": "1 dish is still unassigned",
+  "Quedan {0} platillos sin asignar": "{0} dishes are still unassigned",
+  // C317 · fin
 };
