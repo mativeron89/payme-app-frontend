@@ -1,3 +1,4 @@
+import { EstadoVacio } from '../components/EstadoVacio';
 import { InformacionDelConsumo } from '../components/InformacionDelConsumo';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,7 +9,7 @@ import { useAuth } from '../auth/AuthContext';
 import { goBack, navigate } from '../router';
 import { formatMXN } from '../utils/format';
 import { fullName } from '../utils/identity';
-import { AppBottomBar } from '../components/AppBottomBar';
+import { AppBottomBar, useAccionDelCentro } from '../components/AppBottomBar';
 import { AppHeaderBack } from '../components/AppHeader';
 import { Icon, type IconName } from '../components/Icon';
 import { UnirmeConCodigo } from '../components/UnirmeConCodigo';
@@ -127,6 +128,7 @@ interface PrimeraPaginaDeVisitas {
 
 export function MesasScreen() {
   const { presentationZone } = useRegion();
+  const escanear = useAccionDelCentro();
   const { t, locale } = useIdioma();
   // E173-1 · sin «Fechas mostradas en …»: sólo el aviso de navegador degradado.
   const zoneCaption = personalZoneCaption(presentationZone, t);
@@ -918,9 +920,8 @@ export function MesasScreen() {
           /* Vacío REAL: sin borde, único estado del sistema que no lo lleva.
              AF-24 · y sólo si ninguna lista tiene nada: con los pagos apagados,
              no tener pagos no es no haber estado en ninguna mesa. */
-          <div className="mesa-empty">
-            <div className="mesa-empty-title">{t('Todavía no cerraste ninguna mesa.')}</div>
-          </div>
+          <EstadoVacio titulo={t('Todavía no cerraste ninguna mesa.')} icono="receipt"
+            accion={escanear.ariaLabel ?? escanear.label} onClick={escanear.onClick} />
         ) : null}
 
       </div>
