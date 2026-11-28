@@ -1,8 +1,8 @@
 ## Cambio de correo y huella del alta de mesa · AF 0.287.0
 
-App Backend 2.218.4 publicó el inventario en `1eb8d42838c24715a91f1d87dadce0fb8a84b8f1`.
 El commit de contenido es `1d14a2020d5986f13bd64a6a380f851f079e7ebe` y la huella del inventario es sha256 `fd10b40864836574970875aaa6c5d032f805fd08ae731327b8423c9a989d3776`.
-Sus 178 entradas comprenden 25 contratos copiados y 153 fuentes verificadas por hash. Los 43 hechos proceden de 14 fuentes.
+App Backend 2.218.4 publicó el inventario en `1eb8d42838c24715a91f1d87dadce0fb8a84b8f1`.
+Sus 178 entradas comprenden **25 archivos espejados** en contract/ y 153 fuentes verificadas por hash. Los 43 hechos proceden de 14 fuentes.
 El contrato de cuenta incluye la capacidad pública, el pedido autenticado y la confirmación mediante el enlace del correo.
 La huella del alta de mesa incluye la elección explícita de propina y conserva la huella anterior cuando se omite.
 
