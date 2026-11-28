@@ -83,6 +83,8 @@ test('🔴 la hoja: QR grande del link, «Compartir por WhatsApp» con ese mismo
   expect(await wa.getAttribute('target')).toBe('_blank');
   expect(await wa.getAttribute('rel')).toBe('noreferrer');
 
+  await capturar(page, 'c318-02-hoja-qr-whatsapp-320');
+
   // El mismo link en «Copiar link» y en el QR (D631).
   await copiar.click();
   await expect(page.getByText('Link de invitación copiado ✓', { exact: true })).toBeVisible();
@@ -108,7 +110,6 @@ test('🔴 la hoja: QR grande del link, «Compartir por WhatsApp» con ese mismo
 
   // Nada de plata en la hoja fuera de la propina de la mesa: ningún importe.
   expect(await hoja.innerText()).not.toMatch(/\$\s?\d/);
-  await capturar(page, 'c318-02-hoja-qr-whatsapp-320');
 });
 
 test('🔴 sin link no hay QR ni WhatsApp en la hoja: «Copiar link» sigue', async ({ page }) => {

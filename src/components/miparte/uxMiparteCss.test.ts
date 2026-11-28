@@ -39,6 +39,10 @@ describe('C318 · la propina de la mesa', () => {
     }
   });
 
+  it('🔴 los botones de texto del selector («Quitar la propina», «Fijar», la confirmación) a 16 px', () => {
+    expect(px(valor(cuerpo('.propina-mesa .btn'), 'font-size'))).toBeGreaterThanOrEqual(16);
+  });
+
   it('🔴 cada pastilla mide al menos 44 px de alto', () => {
     expect(px(valor(cuerpo('.propina-mesa-pill'), 'min-height'))).toBeGreaterThanOrEqual(44);
   });

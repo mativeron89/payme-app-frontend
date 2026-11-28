@@ -46,6 +46,13 @@
   font-size: var(--fs-body);
 }
 
+/* Los botones de texto del selector («Quitar la propina», «Fijar», «Sí,
+   dejarla», «Cambiarla», «Reintentar»): `btn-sm` los dejaba en 13 px. */
+.propina-mesa .btn {
+  min-height: var(--tap-min);
+  font-size: var(--fs-body);
+}
+
 /* La hoja del engranaje: el QR más grande (la zona de silencio de 4 módulos va
    dentro del SVG), sin salirse de la hoja a 320 px. */
 .hoja-de-la-mesa .codigo-qr-svg {

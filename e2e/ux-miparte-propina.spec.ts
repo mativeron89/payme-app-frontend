@@ -157,7 +157,14 @@ test.describe('C318 · la propina de la mesa en la hoja del engranaje', () => {
     }
     await pastilla(page, '10%').click();
     await expect(selectorDePropina(page).getByRole('status')).toHaveCount(0);
+    // Los botones de texto del selector («Quitar la propina», «Fijar»), también a 16 px.
+    const quitar = selectorDePropina(page).getByRole('button', { name: 'Quitar la propina', exact: true });
+    expect(await quitar.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+    expect((await quitar.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await capturar(page, 'c318-01-propina-de-la-mesa-320', selectorDePropina(page));
+    await pastilla(page, 'Monto en pesos').click();
+    const fijar = selectorDePropina(page).getByRole('button', { name: 'Fijar', exact: true });
+    expect(await fijar.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
   });
 
   test('🔴 movimiento reducido: el cambio de pastilla no se anima', async ({ page }) => {
