@@ -72,6 +72,8 @@ export const CLASIFICACION_DEL_EJEMPLO = {
   facebookRegisterStart: 'pasa',
   facebookLoginComplete: 'pasa',
   facebookRegisterComplete: 'pasa',
+  requestEmailChange: 'pasa',
+  confirmEmailChange: 'pasa',
   requestRecovery: 'pasa',
   completeRecovery: 'pasa',
   logout: 'pasa',

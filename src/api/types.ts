@@ -239,6 +239,7 @@ export interface AppConfig {
     ocr_real: boolean;
     /** Runtime-only: el decoder cerrado vive en `socialAuth.ts`. */
     social_auth?: unknown;
+    account_email_change?: unknown;
     /** Runtime-only: sólo `registration_required:false` habilita alta social. */
     account_birth_date?: unknown;
     /**

@@ -387,6 +387,7 @@ export function CuentasConectadasVista({
 
 export interface CuentasConectadasProps {
   /** `social.google.linking` del dueño. Apagado ⇒ esta sección NO existe. */
+  readonly onVinculada?: () => void;
   readonly linking: boolean;
   readonly webClientId: string | null;
   readonly session: StoredSession;
@@ -398,14 +399,15 @@ export interface CuentasConectadasProps {
   readonly redirectLink?: boolean;
 }
 
-export function CuentasConectadas({ linking, webClientId, session, redirectLink = false }: CuentasConectadasProps) {
+export function CuentasConectadas({ linking, webClientId, session, redirectLink = false, onVinculada }: CuentasConectadasProps) {
   // La capability se lee ANTES de cualquier hook con efecto: apagada, no se
   // monta nada, no se pide nada y no se carga GIS.
   if (!linking || webClientId === null) return null;
-  return <CuentasConectadasActiva webClientId={webClientId} session={session} redirectLink={redirectLink} />;
+  return <CuentasConectadasActiva webClientId={webClientId} session={session} redirectLink={redirectLink} onVinculada={onVinculada} />;
 }
 
-function CuentasConectadasActiva({ webClientId, session, redirectLink }: {
+function CuentasConectadasActiva({ webClientId, session, redirectLink, onVinculada }: {
+  onVinculada?: () => void;
   webClientId: string;
   session: StoredSession;
   redirectLink: boolean;
@@ -517,6 +519,7 @@ function CuentasConectadasActiva({ webClientId, session, redirectLink }: {
       const { alreadyLinked } = idToken === null
         ? await api.googleLinkRedirectComplete({ current_password: password }, session)
         : await api.googleLink({ id_token: idToken, current_password: password }, session);
+      onVinculada?.();
       despachar({ tipo: 'vinculo_ok', yaEstaba: alreadyLinked });
     } catch (err) {
       const clase = claseDeErrorDeVinculo(err);

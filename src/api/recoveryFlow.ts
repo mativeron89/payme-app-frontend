@@ -1,3 +1,4 @@
+import { capturarEnlaceDeCorreo, esEnlaceDeCorreo } from './emailChangeLink';
 import type { RecoveryCompleteResponse, RecoveryRequestResponse } from './types';
 
 export type RecoveryTokenCapture =
@@ -150,6 +151,11 @@ export function captureRecoveryToken(): RecoveryTokenCapture {
   if (!direct.cleaned) return publishTerminal('blocked');
 
   const raw = rawFragmentParts(window.location.hash);
+  try {
+    if (capturarEnlaceDeCorreo(!direct.present)) return publishTerminal('absent');
+  } catch {
+    return publishTerminal('blocked');
+  }
   const parsed = strictFragmentQuery(window.location.hash);
   const exactRecoveryRoute = parsed?.path === 'recovery';
   const recoveryLikeRoute = raw?.path.toLowerCase().startsWith('recovery') === true;
@@ -256,6 +262,7 @@ export function bootstrapRecoveryTokenCapture(): () => void {
   if (typeof window === 'undefined') return () => undefined;
   const onHashChange = (event: HashChangeEvent) => {
     if (/^#\/recovery(?:\?|$)/i.test(window.location.hash)
+        || esEnlaceDeCorreo(window.location.hash)
         || fragmentContainsToken(window.location.hash)) {
       const next = captureRecoveryToken();
       if (next.status === 'blocked') {

@@ -1,3 +1,4 @@
+import { capturarEnlaceDeCorreo, descartarConfirmacionCorreo, esEnlaceDeCorreo, RUTA_CONFIRMACION_CORREO } from './api/emailChangeLink';
 import { useEffect, useState } from 'react';
 
 /**
@@ -190,6 +191,7 @@ export function parseLocation(pathname: string, search: string): Route {
  * un token al servidor.
  */
 export function fragmentoConSecreto(hash: string): boolean {
+  if (esEnlaceDeCorreo(hash)) return true;
   const limpio = hash.replace(/^#\/?/, '');
   const [camino = '', query = ''] = limpio.split('?');
   if (/^recovery(\/|$)/i.test(camino)) return true;
@@ -235,7 +237,10 @@ export function convertirFragmentoViejo(): boolean {
 
 /** La ruta de la ubicación actual: el fragmento con secreto manda; si no, el path. */
 function resolveLocation(): HashResolution {
+  // popstate puede preceder al hashchange cuando un correo se abre con la app montada.
+  capturarEnlaceDeCorreo(!new URLSearchParams(window.location.search).has('token'));
   const { hash, pathname, search } = window.location;
+  if (pathname !== RUTA_CONFIRMACION_CORREO || hash) descartarConfirmacionCorreo();
   if (fragmentoConRuta(hash)) return resolveHash(hash);
   return resolvePath(pathname, search);
 }

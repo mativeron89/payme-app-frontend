@@ -19,6 +19,7 @@ import { useMoneyRail } from '../api/moneyRail';
 import { fullName } from '../utils/identity';
 import { useProfileIdentityCapability } from '../api/privateFeatures';
 import { useSocialAuthCapability } from '../api/socialAuth';
+import { CambioCorreo } from './cuentaCorreo/CambioCorreo';
 import { CuentasConectadas } from './CuentasConectadas';
 import { RegionSettingsPanel } from '../preferences/RegionSettingsPanel';
 import { GuiaAgregarAInicio, usePlataformaDeInstalacion } from '../instalar/GuiaAgregarAInicio';
@@ -76,6 +77,7 @@ export function MasScreen() {
   const corteDeclarado = moneyRail.status === 'authoritative' && !moneyRail.puedeCargarTarjeta;
   const profileIdentity = useProfileIdentityCapability();
   const social = useSocialAuthCapability();
+  const [familiaVinculada, marcarVinculada] = useState<string | null>(null);
   const user = session?.user;
   const route = useRoute();
   const blockedOpen = route.page === 'mas' && route.param === 'bloqueados';
@@ -137,6 +139,9 @@ export function MasScreen() {
                 <div className="caption">{user.email}</div>
               </div>
             </div>
+          )}
+          {user && session && familiaVinculada !== session.family_id && (
+            <CambioCorreo key={session.family_id} session={session} />
           )}
           {/* §1.9 · paso 2 · va a `#/tarjetas`, la pantalla de PRIMER NIVEL que
               §1.11 estrenó, y no a la Cuenta vieja que §1.9 retira.
@@ -236,6 +241,7 @@ export function MasScreen() {
             visitante pueda preguntar por una cuenta ajena. */}
         {session && (
           <CuentasConectadas
+            onVinculada={() => marcarVinculada(session.family_id)}
             linking={social.google.linking}
             webClientId={social.google.webClientId}
             session={session}

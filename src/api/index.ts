@@ -482,6 +482,8 @@ export interface Api {
     data: FacebookCompleteRequest,
     expectedStateWitness: SessionStateWitness,
   ): Promise<StoredSession>;
+  requestEmailChange(newEmail: string, currentPassword: string, expectedSession: StoredSession): Promise<void>;
+  confirmEmailChange(token: string): Promise<void>;
   requestRecovery(email: string): Promise<RecoveryRequestResponse>;
   completeRecovery(token: string, newPassword: string): Promise<RecoveryCompleteResponse>;
   logout(): Promise<void>;
@@ -999,6 +1001,16 @@ const realApi: Api = {
     data,
     expectedStateWitness,
   ),
+  requestEmailChange: async (newEmail, currentPassword, expectedSession) => {
+    const reply = await httpRequest<{ accepted?: unknown }>('POST', '/account/me/email-change', {
+      new_email: newEmail, current_password: currentPassword,
+    }, expectedSession);
+    if (reply?.accepted !== true) throw new Error('email_change_response_malformed');
+  },
+  confirmEmailChange: async (token) => {
+    const reply = await httpPublicRequest<{ confirmed?: unknown }>('POST', '/account/email-change/confirm', { token });
+    if (reply?.confirmed !== true) throw new Error('email_change_response_malformed');
+  },
   requestRecovery: async (email) => decodeRecoveryRequestResponse(
     await httpPublicRequest<unknown>('POST', '/auth/recovery/request', { email }),
   ),
@@ -1808,6 +1820,8 @@ const mockApi: Api = {
     data,
     expectedStateWitness,
   ),
+  requestEmailChange: mock.mockRequestEmailChange,
+  confirmEmailChange: mock.mockConfirmEmailChange,
   requestRecovery: (email) => mock.mockRequestRecovery(email),
   completeRecovery: async (token, newPassword) => {
     const origin = loadSession();

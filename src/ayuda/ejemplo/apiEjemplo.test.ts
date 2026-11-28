@@ -87,7 +87,7 @@ describe('D363 · la clasificación cubre toda la fachada', () => {
       'acceptFriendRequest', 'acceptInvitation', 'acceptInvitationLink', 'acceptLegal', 'aceptarViaje',
       'acknowledgeFriendAvatarNotice', 'addFriend', 'addGroupMember', 'blockUser', 'borrarNotaDeViaje',
       'cambiarLinkDeInvitacion', 'cancelFriendRequest', 'cargarGastoDeViaje', 'cargarTicketDeViaje', 'cerrarViaje',
-      'completeRecovery', 'corregirTicketDeViaje', 'crearNotaDeViaje', 'crearViaje', 'createGroup',
+      'completeRecovery', 'confirmEmailChange', 'corregirTicketDeViaje', 'crearNotaDeViaje', 'crearViaje', 'createGroup',
       'deleteAllNotifications', 'deleteGroup', 'deleteNotification', 'deletePresupuesto', 'deleteProfileAvatar', 'editarNotaDeViaje',
       'editarViaje', 'elegirEnTicketDeViaje', 'eliminarTicketDeViaje', 'facebookLoginComplete', 'facebookLoginStart',
       'facebookRegisterComplete', 'facebookRegisterStart', 'getAvatarDeMiembroDeViaje', 'getBlockedUsers', 'getCalificacionDeMesa',
@@ -109,7 +109,7 @@ describe('D363 · la clasificación cubre toda la fachada', () => {
       'onUsernameRequired', 'ordenarNotasDeViaje', 'postCerca', 'putCalificacionDeMesa', 'putNotificationPreferences',
       'putPresupuesto', 'putProfileAvatar', 'putUsername',
       'quitarFotoDeViaje', 'rechazarViaje', 'register', 'rejectFriendRequest', 'removeFriend', 'removeGroupMember',
-      'requestRecovery', 'restoreSession', 'revisarTicketDeViaje', 'revokeFotoPerfilNoAmigos', 'salirDeViaje', 'searchUsernames',
+      'requestEmailChange', 'requestRecovery', 'restoreSession', 'revisarTicketDeViaje', 'revokeFotoPerfilNoAmigos', 'salirDeViaje', 'searchUsernames',
       'subirFotoDeViaje', 'tildarItemDeNota', 'unblockUser', 'updateProfileIdentity',
     ]);
   });

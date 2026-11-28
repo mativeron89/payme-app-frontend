@@ -1,3 +1,7 @@
+## 0.287.0 · 2026-11-28
+
+- Cuando el servidor habilita el cambio de correo, las cuentas sin proveedor vinculado pueden solicitarlo en Más y confirmar el correo nuevo desde el enlace recibido.
+
 ## 0.286.0 · 2026-11-27
 
 - Al aceptar los términos puedes elegir si mostrar tu foto y permitir el análisis interno. Puedes cambiar ambas elecciones en Legal y ayuda › Mis permisos.

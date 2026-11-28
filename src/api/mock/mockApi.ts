@@ -914,6 +914,28 @@ export function installPrivateFeatureMockFixtureForTests(
  */
 const CLAVE_CONFIG_MOCK = 'payme.app.mock.config.v1';
 
+const CORREO_MOCK = 'payme.app.mock.email_change.v1';
+function cambioCorreoMockActivo(): boolean { return leerSeam(CORREO_MOCK) === 'encendido'; }
+
+// Sólo el estado de la confirmación ficticia sobrevive a una recarga.
+const CONFIRMADA_MOCK = 'payme.app.mock.email_change_confirmed.v1';
+
+export async function mockRequestEmailChange(newEmail: string, currentPassword: string, session: StoredSession): Promise<void> {
+  if (!cambioCorreoMockActivo()) throw new MockApiError(404, 'not_found');
+  if (session.user?.id !== state.user.id) throw new MockApiError(401, 'auth_required');
+  if (state.linkedProvidersByUser[state.user.id]?.length) throw new MockApiError(403, 'email_change_external_identity');
+  if (!newEmail || !currentPassword) throw new MockApiError(400, 'validation_error');
+  if (newEmail.toLowerCase() === state.user.email.toLowerCase()) throw new MockApiError(400, 'email_unchanged');
+}
+
+export async function mockConfirmEmailChange(value: string): Promise<void> {
+  if (!cambioCorreoMockActivo()) throw new MockApiError(404, 'not_found');
+  if (value !== 'c'.repeat(43) || leerSeam(CONFIRMADA_MOCK) === 'true') {
+    throw new MockApiError(403, 'email_change_invalid');
+  }
+  localStorage.setItem(CONFIRMADA_MOCK, 'true');
+}
+
 export async function mockGetConfig(): Promise<AppConfig> {
   if (leerSeam(CLAVE_CONFIG_MOCK) === 'error') return fail(500, 'internal_error');
   return delay({
@@ -927,6 +949,7 @@ export async function mockGetConfig(): Promise<AppConfig> {
     // que es la ausencia explícita. Un número grande sería una mentira redonda.
     item_lock_seconds: (modoMonetarioMock() as { payments_enabled?: unknown })?.payments_enabled === true ? 600 : null,
     features: {
+      ...(leerSeam(CORREO_MOCK) === 'ausente' ? {} : { account_email_change: cambioCorreoMockActivo() }),
       apple_pay: false,
       google_pay: false,
       stp_dispersal: false,

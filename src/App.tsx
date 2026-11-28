@@ -29,6 +29,7 @@ import { MesaScreen } from './screens/MesaScreen';
 import { crearAvisoDeIngresoAMesa } from './screens/avisoDeIngresoAMesa';
 import { MesasScreen } from './screens/MesasScreen';
 import { PagosScreen } from './screens/PagosScreen';
+import { ConfirmarCorreo } from './screens/cuentaCorreo/ConfirmarCorreo';
 import { RecoveryScreen } from './screens/RecoveryScreen';
 import { MasScreen } from './screens/MasScreen';
 import { NotificacionesScreen } from './screens/NotificacionesScreen';
@@ -243,6 +244,7 @@ function Shell() {
   // Recovery es público y una operación ya emitida puede completarse aunque
   // la capability haya caído. Vive antes del guard de sesión y no recibe el
   // token: RecoveryScreen sólo observa el snapshot saneado en memoria.
+  if (route.page === 'mas' && route.param === 'confirmar-correo') return <ConfirmarCorreo />;
   if (route.page === 'recovery') return <RecoveryScreen />;
 
   // AF2 · mientras falte aceptar el paquete legal vigente, la puerta bloquea

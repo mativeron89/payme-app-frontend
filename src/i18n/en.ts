@@ -1588,4 +1588,20 @@ export const EN: Record<string, string> = {
   "Sin fijar": "Not set",
   "Monto no disponible": "Amount unavailable",
   "No pudimos calcular el importe de cada plato. El total de tu parte no cambia.": "We couldn't work out the amount for each dish. Your total doesn't change.",
+  // C314 · inicio
+  "Cambiar correo": "Change email",
+  "Correo nuevo": "New email",
+  "Contraseña actual": "Current password",
+  "Enviar link de confirmación": "Send confirmation link",
+  "Si el correo es válido, te mandamos un link para confirmarlo.": "If the email address is valid, we’ll send you a link to confirm it.",
+  "Cambia tu correo en tu cuenta vinculada, por ejemplo, en Google.": "Change your email with your linked provider, such as Google.",
+  "Tu cuenta necesita una contraseña para cambiar el correo.": "Your account needs a password to change your email.",
+  "Demasiados intentos. Intenta más tarde.": "Too many attempts. Try again later.",
+  "Escribe un correo distinto del actual.": "Enter a different email address.",
+  "No pudimos solicitar el cambio. Intenta de nuevo.": "We couldn’t request the change. Try again.",
+  "Confirmar cambio de correo": "Confirm email change",
+  "Listo, tu correo cambió.": "Your email address has been changed.",
+  "El link venció o ya se usó. Solicita el cambio de nuevo.": "This link has expired or was already used. Request the change again.",
+  "No pudimos confirmar el cambio de correo.": "We couldn’t confirm the email change.",
+  // C314 · fin
 };
