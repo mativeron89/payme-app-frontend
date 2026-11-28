@@ -1,4 +1,12 @@
-## Consentimientos de cuenta y Mi parte · AF 0.286.0
+## Cambio de correo y huella del alta de mesa · AF 0.287.0
+
+App Backend 2.218.4 publicó el inventario en `1eb8d42838c24715a91f1d87dadce0fb8a84b8f1`.
+El commit de contenido es `1d14a2020d5986f13bd64a6a380f851f079e7ebe` y la huella del inventario es sha256 `fd10b40864836574970875aaa6c5d032f805fd08ae731327b8423c9a989d3776`.
+Sus 178 entradas comprenden 25 contratos copiados y 153 fuentes verificadas por hash. Los 43 hechos proceden de 14 fuentes.
+El contrato de cuenta incluye la capacidad pública, el pedido autenticado y la confirmación mediante el enlace del correo.
+La huella del alta de mesa incluye la elección explícita de propina y conserva la huella anterior cuando se omite.
+
+### Refresh anterior · Consentimientos de cuenta y Mi parte · AF 0.286.0
 
 El commit de contenido es `425f3603d6b344058f87704d7c8a7cc39746510f`.
 App Backend 2.217.7 publicó el inventario en `a68d0681ddab9f9109c07c2ee13c321358b3c4d0`.
