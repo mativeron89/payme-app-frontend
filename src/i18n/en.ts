@@ -1590,5 +1590,7 @@ export const EN: Record<string, string> = {
   "No pudimos calcular el importe de cada plato. El total de tu parte no cambia.": "We couldn't work out the amount for each dish. Your total doesn't change.",
   // C318 · inicio
   "Compartir por WhatsApp": "Share on WhatsApp",
+  "Hola, {0}": "Hi, {0}",
+  "Hola": "Hi",
   // C318 · fin
 };

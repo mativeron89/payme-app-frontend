@@ -3,6 +3,8 @@ import { ingresar } from './_app';
 
 /**
  * E173-2 · el diagnóstico de pantalla: 5 toques en el logo de PayMe lo abren.
+ * C318 · D1034 · en el Inicio el logo dejó lugar al saludo «Hola, {nombre} 👋», y el toque escondido pasó al saludo
+ * con la misma conducta: estos recorridos entran al Inicio, así que tocan el saludo.
  * Pedido del Bibliotecario IV tras la captura 7 del iPhone de Mati, para medir
  * con números reales cómo WebKit dispone la app de inicio.
  *
@@ -26,7 +28,7 @@ async function simularIos(page: Page): Promise<void> {
 }
 
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Diagnóstico de pantalla' });
-const logo = (page: Page) => page.locator('.hdr-mark-toques .hdr-mark').first();
+const logo = (page: Page) => page.locator('.hdr-mark-toques .hdr-saludo').first();
 
 async function tocarLogo(page: Page, veces: number): Promise<void> {
   for (let i = 0; i < veces; i += 1) await logo(page).click();
@@ -124,7 +126,7 @@ test.describe('E173-2 · diagnóstico de pantalla (5 toques en el logo)', () => 
     expect(pedidos).toEqual([]);
   });
 
-  test('se cierra con ✕ y con tocar afuera; el logo sigue sin ser un botón', async ({ page }) => {
+  test('se cierra con ✕ y con tocar afuera; el saludo (antes el logo) sigue sin ser un botón', async ({ page }) => {
     await ingresar(page);
     for (const el of [page.locator('.hdr-mark-toques').first(), logo(page)]) {
       await expect(el).not.toHaveAttribute('role', /.+/);

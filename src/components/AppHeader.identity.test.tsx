@@ -96,3 +96,45 @@ describe('cabeceras autenticadas · identidad propia por nombre', () => {
     expect(preSession.every((call) => !/\b(?:userName|paymeId)=/.test(call))).toBe(true);
   });
 });
+
+/**
+ * C318 · D1034 · D1035 · el encabezado del Inicio dice «Hola, {nombre de pila} 👋» en lugar del logo y del nombre
+ * completo. Sólo el Inicio: las demás pantallas conservan su logo. El emoji es decorativo (`aria-hidden`), así el
+ * lector lee «Hola, Sofía» y no «mano saludando». El toque escondido del diagnóstico pasa al saludo.
+ */
+describe('C318 · D1034 · el saludo del Inicio', () => {
+  it('🔴 con saludo: «Hola, {nombre de pila}» y la manito decorativa; sin logo ni apellido', () => {
+    const html = renderToStaticMarkup(<AppHeader saludo nombreDePila="Sofía" userName="Sofía Fernández" />);
+    expect(html).toContain('Hola, Sofía');
+    expect(html).toMatch(/<span[^>]*aria-hidden="true"[^>]*>👋<\/span>/);
+    expect(html).not.toContain('class="hdr-mark"');
+    expect(html).not.toContain('Fernández');
+    // El toque del diagnóstico envuelve al saludo, igual que envolvía al logo.
+    expect(html).toMatch(/class="hdr-mark-toques hdr-mark-toques--saludo"[^>]*>\s*<span class="hdr-saludo"/);
+  });
+
+  it('🔴 sin nombre de pila: «Hola» con la manito, sin coma', () => {
+    for (const nombre of [undefined, '', '   ']) {
+      const html = renderToStaticMarkup(<AppHeader saludo nombreDePila={nombre} />);
+      expect(html, String(nombre)).toMatch(/>Hola<\/span>/);
+      expect(html).not.toContain('Hola,');
+      expect(html).toContain('👋');
+    }
+  });
+
+  it('🔴 sin `saludo` la cabecera sigue con el logo (las otras pantallas)', () => {
+    const html = renderToStaticMarkup(<AppHeader nombreDePila="Sofía" userName="Sofía Fernández" />);
+    expect(html).toContain('class="hdr-mark"');
+    expect(html).not.toContain('Hola');
+    expect(html).not.toContain('👋');
+  });
+
+  it('🔴 sólo el Inicio pide el saludo, y con el nombre de pila (`displayName`), nunca el completo', () => {
+    const conSaludo = Object.entries(SCREEN_SOURCES)
+      .filter(([, source]) => headerCalls(source).some((call) => /\bsaludo\b/.test(call)))
+      .map(([path]) => path);
+    expect(conSaludo).toEqual(['/src/screens/HomeScreen.tsx']);
+    const llamada = headerCalls(SCREEN_SOURCES['/src/screens/HomeScreen.tsx']).find((call) => /\bsaludo\b/.test(call))!;
+    expect(llamada).toMatch(/nombreDePila=\{displayName\(session\) \?\? undefined\}/);
+  });
+});

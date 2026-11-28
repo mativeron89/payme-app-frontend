@@ -78,6 +78,34 @@
   font-size: var(--fs-body);
 }
 
+/* C318 · D1034 · el saludo del Inicio en la banda navy, donde iba el logo:
+   «Hola, {nombre} 👋» en la letra de títulos. Un nombre largo se corta con
+   puntos suspensivos y nunca empuja la campana. */
+.hdr-saludo {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--on-dark);
+}
+
+/* El envoltorio del toque es `flex: none` para el logo; con el saludo cede
+   ancho, así un nombre largo se corta antes de llegar a la campana. */
+.hdr-mark-toques--saludo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hdr-saludo-mano {
+  font-weight: 400;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .propina-mesa-pill {
     transition: none;
