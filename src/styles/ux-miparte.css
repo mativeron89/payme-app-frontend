@@ -1,0 +1,52 @@
+/* C318 · D1018 (recomendaciones 2, 8, 14 y 16) · tanda «Mi parte»: la
+   propina de la mesa. Sólo variables de `global.css` (no se edita ese
+   archivo). La carga `PropinaDeLaMesa.tsx`. */
+
+/* La propina de la mesa: las cinco pastillas en una grilla de columnas iguales,
+   así el 0 % mide lo mismo que las demás también a 320 px (con `flex` y
+   `min-width: min-content` quedaba 2 px más angosto). «Monto en pesos» ocupa la
+   fila de abajo. */
+.propina-mesa-opciones {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.propina-mesa-pill {
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 8px 2px;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+  transition: background-color 180ms ease-in-out, border-color 180ms ease-in-out, color 180ms ease-in-out;
+}
+
+.hoja-de-la-mesa .propina-mesa-pill {
+  min-width: 0;
+}
+
+.propina-mesa-pill--otro {
+  grid-column: 1 / -1;
+}
+
+.propina-mesa-titulo {
+  font-size: var(--fs-body);
+}
+
+.propina-mesa-servicio {
+  font-size: var(--fs-body);
+}
+
+.propina-mesa-error, .propina-mesa-estado {
+  font-size: var(--fs-body);
+}
+
+.propina-mesa-confirmar p {
+  font-size: var(--fs-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .propina-mesa-pill {
+    transition: none;
+  }
+}

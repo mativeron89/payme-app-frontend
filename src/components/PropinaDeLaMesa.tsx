@@ -21,6 +21,7 @@ import {
   settingDeOtro,
   settingDePreset,
 } from '../screens/propinaDeLaMesaView';
+import '../styles/ux-miparte.css';
 
 /**
  * D344 · el estado del `PUT /tip` de una mesa, desde `propinaDeLaMesa.ts`. La
@@ -48,6 +49,10 @@ export function dependenciasDePropina(cuentaActual: () => string | null): Depend
  *
  * Lo que muestra marcado es lo que se está guardando, o si no, lo que guardó
  * el dueño. Nunca un % que nadie eligió.
+ *
+ * C318 · D1015 · el 10 % inicial es del BACKEND (owner-first): si el dueño
+ * publica un 10 % al abrir, acá se ve marcado; el front no lo pone.
+ * D360-3 sigue: sin el monto de toda la mesa debajo de las pastillas.
  */
 export function PropinaDeLaMesa({
   guardada,
@@ -81,6 +86,24 @@ export function PropinaDeLaMesa({
   useEffect(() => {
     if (porConfirmar) cambiarRef.current?.focus();
   }, [porConfirmar]);
+  /**
+   * C318 · lo marcado sigue a lo que guardó el dueño también cuando cambia con
+   * el selector abierto (la relectura de cada 10 s, o al volver a la app). Antes
+   * «Monto en pesos» quedaba marcado con el campo cerrado y vacío, o seguía
+   * abierto al lado de un % que llegó después. Se mira la clave del valor, no
+   * el objeto: la relectura trae otro objeto con el mismo valor, y eso no pisa
+   * lo que la persona está tipeando.
+   */
+  const claveGuardada = guardada === null ? 'sin-fijar'
+    : 'tip_bps' in guardada ? `bps:${guardada.tip_bps}` : `cents:${guardada.tip_cents}`;
+  useEffect(() => {
+    const otro = guardada !== null && 'tip_cents' in guardada;
+    setOtroAbierto(otro);
+    setOtroTexto(otro ? centsToString(guardada.tip_cents) : '');
+    setOtroInvalido(false);
+    setPorConfirmar(null);
+    // Sólo cuando cambia el VALOR guardado (ver arriba).
+  }, [claveGuardada]);
 
   const montoPorConfirmar = porConfirmar && 'tip_cents' in porConfirmar ? porConfirmar.tip_cents : null;
   const servicio = servicioImpreso(totales);
