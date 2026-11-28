@@ -8,6 +8,7 @@
     "Es informativo: sólo existe en mesas sin garantía, que el servidor nunca cobra (POST /api/mesas/:code/pay responde 409 guarantee_required). No ata a /pay.",
     "v2.186.1 (AB-D344-MENOR-G5): los pendientes menores de la revisión G5. Una guarda de enteros seguros en el neto, el redondeo de las fracciones, el reintento del PUT y la vista previa por modo, más `ejemplos`, que una prueba corre contra el código (tests/contrato-mi-parte-v1.test.js). Ningún importe cambia dentro del rango de enteros seguros."
   ],
+  "alta": "POST /api/mesas acepta tip_setting con las mismas formas que el PUT. Si se omite, la mesa nueva se guarda con 1000 bps (10 %). Un cero o un null explícito se conserva. La clave de idempotencia distingue las elecciones explícitas y conserva la huella histórica al omitir el campo. Reintentar el alta conserva la mesa y su propina actual.",
   "escritura": {
     "ruta": "PUT /api/mesas/:code/tip",
     "quien": "Sólo el organizador. Puerta: requireMesaParticipant (contract/mesa-acceso-v1.json); quien participa sin ser titular recibe 403 {\"error\":\"not_mesa_organizer\"}.",

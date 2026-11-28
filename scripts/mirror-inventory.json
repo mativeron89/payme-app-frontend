@@ -1,8 +1,8 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "425f3603d6b344058f87704d7c8a7cc39746510f",
-  "total": 174,
+  "commit": "1d14a2020d5986f13bd64a6a380f851f079e7ebe",
+  "total": 178,
   "archivos": [
     {
       "origen": "contract/account-consents-v1.schema.json",
@@ -37,8 +37,8 @@
     {
       "origen": "contract/create-mesa-identity-vectors.json",
       "destino": "contract/create-mesa-identity-vectors.json",
-      "sha256": "fabe59a954b410c5b02dc31d793e8214b7ad2408c99701a49f174f19885c6913",
-      "bytes": 6809
+      "sha256": "abb340ba57ae52988438aad4eec23222c5a36af0285a49acaff1a16131f55fa7",
+      "bytes": 6828
     },
     {
       "origen": "contract/informative-selections-v2.schema.json",
@@ -73,8 +73,8 @@
     {
       "origen": "contract/mesa-mi-parte-v1.json",
       "destino": "contract/mesa-mi-parte-v1.json",
-      "sha256": "61277e2ce03dd8554b611fd86633962c0868eca24365ce8ab673196aa19dda3f",
-      "bytes": 19030
+      "sha256": "53ec3d9e146e456db13fc0c4617912f3e7ebd383c1732d421fc788f581c3dbd1",
+      "bytes": 19383
     },
     {
       "origen": "contract/mesa-miembros-v1.json",
@@ -133,8 +133,8 @@
     {
       "origen": "contract/social-auth-v1.json",
       "destino": "contract/social-auth-v1.json",
-      "sha256": "f1b6e8d3a2b42a96be3cecd3e6cd4312076dc80ef9618d029c1aeab8b8ac6fa4",
-      "bytes": 34465
+      "sha256": "0c4ac60a7bcc463f2e7b96b21d9228c95b6c9463e0898cdcf83e18a3f3a28090",
+      "bytes": 36725
     },
     {
       "origen": "contract/sugerencias-dividir-v1.schema.json",
@@ -159,6 +159,18 @@
       "destino": "db/migrate_abono_spei_v2.8.sql",
       "sha256": "1c6c9462ef5b624055e045f902e89f68bb41cb9a422b8013bddbae7c18b9022b",
       "bytes": 2223
+    },
+    {
+      "origen": "db/migrate_account_email_change_notice_v2.218.1.sql",
+      "destino": "db/migrate_account_email_change_notice_v2.218.1.sql",
+      "sha256": "9426fbff97ac77cbb63987a30f6e200be066e1adfb0c198e268f8c5f008c5e29",
+      "bytes": 843
+    },
+    {
+      "origen": "db/migrate_account_email_change_v2.218.0.sql",
+      "destino": "db/migrate_account_email_change_v2.218.0.sql",
+      "sha256": "647cb56de42b6304859d67dbc50b09253ff5236c90266172b411b7a12422b1b0",
+      "bytes": 1313
     },
     {
       "origen": "db/migrate_agente_e1_v2.208.0.sql",
@@ -457,8 +469,8 @@
     {
       "origen": "db/schema.sql",
       "destino": "db/schema.sql",
-      "sha256": "50b128a67ee0db81c8fb24cfe09eb793fc1a4b429abac6d69711ad827f117825",
-      "bytes": 72102
+      "sha256": "2b21ceca73f2f05426d214c585865b862c312a0c6400f117db8d4d0faa24d971",
+      "bytes": 74196
     },
     {
       "origen": "docs/history/CHANGELOG_v2.11.md",
@@ -559,8 +571,8 @@
     {
       "origen": "routes/account.js",
       "destino": "routes/account.js",
-      "sha256": "2b4d397723f3d6c3f42a319d73edfc829c83396a7e16e9270cf91a300f84cd6f",
-      "bytes": 69824
+      "sha256": "74e87dc71d9422d000ec7d6fe111fa87f5af9e7c5ac6c38bc943aac82a7f5b54",
+      "bytes": 70776
     },
     {
       "origen": "routes/agente.js",
@@ -577,8 +589,8 @@
     {
       "origen": "routes/config.js",
       "destino": "routes/config.js",
-      "sha256": "47f937d0fc65c2f0afc88635b14bb28e351cfc1d0bbcf62a2adb1ea2f9f52a37",
-      "bytes": 15089
+      "sha256": "52cea2001a9b908aa3d07b1938ff5e2ce2cb1ba79262a03b622d0174b7c67570",
+      "bytes": 15203
     },
     {
       "origen": "routes/connect.js",
@@ -625,8 +637,8 @@
     {
       "origen": "routes/mesas.js",
       "destino": "routes/mesas.js",
-      "sha256": "8e48e3bb4cb35033bdb1de510e624358d876641a8ac541c9befb90a80104b1b2",
-      "bytes": 220397
+      "sha256": "f262836f00da13293a1d80c8c6af7d9e73a6be90081e15f54f546208b1a11318",
+      "bytes": 220658
     },
     {
       "origen": "routes/notificationPreferences.js",
@@ -703,8 +715,20 @@
     {
       "origen": "schemas/index.js",
       "destino": "schemas/index.js",
-      "sha256": "660fe22a2901bdfb4f542d04a1b6a475b1e110d66ac48e6ad557732776efd40f",
-      "bytes": 45231
+      "sha256": "c8df7e07e6d52e30c157d2c79ce4e6ee58c16374fd67842d7a2a19d6ae97a784",
+      "bytes": 45572
+    },
+    {
+      "origen": "services/accountEmailChange.js",
+      "destino": "services/accountEmailChange.js",
+      "sha256": "cef821cb2ee035ef0a267cbcaef4b7b3325f6a8db4ee4390cb6777581b3ecc87",
+      "bytes": 11617
+    },
+    {
+      "origen": "services/accountEmailChangeNotices.js",
+      "destino": "services/accountEmailChangeNotices.js",
+      "sha256": "1056e4f66bd4e76efb0f3b38e64c118903bd9de4837f2cb31750a60670b3163b",
+      "bytes": 2566
     },
     {
       "origen": "services/agenteComensal.js",
@@ -739,8 +763,8 @@
     {
       "origen": "services/authRecoveryTransport.resend.js",
       "destino": "services/authRecoveryTransport.resend.js",
-      "sha256": "c6e8622dae3c75b34e9c0ba056ddc30a9e756f2a67eec2320f308cb70ec4c56a",
-      "bytes": 5257
+      "sha256": "8272f8894987b5a90933a3fc06732e48a66521f70e6014643f5399e5930c68ef",
+      "bytes": 6130
     },
     {
       "origen": "services/cardEligibility.js",
@@ -1021,8 +1045,8 @@
     {
       "origen": "utils/idempotency.js",
       "destino": "utils/idempotency.js",
-      "sha256": "9485658088f36e7921b7cb3c5e18da9903ff652d1d95c051b4607fd9598d7bce",
-      "bytes": 6683
+      "sha256": "bedb45325792ef158cb62d6913fb30196175bf58e96b9a68b7d0ccae57df2b3f",
+      "bytes": 6770
     },
     {
       "origen": "utils/money.js",

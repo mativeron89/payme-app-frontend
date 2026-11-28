@@ -76,6 +76,7 @@ export const PAYLOAD_KEYS = {
     'division_mode',
     'expected_participants',
     'guarantee_method',
+    'tip_setting',
     'items',
   ],
 } as const;

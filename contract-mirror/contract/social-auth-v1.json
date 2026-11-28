@@ -2,6 +2,80 @@
   "version": 1,
   "owner": "payme-app-backend",
   "activation": "local_dark",
+  "account_email_change": {
+    "flag": "ACCOUNT_EMAIL_CHANGE_ENABLED",
+    "capability_publicada": {
+      "ruta": "GET /api/config",
+      "path": "features.account_email_change",
+      "type": "boolean",
+      "descripcion": "Indica si las rutas de pedido y confirmación están habilitadas. Con false o si falta el campo, el cliente oculta la acción. Con true, el pedido sigue sujeto a los controles de la cuenta."
+    },
+    "default": false,
+    "off": {
+      "status": 404,
+      "body": {
+        "error": "not_found"
+      }
+    },
+    "request": {
+      "method": "POST",
+      "path": "/api/account/me/email-change",
+      "auth": "sesión PayMe",
+      "body": {
+        "new_email": "correo, hasta 255 caracteres",
+        "current_password": "la contraseña actual de la cuenta"
+      },
+      "accepted": {
+        "status": 202,
+        "body": {
+          "accepted": true
+        }
+      },
+      "errors": {
+        "400": [
+          "validation_error",
+          "email_unchanged"
+        ],
+        "403": [
+          "reauthentication_failed",
+          "password_required_for_email_change",
+          "email_change_external_identity"
+        ],
+        "429": [
+          "too_many_email_change_attempts"
+        ],
+        "503": [
+          "email_change_unavailable"
+        ]
+      },
+      "authorization": "Una cuenta con un proveedor externo vinculado sólo muestra el correo. El error email_change_external_identity impide ofrecer el cambio. También se aplican los errores comunes de requireAuth."
+    },
+    "confirm": {
+      "method": "POST",
+      "path": "/api/account/email-change/confirm",
+      "auth": "token de un uso, sin sesión",
+      "body": {
+        "token": "el token del enlace en base64url de 43 caracteres"
+      },
+      "success": {
+        "status": 200,
+        "body": {
+          "confirmed": true
+        }
+      },
+      "errors": {
+        "400": [
+          "validation_error"
+        ],
+        "403": [
+          "email_change_invalid"
+        ]
+      }
+    },
+    "link": "https://app.paymemx.com/#/cuenta/correo/confirmar?token={token}",
+    "ttl_minutes": 30,
+    "retry": "Un nuevo pedido válido reemplaza al anterior. Repetir una confirmación consumida devuelve 403 sin efectos."
+  },
   "signup_gate": {
     "env": "PUBLIC_SIGNUP_ENABLED",
     "open_value": "true",
