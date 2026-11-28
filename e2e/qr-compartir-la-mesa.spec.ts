@@ -86,14 +86,22 @@ async function medirElQr(qr: Locator, link: string) {
   }, link);
 }
 
-function esElQrDelLink(r: Awaited<ReturnType<typeof medirElQr>>): void {
+/**
+ * El tamaño depende del lugar: ~150–170 px en «Compartir la mesa» (§7) y, desde C318 (D1018, recomendación 6),
+ * más grande en la hoja del engranaje (`min(232px, 100%)` en `ux-miparte.css`). A 390 px de ancho.
+ */
+function esElQrDelLink(r: Awaited<ReturnType<typeof medirElQr>>, lugar: 'compartir' | 'hoja' = 'hoja'): void {
   expect(r.error).toBeNull();
   expect(r).toMatchObject({ viewBoxOk: true, paths: 1, iguales: true, enLaZona: 0, externos: 0 });
   expect(r.fondo).toBe(r.fondoEsperado);
   expect(r.oscuros).toBeGreaterThan(100);
-  // ~150–170 px (§7): a 390 px de ancho.
-  expect(r.ancho).toBeGreaterThanOrEqual(150);
-  expect(r.ancho).toBeLessThanOrEqual(180);
+  if (lugar === 'compartir') {
+    expect(r.ancho).toBeGreaterThanOrEqual(150);
+    expect(r.ancho).toBeLessThanOrEqual(180);
+  } else {
+    expect(r.ancho).toBeGreaterThanOrEqual(200);
+    expect(r.ancho).toBeLessThanOrEqual(232);
+  }
 }
 
 /** `a` va antes que `b` en el documento. */
@@ -284,7 +292,7 @@ test.describe('D622 · AF-3 · el QR de la mesa', () => {
     await expect(page.getByText('Link de invitación copiado ✓', { exact: true })).toBeVisible();
     const [copiado] = await copias(page);
     expect(copiado).toBe(mesa.link);
-    esElQrDelLink(await medirElQr(qr, copiado!));
+    esElQrDelLink(await medirElQr(qr, copiado!), 'compartir');
     await sondearLaRed(page);
     const r = await red.cerrar();
     expect(r.contados.sort(), JSON.stringify(r)).toEqual([...SONDAS_DE_RED].sort());

@@ -89,8 +89,8 @@ describe('C318 · lo que el selector NO muestra', () => {
 });
 
 describe('C318 · los estilos de la tanda cargan con el selector', () => {
-  it('🔴 PropinaDeLaMesa importa ux-miparte.css', () => {
-    for (const archivo of ['../PropinaDeLaMesa.tsx']) {
+  it('🔴 PropinaDeLaMesa y HojaDeLaMesa importan ux-miparte.css', () => {
+    for (const archivo of ['../PropinaDeLaMesa.tsx', '../HojaDeLaMesa.tsx']) {
       expect(readFileSync(new URL(archivo, import.meta.url), 'utf8'), archivo).toContain("import '../styles/ux-miparte.css';");
     }
   });

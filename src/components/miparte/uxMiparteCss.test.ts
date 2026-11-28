@@ -57,7 +57,25 @@ describe('C318 · la propina de la mesa', () => {
   });
 });
 
-describe('C318 · la hoja de estilos', () => {
+describe('C318 · el QR y WhatsApp en la hoja del engranaje', () => {
+  it('🔴 el QR de la hoja es más grande que los 160 px de siempre y no se sale de la hoja', () => {
+    const regla = cuerpo('.hoja-de-la-mesa .codigo-qr-svg');
+    expect(valor(regla, 'width')).toBe('min(232px, 100%)');
+    expect(valor(regla, 'height')).toBe('auto');
+    expect(valor(regla, 'aspect-ratio')).toBe('1');
+  });
+
+  it('🔴 la ayuda del QR en la hoja, a 16 px', () => {
+    expect(px(valor(cuerpo('.hoja-de-la-mesa .codigo-qr-ayuda'), 'font-size'))).toBeGreaterThanOrEqual(16);
+  });
+
+  it('🔴 el botón de WhatsApp de la hoja: 44 px de alto y a todo el ancho', () => {
+    const regla = cuerpo('.miparte-wa');
+    expect(px(valor(regla, 'min-height'))).toBeGreaterThanOrEqual(44);
+    expect(valor(regla, 'width')).toBe('100%');
+    expect(px(valor(regla, 'font-size'))).toBeGreaterThanOrEqual(16);
+  });
+
   it('sólo tokens de la paleta: ningún color suelto', () => {
     expect(CSS).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
   });

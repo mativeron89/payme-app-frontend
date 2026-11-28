@@ -1,6 +1,7 @@
-/* C318 · D1018 (recomendaciones 2, 8, 14 y 16) · tanda «Mi parte»: la
-   propina de la mesa. Sólo variables de `global.css` (no se edita ese
-   archivo). La carga `PropinaDeLaMesa.tsx`. */
+/* C318 · D1018 (recomendaciones 2, 6, 8, 14 y 16) · tanda «Mi parte»: la
+   propina de la mesa y la hoja del engranaje. Sólo variables de `global.css`
+   (no se edita ese archivo). Lo cargan `PropinaDeLaMesa.tsx` y
+   `HojaDeLaMesa.tsx`. */
 
 /* La propina de la mesa: las cinco pastillas en una grilla de columnas iguales,
    así el 0 % mide lo mismo que las demás también a 320 px (con `flex` y
@@ -42,6 +43,31 @@
 }
 
 .propina-mesa-confirmar p {
+  font-size: var(--fs-body);
+}
+
+/* La hoja del engranaje: el QR más grande (la zona de silencio de 4 módulos va
+   dentro del SVG), sin salirse de la hoja a 320 px. */
+.hoja-de-la-mesa .codigo-qr-svg {
+  width: min(232px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.hoja-de-la-mesa .codigo-qr-ayuda {
+  font-size: var(--fs-body);
+}
+
+/* «Compartir por WhatsApp», entre el QR y «Copiar link». */
+.miparte-wa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: var(--tap-min);
+  margin: 0 0 var(--sp-3);
+  border-radius: 14px;
   font-size: var(--fs-body);
 }
 
