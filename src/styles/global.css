@@ -169,7 +169,8 @@
   --border: #e3e9f0;
   --border-control: #7b8aa0;
   --text: #101e3b; /* 15.37:1 sobre --bg — medido acá; el doc dice 15.38 (redondeo) */
-  --text-muted: #5b6b82; /* 5.05 sobre --bg · 5.43 sobre --surface · 5.19 sobre --surface-2 */
+  --text-muted: #51617a; /* 5.85 sobre --bg · 6.29 sobre --surface · 6.01 sobre --surface-2 */
+  --escanear-inicio: #e5602b;
   --text-faint: #7d8ca1; /* 3.42:1 — SOLO decorativo, nunca información */
   --on-dark: #ffffff; /* 16.36:1 sobre navy */
   --on-dark-muted: rgba(255, 255, 255, 0.72); /* ≥8:1 sobre navy */
@@ -2345,44 +2346,6 @@ body::before {
    completo de la columna, radio del sistema y la sombra de la tarjeta montada
    (§5 bis · D). Es el único elemento oscuro de la pantalla.
    ══════════════════════════════════════════════════════════════════════════ */
-
-/* D212 · las esquinas del marco (`.scan-corner`) se fueron con la cámara en
-   vivo: la foto la encuadra la cámara del teléfono. Queda la línea de barrido
-   sobre la foto mientras se sube. */
-.scan-line {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  height: 2px;
-  background: var(--teal);
-  box-shadow: 0 0 8px var(--teal);
-  animation: scan 2.4s ease-in-out infinite;
-}
-/* En porcentajes, no en píxeles: los 30px/270px de antes estaban atados a la
-   altura exacta del marco viejo y se salían del recuadro al cambiarla. */
-@keyframes scan {
-  0%,
-  100% {
-    top: 10%;
-  }
-  50% {
-    top: 88%;
-  }
-}
-
-/* §1.6 lo pide explícito, y hasta hoy no se cumplía: el barrido es el único
-   bucle de esta pantalla. Con movimiento reducido la línea se queda quieta al
-   medio — sigue marcando el marco como activo sin animar nada. El estado real
-   lo dicen el texto y el `aria-busy`, no la línea. */
-@media (prefers-reduced-motion: reduce) {
-  .scan-line {
-    animation: none;
-    top: 50%;
-  }
-}
-
-
-
 
 /* D177 · `.scan-frame`, `.scan-frame-slot`, `.scan-glyph`, `.scan-title-card`,
    `.scan-flow-scroll` y `.scan-hint` se fueron con la pantalla intermedia: la
@@ -12798,7 +12761,7 @@ h1.pay-title-lbl {
 /* D846: sólo el escaneo cambia de tamaño; los otros pasos conservan sus controles. */
 .appbar-center[data-guia="camara"] .appbar-fab {
   width: 64px; height: 64px; top: -32px;
-  background: linear-gradient(135deg, var(--brand) 0%, #cf4f17 100%);
+  background: linear-gradient(135deg, var(--escanear-inicio) 0%, #cf4f17 100%);
 }
 .appbar-label { font-size: var(--fs-xs); }
 .appbar-item { font-weight: 600; }
@@ -12915,4 +12878,107 @@ li:not(:last-child) > .persona-deslizable { border-bottom: 1px solid var(--borde
   line-height: var(--lh-sm);
   font-weight: 500;
   color: var(--warning);
+}
+
+/* Duraciones por interacción. El ritmo entre tarjetas se define por separado. */
+:root {
+  --mov-marcar: 150ms;
+  --mov-propina: 180ms;
+  --mov-pantalla: 200ms;
+  --mov-hoja: 250ms;
+  --mov-progreso: 300ms;
+  --mov-platillo: 350ms;
+  --mov-celebrar: 500ms;
+  --mov-escalon: 40ms;
+  --curva-marcar: cubic-bezier(.34, 1.56, .64, 1);
+  --curva-propina: ease-in-out;
+  --curva-pantalla: ease-out;
+  --curva-hoja: cubic-bezier(.2, 0, 0, 1);
+  --curva-progreso: ease-out;
+  --curva-platillo: cubic-bezier(.16, 1, .3, 1);
+  --curva-celebrar: cubic-bezier(.18, .89, .32, 1.28);
+}
+
+/* Sólo elementos que presentan el importe por separado. */
+.importe, .tk-price, .tk-edit-input.amt, .ticket-title-amount, .tk-desglose dd,
+.ticket-digital-price, .ticket-digital-total strong, .ticket-digital-desglose dd,
+.mesa-paid, .mi-meta-amt > b, .mi-parte-amt, .qc-precio, .qc-parte,
+.mi-parte-desglose-fila:not(.mi-parte-desglose-propina) > dd, .mi-parte-plato > dd:not(:has(span)), .shortfall-person > span:last-child,
+.pay-total-card > strong, .pay-total-desglose dd, .recibo-summary-total,
+.pantalla-ticket-pie-monto, .pago-amt, .hist-amt, .hist-detail-amount, .fila-ticket-monto, .eleccion-fila-monto,
+.est-total, .est-fila-monto, .est-mes > strong, .est-plato-monto, .est-consumo-monto,
+.rest-monto, .rest-visita-monto, .evo-celdas dd, .evo-barra-monto, .agente-presupuesto-cifra b,
+.agente-presupuesto-input, .vjt-total-monto, .vjt-monto, .vjt-ajustes dd, .vjr-linea,
+.tip-block input[inputmode="decimal"], .propina-mesa-otro input, .vjm-monto, .vjv-lista-der > strong,
+.vjv-monto > span[aria-hidden="true"], .vjq-parte, .vjb-consumo-monto, .vjb-cifra, .vjv-tr-monto, .vjl-gasto-monto,
+.vjd-tipo-monto, .vjd-lugar-monto, .vjd-item-monto, .vjd-resumen dd {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.estado-vacio {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  animation: aparecer-suave var(--mov-pantalla) var(--curva-pantalla);
+}
+.estado-vacio > svg, .estado-vacio-accion { color: var(--link); }
+.estado-vacio-accion { text-decoration: underline; }
+.estado-vacio:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+
+.esqueleto-ticket {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(16, 30, 59, 0.58);
+}
+.esqueleto-ticket-papel {
+  display: grid;
+  gap: var(--sp-2);
+  width: min(65%, 220px);
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-2);
+}
+.esqueleto-ticket-papel span {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  animation: pulso-del-ticket 1.4s ease-in-out infinite alternate;
+}
+.esqueleto-ticket-papel span:first-child { width: 64%; }
+.esqueleto-ticket-papel span:last-child { width: 40%; justify-self: end; }
+@keyframes pulso-del-ticket { to { opacity: .5; } }
+@keyframes aparecer-suave { from { opacity: .7; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mov-marcar: 100ms;
+    --mov-propina: 100ms;
+    --mov-pantalla: 100ms;
+    --mov-hoja: 100ms;
+    --mov-progreso: 100ms;
+    --mov-platillo: 100ms;
+    --mov-celebrar: 100ms;
+    --mov-escalon: 0ms;
+    --curva-marcar: linear;
+    --curva-propina: linear;
+    --curva-pantalla: linear;
+    --curva-hoja: linear;
+    --curva-progreso: linear;
+    --curva-platillo: linear;
+    --curva-celebrar: linear;
+  }
+  .esqueleto-ticket-papel span { animation: aparecer-suave var(--mov-pantalla) linear; }
 }

@@ -139,6 +139,8 @@ const ENMIENDA_D310_APP: Readonly<Record<string, string>> = {
 };
 
 function valorRatificado(artefacto: string, token: string, historico: string): string {
+  // D1023 · a99242c251cfd2fc83bc51b79f240aa1a7003bf02c2f4cd440f029cd3c4cc0da
+  if (artefacto === 'app' && token === '--text-muted') return '#51617A';
   return artefacto === 'app' ? ENMIENDA_D310_APP[token] ?? historico : historico;
 }
 

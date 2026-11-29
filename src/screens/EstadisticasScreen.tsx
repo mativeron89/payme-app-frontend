@@ -1,3 +1,4 @@
+import { EstadoVacio } from '../components/EstadoVacio';
 import { useCallback, useEffect, useState } from 'react';
 import { useIdioma } from '../i18n/idioma';
 import { api } from '../api';
@@ -238,22 +239,18 @@ export function EstadisticasScreen() {
               clave={efectiva}
             />
             {!conAnillo && otroPeriodo ? (
-              <div className="mesa-empty">
-                <div className="mesa-empty-title">{t('No registramos consumos en este período.')}</div>
-              </div>
+              <EstadoVacio titulo={t('No registramos consumos en este período.')} icono="receipt" accion={t('Ir a Inicio')} onClick={() => navigate('home')} />
             ) : otroPeriodo ? null : !conAnillo && sinActividad ? (
               /* Vacío REAL, sin borde. NO se pinta "$0.00 gastado": no gastar
                  nada y no tener datos son cosas distintas. */
-              <div className="mesa-empty">
-                <div className="mesa-empty-title">{t('Todavía no registramos consumos este mes.')}</div>
-              </div>
+              <EstadoVacio titulo={t('Todavía no registramos consumos este mes.')} icono="receipt" accion={t('Ir a Inicio')} onClick={() => navigate('home')} />
             ) : (
               <>
                 {/* El ancla de la pantalla. Con el anillo, el ancla es la burbuja. */}
                 {!conAnillo && (
                 <div className="stat-hero">
                   <div className="stat-hero-lbl">{t('Este mes')}</div>
-                  <div className="stat-hero-amt">{pesos(stats.month.spent_cents)}</div>
+                  <div className={Number.isFinite(stats.month.spent_cents) ? 'stat-hero-amt importe' : 'stat-hero-amt'}>{pesos(stats.month.spent_cents)}</div>
                 </div>
 
                 )}
@@ -265,7 +262,7 @@ export function EstadisticasScreen() {
                     <div className="stat-lbl">{t('Visitas')}</div>
                   </div>
                   <div className="stat-cell">
-                    <div className="stat-num tabular">{pesos(stats.month.avg_per_visit_cents)}</div>
+                    <div className={Number.isFinite(stats.month.avg_per_visit_cents) ? 'stat-num tabular importe' : 'stat-num tabular'}>{pesos(stats.month.avg_per_visit_cents)}</div>
                     <div className="stat-lbl">{t('Promedio por visita')}</div>
                   </div>
                 </div>
@@ -359,29 +356,27 @@ function ResumenDelPeriodo({ consumo, clave }: { consumo: ConsumoDelMes; clave: 
     <section className="est-resumen est-panel" aria-labelledby="est-resumen-titulo">
       <h2 id="est-resumen-titulo">{esConsumo ? t('Tu consumo registrado') : t('Tu gasto registrado')}</h2>
       {vacio ? (
-        <p className="est-vacio">
-          {esConsumo
+        <EstadoVacio claseTitulo="est-vacio" icono="receipt" accion={t('Ir a Inicio')} onClick={() => navigate('home')} titulo={esConsumo
             ? t('Todavía no registramos consumos {0}.', sufijoDePeriodo(clave, t))
-            : t('Todavía no registramos pagos {0}.', sufijoDePeriodo(clave, t))}
-        </p>
+            : t('Todavía no registramos pagos {0}.', sufijoDePeriodo(clave, t))} />
       ) : (
         <div className="est-total">{formatMXN(consumo.totalCents)}</div>
       )}
       <dl className="est-resumen-datos">
         <div><dt>{t('Visitas')}</dt><dd>{consumo.visits}</dd></div>
-        <div><dt>{t('Promedio por visita')}</dt><dd className={promedio === null ? 'est-no-disponible' : undefined}>{promedio === null ? t('No disponible') : formatMXN(promedio)}</dd></div>
+        <div><dt>{t('Promedio por visita')}</dt><dd className={promedio === null ? 'est-no-disponible' : 'importe'}>{promedio === null ? t('No disponible') : formatMXN(promedio)}</dd></div>
       </dl>
     </section>
   );
 }
 
 /** Una diferencia con flecha y signo: «↑ +$640 (+94.1%)». En cero, sin flecha. */
-function Diferencia({ signo, texto }: { signo: number; texto: string }) {
+function Diferencia({ signo, texto, importe }: { signo: number; texto: string; importe?: boolean }) {
   return (
     <dd>
       {signo > 0 && <IconoDeEstadisticas nombre="flecha-arriba" tamano={16} />}
       {signo < 0 && <IconoDeEstadisticas nombre="flecha-abajo" tamano={16} />}
-      <span>{texto}</span>
+      <span className={importe ? 'importe' : undefined}>{texto}</span>
     </dd>
   );
 }
@@ -425,7 +420,7 @@ function ComparacionDeMeses({ acceso, base }: { acceso: Sondeo<Evolucion>; base:
           <dl className="est-diferencias">
             <div>
               <dt>{rotuloDeLaBase(base, idioma)}</dt>
-              <Diferencia signo={comparacion.diferenciaCents} texto={`${importeConSigno(comparacion.diferenciaCents)}${porcentajeTexto !== null ? ` (${porcentajeTexto})` : ''}`} />
+              <Diferencia importe={porcentajeTexto === null} signo={comparacion.diferenciaCents} texto={`${importeConSigno(comparacion.diferenciaCents)}${porcentajeTexto !== null ? ` (${porcentajeTexto})` : ''}`} />
             </div>
             <div>
               <dt>{t('Visitas')}</dt>
@@ -435,7 +430,7 @@ function ComparacionDeMeses({ acceso, base }: { acceso: Sondeo<Evolucion>; base:
               <dt>{t('Promedio por visita')}</dt>
               {comparacion.diferenciaPromedioCents === null
                 ? <dd className="est-no-disponible">{t('No disponible')}</dd>
-                : <Diferencia signo={comparacion.diferenciaPromedioCents} texto={importeConSigno(comparacion.diferenciaPromedioCents)} />}
+                : <Diferencia importe signo={comparacion.diferenciaPromedioCents} texto={importeConSigno(comparacion.diferenciaPromedioCents)} />}
             </div>
           </dl>
           {porcentajeTexto === null && (
