@@ -76,7 +76,7 @@ describe('sistema de diseño · §1 color', () => {
     expect(token('surface-2')).toBe('#f8fafc')
     expect(token('border')).toBe('#e3e9f0')
     expect(token('text')).toBe('#101e3b')
-    expect(token('text-muted')).toBe('#5b6b82')
+    expect(token('text-muted')).toBe('#51617a')
     expect(token('text-faint')).toBe('#7d8ca1')
     expect(token('on-dark')).toBe('#ffffff')
     expect(token('on-dark-muted')).toBe('rgba(255, 255, 255, 0.72)')
@@ -129,9 +129,9 @@ describe('sistema de diseño · §1 color', () => {
   it('--text-muted pasa AA en las TRES superficies, que es la corrección que lo trajo', () => {
     // El --text-muted viejo era #64748b: 4.43:1 sobre el fondo de página,
     // por debajo del mínimo. El nuevo pasa en las tres.
-    expect(contrast('text-muted', 'bg')).toBeCloseTo(5.05, 1)
-    expect(contrast('text-muted', 'surface')).toBeCloseTo(5.43, 1)
-    expect(contrast('text-muted', 'surface-2')).toBeCloseTo(5.19, 1)
+    expect(contrast('text-muted', 'bg')).toBeCloseTo(5.85, 1)
+    expect(contrast('text-muted', 'surface')).toBeCloseTo(6.29, 1)
+    expect(contrast('text-muted', 'surface-2')).toBeCloseTo(6.01, 1)
     for (const surface of ['bg', 'surface', 'surface-2']) {
       expect(contrast('text-muted', surface)).toBeGreaterThanOrEqual(4.5)
     }

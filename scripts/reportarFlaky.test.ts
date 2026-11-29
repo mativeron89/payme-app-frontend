@@ -115,11 +115,13 @@ describe('POR LECTURA · el paso que GATEA no se tocó', () => {
   const yml = readFileSync(CI_YML, 'utf8');
 
   it('🔴 `npx playwright test` sigue pelado · sin pipe, sin redirección', () => {
+    const flujo = load(yml) as { jobs: { playwright: { strategy: { matrix: { shard: number[] } } } } };
+    expect(flujo.jobs.playwright.strategy.matrix.shard).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const linea = yml.split('\n').find((l) => l.includes('npx playwright test'));
     expect(linea, 'desapareció el paso de playwright').toBeDefined();
     // D493 · el shard es el único argumento, y viaja por `env` (`$SHARD`). Su
     // denominador y la matriz los fija `fallasDelGrafo` en `despliegue.test.ts`.
-    expect(linea!.trim()).toBe('- run: npx playwright test --shard "$SHARD/4"');
+    expect(linea!.trim()).toBe('- run: npx playwright test --shard "$SHARD/8"');
     // Un `| tee` acá se comería el exit code: el shell de un `run:` es `bash -e`
     // SIN `pipefail`. La compuerta quedaría abierta sin que nadie lo note.
     expect(linea).not.toContain('|');

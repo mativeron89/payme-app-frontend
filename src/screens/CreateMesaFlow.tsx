@@ -95,6 +95,7 @@ import { navigate, replaceRoute } from '../router';
 import { guardarTicketEscaneado } from './viajes/ticketEscaneado';
 import { nombreDeViajeRecordado } from './viajes/circuloDelViaje';
 import { useCapacidadViajes } from '../api/viajes';
+import { Esqueleto } from '../components/Esqueleto';
 import { formatMXN } from '../utils/format';
 import { centsToString, sumCents } from '../utils/money';
 import { ejemploLocal, useEjemplo } from '../ayuda/ejemplo/estadoEjemplo';
@@ -2634,7 +2635,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
           </button>
           {/* <h1> y no <div>: es el único título de esta pantalla. */}
           <h1 className="camara-titulo">{tituloDelEscaneo}</h1>
-          <div className="camara-sub" aria-live="polite" aria-atomic="true">
+          <div id="etapa-del-escaneo" className="camara-sub" aria-live="polite" aria-atomic="true">
             {scanning
               ? (uploadPercentage === 100 || (IS_MOCK && uploadProgress === null)
                 ? t('Leyendo el ticket…')
@@ -2689,7 +2690,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
             ) : (
               <Icon name="camera" size={48} />
             )}
-            {scanning && <div className="scan-line" />}
+            {scanning && <Esqueleto descripcionId="etapa-del-escaneo" />}
           </div>
           )}
         </div>

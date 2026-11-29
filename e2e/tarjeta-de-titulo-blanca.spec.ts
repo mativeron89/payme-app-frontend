@@ -412,7 +412,7 @@ test('estadísticas · con consumo', async ({ page }) => {
   expect([periodo.tamano, periodo.peso]).toEqual(['16px', '700']);
   // K1 (D482) · «En curso» en letra chica junto al mes.
   const estado = (await pieza(tarjeta(page), '.est-periodo-estado'))!;
-  expect([estado.tamano, estado.color]).toEqual(['14px', 'rgb(91, 107, 130)']);
+  expect([estado.tamano, estado.color]).toEqual(['14px', 'rgb(81, 97, 122)']);
   // El total, una sola vez, en el resumen: 40/800.
   await expect(tarjeta(page).locator('.est-total')).toHaveCount(0);
   await expect(page.locator('.est-resumen .est-total')).toHaveCount(1);

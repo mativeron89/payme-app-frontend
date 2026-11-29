@@ -193,7 +193,7 @@ test.describe('D240 punto 3 · el listado al elegir', () => {
       return { cantFin: c.right, nombreInicio: n.left, color: getComputedStyle(r.querySelector('.qc-cant')!).color };
     });
     expect(pos.cantFin).toBeLessThanOrEqual(pos.nombreInicio);
-    expect(pos.color).toBe('rgb(91, 107, 130)');
+    expect(pos.color).toBe('rgb(81, 97, 122)');
 
     const tomado = page.locator('.qc-renglon [data-estado="tomado"]').first();
     // AF-4 · con el dato del dueño, las iniciales (un invitado viejo sin cuenta: «?») en la misma segunda línea.

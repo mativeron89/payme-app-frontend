@@ -2234,9 +2234,9 @@ function fallasDeGatesPrevios(yml: string): string[] {
  *     `probado` desde su paso `consulta`, que es el que corre `ci-ya-probado`;
  *   · `checks` y `playwright` esperan sólo a `decidir`, con la condición de
  *     salteo exacta;
- *   · `playwright` tiene la matriz `shard: [1, 2, 3, 4]` sin `include`/`exclude`,
- *     y su comando es EXACTAMENTE `npx playwright test --shard "$SHARD/4"`: el
- *     denominador es el largo de la matriz. Un `/8` con cuatro entradas correría
+ *   · `playwright` tiene la matriz `shard: [1, 2, 3, 4, 5, 6, 7, 8]` sin `include`/`exclude`,
+ *     y su comando es EXACTAMENTE `npx playwright test --shard "$SHARD/8"`: el
+ *     denominador es el largo de la matriz. Un `/16` con ocho entradas correría
  *     la mitad de los recorridos y daría verde;
  *   · `build` espera a los tres, corre con `always()`, y es el único que publica.
  */
@@ -2294,7 +2294,7 @@ function fallasDelGrafo(yml: string): string[] {
 
   const pw = job('playwright');
   if (pw !== undefined) {
-    const MATRIZ = { 'fail-fast': false, matrix: { shard: [1, 2, 3, 4] } };
+    const MATRIZ = { 'fail-fast': false, matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8] } };
     // Por estructura y con claves ordenadas: en YAML el orden de un mapping no
     // cambia su significado (P81), así que no puede cambiar el veredicto.
     const canonico = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) =>
@@ -2306,8 +2306,8 @@ function fallasDelGrafo(yml: string): string[] {
     }
     const corridas = pw.pasos.filter((p) => rolDePaso(p.claves) === 'playwright');
     const cmds = corridas.flatMap((p) => comandosDe(texto(p.claves['run']) ?? ''));
-    if (corridas.length !== 1 || cmds.length !== 1 || cmds[0] !== 'npx playwright test --shard "$SHARD/4"') {
-      fallas.push(`la corrida de Playwright no es exactamente \`npx playwright test --shard "$SHARD/4"\`: ${JSON.stringify(cmds)}`);
+    if (corridas.length !== 1 || cmds.length !== 1 || cmds[0] !== 'npx playwright test --shard "$SHARD/8"') {
+      fallas.push(`la corrida de Playwright no es exactamente \`npx playwright test --shard "$SHARD/8"\`: ${JSON.stringify(cmds)}`);
     }
     const poblacion = pw.pasos.filter((p) => rolDePaso(p.claves) === 'poblacion-playwright');
     if (poblacion.length !== 1 || corridas.length !== 1 || poblacion[0]!.indice !== corridas[0]!.indice + 1) {
@@ -2630,7 +2630,7 @@ describe('el camino de publicación · leído de los PASOS, no del texto', () =>
       ['build', /^npm run build$/],
       // D493 · el comando EXACTO del shard: `fallasDelGrafo` ata su
       // denominador al largo de la matriz.
-      ['playwright', /^npx playwright test --shard "\$SHARD\/4"$/],
+      ['playwright', /^npx playwright test --shard "\$SHARD\/8"$/],
     ];
     const faltan = antesDeCadaUno.flatMap(({ donde, cmds }) =>
       GATES.filter(([, re]) => !cmds.some((c) => re.test(c))).map(([n]) => `${donde}: ${n}`),
@@ -3292,11 +3292,11 @@ describe('🔴 D493 · el grafo de jobs y el salteo de main', () => {
       CHECKS.replace("if: needs.decidir.outputs.probado != 'true'", "if: github.event_name == 'pull_request'"),
       fallasDeGatesPrevios, /salteo/],
     ['«checks» sin esperar a decidir', CHECKS, CHECKS.replace('    needs: decidir\n', ''), fallasDelGrafo, /espera/],
-    ['una matriz de 3 con el comando en /4', '        shard: [1, 2, 3, 4]', '        shard: [1, 2, 3]', fallasDelGrafo, /estrategia/],
-    ['un `include` en la matriz', '        shard: [1, 2, 3, 4]', '        shard: [1, 2, 3, 4]\n        include:\n          - shard: 5',
+    ['una matriz incompleta con el comando en /8', '        shard: [1, 2, 3, 4, 5, 6, 7, 8]', '        shard: [1, 2, 3, 4, 5, 6, 7]', fallasDelGrafo, /estrategia/],
+    ['un `include` en la matriz', '        shard: [1, 2, 3, 4, 5, 6, 7, 8]', '        shard: [1, 2, 3, 4, 5, 6, 7, 8]\n        include:\n          - shard: 9',
       fallasDelGrafo, /estrategia/],
-    ['el denominador del shard en 8', 'npx playwright test --shard "$SHARD/4"',
-      'npx playwright test --shard "$SHARD/8"', fallasDelGrafo, /exactamente/],
+    ['el denominador del shard en 7', 'npx playwright test --shard "$SHARD/8"',
+      'npx playwright test --shard "$SHARD/7"', fallasDelGrafo, /exactamente/],
     ['«decidir» con `if:`', '  decidir:\n    runs-on: ubuntu-latest',
       "  decidir:\n    if: github.event_name == 'push'\n    runs-on: ubuntu-latest", fallasDelGrafo, /decidir/],
     ['el output `probado` desde otro paso', '      probado: ${{ steps.consulta.outputs.probado }}',

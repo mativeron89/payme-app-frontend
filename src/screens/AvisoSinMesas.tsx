@@ -1,3 +1,4 @@
+import { EstadoVacio } from '../components/EstadoVacio';
 import type { AppBottomBarProps } from '../components/AppBottomBar';
 import { Icon } from '../components/Icon';
 import { useIdioma } from '../i18n/idioma';
@@ -14,20 +15,18 @@ import { useIdioma } from '../i18n/idioma';
 export function AvisoSinMesas({ accion }: { accion: NonNullable<AppBottomBarProps['center']> }) {
   const { t } = useIdioma();
   return (
-    <button type="button" className="aviso-sin-mesas btn"
+    <EstadoVacio inicio titulo={t('No tienes mesas abiertas')}
       onClick={accion.onClick}
       disabled={accion.disabled || accion.busy}
       aria-busy={accion.busy || undefined}
       aria-label={accion.ariaLabel ? `${t('No tienes mesas abiertas')}. ${accion.ariaLabel}` : t('No tienes mesas abiertas. Escanear un ticket')}
-    >
-      <span className="aviso-sin-mesas-titulo">{t('No tienes mesas abiertas')}</span>
-      <span className="aviso-sin-mesas-cuerpo">
+      accion={<>
         <span>{t('Toca el')}</span>
         <span className="aviso-sin-mesas-camara" role="img" aria-label={t('ícono de cámara')}>
           <Icon name="camera" size={20} />
         </span>
         <span>{t('para abrir una')}</span>
-      </span>
-    </button>
+      </>}
+    />
   );
 }
