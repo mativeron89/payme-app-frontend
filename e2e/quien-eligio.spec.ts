@@ -4,7 +4,7 @@ import { enTuMesaConLaLista } from './_mesa';
 
 /**
  * D622 · AF-4 · mejoras 2 y 3 · D628 · D639 · quién eligió cada plato (iniciales) y «Se sumaron N de M», con
- * `members_version=1` (App Backend 2.210.0, `contract/mesa-miembros-v1.json`).
+ * `members_version=2` (App Backend 2.218.5, `contract/mesa-miembros-v1.json`).
  *
  * Se mide en el mock, con los pagos apagados: la mesa del organizador (La Parolaccia, $840, 4 personas). El mock
  * tiene a quien mira y a «los demás» juntos (iniciales inventadas fijas, «AM»). Para más personas se reemplaza la
@@ -168,7 +168,7 @@ test.describe('D622 · AF-4 · quién eligió cada plato', () => {
     await enTuMesaConLaLista(page);
     const seis = [f(1, 'AM'), f(2, 'LP'), f(3, 'JR'), f(4, 'SF'), f(5, 'MR'), f(6, 'L')];
     await respuestaDelDueno(page, {
-      members: { joined_count: 9, expected_count: 10, list: [f(0, 'MV', true), ...seis, f(7, 'ÁÑ'), f(8, '?')], list_more: 0 },
+      members: { joined_count: 9, expected_count: 10, list: [f(0, 'MV', true), ...seis, f(7, 'ÁÑ'), f(8, '?')].map((persona) => ({ ...persona, selection_status: null })), list_more: 0 },
       porPlato: { 'Tiramisú': { picked_by: seis, picked_by_more: 2 } },
     });
     const tiramisu = renglon(page, 'Tiramisú').locator('[data-estado="tomado"]');
@@ -184,7 +184,7 @@ test.describe('D622 · AF-4 · quién eligió cada plato', () => {
     await expect(tarjeta).toBeVisible();
     // Quien mira (organizador) y «los demás»: 2 de los 4 esperados.
     await expect(tarjeta.locator('.estado-mesa-personas-texto')).toHaveText('Se sumaron 2 de 4');
-    await expect(tarjeta.locator('.estado-mesa-personas .qc-ficha')).toHaveText(['Tú', 'AM', '?', '?']);
+    await expect(tarjeta.locator('.estado-mesa-personas .qc-ficha')).toHaveText([/^\p{L}{1,2}$/u, 'AM', '?', '?']);
     await expect(tarjeta.locator('.qc-ficha--falta')).toHaveCount(2);
     // Sólo el titular se anuncia.
     await expect(tarjeta.locator('[role="status"]')).toHaveCount(1);
@@ -218,7 +218,7 @@ test.describe('D622 · AF-4 · quién eligió cada plato', () => {
     await plantarAjenos(page, code);
     await enTuMesaConLaLista(page);
     await respuestaDelDueno(page, {
-      members: { joined_count: 2, expected_count: 4, list: [f(0, 'MV', true), { ...f(1, 'AM'), first_name: 'Ana' }], list_more: 0 },
+      members: { joined_count: 2, expected_count: 4, list: [{ ...f(0, 'MV', true), selection_status: null }, { ...f(1, 'AM'), selection_status: 'con_seleccion', first_name: 'Ana' }], list_more: 0 },
       porPlato: { 'Tiramisú': { picked_by: [{ ...f(1, 'AM'), first_name: 'Ana' } as unknown as Ficha], picked_by_more: 0 } },
     });
     const tiramisu = renglon(page, 'Tiramisú').locator('[data-estado="tomado"]');
@@ -230,12 +230,31 @@ test.describe('D622 · AF-4 · quién eligió cada plato', () => {
   test('🔴 en partes iguales no hay dueño de un plato (D79): sin fichas aunque el dueño las mande', async ({ page }) => {
     await abrirMesa(page, { modo: 'igual' });
     await respuestaDelDueno(page, {
-      members: { joined_count: 2, expected_count: 4, list: [f(0, 'MV', true), f(1, 'AM')], list_more: 0 },
+      members: { joined_count: 2, expected_count: 4, list: [{ ...f(0, 'MV', true), selection_status: null }, { ...f(1, 'AM'), selection_status: 'con_seleccion' }], list_more: 0 },
       porPlato: { 'Tiramisú': { picked_by: [f(1, 'AM')], picked_by_more: 0 } },
     });
     await page.waitForTimeout(500);
     await expect(page.locator('.qc-quien')).toHaveCount(0);
   });
+
+  for (const modo of ['igual', 'consumo'] as const) {
+    test(`C326 · las iniciales y el estado de cada persona en ${modo}`, async ({ page }) => {
+      await abrirMesa(page, { modo });
+      await respuestaDelDueno(page, {
+        members: { joined_count: 3, expected_count: 3, list_more: 0, list: [
+          { ...f(0, 'MV', true), selection_status: 'con_seleccion' },
+          { ...f(1, 'AM'), selection_status: 'sin_seleccion' },
+          { ...f(2, 'LP'), selection_status: null },
+        ] },
+        porPlato: {},
+      });
+      const fichas = page.locator('.qc-fichas--mesa');
+      await expect(fichas.getByRole('img', { name: 'MV, Ya eligió', exact: true })).toHaveText('MVYa eligió');
+      await expect(fichas.getByRole('img', { name: 'AM, Falta elegir', exact: true })).toHaveText('AMFalta elegir');
+      await expect(fichas.getByRole('img', { name: 'LP', exact: true })).toHaveText('LP');
+      await expect(fichas).toHaveText('MVYa eligióAMFalta elegirLP');
+    });
+  }
 
   test('EN · «AM picked it» y «2 of 4 have joined»', async ({ page }) => {
     const code = await abrirMesa(page, { idioma: 'en' });

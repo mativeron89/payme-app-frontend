@@ -10554,6 +10554,24 @@ h1.pay-title-lbl {
   font-size: 11px;
 }
 
+.qc-fichas--mesa {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.qc-miembro {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.estado-mesa .estado-mesa-personas {
+  flex-wrap: wrap;
+}
+
 .propina-mesa-lectura {
   margin: 0 0 12px;
   font-size: var(--fs-sm);

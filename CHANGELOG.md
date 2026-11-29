@@ -1,3 +1,7 @@
+## 0.288.0 · 2026-11-29
+
+- En la mesa, las iniciales muestran quién ya eligió y a quién le falta elegir, tanto por consumo como en partes iguales.
+
 ## 0.287.0 · 2026-11-28
 
 - Cuando el servidor habilita el cambio de correo, las cuentas sin proveedor vinculado pueden solicitarlo en Más y confirmar el correo nuevo desde el enlace recibido.

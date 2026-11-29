@@ -84,7 +84,7 @@ describe('colorDeFicha · el color no lleva significado', () => {
 });
 
 describe('personasDeLaMesa · «Se sumaron N de M» (mejora 2)', () => {
-  const lista = (n: number) => Array.from({ length: n }, (_, i) => f(i, 'A', i === 0));
+  const lista = (n: number) => Array.from({ length: n }, (_, i) => ({ ...f(i, 'A', i === 0), selection_status: null }));
 
   it('🔴 «Se sumaron 3 de 4», con las tres fichas y un «?» por el que falta', () => {
     expect(personasDeLaMesa({ joinedCount: 3, expectedCount: 4, fichas: lista(3), mas: 0 }, t)).toEqual({

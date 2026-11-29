@@ -2,7 +2,7 @@
  * D622 · mejoras 2 y 3 · D628 · D639 · «los de la mesa» · App Backend 2.210.0
  * (`contract-mirror/contract/mesa-miembros-v1.json`, `payme.app.mesa_miembros/v1`).
  *
- * Con `members_version=1`, el detalle (`GET /api/mesas/:code`) suma `mesa.members`
+ * Con `members_version=2`, el detalle (`GET /api/mesas/:code`) suma `mesa.members`
  * y, en cada plato, `picked_by` y `picked_by_more`. El detalle se castea sin
  * decodificador, y el contrato pide leer estas claves «con un decodificador propio
  * que ignora lo que no entiende». Eso hace este módulo, como `miParte.ts`.
@@ -13,13 +13,13 @@
  *   · `null`: vino en null (quien mira tiene una invitación sin aceptar, o el
  *     dueño no pudo leerlo). También rige lo de hoy.
  *
- * Sólo salen del servidor la inicial, el orden de llegada y si es quien mira:
+ * La lista agrega el estado a las iniciales, al orden de llegada y a la marca propia:
  * nunca el nombre, montos ni identificadores (D628). Este módulo no acepta una
  * ficha con una clave de más, así que un cambio futuro del dueño no puede
  * colar un nombre en la pantalla sin pasar por acá.
  */
 
-/** Una persona de la mesa, como la manda el dueño: exactamente estas tres claves. */
+/** Una ficha por plato. La lista de la mesa extiende estas tres claves. */
 export interface FichaDeMiembro {
   /** Orden de llegada (0 = organizador). No es un id: cambia de mesa a mesa. */
   readonly ordinal: number;
@@ -29,6 +29,10 @@ export interface FichaDeMiembro {
   readonly mine: boolean;
 }
 
+export interface FichaConSeleccion extends FichaDeMiembro {
+  readonly selection_status: 'con_seleccion' | 'sin_seleccion' | null;
+}
+
 /** `mesa.members`. */
 export interface Miembros {
   /** Participantes activos, incluido el organizador (≥ 1). */
@@ -36,7 +40,7 @@ export interface Miembros {
   /** Los esperados (`original_participants`, 1..50) o `null` en una mesa vieja. */
   readonly expectedCount: number | null;
   /** Hasta 12, por orden de llegada. */
-  readonly fichas: readonly FichaDeMiembro[];
+  readonly fichas: readonly FichaConSeleccion[];
   /** Cuántos activos más hay fuera de `fichas`. */
   readonly mas: number;
 }
@@ -83,19 +87,34 @@ function inicialesValidas(v: unknown): v is string {
   return v.normalize('NFC') === v && /^\p{L}{1,2}$/u.test(v);
 }
 
-function leerFicha(v: unknown): FichaDeMiembro | null {
-  const r = registro(v);
-  if (!r || !clavesExactas(r, ['ordinal', 'initials', 'mine'])) return null;
+function identidad(r: Record<string, unknown>): FichaDeMiembro | null {
   if (!entero(r.ordinal, 0) || !inicialesValidas(r.initials) || typeof r.mine !== 'boolean') return null;
   return { ordinal: r.ordinal, initials: r.initials, mine: r.mine };
 }
 
+const clavesFicha = ['ordinal', 'initials', 'mine'];
+const clavesFichaConSeleccion = [...clavesFicha, 'selection_status'];
+
+function leerFicha(v: unknown): FichaDeMiembro | null {
+  const r = registro(v);
+  return r && clavesExactas(r, clavesFicha) ? identidad(r) : null;
+}
+
+function leerFichaConSeleccion(v: unknown): FichaConSeleccion | null {
+  const r = registro(v);
+  if (!r || !clavesExactas(r, clavesFichaConSeleccion)) return null;
+  const estado = r.selection_status;
+  if (estado !== null && estado !== 'con_seleccion' && estado !== 'sin_seleccion') return null;
+  const ficha = identidad(r);
+  return ficha && { ...ficha, selection_status: estado };
+}
+
 /** Una lista de fichas en orden de llegada estricto, con a lo sumo una de quien mira, y no más que el tope. */
-function leerFichas(v: unknown, tope: number): FichaDeMiembro[] | null {
+function leerFichas<T extends FichaDeMiembro>(v: unknown, tope: number, decodificar: (x: unknown) => T | null): T[] | null {
   if (!Array.isArray(v) || v.length > tope) return null;
-  const fichas: FichaDeMiembro[] = [];
+  const fichas: T[] = [];
   for (const x of v) {
-    const ficha = leerFicha(x);
+    const ficha = decodificar(x);
     if (!ficha) return null;
     const anterior = fichas[fichas.length - 1];
     if (anterior && ficha.ordinal <= anterior.ordinal) return null;
@@ -114,7 +133,7 @@ export function leerMiembros(mesa: unknown): Miembros | null | undefined {
   if (!r || !clavesExactas(r, ['joined_count', 'expected_count', 'list', 'list_more'])) return undefined;
   if (!entero(r.joined_count, 1) || !entero(r.list_more, 0)) return undefined;
   if (r.expected_count !== null && !entero(r.expected_count, 1, ESPERADOS_MAX)) return undefined;
-  const fichas = leerFichas(r.list, TOPE_DE_LA_LISTA);
+  const fichas = leerFichas(r.list, TOPE_DE_LA_LISTA, leerFichaConSeleccion);
   if (!fichas) return undefined;
   // La lista y los que no entraron son los activos: ni uno más, ni uno menos.
   if (fichas.length + r.list_more !== r.joined_count) return undefined;
@@ -132,7 +151,7 @@ export function leerEligieron(item: unknown): QuienesEligieron | null | undefine
   if (!conLista || !conMas) return undefined;
   if (i.picked_by === null && i.picked_by_more === null) return null;
   if (!entero(i.picked_by_more, 0)) return undefined;
-  const fichas = leerFichas(i.picked_by, TOPE_DE_QUIENES_ELIGIERON);
+  const fichas = leerFichas(i.picked_by, TOPE_DE_QUIENES_ELIGIERON, leerFicha);
   if (!fichas) return undefined;
   if (i.picked_by_more > 0 && fichas.length !== TOPE_DE_QUIENES_ELIGIERON) return undefined;
   return { fichas, mas: i.picked_by_more };

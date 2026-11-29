@@ -1,13 +1,13 @@
 {
   "_comentario": "GENERADO por scripts/generar-hechos-del-dueno.mjs, SÓLO EN LOCAL, con el repo del dueño en el commit del inventario. No se edita a mano. D268.",
   "version": 1,
-  "commit": "1d14a2020d5986f13bd64a6a380f851f079e7ebe",
+  "commit": "468dc52231f48374962cd78909618850caf93ab6",
   "fuentes": {
     "routes/account.js": "74e87dc71d9422d000ec7d6fe111fa87f5af9e7c5ac6c38bc943aac82a7f5b54",
     "routes/config.js": "52cea2001a9b908aa3d07b1938ff5e2ce2cb1ba79262a03b622d0174b7c67570",
     "routes/friends.js": "10b5bd548c4c2f7d835ff43416beb953bd20829397a2490e26e8501141feb8d5",
     "routes/invitations.js": "38599f16217c1b6b4d2344c703e82a6d51c60ffa2babddd682d56c3903f734de",
-    "routes/mesas.js": "f262836f00da13293a1d80c8c6af7d9e73a6be90081e15f54f546208b1a11318",
+    "routes/mesas.js": "41183595b4c2140963d653b011d3c58f9ef28d3cd5f1eeb8b3fdee2ad43d4f54",
     "routes/notifications.js": "2d12aab67653b767c2869914db68fc74ce060fcbb8d1145ce6aaae464f460bd7",
     "routes/ocr.js": "25473e8b65810c1aa48c55a012cb0b0f4c1bf5e8ef0bf83461d0bee81e6f4057",
     "schemas/index.js": "c8df7e07e6d52e30c157d2c79ce4e6ee58c16374fd67842d7a2a19d6ae97a784",

@@ -32,6 +32,20 @@ describe('FichasDeIniciales', () => {
     expect(html).toContain('<span class="qc-ficha qc-ficha--mas">+4</span>');
   });
 
+  it('por persona muestra sólo iniciales y el estado recibido, también para el lector', () => {
+    const visibles = [
+      { ...f(0, 'MV', true), selection_status: 'con_seleccion' as const },
+      { ...f(1, 'AM'), selection_status: 'sin_seleccion' as const },
+      { ...f(2, 'LP'), selection_status: null },
+    ];
+    const html = renderToStaticMarkup(<FichasDeIniciales visibles={visibles} resto={0} t={t} />);
+    for (const etiqueta of ['MV, Ya eligió', 'AM, Falta elegir', 'LP']) {
+      expect(html).toContain(`aria-label="${etiqueta}"`);
+    }
+    expect(html.replace(/<[^>]*>/g, '')).toBe('MVYa eligióAMFalta elegirLP');
+    expect(html).not.toMatch(/\$|MXN|amount|cents|monto/i);
+  });
+
   it('sin nada que dibujar, nada', () => {
     expect(renderToStaticMarkup(<FichasDeIniciales visibles={[]} resto={0} t={t} />)).toBe('');
   });
