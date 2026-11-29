@@ -1,0 +1,19 @@
+.hdr-row.hdr-inicio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: 100%;
+}
+
+.hdr-inicio .hdr-saludo {
+  font: 500 var(--fs-body)/1.2 var(--font-body);
+  color: var(--on-dark);
+}
+
+.hdr-inicio-marca {
+  display: flex;
+  align-items: center;
+}
+
+.hdr-inicio-marca .hdr-mark {
+  font-size: 20px;
+}

@@ -10,6 +10,11 @@ export function displayName(session: StoredSession | null): string | null {
   return session?.user?.first_name?.trim() || null;
 }
 
+/** D1046 · sólo la primera palabra de first_name para el saludo del Inicio. */
+export function primerNombre(session: StoredSession | null): string | null {
+  return displayName(session)?.split(/\s+/, 1)[0] ?? null;
+}
+
 /**
  * Nombre COMPLETO, que es lo que pide `SISTEMA_DISENO.md` §5 bis · A para la
  * banda navy — no el saludo. Es distinto de `displayName` a propósito: uno

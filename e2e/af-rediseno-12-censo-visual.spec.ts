@@ -43,7 +43,7 @@ async function acreditar(
   titlePadding = { top: '16px', right: '18px', bottom: '16px', left: '18px' },
   titleJustify: 'center' | 'flex-start' = 'center',
   /**
-   * C318 · D1034 · el Inicio lleva el saludo «Hola, {nombre} 👋» en lugar del logo y del nombre: ahí se mide el
+   * C318 · D1034 · el Inicio lleva el saludo «Hola, {nombre} 👋» junto al logo centrado: ahí se mide el
    * saludo (mismo arranque a 16 px, centrado en la fila, antes de la campana). Las demás superficies siguen midiendo
    * el lockup marca/nombre como siempre.
    */
@@ -78,7 +78,7 @@ async function acreditar(
     expect((await page.locator('.appbar-continuar').boundingBox())!.width).toBeGreaterThan(340);
   }
   if (conSaludo) {
-    await expect(mark).toHaveCount(0);
+    await expect(mark).toBeVisible();
     await expect(identity).toHaveCount(0);
     const [saludoBox, filaBox] = await Promise.all([saludo.boundingBox(), fila.boundingBox()]);
     expect(saludoBox?.x).toBe(16);

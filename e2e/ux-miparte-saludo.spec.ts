@@ -1,13 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ingresar } from './_app';
 
-/**
- * C318 · D1034 · D1035 · el encabezado del Inicio: «Hola, {nombre de pila} 👋» en lugar del logo de PayMe y del
- * nombre. Sólo el Inicio; las demás pantallas (Mesas, por ejemplo) siguen con el logo. Nombre de pila, nunca el
- * completo (R-30). Sin nombre: «Hola 👋». En inglés: «Hi, {nombre} 👋». El toque escondido del diagnóstico (5
- * toques) pasa al saludo. Mock, 320 px.
- */
-
 const banda = (page: Page) => page.locator('header.hdr').first();
 const saludo = (page: Page) => banda(page).locator('.hdr-saludo');
 
@@ -32,12 +25,11 @@ async function conNombre(page: Page, first: string, last: string, escanear = 'Es
 test.use({ viewport: { width: 320, height: 740 } });
 
 test.describe('C318 · D1034 · el saludo del Inicio', () => {
-  test('🔴 el Inicio dice «Hola, {nombre de pila} 👋», sin logo y sin el apellido', async ({ page }) => {
+  test('🔴 el Inicio dice «Hola, {nombre de pila} 👋», con la marca decorativa y sin apellido', async ({ page }) => {
     await ingresar(page);
     await conNombre(page, 'Sofía', 'Fernández');
     await expect(saludo(page)).toHaveText('Hola, Sofía 👋');
-    await expect(banda(page).locator('.hdr-mark')).toHaveCount(0);
-    await expect(banda(page)).not.toContainText('PayMe');
+    await expect(banda(page).locator('.hdr-inicio-marca')).toHaveAttribute('aria-hidden', 'true');
     await expect(banda(page)).not.toContainText('Fernández');
     // El lector lee el saludo; la manito es decorativa.
     await expect(saludo(page).locator('[aria-hidden="true"]')).toHaveText('👋');

@@ -51,7 +51,8 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
       (((userBox?.y ?? 0) + (userBox?.height ?? 0) / 2) - ((logoBox?.y ?? 0) + (logoBox?.height ?? 0) / 2)) - nudge,
     )).toBeLessThanOrEqual(1);
 
-    const longName = 'Alejandra Fernanda Rodríguez Hernández de la Fuente';
+    const primerNombreLargo = 'María-Alejandra-Fernanda';
+    const longName = `${primerNombreLargo} Rodríguez Hernández de la Fuente`;
     await page.evaluate((name) => {
       const key = 'payme_app_session__mock';
       const raw = localStorage.getItem(key);
@@ -78,7 +79,7 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
     // Y en el Inicio, el saludo con ese nombre de pila largo también se corta antes de la campana (D1034).
     await page.goto('/');
     const longSaludo = page.locator('.hdr-saludo');
-    await expect(longSaludo).toHaveText(`Hola, ${longName} 👋`);
+    await expect(longSaludo).toHaveText(`Hola, ${primerNombreLargo} 👋`);
     const [longSaludoBox, bellInicioBox, saludoEllipsized] = await Promise.all([
       longSaludo.boundingBox(),
       page.getByRole('button', { name: 'Avisos' }).boundingBox(),

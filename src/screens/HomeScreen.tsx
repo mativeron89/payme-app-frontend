@@ -8,7 +8,7 @@ import { useWalletRail } from '../api/walletRail';
 import { accountRailView, corteDePagosView } from '../api/releaseGates';
 import { useMoneyRail } from '../api/moneyRail';
 import { countdownLong, formatMXN } from '../utils/format';
-import { displayName, fullName } from '../utils/identity';
+import { fullName, primerNombre } from '../utils/identity';
 import {
   asignadoDeMesaAbierta,
   estadoPersonalDeMesa,
@@ -358,7 +358,7 @@ export function HomeScreen() {
       <AppHeader
         userName={fullName(session) ?? undefined}
         saludo
-        nombreDePila={displayName(session) ?? undefined}
+        nombreDePila={primerNombre(session) ?? undefined}
         alignChrome
         unread={unread}
         onBell={() => navigate('avisos')}
