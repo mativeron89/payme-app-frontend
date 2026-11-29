@@ -141,7 +141,7 @@ export function MasScreen() {
             </div>
           )}
           {user && session && familiaVinculada !== session.family_id && (
-            <CambioCorreo key={session.family_id} session={session} />
+            <CambioCorreo key={JSON.stringify([session.family_id, session.principal_id])} session={session} />
           )}
           {/* §1.9 · paso 2 · va a `#/tarjetas`, la pantalla de PRIMER NIVEL que
               §1.11 estrenó, y no a la Cuenta vieja que §1.9 retira.

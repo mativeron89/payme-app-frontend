@@ -19,18 +19,21 @@ export function CambioCorreo({ session }: { session: StoredSession }) {
   const aviso = useRef<HTMLParagraphElement>(null);
   const devolverFoco = useRef(false);
 
+  const sesionActual = useRef(session);
+  useEffect(() => { sesionActual.current = session; }, [session]);
+
   useEffect(() => {
     let vigente = true;
     cambiar('oculto');
     async function consultar() {
       const config = await api.getConfig();
       if (!vigente || config?.features?.account_email_change !== true) return;
-      const proveedores = await api.getLinkedProviders(session);
+      const proveedores = await api.getLinkedProviders(sesionActual.current);
       if (vigente && proveedores.length === 0) cambiar('disponible');
     }
     void consultar().catch(() => { if (vigente) cambiar('oculto'); });
     return () => { vigente = false; };
-  }, [session]);
+  }, [session.family_id, session.principal_id]);
 
   useEffect(() => {
     if (estado === 'formulario') correo.current?.focus();

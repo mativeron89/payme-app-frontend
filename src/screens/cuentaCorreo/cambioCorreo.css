@@ -6,3 +6,17 @@
 .cambio-correo-accion {
   margin-inline: 16px;
 }
+
+.login-toggle.cambio-correo-accion,
+.cambio-correo-form .login-toggle {
+  color: var(--link);
+}
+
+.confirmar-correo > .btn {
+  margin-top: 16px;
+}
+
+.confirmar-correo h1[data-foco-inicial]:focus,
+.confirmar-correo h1:focus:not(:focus-visible) {
+  outline: none;
+}
