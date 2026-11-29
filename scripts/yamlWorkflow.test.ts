@@ -131,7 +131,7 @@ jobs:
 });
 
 
-describe('D807 K3 · concurrencia sólo de PR y cuatro shards intactos', () => {
+describe('D807 K3 · concurrencia sólo de PR y ocho shards', () => {
   const yaml = () => load(readFileSync('.github/workflows/ci.yml', 'utf8')) as { concurrency: Record<string, unknown>; jobs: Record<string, { strategy?: unknown; steps: Array<{run?: string}> }> };
   it('sólo pull_request cancela; push y workflow_dispatch tienen grupo por run_id', () => {
     expect(yaml().concurrency).toEqual({
@@ -139,10 +139,10 @@ describe('D807 K3 · concurrencia sólo de PR y cuatro shards intactos', () => {
       'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
     });
   });
-  it('mismos jobs y cobertura 1..4 con denominador 4', () => {
+  it('mismos jobs y cobertura 1..8 con denominador 8', () => {
     const jobs = yaml().jobs;
     expect(Object.keys(jobs).sort()).toEqual(['build', 'checks', 'decidir', 'playwright']);
-    expect(jobs['playwright']!.strategy).toEqual({ 'fail-fast': false, matrix: { shard: [1, 2, 3, 4] } });
-    expect(jobs['playwright']!.steps.filter(s => s.run?.startsWith('npx playwright test')).map(s => s.run)).toEqual(['npx playwright test --shard "$SHARD/4"']);
+    expect(jobs['playwright']!.strategy).toEqual({ 'fail-fast': false, matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8] } });
+    expect(jobs['playwright']!.steps.filter(s => s.run?.startsWith('npx playwright test')).map(s => s.run)).toEqual(['npx playwright test --shard "$SHARD/8"']);
   });
 });

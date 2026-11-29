@@ -42,6 +42,12 @@ async function acreditar(
   titleCard = true,
   titlePadding = { top: '16px', right: '18px', bottom: '16px', left: '18px' },
   titleJustify: 'center' | 'flex-start' = 'center',
+  /**
+   * C318 · D1034 · el Inicio lleva el saludo «Hola, {nombre} 👋» en lugar del logo y del nombre: ahí se mide el
+   * saludo (mismo arranque a 16 px, centrado en la fila, antes de la campana). Las demás superficies siguen midiendo
+   * el lockup marca/nombre como siempre.
+   */
+  identidadDeLaBanda: 'logo' | 'saludo' = 'logo',
 ): Promise<void> {
   const app = page.locator('.app');
   await expect(app).toBeVisible();
@@ -51,9 +57,13 @@ async function acreditar(
   const mark = header.locator('.hdr-mark');
   const identity = header.locator('.hdr-user').first();
   const bell = header.locator('.hdr-bell');
+  const conSaludo = identidadDeLaBanda === 'saludo';
+  const saludo = header.locator('.hdr-saludo');
+  const fila = header.locator('.hdr-row').first();
   const [box, headerBox, navBox, fabBox, markBox, identityBox, bellBox] = await Promise.all([
     app.boundingBox(), header.boundingBox(), nav.boundingBox(), (await fab.count()) ? fab.boundingBox() : Promise.resolve(null),
-    mark.boundingBox(), identity.boundingBox(), bell.boundingBox(),
+    conSaludo ? Promise.resolve(null) : mark.boundingBox(), conSaludo ? Promise.resolve(null) : identity.boundingBox(),
+    bell.boundingBox(),
   ]);
   expect(box?.width).toBe(390);
   expect(box?.height).toBe(844);
@@ -67,66 +77,77 @@ async function acreditar(
   } else {
     expect((await page.locator('.appbar-continuar').boundingBox())!.width).toBeGreaterThan(340);
   }
-  expect(markBox?.x).toBe(16);
-  expect(markBox?.height).toBe(34);
-  // M04 (`AF-M01-M03-M04-20260921`, v0.184.0, `9c78a7b`; recepción del Coordinador
-  // APP en `ops/coordinacion-app-20260919/RECEPCION_AF_VISUAL_Y_ORDEN_LISTO_20260921.md`):
-  // el nombre pertenece al mismo lockup visual que la marca y el `gap` de
-  // `.hdr-user-group` pasó de `var(--sp-3)` (12 px) a 10 px. La guarda de CSS vive
-  // en `AppHeader.identity.test.tsx`; acá se mide el resultado en píxeles.
-  expect((identityBox?.x ?? 0) - ((markBox?.x ?? 0) + (markBox?.width ?? 0))).toBe(10);
+  if (conSaludo) {
+    await expect(mark).toHaveCount(0);
+    await expect(identity).toHaveCount(0);
+    const [saludoBox, filaBox] = await Promise.all([saludo.boundingBox(), fila.boundingBox()]);
+    expect(saludoBox?.x).toBe(16);
+    expect(filaBox?.height).toBe(34);
+    expect(Math.abs(((saludoBox?.y ?? 0) + (saludoBox?.height ?? 0) / 2) - ((filaBox?.y ?? 0) + (filaBox?.height ?? 0) / 2)))
+      .toBeLessThanOrEqual(1);
+    expect((saludoBox?.x ?? 0) + (saludoBox?.width ?? 0)).toBeLessThanOrEqual(bellBox?.x ?? 0);
+  } else {
+    expect(markBox?.x).toBe(16);
+    expect(markBox?.height).toBe(34);
+    // M04 (`AF-M01-M03-M04-20260921`, v0.184.0, `9c78a7b`; recepción del Coordinador
+    // APP en `ops/coordinacion-app-20260919/RECEPCION_AF_VISUAL_Y_ORDEN_LISTO_20260921.md`):
+    // el nombre pertenece al mismo lockup visual que la marca y el `gap` de
+    // `.hdr-user-group` pasó de `var(--sp-3)` (12 px) a 10 px. La guarda de CSS vive
+    // en `AppHeader.identity.test.tsx`; acá se mide el resultado en píxeles.
+    expect((identityBox?.x ?? 0) - ((markBox?.x ?? 0) + (markBox?.width ?? 0))).toBe(10);
+    // Decisión de Mati 2026-09-22 («Centrado verticalmente con el logo», orden
+    // AF-LISTO-CONFIRMACION-FRACCIONES-HEADER-CLAUDE-20260922): el centro de la
+    // TINTA del nombre a la altura del centro del cuadrado azul y de la banda de
+    // mayúsculas de «PayMe» (el descendente de la «y» queda fuera, regla del
+    // lockup 283d88d). Se mide la tinta con canvas, no la caja: las cajas ya
+    // coincidían cuando Mati lo veía desalineado. Medido: 36.0 vs 36.5 y 36.2.
+    const tinta = await page.evaluate(() => {
+      const baselineOf = (el: HTMLElement) => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;';
+        el.appendChild(probe);
+        const y = probe.getBoundingClientRect().y;
+        probe.remove();
+        return y;
+      };
+      const ink = (el: HTMLElement, text: string) => {
+        const cs = getComputedStyle(el);
+        const ctx = document.createElement('canvas').getContext('2d')!;
+        ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const m = ctx.measureText(text);
+        return { asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent };
+      };
+      const user = document.querySelector('.screen > .hdr .hdr-user') as HTMLElement | null;
+      const logo = document.querySelector('.screen > .hdr .hdr-logo') as HTMLElement | null;
+      const square = document.querySelector('.screen > .hdr .hdr-mark svg rect');
+      if (!user || !logo || !square) return null;
+      const sq = square.getBoundingClientRect();
+      const ub = baselineOf(user);
+      const lb = baselineOf(logo);
+      const ui = ink(user, user.innerText);
+      const caps = ink(logo, 'PM');
+      return {
+        squareCy: (sq.top + sq.bottom) / 2,
+        userInkCy: ((ub - ui.asc) + (ub + ui.desc)) / 2,
+        logoCapCy: lb - caps.asc / 2,
+      };
+    });
+    expect(tinta, 'la cabecera tiene nombre, wordmark y cuadrado').not.toBeNull();
+    // Revisiones de Mati del 22/09 en su iPhone: 1px (v0.187.2) → 3px (v0.188.1)
+    // → iteración 3 (AF-HEADER-ITER3, v0.188.2): igualar LÍNEAS BASE con
+    // «PayMe», que es lo que su ojo compara en la foto. `--hdr-user-nudge:
+    // 5.5px`, medido en Chromium y WebKit (comentario de `.hdr-user`). Este
+    // censo corre en Chromium, donde la tinta del nombre queda 5.01 px por
+    // debajo del cuadrado y 5.32 por debajo de las mayúsculas (en WebKit 4.77
+    // y 4.40, con las líneas base a 0.08 px). Se acota en Chromium a
+    // [4.75, 5.25] respecto del cuadrado: exactamente esta constante.
+    const bajada = tinta!.userInkCy - tinta!.squareCy;
+    expect(bajada).toBeGreaterThanOrEqual(4.75);
+    expect(bajada).toBeLessThanOrEqual(5.25);
+    expect(Math.abs(tinta!.userInkCy - tinta!.logoCapCy)).toBeLessThanOrEqual(5.5);
+  }
   expect(bellBox?.width).toBeGreaterThanOrEqual(44);
   expect(bellBox?.height).toBeGreaterThanOrEqual(44);
-  // Decisión de Mati 2026-09-22 («Centrado verticalmente con el logo», orden
-  // AF-LISTO-CONFIRMACION-FRACCIONES-HEADER-CLAUDE-20260922): el centro de la
-  // TINTA del nombre a la altura del centro del cuadrado azul y de la banda de
-  // mayúsculas de «PayMe» (el descendente de la «y» queda fuera, regla del
-  // lockup 283d88d). Se mide la tinta con canvas, no la caja: las cajas ya
-  // coincidían cuando Mati lo veía desalineado. Medido: 36.0 vs 36.5 y 36.2.
-  const tinta = await page.evaluate(() => {
-    const baselineOf = (el: HTMLElement) => {
-      const probe = document.createElement('span');
-      probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;';
-      el.appendChild(probe);
-      const y = probe.getBoundingClientRect().y;
-      probe.remove();
-      return y;
-    };
-    const ink = (el: HTMLElement, text: string) => {
-      const cs = getComputedStyle(el);
-      const ctx = document.createElement('canvas').getContext('2d')!;
-      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const m = ctx.measureText(text);
-      return { asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent };
-    };
-    const user = document.querySelector('.screen > .hdr .hdr-user') as HTMLElement | null;
-    const logo = document.querySelector('.screen > .hdr .hdr-logo') as HTMLElement | null;
-    const square = document.querySelector('.screen > .hdr .hdr-mark svg rect');
-    if (!user || !logo || !square) return null;
-    const sq = square.getBoundingClientRect();
-    const ub = baselineOf(user);
-    const lb = baselineOf(logo);
-    const ui = ink(user, user.innerText);
-    const caps = ink(logo, 'PM');
-    return {
-      squareCy: (sq.top + sq.bottom) / 2,
-      userInkCy: ((ub - ui.asc) + (ub + ui.desc)) / 2,
-      logoCapCy: lb - caps.asc / 2,
-    };
-  });
-  expect(tinta, 'la cabecera tiene nombre, wordmark y cuadrado').not.toBeNull();
-  // Revisiones de Mati del 22/09 en su iPhone: 1px (v0.187.2) → 3px (v0.188.1)
-  // → iteración 3 (AF-HEADER-ITER3, v0.188.2): igualar LÍNEAS BASE con
-  // «PayMe», que es lo que su ojo compara en la foto. `--hdr-user-nudge:
-  // 5.5px`, medido en Chromium y WebKit (comentario de `.hdr-user`). Este
-  // censo corre en Chromium, donde la tinta del nombre queda 5.01 px por
-  // debajo del cuadrado y 5.32 por debajo de las mayúsculas (en WebKit 4.77
-  // y 4.40, con las líneas base a 0.08 px). Se acota en Chromium a
-  // [4.75, 5.25] respecto del cuadrado: exactamente esta constante.
-  const bajada = tinta!.userInkCy - tinta!.squareCy;
-  expect(bajada).toBeGreaterThanOrEqual(4.75);
-  expect(bajada).toBeLessThanOrEqual(5.25);
-  expect(Math.abs(tinta!.userInkCy - tinta!.logoCapCy)).toBeLessThanOrEqual(5.5);
   await expect(header).toHaveCSS('padding-top', '14px');
   await expect(header).toHaveCSS('padding-right', '16px');
   await expect(header).toHaveCSS('padding-bottom', '56px');
@@ -202,7 +223,7 @@ async function declararCorteYRecargar(page: import('@playwright/test').Page): Pr
 test('las diez superficies aprobadas quedan medidas a 390 × 844 (el corte deja fuera pago y comprobante)', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.8088; });
   await ingresar(page);
-  await acreditar(page, '01-inicio', false);
+  await acreditar(page, '01-inicio', false, undefined, undefined, 'saludo');
   const cuentaTab = page.getByRole('tab', { name: 'Cuenta', exact: true });
   await expect(cuentaTab).toHaveCSS('height', '40px');
   await expect(cuentaTab).toHaveCSS('padding-left', '8px');

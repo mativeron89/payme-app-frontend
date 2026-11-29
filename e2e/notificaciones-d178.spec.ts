@@ -105,7 +105,7 @@ test.describe('D178 · Notificaciones rediseñadas', () => {
     await expect(marcar(page)).toHaveCSS('background-color', 'rgb(228, 247, 248)');
     await expect(marcar(page)).toHaveCSS('color', 'rgb(10, 123, 128)');
     await expect(borrarTodas(page)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(borrarTodas(page)).toHaveCSS('color', 'rgb(91, 107, 130)');
+    await expect(borrarTodas(page)).toHaveCSS('color', 'rgb(81, 97, 122)');
     for (const boton of [marcar(page), borrarTodas(page)]) {
       expect((await boton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }

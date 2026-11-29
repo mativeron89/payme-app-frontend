@@ -6,6 +6,7 @@ import { Icon, type IconName } from './Icon';
 import { DiagnosticoPantalla } from './DiagnosticoPantalla';
 import { registrarToque } from '../utils/medirPantalla';
 import { textoDeLaBurbuja } from './burbuja';
+import '../styles/ux-miparte.css';
 
 /**
  * Cabecera navy de borde curvo y pestañas en burbuja —
@@ -84,7 +85,27 @@ function HeaderIdentity({ userName }: { userName?: string }) {
  * superficies interactivas sin enumerar. El diagnóstico no tiene nada que hacer
  * en un cobro.
  */
-function HeaderIdentityConDiagnostico({ userName }: { userName?: string }) {
+/**
+ * C318 · D1034 · el saludo del Inicio: «Hola, {nombre de pila}» (o «Hola» sin nombre) y la manito. La manito es
+ * decorativa (`aria-hidden`): el lector lee «Hola, Sofía» y no «mano saludando».
+ */
+function Saludo({ nombreDePila }: { nombreDePila?: string }) {
+  const { t } = useIdioma();
+  const nombre = nombreDePila?.trim();
+  return (
+    <span className="hdr-saludo">
+      <span className="hdr-saludo-texto">{nombre ? t('Hola, {0}', nombre) : t('Hola')}</span>
+      {' '}
+      <span className="hdr-saludo-mano" aria-hidden="true">👋</span>
+    </span>
+  );
+}
+
+function HeaderIdentityConDiagnostico({ userName, saludo }: {
+  userName?: string;
+  /** C318 · D1034 · sólo el Inicio: el saludo reemplaza al logo y al nombre, con el mismo toque. */
+  saludo?: { readonly nombreDePila?: string };
+}) {
   const toques = useRef<number[]>([]);
   const [diagnostico, setDiagnostico] = useState(false);
   const alTocar = () => {
@@ -95,11 +116,11 @@ function HeaderIdentityConDiagnostico({ userName }: { userName?: string }) {
   return (
     <span className="hdr-user-group">
       {/* El toque va en un envoltorio y no en `PayMeLogo`, que sigue sin ser
-          interactivo en la cabecera de flujo. */}
-      <span className="hdr-mark-toques" onClick={alTocar}>
-        <PayMeLogo />
+          interactivo en la cabecera de flujo. En el Inicio envuelve al saludo (D1034). */}
+      <span className={`hdr-mark-toques${saludo ? ' hdr-mark-toques--saludo' : ''}`} onClick={alTocar}>
+        {saludo ? <Saludo nombreDePila={saludo.nombreDePila} /> : <PayMeLogo />}
       </span>
-      {userName && <span className="hdr-user">{userName}</span>}
+      {!saludo && userName && <span className="hdr-user">{userName}</span>}
       {diagnostico && <DiagnosticoPantalla onCerrar={() => setDiagnostico(false)} />}
     </span>
   );
@@ -129,9 +150,18 @@ export function AppHeader({
   tabs,
   compact,
   alignChrome = false,
+  saludo = false,
+  nombreDePila,
 }: HeaderBase & {
   /** Nombre COMPLETO editable de la sesión. Trunca; nunca empuja la campana. */
   userName?: string;
+  /**
+   * C318 · D1034 · SÓLO el Inicio: «Hola, {nombre de pila} 👋» en lugar del logo y del nombre completo. Las demás
+   * pantallas no lo pasan y siguen con el logo. `userName` se sigue pasando: decide si hay sesión (la campana).
+   */
+  saludo?: boolean;
+  /** El nombre de pila (`displayName`), nunca el completo (R-30). Sin él, «Hola 👋». */
+  nombreDePila?: string;
   unread?: number;
   onBell?: () => void;
   /**
@@ -155,7 +185,7 @@ export function AppHeader({
   return (
     <header className={`hdr ${compact ? 'hdr-compact' : ''} ${tabs ? 'hdr-tabbed' : ''} ${alignChrome ? 'hdr-chrome-aligned' : ''}`}>
       <div className="hdr-row">
-        <HeaderIdentityConDiagnostico userName={identidad} />
+        <HeaderIdentityConDiagnostico userName={identidad} saludo={saludo ? { nombreDePila } : undefined} />
         {bellHere ? (
           /* No es `<button>` a propósito: no hace nada. Un botón que no lleva a
              ningún lado es una promesa rota, y encima entra en el orden de

@@ -2,6 +2,8 @@ import { useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIdioma } from '../i18n/idioma';
 import { useHojaModal } from './useHojaModal';
+import { BotonWhatsAppDeLaMesa, linkDelQrDeLaHoja } from './miparte/whatsappDeLaMesa';
+import '../styles/ux-miparte.css';
 
 /**
  * D360-4b · «En la burbuja de la mesa, arriba a la izquierda tiene que haber un
@@ -18,6 +20,9 @@ import { useHojaModal } from './useHojaModal';
  * No decide nada: los botones de compartir, el selector y su `PUT /tip` siguen
  * siendo de `MesaDetailView`, `MesaScreen` y `propinaDeLaMesa.ts`; acá sólo se
  * dibujan.
+ *
+ * C318 · D1018 (recomendación 6) · entre el QR y «Copiar link», «Compartir por
+ * WhatsApp» con el link del MISMO QR (`linkDelQrDeLaHoja`): sin QR, sin botón.
  */
 export function HojaDeLaMesa({
   codigo,
@@ -40,6 +45,7 @@ export function HojaDeLaMesa({
   onCerrar: () => void;
 }) {
   const { t } = useIdioma();
+  const whatsapp = linkDelQrDeLaHoja(qr);
   const hoja = useRef<HTMLDivElement | null>(null);
   const cerrar = useRef<HTMLButtonElement | null>(null);
   useHojaModal(hoja, cerrar, onCerrar);
@@ -63,6 +69,7 @@ export function HojaDeLaMesa({
           </p>
         )}
         {qr}
+        {whatsapp && <BotonWhatsAppDeLaMesa codigo={whatsapp.codigo} link={whatsapp.link} t={t} />}
         {compartir}
         {propina}
       </div>

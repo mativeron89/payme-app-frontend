@@ -125,7 +125,8 @@ test.describe('D202 · H-04 · el foco no sale de las hojas modales', () => {
 
   test('🔴 el panel de diagnóstico: Tab cicla adentro', async ({ page }) => {
     await ingresar(page);
-    for (let i = 0; i < 5; i += 1) await page.locator('.hdr-mark-toques .hdr-mark').first().click();
+    // C318 · D1034 · en el Inicio el toque del diagnóstico está en el saludo (antes, en el logo).
+    for (let i = 0; i < 5; i += 1) await page.locator('.hdr-mark-toques .hdr-saludo').first().click();
     const hoja = page.getByRole('dialog', { name: 'Diagnóstico de pantalla' });
     await expect(hoja.getByRole('button', { name: 'Cerrar', exact: true })).toBeFocused();
     await contieneElFoco(page, hoja, () => hoja.getByRole('button', { name: 'Cerrar', exact: true }).click());

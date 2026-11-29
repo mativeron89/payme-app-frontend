@@ -1588,6 +1588,11 @@ export const EN: Record<string, string> = {
   "Sin fijar": "Not set",
   "Monto no disponible": "Amount unavailable",
   "No pudimos calcular el importe de cada plato. El total de tu parte no cambia.": "We couldn't work out the amount for each dish. Your total doesn't change.",
+  // C318 · inicio
+  "Compartir por WhatsApp": "Share on WhatsApp",
+  "Hola, {0}": "Hi, {0}",
+  "Hola": "Hi",
+  // C318 · fin
   // C314 · inicio
   "Cambiar correo": "Change email",
   "Correo nuevo": "New email",

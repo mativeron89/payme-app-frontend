@@ -97,7 +97,8 @@ test('Configuración edita nombre/foto y propaga el nombre a reload y otra pesta
   await ingresar(page);
   const sibling = await context.newPage();
   await sibling.goto('/');
-  await expect(sibling.locator('.hdr-user')).toHaveText('Mati');
+  // C318 · D1034 · la otra pestaña está en el Inicio, que saluda con el nombre de pila.
+  await expect(sibling.locator('.hdr-saludo')).toHaveText('Hola, Mati 👋');
 
   await page.getByRole('button', { name: 'Más', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Configuración' })).toBeVisible();
@@ -112,6 +113,9 @@ test('Configuración edita nombre/foto y propaga el nombre a reload y otra pesta
   // AF-USERNAME-D104 · decisión 104: debajo del nombre va el @ propio, no el código.
   await expect(page.locator('.profile-arroba')).toHaveText('@mativeron');
   await expect(page.locator('body')).not.toContainText('payme_mx_mati');
+  await expect(sibling.locator('.hdr-saludo')).toHaveText('Hola, Renata 👋');
+  // Y el nombre completo nuevo también llega a la otra pestaña donde se muestra (Mesas).
+  await sibling.goto('/#/mesas');
   await expect(sibling.locator('.hdr-user')).toHaveText('Renata Nueva');
 
   const phonePhoto = Buffer.concat([
