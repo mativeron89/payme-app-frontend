@@ -38,13 +38,16 @@ test('Inicio y Amigos fusionan la pestaña activa con su tarjeta sin franja navy
 
 test('Inicio y Social alinean su chrome sin mover pestañas ni burbujas', async ({ page }) => {
   await ingresar(page);
-  const centroMarca = async () => {
-    const box = await page.locator('.hdr-mark').boundingBox();
+  // C318 · D1034 · en el Inicio la identidad de la banda es el saludo; en Avisos y Amigos, el logo.
+  const centroDe = async (selector: string) => {
+    const box = await page.locator(selector).first().boundingBox();
     expect(box).not.toBeNull();
     return box!.y + box!.height / 2;
   };
+  const centroMarca = () => centroDe('.hdr-mark');
 
-  const centroHome = await centroMarca();
+  await expect(page.locator('.hdr-mark')).toHaveCount(0);
+  const centroHome = await centroDe('.hdr-saludo');
   await page.goto('/#/avisos');
   const centroComun = await centroMarca();
   await page.goto('/#/amigos');

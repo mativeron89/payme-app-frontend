@@ -32,6 +32,11 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
     const tabsWithoutClipping = await tabs.evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth));
     expect(tabsWithoutClipping).toBe(true);
 
+    const cuentaHeight = await page.locator('.home-tab-panel').evaluate((node) => node.getBoundingClientRect().height);
+    await capturar(page, 'v01-v02-cuenta-mobile');
+
+    // C318 · D1034 · el Inicio saluda en lugar de marca y nombre: el lockup marca/nombre se mide en Mesas.
+    await page.goto('/#/mesas');
     const [logoBox, userBox] = await Promise.all([
       page.locator('.hdr-mark').boundingBox(),
       page.locator('.hdr-user').boundingBox(),
@@ -46,9 +51,6 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
       (((userBox?.y ?? 0) + (userBox?.height ?? 0) / 2) - ((logoBox?.y ?? 0) + (logoBox?.height ?? 0) / 2)) - nudge,
     )).toBeLessThanOrEqual(1);
 
-    const cuentaHeight = await page.locator('.home-tab-panel').evaluate((node) => node.getBoundingClientRect().height);
-    await capturar(page, 'v01-v02-cuenta-mobile');
-
     const longName = 'Alejandra Fernanda Rodríguez Hernández de la Fuente';
     await page.evaluate((name) => {
       const key = 'payme_app_session__mock';
@@ -61,6 +63,7 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
       localStorage.setItem(key, JSON.stringify(session));
     }, longName);
     await page.reload();
+    // En Mesas, el nombre completo largo se corta antes de la campana.
     const longUser = page.locator('.hdr-user');
     await expect(longUser).toHaveText(longName);
     const [longUserBox, bellBox, isEllipsized] = await Promise.all([
@@ -71,6 +74,18 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
     expect(isEllipsized).toBe(true);
     expect((longUserBox?.x ?? 0) + (longUserBox?.width ?? 0)).toBeLessThanOrEqual(bellBox?.x ?? 0);
     await capturar(page, 'v01-nombre-largo-375');
+
+    // Y en el Inicio, el saludo con ese nombre de pila largo también se corta antes de la campana (D1034).
+    await page.goto('/');
+    const longSaludo = page.locator('.hdr-saludo');
+    await expect(longSaludo).toHaveText(`Hola, ${longName} 👋`);
+    const [longSaludoBox, bellInicioBox, saludoEllipsized] = await Promise.all([
+      longSaludo.boundingBox(),
+      page.getByRole('button', { name: 'Avisos' }).boundingBox(),
+      longSaludo.evaluate((node) => node.scrollWidth > node.clientWidth),
+    ]);
+    expect(saludoEllipsized).toBe(true);
+    expect((longSaludoBox?.x ?? 0) + (longSaludoBox?.width ?? 0)).toBeLessThanOrEqual(bellInicioBox?.x ?? 0);
 
     await page.getByRole('tab', { name: 'Asociadas' }).click();
     const asociadasHeight = await page.locator('.home-tab-panel').evaluate((node) => node.getBoundingClientRect().height);

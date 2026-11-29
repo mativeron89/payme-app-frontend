@@ -87,6 +87,8 @@ test.describe('M01/M04 · verificación móvil sintética', () => {
   });
 
   test('cabecera y Avisos conservan alineación, aire y contexto restaurante / ID', async ({ page }) => {
+    // C318 · D1034 · el Inicio saluda en lugar de marca y nombre: el lockup se mide en Mesas.
+    await page.goto('/#/mesas');
     const [logo, user] = await Promise.all([
       page.locator('.hdr-mark').boundingBox(),
       page.locator('.hdr-user').boundingBox(),
