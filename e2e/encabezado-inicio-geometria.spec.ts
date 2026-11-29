@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ingresar } from './_app';
 
 for (const nombre of ['Matias', 'María-Alejandra-Fernanda']) {
-  test(`el logo queda en el centro de la banda; saludo con ${nombre}`, async ({ page }) => {
+  test(`sólo la palabra PayMe queda en el centro de la banda; saludo con ${nombre}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await ingresar(page);
     await page.evaluate((primero) => {
@@ -16,7 +16,10 @@ for (const nombre of ['Matias', 'María-Alejandra-Fernanda']) {
 
     const banda = page.locator('.hdr');
     const saludo = banda.locator('.hdr-saludo');
-    const logo = banda.locator('.hdr-inicio-marca .hdr-mark');
+    const marca = banda.locator('.hdr-inicio-marca');
+    const logo = marca.locator('.hdr-logo');
+    await expect(logo).toHaveText('PayMe');
+    await expect(marca.locator('svg')).toHaveCount(0);
     await expect(saludo).toHaveText(`Hola, ${nombre} 👋`);
     await expect(logo).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));

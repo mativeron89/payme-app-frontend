@@ -24,8 +24,13 @@ import './encabezadoInicio.css';
  * terminó fusionando `s-account` dentro de las pestañas de Inicio.
  */
 
-type VarianteLogo = 'simbolo' | 'completo' | 'palabra';
-const LOGO_INICIO: VarianteLogo = 'simbolo';
+function PalabraPayMe() {
+  return (
+    <span className="hdr-logo">
+      Pay<span className="hdr-logo-me">Me</span>
+    </span>
+  );
+}
 
 /**
  * Símbolo + wordmark, en ese orden. **Texto de Mati, 2026-08-19:** *«quiero que
@@ -48,7 +53,7 @@ const LOGO_INICIO: VarianteLogo = 'simbolo';
  *
  * `Pay` en blanco + `Me` en teal — 7.46:1 sobre la banda navy.
  */
-export function PayMeLogo({ size, variante = 'completo' }: { size?: number; variante?: VarianteLogo }) {
+export function PayMeLogo({ size }: { size?: number }) {
   /* El `size` (y el font-size en general) va en `.hdr-mark`, NO en el
      wordmark: el símbolo mide `1.2em` en CSS (regla de composición 283d88d),
      así que escalar el contenedor escala LOS DOS y la proporción no se puede
@@ -56,18 +61,12 @@ export function PayMeLogo({ size, variante = 'completo' }: { size?: number; vari
      esa misma regla — un atributo acá sería una segunda copia del tamaño. */
   return (
     <span className="hdr-mark" style={size ? { fontSize: size } : undefined}>
-      {variante !== 'palabra' && (
-        <svg className="hdr-symbol" viewBox="0 0 76 76" aria-hidden="true" focusable="false">
-          <rect width="76" height="76" rx="21" fill="var(--action-2)" />
-          <path d="M18.5 21 L27.5 21 L36.5 38 L27.5 55 L18.5 55 L27.5 38 Z" fill="#101E3B" />
-          <path d="M39.5 21 L48.5 21 L57.5 38 L48.5 55 L39.5 55 L48.5 38 Z" fill="#FFFFFF" />
-        </svg>
-      )}
-      {variante !== 'simbolo' && (
-        <span className="hdr-logo">
-          Pay<span className="hdr-logo-me">Me</span>
-        </span>
-      )}
+      <svg className="hdr-symbol" viewBox="0 0 76 76" aria-hidden="true" focusable="false">
+        <rect width="76" height="76" rx="21" fill="var(--action-2)" />
+        <path d="M18.5 21 L27.5 21 L36.5 38 L27.5 55 L18.5 55 L27.5 38 Z" fill="#101E3B" />
+        <path d="M39.5 21 L48.5 21 L57.5 38 L48.5 55 L39.5 55 L48.5 38 Z" fill="#FFFFFF" />
+      </svg>
+      <PalabraPayMe />
     </span>
   );
 }
@@ -196,7 +195,7 @@ export function AppHeader({
         <HeaderIdentityConDiagnostico userName={identidad} saludo={saludo ? { nombreDePila } : undefined} />
         {saludo && (
           <span className="hdr-inicio-marca" aria-hidden="true">
-            <PayMeLogo variante={LOGO_INICIO} />
+            <span className="hdr-mark"><PalabraPayMe /></span>
           </span>
         )}
         {bellHere ? (

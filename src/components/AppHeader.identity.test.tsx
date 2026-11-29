@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { AppHeader, AppHeaderBack, AppHeaderFlow, PayMeLogo } from './AppHeader';
+import { AppHeader, AppHeaderBack, AppHeaderFlow } from './AppHeader';
 
 const HEADER_SOURCE = readFileSync(new URL('./AppHeader.tsx', import.meta.url), 'utf8');
 const GLOBAL_CSS = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
@@ -104,21 +104,11 @@ describe('D1045 · encabezado del Inicio', () => {
     const html = renderToStaticMarkup(<AppHeader saludo nombreDePila="Sofía" userName="Sofía Fernández" />);
     expect(html).toContain('Hola, Sofía');
     expect(html).toMatch(/<span[^>]*aria-hidden="true"[^>]*>👋<\/span>/);
-    expect(html).toMatch(/class="hdr-inicio-marca" aria-hidden="true"><span class="hdr-mark"/);
-    expect(html).toContain('class="hdr-symbol"');
-    expect(html).not.toContain('class="hdr-logo"');
+    expect(html).toContain('<span class="hdr-inicio-marca" aria-hidden="true">');
+    expect(html).toContain('<span class="hdr-logo">Pay<span class="hdr-logo-me">Me</span></span>');
+    expect(html).not.toContain('class="hdr-symbol"');
     expect(html).not.toContain('Fernández');
     expect(html).toMatch(/class="hdr-mark-toques hdr-mark-toques--saludo"[^>]*>\s*<span class="hdr-saludo"/);
-  });
-
-  it.each([
-    ['simbolo', true, false],
-    ['completo', true, true],
-    ['palabra', false, true],
-  ] as const)('compone la variante %s con las piezas de la marca', (variante, simbolo, palabra) => {
-    const html = renderToStaticMarkup(<PayMeLogo variante={variante} />);
-    expect(html.includes('class="hdr-symbol"')).toBe(simbolo);
-    expect(html.includes('<span class="hdr-logo">Pay<span class="hdr-logo-me">Me</span>')).toBe(palabra);
   });
 
   it('🔴 sin nombre de pila: «Hola» con la manito, sin coma', () => {
