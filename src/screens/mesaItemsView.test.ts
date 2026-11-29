@@ -204,7 +204,7 @@ describe('confirmedConsumptionProgress · reparto global confirmado', () => {
       ],
     }));
     expect(zero).toEqual({
-      status: 'known', assignedCents: 0, differenceCents: 84000,
+      status: 'known', platosElegidos: 0, assignedCents: 0, differenceCents: 84000,
       itemsTotalCents: 84000, totalMatchesItems: true, complete: false, visualPercent: 0,
     });
 
@@ -481,9 +481,9 @@ describe('progresoConBorrador · la barra en vivo', () => {
       .toEqual(confirmedConsumptionProgress(base()));
   });
 
-  it('consumo: el borrador se SUMA a lo registrado', () => {
+  it('consumo: el borrador parcial suma su importe pero no cuenta como plato entero', () => {
     const r = progresoConBorrador(base(), restanteConsumo, sinPropio, new Map([['a', 5000]]));
-    expect(r).toMatchObject({ status: 'known', assignedCents: 54000 + 15000, complete: false, visualPercent: 82 });
+    expect(r).toMatchObject({ status: 'known', platosElegidos: 1, assignedCents: 54000 + 15000, complete: false, visualPercent: 82 });
   });
 
   it('🔴 el borrador que completa la mesa NO la lleva a 100 si lo registrado no está completo: tope 99', () => {
@@ -508,7 +508,7 @@ describe('progresoConBorrador · la barra en vivo', () => {
     expect(r).toMatchObject({ assignedCents: 22500 + 54000, visualPercent: 91 });
     // Y lo que sí entra, suma: ¼.
     expect(progresoConBorrador(m, restanteConsumo, sinPropio, new Map([['a', 2500]])))
-      .toMatchObject({ assignedCents: 84000, visualPercent: 99 });
+      .toMatchObject({ platosElegidos: 2, assignedCents: 84000, visualPercent: 99 });
   });
 
   describe('igual: el borrador REEMPLAZA lo guardado', () => {
@@ -587,7 +587,7 @@ describe('D389 · un plato de $0 cuenta como cubierto en la mesa sin garantía',
 
   it('🔴 sin garantía: completo, 100 % y nada por asignar', () => {
     expect(confirmedConsumptionProgress(conCero({ guarantee_mode: false }))).toEqual({
-      status: 'known', assignedCents: 12000, differenceCents: 0,
+      status: 'known', platosElegidos: 2, assignedCents: 12000, differenceCents: 0,
       itemsTotalCents: 12000, totalMatchesItems: true, complete: true, visualPercent: 100,
     });
   });

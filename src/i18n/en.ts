@@ -1593,6 +1593,10 @@ export const EN: Record<string, string> = {
   "Hola, {0}": "Hi, {0}",
   "Hola": "Hi",
   // C318 · fin
+  // C317 · inicio
+  "Elegido": "Selected",
+  "{0} de {1} platillos elegidos": "{0} of {1} dishes selected",
+  // C317 · fin
   // C314 · inicio
   "Cambiar correo": "Change email",
   "Correo nuevo": "New email",

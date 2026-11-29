@@ -32,8 +32,12 @@ for (const lang of ['es', 'en'] as const) {
     await idioma(page, lang);
     await page.goto(`/#/mesa/${code}`);
     await page.reload();
-    const parte = page.getByRole('button', { name: en ? 'Your share' : 'Tu parte', exact: true });
-    await expect(parte).toHaveAttribute('aria-expanded', 'false');
+    const titulo = en ? 'Your share' : 'Tu parte';
+    const parte = page.getByRole('region', { name: titulo, exact: true });
+    const cabecera = parte.getByRole('button');
+    await expect(cabecera).toHaveAttribute('aria-expanded', 'false');
+    await expect(cabecera).toHaveAccessibleName(`${titulo} $197.50`);
+    await expect(cabecera.getByText('$197.50', { exact: true })).toBeVisible();
   });
 
   test(`U4 · del cero al cierre confirmado (${lang})`, async ({ page }) => {
