@@ -171,7 +171,7 @@ export type ConfirmedConsumptionProgress =
   | {
       readonly status: 'known';
       readonly assignedCents: number;
-      /** Renglones con alguna porción elegida, incluido el plato de $0 cubierto. */
+      /** Renglones cubiertos por completo, incluidos los de $0 en mesas sin garantía. */
       readonly platosElegidos: number;
       /** Positivo = falta asignar; negativo = las líneas exceden el total legacy. */
       readonly differenceCents: number;
@@ -231,7 +231,6 @@ export function confirmedConsumptionProgress(
   let assigned = 0n;
   let itemsTotal = 0n;
   let platosElegidos = 0;
-  let allAssigned = mesa.items.length > 0;
   const maxSafe = BigInt(Number.MAX_SAFE_INTEGER);
 
   for (const item of mesa.items) {
@@ -253,8 +252,7 @@ export function confirmedConsumptionProgress(
     if (itemsTotal > maxSafe) return { status: 'unknown', reason: 'overflow' };
 
     const takenBps = 10000 - restante;
-    if (takenBps > 0 || (ceroCubierto && line === 0n)) platosElegidos++;
-    allAssigned = allAssigned && (takenBps === 10000 || (ceroCubierto && line === 0n));
+    if (restante === 0 || (ceroCubierto && line === 0n)) platosElegidos++;
     try {
       assigned += BigInt(fractionAmount(Number(line), takenBps));
     } catch {
@@ -268,7 +266,7 @@ export function confirmedConsumptionProgress(
   const totalMatchesItems = itemsTotalCents === mesa.total_cents;
   const complete = mesa.total_cents > 0
     && totalMatchesItems
-    && allAssigned
+    && platosElegidos === mesa.items.length
     && assignedCents === mesa.total_cents;
 
   let roundedPercent = 0;

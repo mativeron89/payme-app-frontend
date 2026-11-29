@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import type { Api } from '../src/api';
 import { hastaCompartir } from './fixtures/mi-parte-d344';
+import * as guia from './_guia';
 
 test.use({ viewport: { width: 320, height: 740 } });
 
@@ -61,8 +62,13 @@ test('dos toques eligen la mitad propia y guardar conserva el pedido y sus centa
   const codigo = await hastaCompartir(page, { ocr: 'descuento', modo: 'consumo' });
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   const progreso = page.locator('.consumos-progreso');
-  await expect(progreso).toContainText('0 de 7 platillos elegidos');
-  await expect(progreso).toContainText('Quedan 7 platillos sin asignar');
+  await expect(progreso.locator('p')).toHaveText(['0 de 7 platillos elegidos']);
+  const verConsumos = progreso.getByRole('button', { name: 'Ver consumos' });
+  await expect(verConsumos).toBeVisible();
+  expect((await verConsumos.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const anuncio = page.locator('[data-guia="mi-parte"][aria-live="polite"]');
+  await expect(anuncio).toBeAttached();
+  await expect(anuncio).toBeEmpty();
   const plato = page.getByRole('button', { name: 'Tagliatelle Bolognese, $195', exact: true });
   const id = await page.evaluate(async code => {
     const ruta = '/src/api/index.ts';
@@ -81,10 +87,9 @@ test('dos toques eligen la mitad propia y guardar conserva el pedido y sus centa
   await expect(elegido).toHaveCSS('animation-duration', '0.15s');
   await expect(elegido).toHaveCSS('border-top-width', '2px');
   await page.getByRole('radio', { name: '½' }).click();
-  await expect(progreso).toContainText('1 de 7 platillos elegidos');
-  await expect(progreso).toContainText('Quedan 6 platillos sin asignar');
+  await expect(progreso.locator('p')).toHaveText(['0 de 7 platillos elegidos']);
   await expect(elegido.locator('.qc-parte')).toHaveText('$97.50');
-  await expect(page.locator('.mi-parte[aria-live="polite"]')).toContainText('$91.70');
+  await expect(anuncio).toContainText('$91.70');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(elegido).toHaveCSS('animation-name', 'none');
   if (process.env.PAYME_E2E_CAPTURAS) {
@@ -102,7 +107,7 @@ test('dos toques eligen la mitad propia y guardar conserva el pedido y sus centa
   expect(JSON.parse(pedido!)).toEqual([codigo, [{ item_id: id, fraction_denominator: 2 }], null, null]);
 });
 
-test('el aviso desaparece cuando cada plato tiene dueño y un dato ausente oculta la cuenta', async ({ page }) => {
+test('siete platos a medias dan cero elegidos y un dato ausente oculta la cuenta', async ({ page }) => {
   await hastaCompartir(page, { ocr: 'descuento', modo: 'consumo' });
   await page.evaluate(async () => {
     const ruta = '/src/api/index.ts';
@@ -116,12 +121,43 @@ test('el aviso desaparece cuando cada plato tiene dueño y un dato ausente ocult
     };
   });
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await expect(page.locator('.consumos-progreso')).toHaveText('7 de 7 platillos elegidos');
-  await expect(page.getByText(/platillos? sin asignar/)).toHaveCount(0);
+  await expect(page.locator('.consumos-progreso p')).toHaveText(['0 de 7 platillos elegidos']);
+  await expect(page.locator('.estado-mesa')).toContainText('Quedan 7 platos a medias.');
   await page.evaluate(() => {
     document.body.dataset.sinRestante = 'si';
     window.dispatchEvent(new Event('focus'));
   });
   await expect(page.getByText('No pudimos calcular el reparto confirmado')).toBeVisible();
+  await expect(page.locator('.consumos-progreso')).toHaveCount(0);
+});
+
+test('un plato a medias deja seis enteros y los importes de miles se muestran completos', async ({ page }) => {
+  await hastaCompartir(page, { ocr: 'descuento', modo: 'consumo' });
+  await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as { api: Api };
+    const leer = api.getMesa.bind(api);
+    api.getMesa = async (...args) => {
+      const { mesa } = await leer(...args);
+      const items = mesa.items.map((item, i) => ({
+        ...item, quantity: 1, price_cents: i === 0 ? 10100 : 20000, remaining_bps: i === 0 ? 5000 : 0,
+      }));
+      return { mesa: { ...mesa, items, total_cents: 130100 } };
+    };
+  });
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page.locator('.consumos-progreso p')).toHaveText(['6 de 7 platillos elegidos']);
+  await expect(page.locator('.estado-mesa')).toContainText('Queda 1 plato a medias.');
+  await expect(page.locator('.mi-meta-amt .consumo-importe')).toHaveText(['$1,250.50', '$1,301']);
+});
+
+test('la mesa de ejemplo muestra sus platos sin la línea de progreso', async ({ page }) => {
+  await guia.entrar(page);
+  await guia.abrirDesdeLaTarjeta(page);
+  await guia.hastaLaCamara(page);
+  await guia.hastaElTicket(page);
+  await guia.hastaDividir(page);
+  await guia.hastaCompartir(page);
+  await guia.hastaTuMesa(page);
   await expect(page.locator('.consumos-progreso')).toHaveCount(0);
 });

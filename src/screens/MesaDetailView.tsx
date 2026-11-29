@@ -969,7 +969,6 @@ export function MesaDetailView({
   useLayoutEffect(() => { if (!busy) repartoPrevio.current = repartoCalculado; });
   const reparto = busy ? repartoPrevio.current : repartoCalculado;
   const repartoConocido = reparto?.status === 'known' ? reparto : null;
-  const sinAsignar = repartoConocido ? mesa.items.length - repartoConocido.platosElegidos : 0;
   const pctPagado = mesa.total_cents > 0 ? Math.round((mesa.paid_amount_cents / mesa.total_cents) * 100) : 0;
   const pct = repartoConocido?.visualPercent ?? (reparto ? 0 : pctPagado);
   const availableSlots = availableSlotsOf(mesa);
@@ -1160,11 +1159,8 @@ export function MesaDetailView({
   const progresoDePlatillos = repartoConocido && mesa.items.length > 0 && !ejemplo && (
     <div className="consumos-progreso">
       <p>{t('{0} de {1} platillos elegidos', repartoConocido.platosElegidos, mesa.items.length)}</p>
-      {sinAsignar > 0 && (
-        <p>
-          {sinAsignar === 1 ? t('Queda 1 platillo sin asignar') : t('Quedan {0} platillos sin asignar', sinAsignar)}
-          {' '}<button type="button" onClick={() => llevarALaLista(true)}>{t('Ver consumos')}</button>
-        </p>
+      {repartoConocido.platosElegidos < mesa.items.length && (
+        <button type="button" onClick={() => llevarALaLista(true)}>{t('Ver consumos')}</button>
       )}
     </div>
   );
