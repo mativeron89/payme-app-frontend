@@ -1613,4 +1613,7 @@ export const EN: Record<string, string> = {
   "El link venció o ya se usó. Solicita el cambio de nuevo.": "This link has expired or was already used. Request the change again.",
   "No pudimos confirmar el cambio de correo.": "We couldn’t confirm the email change.",
   // C314 · fin
+  // C329 · inicio
+  // «Correo» ya se traduce como «Email».
+  // C329 · fin
 };

@@ -1,4 +1,5 @@
-import { useEffect, useReducer, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useEffect, useReducer, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { useCambioCorreo } from './cuentaCorreo/CambioCorreo';
 import { api } from '../api';
 import { extractApiError } from '../api/errors';
 import { renderGoogleIdentityButton, type GoogleButtonHandle } from '../api/googleIdentity';
@@ -223,6 +224,7 @@ export interface CuentasConectadasVistaProps {
   readonly estado: EstadoCuentas;
   readonly password: string;
   readonly correo?: string;
+  readonly cambioCorreo?: ReactNode;
   readonly googleRef?: RefObject<HTMLDivElement>;
   readonly onPassword?: (value: string) => void;
   readonly onEmpezar?: () => void;
@@ -235,6 +237,7 @@ export function CuentasConectadasVista({
   estado,
   password,
   correo,
+  cambioCorreo,
   googleRef,
   onPassword,
   onEmpezar,
@@ -243,7 +246,7 @@ export function CuentasConectadasVista({
   onReintentar,
 }: CuentasConectadasVistaProps) {
   const { t } = useIdioma();
-  if (estado.fase === 'oculto') return null;
+  if (estado.fase === 'oculto' && !cambioCorreo) return null;
 
   const vinculada = estado.fase === 'vinculada';
   const enFlujo = estado.fase === 'eligiendo' || estado.fase === 'contrasena' || estado.fase === 'enviando';
@@ -379,6 +382,7 @@ export function CuentasConectadasVista({
           </button>
         </form>
       )}
+      {cambioCorreo}
     </section>
   );
 }
@@ -386,8 +390,9 @@ export function CuentasConectadasVista({
 // ─── Contenedor · efectos, red y el botón de Google ──────────────────────────────
 
 export interface CuentasConectadasProps {
-  /** `social.google.linking` del dueño. Apagado ⇒ esta sección NO existe. */
   readonly onVinculada?: () => void;
+  readonly consultarCorreo?: boolean;
+  /** Sin vinculación de Google, la tarjeta aún puede ofrecer el cambio de correo. */
   readonly linking: boolean;
   readonly webClientId: string | null;
   readonly session: StoredSession;
@@ -399,14 +404,16 @@ export interface CuentasConectadasProps {
   readonly redirectLink?: boolean;
 }
 
-export function CuentasConectadas({ linking, webClientId, session, redirectLink = false, onVinculada }: CuentasConectadasProps) {
-  // La capability se lee ANTES de cualquier hook con efecto: apagada, no se
-  // monta nada, no se pide nada y no se carga GIS.
-  if (!linking || webClientId === null) return null;
-  return <CuentasConectadasActiva webClientId={webClientId} session={session} redirectLink={redirectLink} onVinculada={onVinculada} />;
+export function CuentasConectadas({ linking, webClientId, session, redirectLink = false, onVinculada, consultarCorreo = false }: CuentasConectadasProps) {
+  const cambioCorreo = useCambioCorreo(session, consultarCorreo);
+  if (!linking || webClientId === null) {
+    return <CuentasConectadasVista estado={{ fase: 'oculto' }} password="" cambioCorreo={cambioCorreo} />;
+  }
+  return <CuentasConectadasActiva cambioCorreo={cambioCorreo} webClientId={webClientId} session={session} redirectLink={redirectLink} onVinculada={onVinculada} />;
 }
 
-function CuentasConectadasActiva({ webClientId, session, redirectLink, onVinculada }: {
+function CuentasConectadasActiva({ webClientId, session, redirectLink, onVinculada, cambioCorreo }: {
+  cambioCorreo: ReactNode;
   onVinculada?: () => void;
   webClientId: string;
   session: StoredSession;
@@ -534,6 +541,7 @@ function CuentasConectadasActiva({ webClientId, session, redirectLink, onVincula
         estado={estado}
         password={password}
         correo={session.user?.email}
+        cambioCorreo={cambioCorreo}
         googleRef={googleRef}
         onPassword={setPassword}
         onEmpezar={() => (redirectLink ? iniciarEnLaMismaPestana() : despachar({ tipo: 'empezar' }))}
