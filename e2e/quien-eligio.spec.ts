@@ -4,7 +4,7 @@ import { enTuMesaConLaLista } from './_mesa';
 
 /**
  * D622 · AF-4 · mejoras 2 y 3 · D628 · D639 · quién eligió cada plato (iniciales) y «Se sumaron N de M», con
- * `members_version=1` (App Backend 2.210.0, `contract/mesa-miembros-v1.json`).
+ * `members_version=2` (App Backend 2.218.5, `contract/mesa-miembros-v1.json`).
  *
  * Se mide en el mock, con los pagos apagados: la mesa del organizador (La Parolaccia, $840, 4 personas). El mock
  * tiene a quien mira y a «los demás» juntos (iniciales inventadas fijas, «AM»). Para más personas se reemplaza la
@@ -168,7 +168,7 @@ test.describe('D622 · AF-4 · quién eligió cada plato', () => {
     await enTuMesaConLaLista(page);
     const seis = [f(1, 'AM'), f(2, 'LP'), f(3, 'JR'), f(4, 'SF'), f(5, 'MR'), f(6, 'L')];
     await respuestaDelDueno(page, {
-      members: { joined_count: 9, expected_count: 10, list: [f(0, 'MV', true), ...seis, f(7, 'ÁÑ'), f(8, '?')], list_more: 0 },
+      members: { joined_count: 9, expected_count: 10, list: [f(0, 'MV', true), ...seis, f(7, 'ÁÑ'), f(8, '?')].map((persona) => ({ ...persona, selection_status: null })), list_more: 0 },
       porPlato: { 'Tiramisú': { picked_by: seis, picked_by_more: 2 } },
     });
     const tiramisu = renglon(page, 'Tiramisú').locator('[data-estado="tomado"]');
@@ -218,7 +218,7 @@ test.describe('D622 · AF-4 · quién eligió cada plato', () => {
     await plantarAjenos(page, code);
     await enTuMesaConLaLista(page);
     await respuestaDelDueno(page, {
-      members: { joined_count: 2, expected_count: 4, list: [f(0, 'MV', true), { ...f(1, 'AM'), first_name: 'Ana' }], list_more: 0 },
+      members: { joined_count: 2, expected_count: 4, list: [{ ...f(0, 'MV', true), selection_status: null }, { ...f(1, 'AM'), selection_status: 'con_seleccion', first_name: 'Ana' }], list_more: 0 },
       porPlato: { 'Tiramisú': { picked_by: [{ ...f(1, 'AM'), first_name: 'Ana' } as unknown as Ficha], picked_by_more: 0 } },
     });
     const tiramisu = renglon(page, 'Tiramisú').locator('[data-estado="tomado"]');
@@ -230,12 +230,74 @@ test.describe('D622 · AF-4 · quién eligió cada plato', () => {
   test('🔴 en partes iguales no hay dueño de un plato (D79): sin fichas aunque el dueño las mande', async ({ page }) => {
     await abrirMesa(page, { modo: 'igual' });
     await respuestaDelDueno(page, {
-      members: { joined_count: 2, expected_count: 4, list: [f(0, 'MV', true), f(1, 'AM')], list_more: 0 },
+      members: { joined_count: 2, expected_count: 4, list: [{ ...f(0, 'MV', true), selection_status: null }, { ...f(1, 'AM'), selection_status: 'con_seleccion' }], list_more: 0 },
       porPlato: { 'Tiramisú': { picked_by: [f(1, 'AM')], picked_by_more: 0 } },
     });
     await page.waitForTimeout(500);
     await expect(page.locator('.qc-quien')).toHaveCount(0);
   });
+
+  for (const modo of ['igual', 'consumo'] as const) {
+    test(`C326 · las iniciales y el estado de cada persona en ${modo}`, async ({ page }) => {
+      await abrirMesa(page, { modo });
+      await respuestaDelDueno(page, {
+        members: { joined_count: 3, expected_count: 3, list_more: 0, list: [
+          { ...f(0, 'MV', true), selection_status: 'con_seleccion' },
+          { ...f(1, 'AM'), selection_status: 'sin_seleccion' },
+          { ...f(2, 'LP'), selection_status: null },
+        ] },
+        porPlato: {},
+      });
+      const fichas = page.locator('.qc-fichas--mesa');
+      await expect(fichas.getByRole('img', { name: 'Tú, Ya elegiste', exact: true })).toHaveText('TúYa elegiste');
+      await expect(fichas.getByRole('img', { name: 'AM, Falta elegir', exact: true })).toHaveText('AMFalta elegir');
+      await expect(fichas.getByRole('img', { name: 'LP', exact: true })).toHaveText('LP');
+      await expect(fichas).toHaveText('TúYa elegisteAMFalta elegirLP');
+    });
+  }
+
+  for (const modo of ['igual', 'consumo'] as const) {
+    test(`C326 · título, relleno y conteo accesible de la tarjeta en ${modo}`, async ({ page }, testInfo) => {
+      const en = modo === 'consumo';
+      await abrirMesa(page, { modo, idioma: en ? 'en' : 'es' });
+      await expect(page.getByRole('heading', { name: en ? 'Your table' : 'Tu mesa', exact: true })).toBeVisible();
+      await respuestaDelDueno(page, {
+        members: {
+          joined_count: 14, expected_count: en ? null : 14, list_more: 2,
+          list: Array.from({ length: 12 }, (_, i) => ({
+            ...f(i, i === 0 ? 'MV' : 'AM', i === 0),
+            selection_status: i === 0 ? 'sin_seleccion' : 'con_seleccion',
+          })),
+        },
+        porPlato: {},
+      });
+      const titulo = en ? 'Who has picked' : 'Quiénes ya eligieron';
+      const tarjeta = page.getByRole('region', { name: titulo, exact: true });
+      const heading = tarjeta.getByRole('heading', { name: titulo, level: 2 });
+      const propia = tarjeta.locator('.qc-ficha--tu');
+      await expect(heading).toBeVisible();
+      await expect(propia).toHaveText(en ? 'You' : 'Tú');
+      await expect(tarjeta.getByRole('img', { name: en ? "You, You haven't picked yet" : 'Tú, Te falta elegir', exact: true })).toBeVisible();
+      await expect(tarjeta.getByRole('img', { name: en ? 'and 2 more' : 'y 2 más', exact: true })).toHaveText('+2');
+
+      for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport);
+        const caja = await tarjeta.boundingBox();
+        const ficha = await propia.boundingBox();
+        const rotulo = await heading.boundingBox();
+        if (!caja || !ficha || !rotulo) throw new Error('Faltan la tarjeta, su título o su primera ficha');
+        const relleno = await tarjeta.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
+        await testInfo.attach(`medida-${modo}-${viewport.width}.json`, {
+          contentType: 'application/json',
+          body: JSON.stringify({ modo, viewport, tarjetaX: caja.x, primeraFichaX: ficha.x, relleno }),
+        });
+        expect.soft(relleno).toBe(16); // .card-p, el relleno normal de la tarjeta.
+        expect.soft(ficha.x - caja.x).toBeGreaterThanOrEqual(16);
+        expect(rotulo.y + rotulo.height).toBeLessThanOrEqual(ficha.y);
+        expect(caja.x + caja.width).toBeLessThanOrEqual(viewport.width);
+      }
+    });
+  }
 
   test('EN · «AM picked it» y «2 of 4 have joined»', async ({ page }) => {
     const code = await abrirMesa(page, { idioma: 'en' });

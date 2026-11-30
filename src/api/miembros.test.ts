@@ -14,22 +14,30 @@ import { leerEligieron, leerMiembros } from './miembros';
  */
 
 const CONTRATO = JSON.parse(readFileSync(resolve(__dirname, '../../contract-mirror/contract/mesa-miembros-v1.json'), 'utf8')) as {
+  members_version_2: { ejemplo_ficha: unknown };
   lectura: { ejemplo: { mesa: { members: unknown; items: Array<Record<string, unknown>> } }; topes: { list: number; picked_by: number } };
 };
 
 const ficha = (ordinal: number, initials: string, mine = false) => ({ ordinal, initials, mine });
+const miembro = (ordinal: number, initials: string, mine = false) => ({ ...ficha(ordinal, initials, mine), selection_status: null });
 const miembros = (over: Record<string, unknown> = {}) => ({
-  joined_count: 3, expected_count: 4, list: [ficha(0, 'MV', true), ficha(1, 'AM'), ficha(2, 'LP')], list_more: 0, ...over,
+  joined_count: 3, expected_count: 4, list: [miembro(0, 'MV', true), miembro(1, 'AM'), miembro(2, 'LP')], list_more: 0, ...over,
 });
 
 describe('leerMiembros', () => {
-  it('🔴 lee el ejemplo del contrato espejado tal cual', () => {
-    expect(leerMiembros({ members: CONTRATO.lectura.ejemplo.mesa.members })).toEqual({
-      joinedCount: 3,
-      expectedCount: 4,
-      fichas: [ficha(0, 'MV', true), ficha(1, 'AM'), ficha(2, 'LP')],
-      mas: 0,
+  it('lee la ficha v2 del dueño y los tres estados exactos', () => {
+    const list = [CONTRATO.members_version_2.ejemplo_ficha,
+      { ...miembro(1, 'AM'), selection_status: 'sin_seleccion' }, miembro(2, 'LP')];
+    expect(leerMiembros({ members: miembros({ list }) })).toEqual({
+      joinedCount: 3, expectedCount: 4, fichas: list, mas: 0,
     });
+  });
+
+  it('rechaza una clave extra, un estado desconocido o la ficha v1 en la lista', () => {
+    const valida = miembro(0, 'AM');
+    for (const invalida of [{ ...valida, first_name: 'Ana' }, { ...valida, selection_status: 'pago' }, ficha(0, 'AM')]) {
+      expect(leerMiembros({ members: miembros({ joined_count: 1, list: [invalida] }) })).toBeUndefined();
+    }
   });
 
   it('sin la clave: undefined (el dueño viejo o sin negociar)', () => {
@@ -57,18 +65,18 @@ describe('leerMiembros', () => {
       miembros({ expected_count: 51 }),
       miembros({ list_more: -1 }),
       miembros({ list: 'MV' }),
-      miembros({ list: Array.from({ length: CONTRATO.lectura.topes.list + 1 }, (_, i) => ficha(i, 'A')) }),
-      miembros({ list: [ficha(0, 'MV'), ficha(0, 'AM')] }),
-      miembros({ list: [ficha(1, 'MV'), ficha(0, 'AM')] }),
+      miembros({ list: Array.from({ length: CONTRATO.lectura.topes.list + 1 }, (_, i) => miembro(i, 'A')) }),
+      miembros({ list: [miembro(0, 'MV'), miembro(0, 'AM')] }),
+      miembros({ list: [miembro(1, 'MV'), miembro(0, 'AM')] }),
       miembros({ joined_count: 2 }),
-      miembros({ list: [ficha(0, 'MV', true), ficha(1, 'AM', true)] }),
+      miembros({ list: [miembro(0, 'MV', true), miembro(1, 'AM', true)] }),
       [],
     ];
     for (const r of raros) expect(leerMiembros({ members: r }), JSON.stringify(r)).toBeUndefined();
   });
 
   it('list + list_more tiene que ser joined_count, y list_more > 0 sólo con la lista llena', () => {
-    const doce = Array.from({ length: 12 }, (_, i) => ficha(i, 'A', i === 0));
+    const doce = Array.from({ length: 12 }, (_, i) => miembro(i, 'A', i === 0));
     expect(leerMiembros({ members: miembros({ joined_count: 15, list: doce, list_more: 3 }) })).toEqual({
       joinedCount: 15, expectedCount: 4, fichas: doce, mas: 3,
     });
@@ -100,6 +108,7 @@ describe('leerEligieron · una ficha', () => {
   });
 
   it('🔴 una ficha con algo más que ordinal, initials y mine no se lee (nada de user_id ni nombres)', () => {
+    expect(leerEligieron(plato([miembro(0, 'AM')]))).toBeUndefined();
     expect(leerEligieron(plato([{ ...ficha(0, 'AM'), user_id: 'u1' }]))).toBeUndefined();
     expect(leerEligieron(plato([{ ...ficha(0, 'AM'), first_name: 'Ana' }]))).toBeUndefined();
     expect(leerEligieron(plato([{ ordinal: 0, initials: 'AM' }]))).toBeUndefined();

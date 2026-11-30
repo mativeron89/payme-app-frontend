@@ -1,3 +1,15 @@
+## 0.288.2 · 2026-11-30
+
+- En Más, la fila de la cuenta dice «Correo». Cuando se habilite el cambio, «Cambiar correo» aparecerá como fila en Cuentas conectadas y volverá a estar disponible debajo del aviso de confirmación.
+
+## 0.288.1 · 2026-11-29
+
+- El Inicio saluda con tu primer nombre y muestra «PayMe» centrado. Si el nombre es largo, se acorta con puntos suspensivos antes de la marca.
+
+## 0.288.0 · 2026-11-29
+
+- En la mesa, las iniciales muestran quién ya eligió y a quién le falta elegir, tanto por consumo como en partes iguales.
+
 ## 0.287.0 · 2026-11-28
 
 - Cuando el servidor habilita el cambio de correo, las cuentas sin proveedor vinculado pueden solicitarlo en Más y confirmar el correo nuevo desde el enlace recibido.

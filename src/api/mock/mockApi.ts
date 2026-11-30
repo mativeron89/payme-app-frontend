@@ -2567,11 +2567,11 @@ export async function mockGetMesa(code: string, identity: MockIdentity): Promise
   // Si el link viene de otro dispositivo, la mesa no existe en ESTE navegador:
   // se materializa con el ticket de ejemplo para que la demo no se corte.
   const fixture = findMesa(code) ? null : mesaDeLosFixturesDeMisMesas(code);
-  if (fixture) return delay({ mesa: toMesaDetail(fixture, identity) });
+  if (fixture) return delay({ mesa: toMesaDetail(fixture, identity, invitacionPendienteMock(code)) });
   const mesa = findMesa(code) ?? materializeDemoMesa(code);
   if (!mesa) return fail(404, 'mesa_not_found');
   settleIfExpired(mesa);
-  return delay({ mesa: toMesaDetail(mesa, identity) });
+  return delay({ mesa: toMesaDetail(mesa, identity, invitacionPendienteMock(code)) });
 }
 
 const INFORMATIVE_CONTRACT = 'payme.app.informative-selections/v2' as const;

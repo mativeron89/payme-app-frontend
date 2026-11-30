@@ -7,6 +7,7 @@ import { DiagnosticoPantalla } from './DiagnosticoPantalla';
 import { registrarToque } from '../utils/medirPantalla';
 import { textoDeLaBurbuja } from './burbuja';
 import '../styles/ux-miparte.css';
+import './encabezadoInicio.css';
 
 /**
  * Cabecera navy de borde curvo y pestañas en burbuja —
@@ -22,6 +23,14 @@ import '../styles/ux-miparte.css';
  * "un error conceptual, no un detalle" — es el error que Mati detectó y que
  * terminó fusionando `s-account` dentro de las pestañas de Inicio.
  */
+
+function PalabraPayMe() {
+  return (
+    <span className="hdr-logo">
+      Pay<span className="hdr-logo-me">Me</span>
+    </span>
+  );
+}
 
 /**
  * Símbolo + wordmark, en ese orden. **Texto de Mati, 2026-08-19:** *«quiero que
@@ -57,9 +66,7 @@ export function PayMeLogo({ size }: { size?: number }) {
         <path d="M18.5 21 L27.5 21 L36.5 38 L27.5 55 L18.5 55 L27.5 38 Z" fill="#101E3B" />
         <path d="M39.5 21 L48.5 21 L57.5 38 L48.5 55 L39.5 55 L48.5 38 Z" fill="#FFFFFF" />
       </svg>
-      <span className="hdr-logo">
-        Pay<span className="hdr-logo-me">Me</span>
-      </span>
+      <PalabraPayMe />
     </span>
   );
 }
@@ -103,7 +110,7 @@ function Saludo({ nombreDePila }: { nombreDePila?: string }) {
 
 function HeaderIdentityConDiagnostico({ userName, saludo }: {
   userName?: string;
-  /** C318 · D1034 · sólo el Inicio: el saludo reemplaza al logo y al nombre, con el mismo toque. */
+  /** C318 · D1034 · sólo el Inicio: el toque del diagnóstico queda en el saludo. */
   saludo?: { readonly nombreDePila?: string };
 }) {
   const toques = useRef<number[]>([]);
@@ -156,11 +163,11 @@ export function AppHeader({
   /** Nombre COMPLETO editable de la sesión. Trunca; nunca empuja la campana. */
   userName?: string;
   /**
-   * C318 · D1034 · SÓLO el Inicio: «Hola, {nombre de pila} 👋» en lugar del logo y del nombre completo. Las demás
+   * D1045 · SÓLO el Inicio: saludo a la izquierda y marca centrada. Las demás
    * pantallas no lo pasan y siguen con el logo. `userName` se sigue pasando: decide si hay sesión (la campana).
    */
   saludo?: boolean;
-  /** El nombre de pila (`displayName`), nunca el completo (R-30). Sin él, «Hola 👋». */
+  /** La primera palabra del nombre de pila (D1046). Sin él, «Hola 👋». */
   nombreDePila?: string;
   unread?: number;
   onBell?: () => void;
@@ -184,8 +191,13 @@ export function AppHeader({
   const openAvisos = onBell ?? (() => navigate('avisos'));
   return (
     <header className={`hdr ${compact ? 'hdr-compact' : ''} ${tabs ? 'hdr-tabbed' : ''} ${alignChrome ? 'hdr-chrome-aligned' : ''}`}>
-      <div className="hdr-row">
+      <div className={saludo ? 'hdr-row hdr-inicio' : 'hdr-row'}>
         <HeaderIdentityConDiagnostico userName={identidad} saludo={saludo ? { nombreDePila } : undefined} />
+        {saludo && (
+          <span className="hdr-inicio-marca" aria-hidden="true">
+            <span className="hdr-mark"><PalabraPayMe /></span>
+          </span>
+        )}
         {bellHere ? (
           /* No es `<button>` a propósito: no hace nada. Un botón que no lleva a
              ningún lado es una promesa rota, y encima entra en el orden de

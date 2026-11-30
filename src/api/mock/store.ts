@@ -1,3 +1,4 @@
+import type { FichaConSeleccion, FichaDeMiembro } from '../miembros';
 import type { BlockedUser } from '../index';
 import { centsToDisplay, fractionAmount, splitEqual } from '../../utils/money';
 import { calcular as calcularParteDeMesa } from './parteDeMesa';
@@ -1716,8 +1717,8 @@ function ajustesAplicablesMock(m: MockMesa): { D: number; S: number; V: number; 
   return nada;
 }
 
-export function toMesaDetail(m: MockMesa, identity: MockIdentity): MesaDetail {
-  const miembros = miembrosMock(m, identity);
+export function toMesaDetail(m: MockMesa, identity: MockIdentity, invitacionPendiente = false): MesaDetail {
+  const miembros = invitacionPendiente ? null : miembrosMock(m, identity);
   const miembrosAntiguos = (() => {
     try { return localStorage.getItem('payme.app.mock.miembros.v1') === 'antiguo'; } catch { return false; }
   })();
@@ -1793,7 +1794,7 @@ export function toMesaDetail(m: MockMesa, identity: MockIdentity): MesaDetail {
           my_paid_bps: i.claims.filter((c) => c.who === identity && c.status === 'paid').reduce((s, c) => s + c.fraction_bps, 0),
           my_releasable_bps: i.claims.filter((c) => c.who === identity && c.status === 'locked').reduce((s, c) => s + c.fraction_bps, 0),
         }),
-        // D622 · D628 · AF-4 · `members_version=1`: quienes tienen una parte del plato (en null para el invitado viejo).
+        // D622 · D628 · AF-4 · `members_version=2`: quienes tienen una parte del plato (en null para el invitado viejo).
         ...(!miembrosAntiguos && (miembros ? miembros.eligieron(i) : { picked_by: null, picked_by_more: null })),
       };
     }),
@@ -1831,7 +1832,7 @@ export function toMesaDetail(m: MockMesa, identity: MockIdentity): MesaDetail {
       : {}),
     // D344 · `share_version=1`: la app siempre lo negocia, así que el mock siempre las publica.
     ...parteDeLaMesaMock(m, identity),
-    // D622 · D628 · AF-4 · `members_version=1`: la app siempre lo negocia, así que el mock siempre lo publica (salvo
+    // D622 · D628 · AF-4 · `members_version=2`: la app siempre lo negocia, así que el mock siempre lo publica (salvo
     // con la costura del dueño anterior, `payme.app.mock.miembros.v1 = antiguo`, que no manda las claves).
     ...(!miembrosAntiguos && { members: miembros ? miembros.members : null }),
   };
@@ -1845,7 +1846,7 @@ export function toMesaDetail(m: MockMesa, identity: MockIdentity): MesaDetail {
  *   · el organizador primero (ordinal 0), como el dueño;
  *   · el invitado viejo sin cuenta (durmiente): `members` y `picked_by` en null, la misma señal que el dueño usa con
  *     una invitación sin aceptar. Una parte suya vista por otro es «?».
- * Nunca el nombre: cada ficha tiene exactamente ordinal, initials y mine.
+ * En la lista se agrega selection_status. Por plato se conservan ordinal, initials y mine.
  */
 const INICIALES_DE_LOS_DEMAS = 'AM';
 
@@ -1856,28 +1857,39 @@ function inicialMock(texto: string | null | undefined): string | null {
   return ([...mayuscula].length === 1 ? mayuscula : m[0]).normalize('NFC');
 }
 
-type FichaMock = { ordinal: number; initials: string; mine: boolean };
-
 function miembrosMock(m: MockMesa, identity: MockIdentity): {
-  members: { joined_count: number; expected_count: number | null; list: FichaMock[]; list_more: number };
-  eligieron: (i: MockItem) => { picked_by: FichaMock[]; picked_by_more: number };
+  members: { joined_count: number; expected_count: number | null; list: FichaConSeleccion[]; list_more: number };
+  eligieron: (i: MockItem) => { picked_by: FichaDeMiembro[]; picked_by_more: number };
 } | null {
   if (identity === 'guest') return null;
   const propias = [inicialMock(state.user.first_name), inicialMock(state.user.last_name)].filter((x): x is string => !!x);
   const iniciales: Record<'user' | 'other' | 'guest', string> = {
     user: propias.join('') || '?', other: INICIALES_DE_LOS_DEMAS, guest: '?',
   };
-  const losDemasEstan = !m.openedByUser || m.items.some((i) => i.claims.some((c) => c.who === 'other'));
+  const propia = `${m.id}:${state.user.id}`;
+  const declaracionAjena = m.division_mode === 'igual' && Object.keys(state.informativeSelections)
+    .some((clave) => clave.startsWith(`${m.id}:`) && clave !== propia);
+  const losDemasEstan = declaracionAjena || !m.openedByUser || m.items.some((i) => i.claims.some((c) => c.who === 'other'));
   const activos: Array<'user' | 'other'> = m.openedByUser
     ? (losDemasEstan ? ['user', 'other'] : ['user'])
     : ['other', 'user'];
   const orden: Array<'user' | 'other' | 'guest'> = [...activos, 'guest'];
-  const ficha = (who: 'user' | 'other' | 'guest'): FichaMock => ({ ordinal: orden.indexOf(who), initials: iniciales[who], mine: who === identity });
+  const ficha = (who: 'user' | 'other' | 'guest'): FichaDeMiembro => ({ ordinal: orden.indexOf(who), initials: iniciales[who], mine: who === identity });
+  const disponible = pagosMockDeshabilitados() && m.guarantee_mode === false && m.guarantee_method === 'none';
+  const ahora = Date.now();
+  const estadoSeleccion = (who: 'user' | 'other'): FichaConSeleccion['selection_status'] => {
+    if (!disponible) return null;
+    const eligio = m.division_mode === 'igual'
+      ? (who === 'user' ? Object.prototype.hasOwnProperty.call(state.informativeSelections, propia) : declaracionAjena)
+      : m.items.some((i) => i.claims.some((c) => c.who === who
+        && (c.status === 'paid' || i.lock_expires_at === null || Date.parse(i.lock_expires_at) >= ahora)));
+    return eligio ? 'con_seleccion' : 'sin_seleccion';
+  };
   return {
     members: {
       joined_count: activos.length,
       expected_count: Number.isSafeInteger(m.original_participants) ? m.original_participants! : null,
-      list: activos.map(ficha),
+      list: activos.map((who) => ({ ...ficha(who), selection_status: estadoSeleccion(who) })),
       list_more: 0,
     },
     eligieron: (i) => {

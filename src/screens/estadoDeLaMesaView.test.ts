@@ -131,8 +131,8 @@ describe('estadoDeLaMesa · cuándo no hay tarjeta', () => {
   });
 });
 
-describe('estadoDeLaMesa · AF-4 · «Se sumaron N de M» con members_version=1', () => {
-  const ficha = (ordinal: number, initials: string, mine = false) => ({ ordinal, initials, mine });
+describe('estadoDeLaMesa · AF-4 · «Se sumaron N de M» con members_version=2', () => {
+  const ficha = (ordinal: number, initials: string, mine = false) => ({ ordinal, initials, mine, selection_status: null });
   const members = {
     joined_count: 3, expected_count: 4, list: [ficha(0, 'MV', true), ficha(1, 'AM'), ficha(2, 'LP')], list_more: 0,
   };

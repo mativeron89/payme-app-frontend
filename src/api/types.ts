@@ -685,7 +685,7 @@ export interface MesaItem {
    */
   informative_remaining_bps?: unknown;
   /**
-   * D622 · D628 · App Backend 2.210.0, con `members_version=1`
+   * D622 · D628 · App Backend 2.218.5, con `members_version=2`
    * (`contract/mesa-miembros-v1.json`): las iniciales de quienes tienen una
    * parte del plato y cuántos más. `unknown` A PROPÓSITO: se leen sólo con
    * `leerEligieron` (`miembros.ts`).
@@ -800,8 +800,8 @@ export interface MesaDetail {
   share_totals?: unknown;
   my_share?: unknown;
   /**
-   * D622 · D628 · App Backend 2.210.0, con `members_version=1`: cuántos se
-   * sumaron y sus iniciales. `unknown` A PROPÓSITO: se lee sólo con
+   * D622 · D628 · App Backend 2.218.5, con `members_version=2`: cuántos se
+   * sumaron, sus iniciales y el estado de selección disponible. `unknown` A PROPÓSITO: se lee sólo con
    * `leerMiembros` (`miembros.ts`).
    */
   members?: unknown;
