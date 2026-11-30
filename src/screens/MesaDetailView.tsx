@@ -32,6 +32,7 @@ import {
   progresoConBorrador,
   restanteInformativo,
 } from './mesaItemsView';
+import { leerMiembros } from '../api/miembros';
 import { estadoDeLaMesa } from './estadoDeLaMesaView';
 import { EstadoDeLaMesa } from '../components/EstadoDeLaMesa';
 import { etiquetaPorcion, porcionesDisponibles, textoPartes, textoPlatos } from './queConsumisteView';
@@ -752,9 +753,11 @@ export function MesaDetailView({
    */
   const parteDelDueno = useMemo(() => leerParteDelDetalle(mesa), [mesa]);
   /** D622 · AF-2 · mejora 2 · el estado de la mesa (lo registrado, sin identidad), o `null` si no hay tarjeta. */
+  const participante = !isGuest && !invitacionPendiente && !ejemplo && (esTitular || mesa.my_role === 'participant');
+  const miembros = useMemo(() => participante ? leerMiembros(mesa) : null, [mesa, participante]);
   const estadoMesa = useMemo(
-    () => estadoDeLaMesa(mesa, { esOrganizador: esTitular, ejemplo }, t),
-    [mesa, esTitular, ejemplo, t],
+    () => estadoDeLaMesa(mesa, { esOrganizador: esTitular, ejemplo }, t, miembros),
+    [mesa, esTitular, ejemplo, t, miembros],
   );
   const propinaLeida = mesa.guarantee_mode === false && parteDelDueno.tipSetting !== undefined
     ? conImportes(textoDeLaPropinaDeLaMesa(parteDelDueno.tipSetting, t))
@@ -1616,6 +1619,12 @@ export function MesaDetailView({
         {/* D622 · AF-2 · mejora 2 · la tarjeta con el estado de la mesa: antes de «Quiénes están en la mesa» y,
             para quien no organiza, arriba de la lista. Sin el conteo de personas (espera AB-1). */}
         {estadoMesa && <EstadoDeLaMesa estado={estadoMesa} />}
+        {!estadoMesa?.personas && miembros?.fichas.some((f) => f.selection_status !== null) && (
+          <section className="card card-p estado-mesa-personas seleccion-de-la-mesa" aria-labelledby="titulo-seleccion-mesa">
+            <h2 id="titulo-seleccion-mesa" className="estado-mesa-titular">{t('Quiénes ya eligieron')}</h2>
+            <FichasDeIniciales visibles={miembros.fichas} resto={miembros.mas} t={t} />
+          </section>
+        )}
         {esTitular ? (
           <>
             {/* D223 · «Tu mesa», en este orden (D469): quiénes están, solicitudes

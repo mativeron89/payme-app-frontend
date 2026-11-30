@@ -1,4 +1,4 @@
-import { leerEligieron, type FichaDeMiembro, type Miembros, type QuienesEligieron } from '../api/miembros';
+import { leerEligieron, type FichaConSeleccion, type FichaDeMiembro, type Miembros, type QuienesEligieron } from '../api/miembros';
 
 type Traducir = (s: string, ...a: unknown[]) => string;
 
@@ -81,7 +81,7 @@ function frasesDeQuienEligio(q: QuienesEligieron, t: Traducir): string | null {
 /** La tercera línea de la tarjeta del estado (§2): «Se sumaron N de M», las fichas y un «?» por cada esperado que falta. */
 export interface PersonasDeLaMesa {
   readonly texto: string;
-  readonly fichas: readonly FichaDeMiembro[];
+  readonly fichas: readonly FichaConSeleccion[];
   /** Cuántos «?» de borde punteado se dibujan. */
   readonly faltan: number;
   /** Lo que queda en «+N»: los que se sumaron y no entraron, y los esperados sin «?». */

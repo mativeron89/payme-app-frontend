@@ -1,7 +1,7 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "1d14a2020d5986f13bd64a6a380f851f079e7ebe",
+  "commit": "468dc52231f48374962cd78909618850caf93ab6",
   "total": 178,
   "archivos": [
     {
@@ -73,14 +73,14 @@
     {
       "origen": "contract/mesa-mi-parte-v1.json",
       "destino": "contract/mesa-mi-parte-v1.json",
-      "sha256": "53ec3d9e146e456db13fc0c4617912f3e7ebd383c1732d421fc788f581c3dbd1",
-      "bytes": 19383
+      "sha256": "3a5bcfd774a4ef74b2fe4d9019fb497d7d372d1350c5a518352aac93d5d0c43e",
+      "bytes": 19449
     },
     {
       "origen": "contract/mesa-miembros-v1.json",
       "destino": "contract/mesa-miembros-v1.json",
-      "sha256": "06442d0fe15f4eba4048c8a33394af81845b87fb817d2d8e58683ea5a03418bd",
-      "bytes": 4554
+      "sha256": "96f555b1652aa123649ed2fdc4e94ce2eeda2ad6bd5d2bc873a5d9c46ef1939a",
+      "bytes": 5743
     },
     {
       "origen": "contract/mesa-pay-identity-vectors.json",
@@ -637,8 +637,8 @@
     {
       "origen": "routes/mesas.js",
       "destino": "routes/mesas.js",
-      "sha256": "f262836f00da13293a1d80c8c6af7d9e73a6be90081e15f54f546208b1a11318",
-      "bytes": 220658
+      "sha256": "41183595b4c2140963d653b011d3c58f9ef28d3cd5f1eeb8b3fdee2ad43d4f54",
+      "bytes": 221765
     },
     {
       "origen": "routes/notificationPreferences.js",

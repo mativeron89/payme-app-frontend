@@ -43,7 +43,7 @@
     "Con share_totals.service_cents > 0, avisar al organizador antes de que ponga otra propina, sin bloquear.",
     "Con adjustments_omitted = true, avisar según adjustments_omitted_reason: con \"mesa_corregida\", «como la mesa se corrigió, los ajustes del ticket no se aplicaron y la propina va sobre los platos»; con \"neto_no_positivo\", «el descuento del ticket cubre toda la cuenta: no se aplicó y la propina por % queda en 0».",
     "«Otro» por encima de 3 veces los platos de la mesa (3 × share_totals.items_cents, como aprobó R1): pedir confirmación al organizador (§1.5 bis), sin tope duro.",
-    "Nunca mostrar un % que nadie eligió: con tip_setting null, la propina es 0."
+    "El selector muestra marcado el 10 % inicial. Con tip_setting en null muestra «Sin fijar» y la propina es cero."
   ],
   "ejemplos": {
     "_comentario": "Entradas de services/parteDeMesa.calcular (espejado) y lo que devuelve. tests/contrato-mi-parte-v1.test.js los corre contra el código; sirven también para probar el mock de App Frontend. Los números de E1 a IG-B son los de la propuesta v2 (4.6).",
@@ -73,5 +73,5 @@
       {"id": "desborde-propina", "descripcion": "Un «Otro» que lleva el total más allá de 2^53: no se calcula", "entrada": {"modo": "consumo", "P": 200, "ajustes": {}, "setting": {"tip_cents": 9007199254740941}, "personas": [{"id": "ana", "p": 100}, {"id": "beto", "p": 100}], "U": 0, "yo": "ana"}, "error": "parte_mesa_desborde"}
     ]
   },
-  "no_cambia": "POST /api/mesas (alta, idempotencia, B-06), POST /api/mesas/:code/pay (su tip_bps/tip_cents por pagador), tip_base_cents, la garantía, la liquidación, el outbox y sus eventos, el dashboard, ticket_adjustments, ticket_totals, los casilleros de partes iguales, /mesas/mine y las Estadísticas, y Viajes."
+  "no_cambia": "Se conserva la protección contra doble cobro de B-06 en POST /api/mesas, POST /api/mesas/:code/pay (su tip_bps/tip_cents por pagador), tip_base_cents, la garantía, la liquidación, el outbox y sus eventos, el dashboard, ticket_adjustments, ticket_totals, los casilleros de partes iguales, /mesas/mine y las Estadísticas, y Viajes."
 }

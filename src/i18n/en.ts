@@ -1613,4 +1613,11 @@ export const EN: Record<string, string> = {
   "El link venció o ya se usó. Solicita el cambio de nuevo.": "This link has expired or was already used. Request the change again.",
   "No pudimos confirmar el cambio de correo.": "We couldn’t confirm the email change.",
   // C314 · fin
+  // C326 · inicio
+  "Ya eligió": "Picked",
+  "Falta elegir": "Not picked yet",
+  "Quiénes ya eligieron": "Who has picked",
+  "Ya elegiste": "You picked",
+  "Te falta elegir": "You haven't picked yet",
+  // C326 · fin
 };

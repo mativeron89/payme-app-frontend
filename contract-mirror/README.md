@@ -1,4 +1,10 @@
-## Cambio de correo y huella del alta de mesa · AF 0.287.0
+## Estado de selección por iniciales · AF 0.288.0
+
+El inventario de contenido `468dc52231f48374962cd78909618850caf93ab6` fue publicado por AB 2.218.5 en `8bef8a367d0bbcfd294c51537368dc02b07bf7c3`, sha256 `1a9f3fb5690cd91c75519647a48e21011a87b70a167e9981e67de1a18603081e`. Cambian los contratos de miembros y Mi parte y la huella de la ruta de mesas.
+
+Comprende **25 archivos espejados** y 153 fuentes por huella.
+
+### Refresh anterior · Cambio de correo y huella del alta de mesa · AF 0.287.0
 
 El commit de contenido es `1d14a2020d5986f13bd64a6a380f851f079e7ebe` y la huella del inventario es sha256 `fd10b40864836574970875aaa6c5d032f805fd08ae731327b8423c9a989d3776`.
 App Backend 2.218.4 publicó el inventario en `1eb8d42838c24715a91f1d87dadce0fb8a84b8f1`.

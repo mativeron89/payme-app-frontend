@@ -14,7 +14,7 @@ export interface EstadoDeLaMesa {
   readonly consejo: string;
   /**
    * AF-4 · línea 3: «Se sumaron N de M» con las fichas, sólo con `members` del dueño
-   * (`members_version=1`, 2.210.0) y con esperados. Sin el dato la clave no está y la
+   * (`members_version=2`, 2.218.5) y con esperados. Sin el dato la clave no está y la
    * tarjeta queda como en AF-2.
    */
   readonly personas?: PersonasDeLaMesa;
@@ -43,6 +43,7 @@ export function estadoDeLaMesa(
   mesa: MesaDetail,
   quien: { readonly esOrganizador: boolean; readonly ejemplo: boolean },
   t: Traducir,
+  miembros = leerMiembros(mesa),
 ): EstadoDeLaMesa | null {
   if (quien.ejemplo) return null;
   if (mesa.division_mode !== 'consumo' || mesa.guarantee_mode !== false) return null;
@@ -53,7 +54,7 @@ export function estadoDeLaMesa(
   if (!platos) return null;
 
   const nadie = avance.assignedCents === 0;
-  const personas = personasDeLaMesa(leerMiembros(mesa), t);
+  const personas = personasDeLaMesa(miembros, t);
   return {
     titular: nadie
       ? t('Todavía no eligió nadie')
