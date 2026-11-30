@@ -19,7 +19,6 @@ import { useMoneyRail } from '../api/moneyRail';
 import { fullName } from '../utils/identity';
 import { useProfileIdentityCapability } from '../api/privateFeatures';
 import { useSocialAuthCapability } from '../api/socialAuth';
-import { CambioCorreo } from './cuentaCorreo/CambioCorreo';
 import { CuentasConectadas } from './CuentasConectadas';
 import { RegionSettingsPanel } from '../preferences/RegionSettingsPanel';
 import { GuiaAgregarAInicio, usePlataformaDeInstalacion } from '../instalar/GuiaAgregarAInicio';
@@ -135,13 +134,10 @@ export function MasScreen() {
             <div className="list-row" style={{ cursor: 'default' }}>
               <span><Icon name="mail" size={16} /></span>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 'inherit', fontWeight: 600 }}>{t('Email')}</div>
+                <div style={{ fontSize: 'inherit', fontWeight: 600 }}>{t('Correo')}</div>
                 <div className="caption">{user.email}</div>
               </div>
             </div>
-          )}
-          {user && session && familiaVinculada !== session.family_id && (
-            <CambioCorreo key={JSON.stringify([session.family_id, session.principal_id])} session={session} />
           )}
           {/* §1.9 · paso 2 · va a `#/tarjetas`, la pantalla de PRIMER NIVEL que
               §1.11 estrenó, y no a la Cuenta vieja que §1.9 retira.
@@ -234,13 +230,12 @@ export function MasScreen() {
               gestión de tarjetas, superficie card-only ratificada, y la barra no
               tiene posición para ella. */}
         </section>
-        {/* AF-09 · D-LOGIN-1 «Vincular desde la cuenta». La sección existe SÓLO
-            con `social.google.linking` del dueño: hoy, en producción, Google
-            está apagado y esto no se renderiza ni pide nada. Va DETRÁS de la
-            sesión a propósito: todo el valor del diseño elegido es que ningún
-            visitante pueda preguntar por una cuenta ajena. */}
+        {/* AF-09 / C329 · Google y el cambio de correo comparten tarjeta.
+            Cada acción conserva su propia capacidad y requiere sesión. */}
         {session && (
           <CuentasConectadas
+            key={JSON.stringify([session.family_id, session.principal_id])}
+            consultarCorreo={!!user && familiaVinculada !== session.family_id}
             onVinculada={() => marcarVinculada(session.family_id)}
             linking={social.google.linking}
             webClientId={social.google.webClientId}

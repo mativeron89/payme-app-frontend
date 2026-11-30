@@ -1620,4 +1620,7 @@ export const EN: Record<string, string> = {
   "Ya elegiste": "You picked",
   "Te falta elegir": "You haven't picked yet",
   // C326 · fin
+  // C329 · inicio
+  // «Correo» ya se traduce como «Email».
+  // C329 · fin
 };

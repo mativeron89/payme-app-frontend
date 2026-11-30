@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Icon } from '../../components/Icon';
 import { api } from '../../api';
 import { extractApiError } from '../../api/errors';
 import type { StoredSession } from '../../api/storage';
@@ -7,7 +8,8 @@ import { useIdioma } from '../../i18n/idioma';
 
 type Estado = 'oculto' | 'disponible' | 'formulario' | 'aceptado' | 'externa' | 'sin-clave';
 
-export function CambioCorreo({ session }: { session: StoredSession }) {
+// La tarjeta reúne dos capacidades independientes. Una fila nula deja sitio sólo a Google.
+export function useCambioCorreo(session: StoredSession, consultar: boolean) {
   const { t } = useIdioma();
   const [estado, cambiar] = useState<Estado>('oculto');
   const [error, setError] = useState('');
@@ -25,15 +27,16 @@ export function CambioCorreo({ session }: { session: StoredSession }) {
   useEffect(() => {
     let vigente = true;
     cambiar('oculto');
-    async function consultar() {
+    async function consultarCapacidad() {
       const config = await api.getConfig();
       if (!vigente || config?.features?.account_email_change !== true) return;
       const proveedores = await api.getLinkedProviders(sesionActual.current);
       if (vigente && proveedores.length === 0) cambiar('disponible');
     }
-    void consultar().catch(() => { if (vigente) cambiar('oculto'); });
+    if (!consultar) return;
+    void consultarCapacidad().catch(() => { if (vigente) cambiar('oculto'); });
     return () => { vigente = false; };
-  }, [session.family_id, session.principal_id]);
+  }, [consultar, session.family_id, session.principal_id]);
 
   useEffect(() => {
     if (estado === 'formulario') correo.current?.focus();
@@ -67,18 +70,24 @@ export function CambioCorreo({ session }: { session: StoredSession }) {
     }
   }
 
-  if (estado === 'oculto') return null;
-  if (estado === 'disponible') return (
-    <button ref={accion} type="button" className="login-toggle cambio-correo-accion" onClick={() => cambiar('formulario')}>
-      {t('Cambiar correo')}
-    </button>
-  );
+  if (!consultar || estado === 'oculto') return null;
   if (estado !== 'formulario') return (
-    <p className="cambio-correo-aviso" ref={aviso} tabIndex={-1} role="status">
-      {estado === 'aceptado' && t('Si el correo es válido, te mandamos un link para confirmarlo.')}
-      {estado === 'externa' && t('Cambia tu correo en tu cuenta vinculada, por ejemplo, en Google.')}
-      {estado === 'sin-clave' && t('Tu cuenta necesita una contraseña para cambiar el correo.')}
-    </p>
+    <>
+      {estado !== 'disponible' && (
+        <p className="cambio-correo-aviso" ref={aviso} tabIndex={-1} role="status">
+          {estado === 'aceptado' && t('Si el correo es válido, te mandamos un link para confirmarlo.')}
+          {estado === 'externa' && t('Cambia tu correo en tu cuenta vinculada, por ejemplo, en Google.')}
+          {estado === 'sin-clave' && t('Tu cuenta necesita una contraseña para cambiar el correo.')}
+        </p>
+      )}
+      {(estado === 'disponible' || estado === 'aceptado') && (
+        <button ref={accion} type="button" className="list-row cambio-correo-accion" onClick={() => cambiar('formulario')}>
+          <span className="cambio-correo-icono"><Icon name="mail" size={16} /></span>
+          <span className="cambio-correo-rotulo">{t('Cambiar correo')}</span>
+          <span className="cambio-correo-flecha"><Icon name="arrow-right" size={16} /></span>
+        </button>
+      )}
+    </>
   );
   return (
     <form className="cuentas-conectadas-paso cambio-correo-form" aria-label={t('Cambiar correo')} onSubmit={enviar}>

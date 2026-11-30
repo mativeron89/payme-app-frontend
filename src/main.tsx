@@ -66,6 +66,7 @@ async function arrancarPrivada(): Promise<void> {
     import('./instalar/agregarAInicio'),
     import('./appDeInicio'),
     import('./tecladoAppDeInicio'),
+    import('./styles/ux-ui-sistema.css'),
   ]);
   const { capturarVueltaVincular } = googleVincular;
   const { capturarVueltaGoogleRedirect } = googleRedirect;
