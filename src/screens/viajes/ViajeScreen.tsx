@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from '../../components/ManijaDeLaHoja';
 import { AyudaDeBalance } from '../../ayuda/AyudaContextual';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -454,8 +455,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       {viaje && hoja?.tipo === 'recibi' && (
         <HojaModal key="recibi" etiqueta={t('¿Recibiste {0} de {1}?', formatMXN(hoja.transferencia.monto_cents), nombreDePilaDeId(viaje.miembros, hoja.transferencia.de, t))} inicial={inicial} onCerrar={cerrarHoja}>
           <div className="vjv-hoja">
-            <span className="vjv-hoja-asa" aria-hidden="true" />
-            <h2 ref={tituloRecibi} tabIndex={-1} className="vjv-hoja-titulo">{t('¿Recibiste {0} de {1}?', formatMXN(hoja.transferencia.monto_cents), nombreDePilaDeId(viaje.miembros, hoja.transferencia.de, t))}</h2>
+            <h2 ref={tituloRecibi} tabIndex={-1} data-cabecera-hoja className="vjv-hoja-titulo">{t('¿Recibiste {0} de {1}?', formatMXN(hoja.transferencia.monto_cents), nombreDePilaDeId(viaje.miembros, hoja.transferencia.de, t))}</h2>
             <p className="vjv-hoja-texto">{t('Queda como pagado y no se puede deshacer.')}</p>
             <div className="vjv-hoja-botones">
               <button type="button" className="btn btn-navy" disabled={enviando} onClick={() => void confirmarRecibi()}>
@@ -471,8 +471,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       {viaje && hoja?.tipo === 'no_llego' && (
         <HojaModal key="no_llego" etiqueta={t('¿No te llegaron {0} de {1}?', formatMXN(hoja.transferencia.monto_cents), nombreDePilaDeId(viaje.miembros, hoja.transferencia.de, t))} inicial={inicial} onCerrar={cerrarHoja}>
           <div className="vjv-hoja">
-            <span className="vjv-hoja-asa" aria-hidden="true" />
-            <h2 ref={tituloRecibi} tabIndex={-1} className="vjv-hoja-titulo">{t('¿No te llegaron {0} de {1}?', formatMXN(hoja.transferencia.monto_cents), nombreDePilaDeId(viaje.miembros, hoja.transferencia.de, t))}</h2>
+            <h2 ref={tituloRecibi} tabIndex={-1} data-cabecera-hoja className="vjv-hoja-titulo">{t('¿No te llegaron {0} de {1}?', formatMXN(hoja.transferencia.monto_cents), nombreDePilaDeId(viaje.miembros, hoja.transferencia.de, t))}</h2>
             <p className="vjv-hoja-texto">{t('Le vamos a avisar a {1} y el aviso no se puede retirar.', formatMXN(hoja.transferencia.monto_cents), nombreDePilaDeId(viaje.miembros, hoja.transferencia.de, t))}</p>
             <div className="vjv-hoja-botones">
               <button type="button" className="btn btn-navy" disabled={enviando} onClick={() => void confirmarNoLlego()}>
@@ -583,6 +582,7 @@ export function HojaModal({
         aria-label={etiqueta}
         onClick={(e) => e.stopPropagation()}
       >
+        <ManijaDeLaHoja />
         {children}
       </div>
     </div>,
@@ -1128,8 +1128,7 @@ export function HojaCerrarVista({
   const todos = preview !== null && (preview.todos_eligieron || preview.asignaciones.length === 0);
   return (
     <div className="vjv-hoja">
-      <span className="vjv-hoja-asa" aria-hidden="true" />
-      <h2 className="vjv-hoja-titulo">{t('¿Cerrar {0}?', viaje.nombre)}</h2>
+      <h2 data-cabecera-hoja className="vjv-hoja-titulo">{t('¿Cerrar {0}?', viaje.nombre)}</h2>
       <p className="vjv-hoja-texto">
         {t('Ya no se pueden cargar tickets. PayMe calcula lo que debe cada uno y sugiere quién le transfiere a quién.')}
       </p>
@@ -1186,8 +1185,7 @@ export function HojaSalirVista({
   const { t } = useIdioma();
   return (
     <div className="vjv-hoja">
-      <span className="vjv-hoja-asa" aria-hidden="true" />
-      <h2 className="vjv-hoja-titulo">{t('¿Salir de {0}?', nombre)}</h2>
+      <h2 data-cabecera-hoja className="vjv-hoja-titulo">{t('¿Salir de {0}?', nombre)}</h2>
       <p className="vjv-hoja-texto">{t('Ya no vas a ver los tickets de este viaje.')}</p>
       <div className="vjv-hoja-botones">
         <button type="button" className="btn btn-navy" disabled={enviando} onClick={onConfirmar}>
@@ -1219,11 +1217,10 @@ export function HojaNoPuedeSalirVista({
     : textoNoPuedeSalir(razon.motivo, viaje.tickets ?? [], t);
   return (
     <div className="vjv-hoja">
-      <span className="vjv-hoja-asa" aria-hidden="true" />
       <span className="vjv-hoja-icono" aria-hidden="true">
         <Icon name="arrow-left" size={22} />
       </span>
-      <h2 className="vjv-hoja-titulo">{t('Todavía no puedes salir de {0}', viaje.nombre)}</h2>
+      <h2 data-cabecera-hoja className="vjv-hoja-titulo">{t('Todavía no puedes salir de {0}', viaje.nombre)}</h2>
       <p className="vjv-hoja-texto">{texto}</p>
       <div className="vjv-hoja-botones">
         <button ref={inicial} type="button" className="btn btn-navy" onClick={onEntendido}>

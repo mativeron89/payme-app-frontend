@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from '../components/ManijaDeLaHoja';
 import { EstadoVacio } from '../components/EstadoVacio';
 import { InformacionDelConsumo } from '../components/InformacionDelConsumo';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -1027,6 +1028,7 @@ function HojaBorrarMesa({ onSi, onNo, onCancelar }: { onSi: () => void; onNo: ()
         aria-label={t('¿Borrar también su historial?')}
         onClick={(e) => e.stopPropagation()}
       >
+        <ManijaDeLaHoja />
         <div className="sheet-head">
           <span className="sheet-title">{t('¿Borrar también su historial?')}</span>
           <button type="button" className="sheet-close" aria-label={t('Cerrar')} onClick={onCancelar}>✕</button>

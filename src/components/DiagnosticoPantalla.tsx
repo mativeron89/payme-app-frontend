@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from './ManijaDeLaHoja';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useIdioma } from '../i18n/idioma';
@@ -63,6 +64,7 @@ export function DiagnosticoPantalla({ onCerrar }: { onCerrar: () => void }) {
         aria-label={t('Diagnóstico de pantalla')}
         onClick={(e) => e.stopPropagation()}
       >
+        <ManijaDeLaHoja />
         <div className="sheet-head">
           <span className="sheet-title">{t('Diagnóstico de pantalla')}</span>
           <button ref={cerrar} type="button" className="sheet-close" aria-label={t('Cerrar')} onClick={() => alCerrar.current()}>✕</button>

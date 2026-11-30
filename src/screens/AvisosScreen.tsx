@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from '../components/ManijaDeLaHoja';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIdioma } from '../i18n/idioma';
@@ -215,6 +216,7 @@ function HojaBorrarTodas({
         aria-label={t('¿Borrar todas las notificaciones?')}
         onClick={(e) => e.stopPropagation()}
       >
+        <ManijaDeLaHoja />
         <div className="sheet-head">
           <span className="sheet-title">{t('¿Borrar todas las notificaciones?')}</span>
           <button type="button" className="sheet-close" aria-label={t('Cerrar')} onClick={onVolver}>✕</button>

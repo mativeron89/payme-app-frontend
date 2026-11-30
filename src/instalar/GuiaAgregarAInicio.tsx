@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from '../components/ManijaDeLaHoja';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../components/Icon';
@@ -55,6 +56,7 @@ export function GuiaAgregarAInicio({ plataforma, onCerrar }: { plataforma: Plata
         aria-labelledby="guia-inicio-titulo"
         onClick={(e) => e.stopPropagation()}
       >
+        <ManijaDeLaHoja />
         <div className="sheet-head">
           <h2 id="guia-inicio-titulo" className="sheet-title guia-inicio-titulo">{t('Agrega PayMe a tu inicio')}</h2>
           <button type="button" className="sheet-close" aria-label={t('Cerrar')} onClick={() => alCerrar.current()}>✕</button>

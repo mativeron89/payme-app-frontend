@@ -1,3 +1,7 @@
+## 0.289.0 · 2026-11-30
+
+- Las hojas inferiores tienen una manija. Desliza hacia abajo desde ella o desde la cabecera para cerrar. Si sueltas antes, la hoja vuelve a su lugar.
+
 ## 0.288.4 · 2026-11-30
 
 - «Unirme con código» pasó a Inicio. En Mesas, toca un mes para abrir o cerrar su historial. La app recuerda tu selección mientras navegas y la reinicia cuando cambia la cuenta.

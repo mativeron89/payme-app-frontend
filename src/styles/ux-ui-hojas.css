@@ -1,0 +1,34 @@
+.sheet-manija {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 28px;
+  margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-4)) 0;
+  cursor: grab;
+}
+.sheet-manija::before {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--text-faint);
+}
+.sheet-manija, .sheet-head, [data-cabecera-hoja] {
+  touch-action: none;
+}
+.sheet-overlay > .sheet {
+  animation: hoja-sube var(--mov-hoja) var(--curva-hoja);
+}
+.sheet-overlay {
+  animation: velo-aparece var(--mov-hoja) var(--curva-hoja);
+}
+@keyframes hoja-sube {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes velo-aparece {
+  from { background-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-overlay > .sheet { animation-name: aparecer-suave; }
+}

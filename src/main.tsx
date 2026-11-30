@@ -4,6 +4,7 @@ import { PublicApp } from './public/PublicApp';
 import { resolverRutaPublica, type RutaPublica } from './public/publicRoute';
 import { retirarSplash } from './splash';
 import './styles/global.css';
+import './styles/ux-ui-hojas.css';
 
 /**
  * 🔴 SENTINELA DEL ÁRBOL SERVIDO (P2-02). Lo inyecta `vite.config.ts`. Existe

@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from '../components/ManijaDeLaHoja';
 import { createPortal } from 'react-dom';
 import { useHojaModal } from '../components/useHojaModal';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -883,6 +884,7 @@ function ConfirmacionSocial({ texto, etiqueta, onCerrar, onConfirmar }: { texto:
   useHojaModal(hoja, cancelar, () => { if (!enviando.current) onCerrar(); });
   return createPortal(<div className="sheet-overlay" onClick={() => { if (!enviando.current) onCerrar(); }}>
     <div ref={hoja} className="sheet social-confirmacion" role="dialog" aria-modal="true" aria-label={texto} onClick={e => e.stopPropagation()}>
+      <ManijaDeLaHoja />
       <p>{texto}</p>
       <div className="social-confirmacion-actions">
         <button ref={cancelar} type="button" className="btn btn-ghost" disabled={busy} onClick={onCerrar}>{t('Cancelar')}</button>

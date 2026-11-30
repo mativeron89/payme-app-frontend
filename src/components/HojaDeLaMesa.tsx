@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from './ManijaDeLaHoja';
 import { useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIdioma } from '../i18n/idioma';
@@ -59,6 +60,7 @@ export function HojaDeLaMesa({
         aria-label={t('Configuración de la mesa')}
         onClick={(e) => e.stopPropagation()}
       >
+        <ManijaDeLaHoja />
         <div className="sheet-head">
           <span className="sheet-title">{t('Configuración de la mesa')}</span>
           <button ref={cerrar} type="button" className="sheet-close" aria-label={t('Cerrar')} onClick={onCerrar}>✕</button>

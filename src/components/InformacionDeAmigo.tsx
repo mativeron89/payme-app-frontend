@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from './ManijaDeLaHoja';
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Friend } from '../api/types';
@@ -19,7 +20,8 @@ export function InformacionDeAmigo({ amigo, onCerrar, onBloquear, onTransferir }
   return createPortal(<div className="sheet-overlay" onClick={onCerrar}>
     <div ref={hoja} className="sheet social-confirmacion" role="dialog" aria-modal="true"
       aria-label={t('Información de {0}', amigo.full_name)} onClick={e => e.stopPropagation()}>
-      <strong>{amigo.full_name}</strong>
+      <ManijaDeLaHoja />
+      <strong data-cabecera-hoja>{amigo.full_name}</strong>
       <ArrobaDebajo username={amigo.username} />
       {onBloquear && <button type="button" className="btn btn-ghost" onClick={onBloquear}>{t('Bloquear')}</button>}
       {onTransferir && <button type="button" className="btn btn-ghost" onClick={onTransferir}

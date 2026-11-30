@@ -279,7 +279,8 @@ describe('🔴 D290 · las medidas de la especificación', () => {
 
   it('§3 · la hoja: radio 24 24 0 0, padding 8 16 28; la agarradera 36 × 4; Guardar de 44 y radio 12; el campo de 200', () => {
     expect(regla('.sheet.nts-hoja')).toMatch(/padding: 8px 16px 28px;[^]*border-radius: 24px 24px 0 0;/);
-    expect(regla('.nts-hoja-agarradera')).toMatch(/width: 36px;[^]*height: 4px;/);
+    const manija = readFileSync(new URL('../../styles/ux-ui-hojas.css', import.meta.url), 'utf8');
+    expect(manija.match(/\.sheet-manija::before \{[^}]+/u)?.[0]).toMatch(/width: 36px;[^]*height: 4px;/);
     expect(regla('.nts-hoja-guardar')).toMatch(/height: 44px;[^]*border-radius: 12px;[^]*background: var\(--action\);/);
     expect(regla('.nts-campo-nota')).toMatch(/height: 200px;[^]*border: 1\.5px solid var\(--teal-txt\);[^]*border-radius: 16px;/);
     expect(regla('.nts-contador-cerca')).toMatch(/background: var\(--warning-tint\);[^]*color: var\(--warning\);[^]*font-weight: 700;/);

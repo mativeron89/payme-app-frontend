@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from '../../components/ManijaDeLaHoja';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../../api';
@@ -845,7 +846,7 @@ function HojaDeNotas({ etiqueta, inicial, onCerrar, children }: {
     <div className="sheet-overlay nts-velo" onClick={onCerrar}>
       <div ref={hoja} className="sheet nts-hoja" role="dialog" aria-modal="true" aria-label={etiqueta}
         onClick={(e) => e.stopPropagation()}>
-        <span className="nts-hoja-agarradera" aria-hidden="true" />
+        <ManijaDeLaHoja />
         {children}
       </div>
     </div>,
@@ -862,7 +863,7 @@ function BarraDeHoja({ titulo, puedeGuardar, enviando, onCancelar, onGuardar }: 
 }) {
   const { t } = useIdioma();
   return (
-    <div className="nts-hoja-barra">
+    <div data-cabecera-hoja className="nts-hoja-barra">
       <button type="button" className="nts-hoja-cancelar" onClick={onCancelar}>{t('Cancelar')}</button>
       <h2 className="nts-hoja-titulo">{titulo}</h2>
       <button type="button" className="nts-hoja-guardar" disabled={!puedeGuardar || enviando} aria-busy={enviando}
@@ -1100,7 +1101,7 @@ function HojaDeMenu({ entrada, onEditar, onBorrar, onCancelar }: {
   const etiqueta = entrada.tipo === 'nota' ? t('Tu nota') : entrada.titulo;
   return (
     <HojaDeNotas etiqueta={etiqueta} inicial={primero} onCerrar={onCancelar}>
-      <h2 className="nts-menu-titulo">{etiqueta}</h2>
+      <h2 data-cabecera-hoja className="nts-menu-titulo">{etiqueta}</h2>
       <div className="nts-menu-acciones">
         <button ref={primero} type="button" className="btn nts-boton-borde nts-boton-48" onClick={onEditar}>
           <Icon name="pencil" size={20} />

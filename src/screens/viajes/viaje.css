@@ -429,8 +429,9 @@
 }
 
 /* ─── Las hojas (1m, 1q y la confirmación de salir) ─── */
-.vjv-sheet {
+.sheet.vjv-sheet {
   max-height: 85vh;
+  max-height: 85dvh;
   padding-bottom: calc(var(--sp-6) + env(safe-area-inset-bottom));
 }
 .vjv-hoja {
@@ -439,13 +440,6 @@
   align-items: stretch;
   gap: var(--sp-3);
   text-align: center;
-}
-.vjv-hoja-asa {
-  align-self: center;
-  width: 40px;
-  height: 4px;
-  border-radius: var(--r-full);
-  background: var(--border);
 }
 .vjv-hoja-icono {
   align-self: center;

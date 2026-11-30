@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from '../../components/ManijaDeLaHoja';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { ViajeConFechas } from '../../api/viajesDeHoy';
@@ -74,6 +75,7 @@ export function HojaParaQueViaje({ viajes, alCerrar, alElegir }: {
         aria-label={t('¿Para qué viaje?')}
         onClick={(e) => e.stopPropagation()}
       >
+        <ManijaDeLaHoja />
         <div className="sheet-head">
           <span className="sheet-title">{t('¿Para qué viaje?')}</span>
           <button type="button" className="sheet-close" aria-label={t('Cerrar')} onClick={alCerrar}>

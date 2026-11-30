@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from './ManijaDeLaHoja';
 import { useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useHojaModal } from './useHojaModal';
@@ -18,7 +19,8 @@ export function HojaDeDecision({ titulo, detalle, cancelar, onCancelar, children
     <div className="sheet-overlay" onClick={onCancelar}>
       <div ref={hoja} className="sheet hoja-de-decision" role="dialog" aria-modal="true"
         aria-labelledby={id} aria-describedby={`${id}-detalle`} onClick={(e) => e.stopPropagation()}>
-        <h2 id={id}>{titulo}</h2>
+        <ManijaDeLaHoja />
+        <h2 data-cabecera-hoja id={id}>{titulo}</h2>
         <p id={`${id}-detalle`}>{detalle}</p>
         {children}
         <button ref={botonCancelar} type="button" className="btn btn-ghost" onClick={onCancelar}>{cancelar}</button>

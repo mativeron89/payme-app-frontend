@@ -1,3 +1,4 @@
+import { ManijaDeLaHoja } from '../components/ManijaDeLaHoja';
 import '../styles/ux-consumos.css';
 import { origenDelRecorteEnMesa } from '../api/recortePorConsumo';
 import { InformacionDelConsumo } from '../components/InformacionDelConsumo';
@@ -461,6 +462,7 @@ function HojaAntesDeCerrar({
         aria-label={titulo}
         onClick={(e) => e.stopPropagation()}
       >
+        <ManijaDeLaHoja />
         <div className="sheet-head">
           <span className="sheet-title">{titulo}</span>
           <button type="button" className="sheet-close" aria-label={t('Cerrar')} onClick={onSalir}>✕</button>

@@ -1,3 +1,4 @@
+import { useDeslizarParaCerrar } from './useDeslizarParaCerrar';
 import { useEffect, useRef, type RefObject } from 'react';
 
 /**
@@ -85,8 +86,11 @@ export function useHojaModal(
   const cerrar = useRef(alCerrar);
   cerrar.current = alCerrar;
 
+  const capa = useRef(Symbol('hoja'));
+  useDeslizarParaCerrar(hoja, () => esLaCapaDeArriba(capa.current), alCerrar);
+
   useEffect(() => {
-    const esta = Symbol('hoja');
+    const esta = capa.current;
     abiertas.add(esta);
     const desapilar = apilarCapa(esta);
     aplicarInerte();

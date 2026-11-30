@@ -305,6 +305,7 @@ describe('🔴 main.tsx · el grafo privado no se evalúa en una ruta pública',
       './public/publicRoute',
       './splash',
       './styles/global.css',
+      './styles/ux-ui-hojas.css',
       'react',
       'react-dom/client',
     ]);

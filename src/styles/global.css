@@ -6583,10 +6583,12 @@ button.qc-circulo::after {
 .sheet {
   width: 100%;
   max-height: 70vh;
+  max-height: 70dvh;
   overflow-y: auto;
   background: var(--surface);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   padding: var(--sp-3) var(--sp-4) var(--sp-6);
+  padding-bottom: max(var(--sp-6), env(safe-area-inset-bottom));
 }
 .sheet-head {
   display: flex;
@@ -12805,7 +12807,10 @@ h1.pay-title-lbl {
 .social-menu { position: relative; flex-shrink: 0; }
 .social-menu-actions { position: absolute; right: 0; top: 100%; z-index: 1000; width: min(240px, 70vw); padding: 8px; background: var(--surface); box-shadow: var(--sh-2); border: 1px solid var(--border); border-radius: 12px; }
 .social-menu-actions button { text-align: left; justify-content: flex-start; }
-.social-confirmacion { padding: 24px; }
+.social-confirmacion {
+  padding: 24px;
+  padding-bottom: max(var(--sp-6), env(safe-area-inset-bottom));
+}
 .social-confirmacion-actions { display: flex; gap: 12px; }
 .ingreso-desde-mesa .ingreso-entrar { background: var(--surface); color: var(--action); border: 1px solid var(--border); box-shadow: none; }
 .ingreso-desde-mesa .social-google-container { border: 2px solid var(--action); border-radius: 8px; padding: 4px; }
@@ -12858,6 +12863,7 @@ li:not(:last-child) > .persona-deslizable { border-bottom: 1px solid var(--borde
   flex-direction: column;
   gap: var(--sp-3);
   padding: var(--sp-6);
+  padding-bottom: max(var(--sp-6), env(safe-area-inset-bottom));
 }
 
 .hoja-de-decision .btn-danger {
