@@ -1,0 +1,98 @@
+/* D1054 · Sólo la superficie que recibe el toque sale de la caja visible. */
+.profile-name-edit,
+.lang-btn,
+.shortfall-disclosure-toggle,
+.btn-sm {
+  position: relative;
+}
+
+.btab::after,
+.profile-name-edit::after,
+.lang-btn::after,
+.shortfall-disclosure-toggle::after,
+.btn-sm::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+}
+
+.btab::after {
+  top: -4px;
+  bottom: 0;
+}
+
+/* La caja de posicionamiento excluye el borde de 1 px del lápiz. */
+.profile-name-edit::after {
+  inset: -8px;
+}
+
+.lang-switch {
+  overflow: visible;
+}
+
+.lang-btn:first-child {
+  border-radius: calc(var(--radius-sm) - 1px) 0 0 calc(var(--radius-sm) - 1px);
+}
+
+.lang-btn:last-child {
+  border-radius: 0 calc(var(--radius-sm) - 1px) calc(var(--radius-sm) - 1px) 0;
+}
+
+.lang-btn::after {
+  inset-block: -7px;
+}
+
+.shortfall-disclosure-toggle::after {
+  inset-block: -6px;
+}
+
+.btn-sm::after {
+  top: 50%;
+  height: var(--tap-min);
+  transform: translateY(-50%);
+}
+
+/* El campo cubre la fila. La lupa conserva su sitio y deja pasar el toque. */
+.social-search {
+  position: relative;
+  padding: 0;
+}
+
+.social-search > svg {
+  position: absolute;
+  inset-inline-start: var(--sp-4);
+  pointer-events: none;
+}
+
+.social-search-input {
+  min-height: 45px;
+  padding-inline: calc(var(--sp-4) + 18px + var(--sp-2)) var(--sp-4);
+}
+
+/* En la hoja el campo ya medía 44 px, más el relleno vertical de la fila. */
+.hoja-de-la-mesa input.social-search-input {
+  min-height: calc(var(--tap-min) + 2 * var(--sp-3));
+}
+
+.estado-mesa-titular,
+.est-mes > span {
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+.title-card-title,
+.sheet-title,
+.state-unknown-title,
+.state-error-title,
+.mesa-empty-title,
+.aviso-empty-titulo,
+.hoja-de-decision h2 {
+  text-wrap: balance;
+}
+
+.hoja-de-decision p,
+.state-error-body {
+  text-wrap: pretty;
+}
