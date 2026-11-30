@@ -25,6 +25,8 @@ describe('cabeceras autenticadas · identidad propia por nombre', () => {
     ].join('\n');
 
     expect(html.match(/Sofía Fernández/g)).toHaveLength(3);
+    expect(html.match(/class="hdr-symbol"/g)).toHaveLength(3);
+    expect(html.match(/class="hdr-logo"/g)).toHaveLength(3);
     expect(html).not.toContain('payme_mx_');
     expect(HEADER_SOURCE).not.toMatch(/\bpaymeId\b/);
     expect(HEADER_SOURCE).not.toContain('hdr-id');
@@ -97,19 +99,15 @@ describe('cabeceras autenticadas · identidad propia por nombre', () => {
   });
 });
 
-/**
- * C318 · D1034 · D1035 · el encabezado del Inicio dice «Hola, {nombre de pila} 👋» en lugar del logo y del nombre
- * completo. Sólo el Inicio: las demás pantallas conservan su logo. El emoji es decorativo (`aria-hidden`), así el
- * lector lee «Hola, Sofía» y no «mano saludando». El toque escondido del diagnóstico pasa al saludo.
- */
-describe('C318 · D1034 · el saludo del Inicio', () => {
-  it('🔴 con saludo: «Hola, {nombre de pila}» y la manito decorativa; sin logo ni apellido', () => {
+describe('D1045 · encabezado del Inicio', () => {
+  it('saluda por el nombre, deja el toque en el saludo y oculta los adornos al lector', () => {
     const html = renderToStaticMarkup(<AppHeader saludo nombreDePila="Sofía" userName="Sofía Fernández" />);
     expect(html).toContain('Hola, Sofía');
     expect(html).toMatch(/<span[^>]*aria-hidden="true"[^>]*>👋<\/span>/);
-    expect(html).not.toContain('class="hdr-mark"');
+    expect(html).toContain('<span class="hdr-inicio-marca" aria-hidden="true">');
+    expect(html).toContain('<span class="hdr-logo">Pay<span class="hdr-logo-me">Me</span></span>');
+    expect(html).not.toContain('class="hdr-symbol"');
     expect(html).not.toContain('Fernández');
-    // El toque del diagnóstico envuelve al saludo, igual que envolvía al logo.
     expect(html).toMatch(/class="hdr-mark-toques hdr-mark-toques--saludo"[^>]*>\s*<span class="hdr-saludo"/);
   });
 
@@ -129,12 +127,12 @@ describe('C318 · D1034 · el saludo del Inicio', () => {
     expect(html).not.toContain('👋');
   });
 
-  it('🔴 sólo el Inicio pide el saludo, y con el nombre de pila (`displayName`), nunca el completo', () => {
+  it('🔴 sólo el Inicio pide el saludo, y con el nombre de pila (`primerNombre`), nunca el completo', () => {
     const conSaludo = Object.entries(SCREEN_SOURCES)
       .filter(([, source]) => headerCalls(source).some((call) => /\bsaludo\b/.test(call)))
       .map(([path]) => path);
     expect(conSaludo).toEqual(['/src/screens/HomeScreen.tsx']);
     const llamada = headerCalls(SCREEN_SOURCES['/src/screens/HomeScreen.tsx']).find((call) => /\bsaludo\b/.test(call))!;
-    expect(llamada).toMatch(/nombreDePila=\{displayName\(session\) \?\? undefined\}/);
+    expect(llamada).toMatch(/nombreDePila=\{primerNombre\(session\) \?\? undefined\}/);
   });
 });

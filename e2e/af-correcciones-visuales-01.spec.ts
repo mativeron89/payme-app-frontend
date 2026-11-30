@@ -46,7 +46,7 @@ test('Inicio y Social alinean su chrome sin mover pestañas ni burbujas', async 
   };
   const centroMarca = () => centroDe('.hdr-mark');
 
-  await expect(page.locator('.hdr-mark')).toHaveCount(0);
+  await expect(page.locator('.hdr-inicio-marca .hdr-mark')).toBeVisible();
   const centroHome = await centroDe('.hdr-saludo');
   await page.goto('/#/avisos');
   const centroComun = await centroMarca();

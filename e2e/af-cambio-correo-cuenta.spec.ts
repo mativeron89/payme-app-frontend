@@ -88,6 +88,68 @@ async function sinDatos(page: Page, datos: string[]) {
   expect(expuesto).toBe(false);
 }
 
+test('La fila Cambiar correo está alineada en Cuentas conectadas y usa la flecha de Configuración', async ({ page }) => {
+  await configurar(page);
+  const tarjeta = page.getByRole('region', { name: 'Cuentas conectadas' });
+  const fila = tarjeta.getByRole('button', { name: 'Cambiar correo', exact: true });
+  await expect(fila).toBeVisible();
+  const filaGoogle = tarjeta.locator('.cuentas-conectadas-fila');
+  const google = filaGoogle.getByText('Google', { exact: true });
+  const referencia = await filaGoogle.boundingBox();
+  const boton = await fila.boundingBox();
+  expect(boton!.height).toBeGreaterThanOrEqual(44);
+  expect(boton!.x).toBeCloseTo(referencia!.x, 0);
+  expect(boton!.width).toBeCloseTo(referencia!.width, 0);
+  const rotulo = await fila.getByText('Cambiar correo', { exact: true }).boundingBox();
+  expect(rotulo!.x).toBeCloseTo((await google.boundingBox())!.x, 0);
+  const flecha = page.getByRole('button', { name: 'Notificaciones', exact: true }).last().locator('svg').last();
+  await expect(fila.locator('svg').last()).toBeVisible();
+  expect(await fila.locator('svg').last().innerHTML()).toBe(await flecha.innerHTML());
+});
+
+test('Cambiar correo también está en la tarjeta cuando Google no ofrece vinculación', async ({ page }) => {
+  await configurar(page);
+  const tarjeta = page.getByRole('region', { name: 'Cuentas conectadas' });
+  await expect(tarjeta.getByRole('button', { name: 'Vincular Google' })).toBeVisible();
+  await page.evaluate(async () => {
+    const ruta = '/src/api/socialAuth.ts';
+    const { applySocialAuthConfig } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/socialAuth');
+    applySocialAuthConfig({ features: {} });
+  });
+  await expect(tarjeta.getByRole('button', { name: 'Vincular Google' })).toHaveCount(0);
+  await tarjeta.getByRole('button', { name: 'Cambiar correo' }).click();
+  await expect(tarjeta.getByLabel('Correo nuevo')).toBeFocused();
+});
+
+test('Cambiar correo y Cancelar tienen el color de link y conservan el foco al cancelar', async ({ page }) => {
+  await configurar(page);
+  const fila = accion(page);
+  const link = await fila.evaluate(el => {
+    const muestra = document.createElement('span');
+    muestra.style.color = 'var(--link)';
+    el.append(muestra);
+    const color = getComputedStyle(muestra).color;
+    muestra.remove();
+    return color;
+  });
+  await expect.soft(fila).toHaveCSS('color', link);
+  await expect.soft(fila.getByText('Cambiar correo', { exact: true })).toHaveCSS('color', link);
+  await fila.click();
+  const cancelar = page.getByRole('form', { name: 'Cambiar correo' }).getByRole('button', { name: 'Cancelar' });
+  await expect(cancelar).toHaveCSS('color', link);
+  await cancelar.click();
+  await expect(fila).toBeFocused();
+});
+
+test('La fila del correo de la cuenta usa Correo en español y Email en inglés', async ({ page }) => {
+  await configurar(page);
+  const fila = page.getByRole('region', { name: 'Cuenta', exact: true }).locator('.list-row').filter({ hasText: cuenta });
+  await expect(fila.getByText('Correo', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  const ingles = page.getByRole('region', { name: 'Account', exact: true }).locator('.list-row').filter({ hasText: cuenta });
+  await expect(ingles.getByText('Email', { exact: true })).toBeVisible();
+});
+
 for (const [nombre, correo] of [['libre', destino], ['ocupado', 'ocupado@example.invalid']] as const) {
   test('El aviso del pedido es neutro con correo ' + nombre, async ({ page }) => {
     await configurar(page);
@@ -99,6 +161,14 @@ for (const [nombre, correo] of [['libre', destino], ['ocupado', 'ocupado@example
     await expect(page.getByLabel('Contraseña actual')).toHaveCount(0);
     await sinDatos(page, [correo, clave]);
     await foto(page, 'aceptado-' + nombre);
+    const fila = accion(page);
+    await expect(fila).toBeVisible();
+    const cajaAviso = await aviso.boundingBox();
+    expect((await fila.boundingBox())!.y).toBeGreaterThanOrEqual(cajaAviso!.y + cajaAviso!.height);
+    await fila.click();
+    await expect(page.getByLabel('Correo nuevo', { exact: true })).toBeFocused();
+    await expect(page.getByLabel('Contraseña actual', { exact: true })).toHaveValue('');
+    await expect(aviso).toHaveCount(0);
   });
 }
 

@@ -1,3 +1,15 @@
+## 0.288.3 · 2026-11-30
+
+- Es más fácil tocar las pestañas de Inicio y Amigos, el lápiz del perfil, el selector de idioma y los botones chicos. Los importes usan cifras de ancho uniforme y los títulos largos equilibran sus renglones.
+
+## 0.288.2 · 2026-11-30
+
+- En Más, la fila de la cuenta dice «Correo». Cuando se habilite el cambio, «Cambiar correo» aparecerá como fila en Cuentas conectadas y volverá a estar disponible debajo del aviso de confirmación.
+
+## 0.288.1 · 2026-11-29
+
+- El Inicio saluda con tu primer nombre y muestra «PayMe» centrado. Si el nombre es largo, se acorta con puntos suspensivos antes de la marca.
+
 ## 0.288.0 · 2026-11-29
 
 - En la mesa, las iniciales muestran quién ya eligió y a quién le falta elegir, tanto por consumo como en partes iguales.
