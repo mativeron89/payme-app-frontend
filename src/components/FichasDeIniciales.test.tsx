@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { traducir } from '../i18n/idioma';
 import { colorDeFicha } from '../screens/quienEligioView';
 import { FichasDeIniciales } from './FichasDeIniciales';
 
@@ -32,18 +33,49 @@ describe('FichasDeIniciales', () => {
     expect(html).toContain('<span class="qc-ficha qc-ficha--mas">+4</span>');
   });
 
-  it('por persona muestra sólo iniciales y el estado recibido, también para el lector', () => {
+  it('muestra «Tú», las iniciales ajenas y el estado recibido, también para el lector', () => {
     const visibles = [
       { ...f(0, 'MV', true), selection_status: 'con_seleccion' as const },
       { ...f(1, 'AM'), selection_status: 'sin_seleccion' as const },
       { ...f(2, 'LP'), selection_status: null },
     ];
     const html = renderToStaticMarkup(<FichasDeIniciales visibles={visibles} resto={0} t={t} />);
-    for (const etiqueta of ['MV, Ya eligió', 'AM, Falta elegir', 'LP']) {
+    for (const etiqueta of ['Tú, Ya elegiste', 'AM, Falta elegir', 'LP']) {
       expect(html).toContain(`aria-label="${etiqueta}"`);
     }
-    expect(html.replace(/<[^>]*>/g, '')).toBe('MVYa eligióAMFalta elegirLP');
+    expect(html.replace(/<[^>]*>/g, '')).toBe('TúYa elegisteAMFalta elegirLP');
     expect(html).not.toMatch(/\$|MXN|amount|cents|monto/i);
+  });
+
+  it.each([
+    ['con_seleccion', 'Tú, Ya elegiste', 'TúYa elegiste'],
+    ['sin_seleccion', 'Tú, Te falta elegir', 'TúTe falta elegir'],
+    [null, 'Tú', 'Tú'],
+  ] as const)('la ficha propia tiene borde y texto en segunda persona con %s', (selection_status, etiqueta, texto) => {
+    const propia = { ...f(0, 'MV', true), selection_status };
+    const html = renderToStaticMarkup(<FichasDeIniciales visibles={[propia]} resto={0} t={t} />);
+    expect(html).toContain('<span class="qc-ficha qc-ficha--tu">Tú</span>');
+    expect(html).toContain(`aria-label="${etiqueta}"`);
+    expect(html.replace(/<[^>]*>/g, '')).toBe(texto);
+  });
+
+  it('EN · traduce los dos estados propios', () => {
+    const en = (s: string, ...args: unknown[]) => traducir(s, 'en', ...args);
+    for (const [estado, esperado] of [
+      ['con_seleccion', 'You picked'],
+      ['sin_seleccion', "You haven't picked yet"],
+    ] as const) {
+      const propia = { ...f(0, 'MV', true), selection_status: estado };
+      const html = renderToStaticMarkup(<FichasDeIniciales visibles={[propia]} resto={0} t={en} />);
+      expect(html.replaceAll('&#x27;', "'")).toContain(`aria-label="You, ${esperado}"`);
+    }
+  });
+
+  it('anuncia el conteo adicional de la lista de miembros', () => {
+    const lista = Array.from({ length: 12 }, (_, i) => ({ ...f(i, 'AM'), selection_status: null }));
+    const html = renderToStaticMarkup(<FichasDeIniciales visibles={lista} resto={2} t={t} />);
+    expect(html).toContain('role="img" aria-label="y 2 más">+2</span>');
+    expect(html).not.toContain('aria-hidden="true"');
   });
 
   it('sin nada que dibujar, nada', () => {

@@ -184,7 +184,7 @@ test.describe('D622 · AF-4 · quién eligió cada plato', () => {
     await expect(tarjeta).toBeVisible();
     // Quien mira (organizador) y «los demás»: 2 de los 4 esperados.
     await expect(tarjeta.locator('.estado-mesa-personas-texto')).toHaveText('Se sumaron 2 de 4');
-    await expect(tarjeta.locator('.estado-mesa-personas .qc-ficha')).toHaveText([/^\p{L}{1,2}$/u, 'AM', '?', '?']);
+    await expect(tarjeta.locator('.estado-mesa-personas .qc-ficha')).toHaveText(['Tú', 'AM', '?', '?']);
     await expect(tarjeta.locator('.qc-ficha--falta')).toHaveCount(2);
     // Sólo el titular se anuncia.
     await expect(tarjeta.locator('[role="status"]')).toHaveCount(1);
@@ -249,10 +249,53 @@ test.describe('D622 · AF-4 · quién eligió cada plato', () => {
         porPlato: {},
       });
       const fichas = page.locator('.qc-fichas--mesa');
-      await expect(fichas.getByRole('img', { name: 'MV, Ya eligió', exact: true })).toHaveText('MVYa eligió');
+      await expect(fichas.getByRole('img', { name: 'Tú, Ya elegiste', exact: true })).toHaveText('TúYa elegiste');
       await expect(fichas.getByRole('img', { name: 'AM, Falta elegir', exact: true })).toHaveText('AMFalta elegir');
       await expect(fichas.getByRole('img', { name: 'LP', exact: true })).toHaveText('LP');
-      await expect(fichas).toHaveText('MVYa eligióAMFalta elegirLP');
+      await expect(fichas).toHaveText('TúYa elegisteAMFalta elegirLP');
+    });
+  }
+
+  for (const modo of ['igual', 'consumo'] as const) {
+    test(`C326 · título, relleno y conteo accesible de la tarjeta en ${modo}`, async ({ page }, testInfo) => {
+      const en = modo === 'consumo';
+      await abrirMesa(page, { modo, idioma: en ? 'en' : 'es' });
+      await expect(page.getByRole('heading', { name: en ? 'Your table' : 'Tu mesa', exact: true })).toBeVisible();
+      await respuestaDelDueno(page, {
+        members: {
+          joined_count: 14, expected_count: en ? null : 14, list_more: 2,
+          list: Array.from({ length: 12 }, (_, i) => ({
+            ...f(i, i === 0 ? 'MV' : 'AM', i === 0),
+            selection_status: i === 0 ? 'sin_seleccion' : 'con_seleccion',
+          })),
+        },
+        porPlato: {},
+      });
+      const titulo = en ? 'Who has picked' : 'Quiénes ya eligieron';
+      const tarjeta = page.getByRole('region', { name: titulo, exact: true });
+      const heading = tarjeta.getByRole('heading', { name: titulo, level: 2 });
+      const propia = tarjeta.locator('.qc-ficha--tu');
+      await expect(heading).toBeVisible();
+      await expect(propia).toHaveText(en ? 'You' : 'Tú');
+      await expect(tarjeta.getByRole('img', { name: en ? "You, You haven't picked yet" : 'Tú, Te falta elegir', exact: true })).toBeVisible();
+      await expect(tarjeta.getByRole('img', { name: en ? 'and 2 more' : 'y 2 más', exact: true })).toHaveText('+2');
+
+      for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport);
+        const caja = await tarjeta.boundingBox();
+        const ficha = await propia.boundingBox();
+        const rotulo = await heading.boundingBox();
+        if (!caja || !ficha || !rotulo) throw new Error('Faltan la tarjeta, su título o su primera ficha');
+        const relleno = await tarjeta.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
+        await testInfo.attach(`medida-${modo}-${viewport.width}.json`, {
+          contentType: 'application/json',
+          body: JSON.stringify({ modo, viewport, tarjetaX: caja.x, primeraFichaX: ficha.x, relleno }),
+        });
+        expect.soft(relleno).toBe(16); // .card-p, el relleno normal de la tarjeta.
+        expect.soft(ficha.x - caja.x).toBeGreaterThanOrEqual(16);
+        expect(rotulo.y + rotulo.height).toBeLessThanOrEqual(ficha.y);
+        expect(caja.x + caja.width).toBeLessThanOrEqual(viewport.width);
+      }
     });
   }
 

@@ -1620,9 +1620,10 @@ export function MesaDetailView({
             para quien no organiza, arriba de la lista. Sin el conteo de personas (espera AB-1). */}
         {estadoMesa && <EstadoDeLaMesa estado={estadoMesa} />}
         {!estadoMesa?.personas && miembros?.fichas.some((f) => f.selection_status !== null) && (
-          <div className="card estado-mesa-personas">
+          <section className="card card-p estado-mesa-personas seleccion-de-la-mesa" aria-labelledby="titulo-seleccion-mesa">
+            <h2 id="titulo-seleccion-mesa" className="estado-mesa-titular">{t('Quiénes ya eligieron')}</h2>
             <FichasDeIniciales visibles={miembros.fichas} resto={miembros.mas} t={t} />
-          </div>
+          </section>
         )}
         {esTitular ? (
           <>

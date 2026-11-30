@@ -1616,5 +1616,8 @@ export const EN: Record<string, string> = {
   // C326 · inicio
   "Ya eligió": "Picked",
   "Falta elegir": "Not picked yet",
+  "Quiénes ya eligieron": "Who has picked",
+  "Ya elegiste": "You picked",
+  "Te falta elegir": "You haven't picked yet",
   // C326 · fin
 };

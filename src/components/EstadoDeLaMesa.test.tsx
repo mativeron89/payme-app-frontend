@@ -40,7 +40,7 @@ describe('EstadoDeLaMesa · AF-4 · «Se sumaron N de M»', () => {
     expect(platos).toBeGreaterThan(-1);
     expect(personas).toBeGreaterThan(platos);
     expect(consejo).toBeGreaterThan(personas);
-    expect(html).toContain('aria-label="MV, Ya eligió"');
+    expect(html).toContain('aria-label="Tú, Ya elegiste"');
     expect(html).toContain('aria-label="AM"');
     expect(html.match(/qc-ficha--falta/g)).toHaveLength(1);
     // Sólo el titular se anuncia.

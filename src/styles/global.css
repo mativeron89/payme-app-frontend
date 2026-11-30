@@ -10554,6 +10554,14 @@ h1.pay-title-lbl {
   font-size: 11px;
 }
 
+.seleccion-de-la-mesa {
+  margin-bottom: var(--sp-3);
+}
+
+.seleccion-de-la-mesa h2 {
+  margin: 0 0 var(--sp-2);
+}
+
 .qc-fichas--mesa {
   flex: 0 1 auto;
   flex-wrap: wrap;
