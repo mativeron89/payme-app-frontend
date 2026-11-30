@@ -29,32 +29,58 @@ async function zona(el: Locator, arriba: number, abajo: number, costados = 0) {
   const antes = await medirCaja(el);
   await sistema(el.page(), true);
   const despues = await medirCaja(el);
-  await registrar(await el.getAttribute('class') ?? 'control', { antes, despues });
   expect(despues).toEqual(antes);
-  expect(antes.height + arriba + abajo).toBeCloseTo(44, 0);
 
-  const puntos = await el.evaluate((e, { arriba, abajo, costados }) => {
+  const medida = await el.evaluate((e, { arriba, abajo, costados }) => {
     const r = e.getBoundingClientRect();
-    const x = r.x + r.width / 2, y = r.y + r.height / 2;
-    const recibe = (px: number, py: number) => e.contains(document.elementFromPoint(px, py));
-    // Centros del primer y último píxel nuevos. En un botón de 42 px,
-    // bottom+1 ya es el límite exclusivo del único píxel extra inferior.
+    const centroX = Math.round(r.x + r.width / 2);
+    const centroY = Math.round(r.y + r.height / 2);
+    const recibe = (x: number, y: number) => e.contains(document.elementFromPoint(x, y));
+    function recorrer(desde: number, hasta: number, contiene: (p: number) => boolean) {
+      const puntos: number[] = [];
+      for (let p = Math.floor(desde) - 2; p <= Math.ceil(hasta) + 2; p++) {
+        if (contiene(p)) puntos.push(p);
+      }
+      return { total: puntos.length, primero: puntos.at(0), ultimo: puntos.at(-1) };
+    }
+    const filas = recorrer(r.top - arriba, r.bottom + abajo, y => recibe(centroX, y));
+    const ancho = (y: number) => recorrer(r.left - costados, r.right + costados, x => recibe(x, y));
+    const css = getComputedStyle(e);
+    // El bloque de posicionamiento del ::after es el interior del borde.
+    const anchoFranja = r.width + 2 * costados - (costados ? 0 :
+      parseFloat(css.borderLeftWidth) + parseFloat(css.borderRightWidth));
     return {
-      arriba: recibe(x, r.top - 0.5),
-      primero: recibe(x, r.top - arriba + 0.5),
-      antes: recibe(x, r.top - arriba - 1),
-      ...(abajo ? { abajo: recibe(x, r.bottom + 0.25), ultimo: recibe(x, r.bottom + abajo - 0.5) } : {}),
-      despues: recibe(x, r.bottom + abajo + 1),
-      izquierda: recibe(r.left - costados - 1, y),
-      derecha: recibe(r.right + costados + 1, y),
-      ...(costados ? { primeroX: recibe(r.left - costados + 0.5, y), ultimoX: recibe(r.right + costados - 0.5, y) } : {}),
+      filas, columnas: ancho(centroY), anchoFranja, idioma: e.matches('.lang-btn'),
+      franjas: [ancho(Math.ceil(r.top) - 1), ...(abajo ? [ancho(Math.ceil(r.bottom))] : [])],
     };
   }, { arriba, abajo, costados });
-  expect(puntos).toEqual({
-    arriba: true, primero: true, antes: false, despues: false, izquierda: false, derecha: false,
-    ...(abajo ? { abajo: true, ultimo: true } : {}),
-    ...(costados ? { primeroX: true, ultimoX: true } : {}),
+  await registrar(await el.getAttribute('class') ?? 'control', { antes, despues, ...medida });
+  expect(medida.filas.total, 'filas táctiles efectivas').toBeGreaterThanOrEqual(44);
+  expect(medida.columnas.total, 'columnas táctiles efectivas').toBeGreaterThanOrEqual(
+    medida.idioma ? Math.floor(antes.width) : 44,
+  );
+  // El último píxel visible de la pestaña puede quedar debajo de la tarjeta.
+  // El comienzo de la extensión sí debe coincidir con el borde previsto.
+  expect(Math.abs(medida.filas.primero! - (antes.y - arriba))).toBeLessThan(1);
+  expect(medida.filas.ultimo!).toBeLessThan(Math.ceil(antes.y + antes.height + abajo) + 1);
+  for (const franja of medida.franjas) {
+    expect(franja.total, 'ancho efectivo de la franja').toBeGreaterThanOrEqual(Math.floor(medida.anchoFranja));
+    expect(franja.total).toBeLessThanOrEqual(Math.ceil(medida.anchoFranja) + 1);
+    expect(franja.ultimo! - franja.primero! + 1, 'franja continua').toBe(franja.total);
+  }
+}
+
+async function posicionBuscador(fila: Locator) {
+  const lupa = await medirCaja(fila.locator('svg'));
+  const texto = await fila.locator('input').evaluate(e => {
+    const r = e.getBoundingClientRect();
+    const css = getComputedStyle(e);
+    return {
+      x: r.x + parseFloat(css.borderLeftWidth) + parseFloat(css.paddingLeft),
+      centroY: r.y + r.height / 2,
+    };
   });
+  return { lupa, texto };
 }
 
 async function buscador(page: Page, alto = 46) {
@@ -63,9 +89,18 @@ async function buscador(page: Page, alto = 46) {
   await fila.evaluate(e => e.scrollIntoView({ block: 'center' }));
   await sistema(page, false);
   const antes = await medirCaja(fila);
+  const contenidoBase = await posicionBuscador(fila);
   await sistema(page, true);
   const despues = await medirCaja(fila);
-  await registrar('buscador', { antes, despues });
+  const contenido = await posicionBuscador(fila);
+  await registrar('buscador', { antes, despues, contenidoBase, contenido });
+  expect(contenido.lupa, 'posición de la lupa').toEqual(contenidoBase.lupa);
+  expect(contenido.texto, 'posición del texto').toEqual(contenidoBase.texto);
+  await expect(fila.locator('svg')).toHaveCSS('pointer-events', 'none');
+  await campo.evaluate(e => e.blur());
+  const { lupa } = contenido;
+  await page.mouse.click(Math.round(lupa.x + lupa.width / 2), Math.round(lupa.y + lupa.height / 2));
+  await expect(campo).toBeFocused();
   expect(despues).toEqual(antes);
   expect(despues.height).toBe(alto);
   // Las esquinas del panel son redondas. Tocamos los rellenos visibles de los
@@ -125,17 +160,47 @@ for (const [width, height] of [[320, 568], [390, 844]] as const) {
     });
 
     test('las pestañas responden en la franja nueva y en el centro', async ({ page }) => {
-      const pestañas = page.getByRole('tab');
-      for (const tab of await pestañas.all()) await zona(tab, 4, 0);
-      const otra = pestañas.nth(1);
-      const r = await medirCaja(otra);
-      await page.mouse.click(r.x + r.width / 2, r.y - 2);
-      await expect(otra).toHaveAttribute('aria-selected', 'true');
-      const primera = pestañas.first();
-      const p = await medirCaja(primera);
-      await page.mouse.click(p.x + p.width / 2, p.y + 20);
-      await expect(primera).toHaveAttribute('aria-selected', 'true');
+      for (const ruta of ['/home', '/amigos']) {
+        await irEnLaApp(page, ruta);
+        const pestañas = page.locator('.btab');
+        await expect(pestañas).toHaveCount(3);
+        for (const tab of await pestañas.all()) await zona(tab, 5, 0);
+        const otra = pestañas.nth(1);
+        const r = await medirCaja(otra);
+        await page.mouse.click(Math.round(r.x + r.width / 2), Math.ceil(r.y) - 2);
+        await expect(otra).toHaveAttribute('aria-selected', 'true');
+        const primera = pestañas.first();
+        await primera.click();
+        await expect(primera).toHaveAttribute('aria-selected', 'true');
+      }
     });
+
+    for (const idioma of ['es', 'en']) {
+      test('cajas visibles de Inicio y Amigos en ' + idioma, async ({ page }) => {
+        await page.evaluate(valor => localStorage.setItem('payme.app.idioma.v1', valor), idioma);
+        await page.reload();
+        await page.locator('#splash').waitFor({ state: 'detached' });
+        for (const ruta of ['/home', '/amigos']) {
+          await irEnLaApp(page, ruta);
+          const grupo = page.locator('.btabs');
+          await expect(grupo.locator('.btab')).toHaveCount(3);
+          await page.evaluate(() => document.fonts.ready);
+          const cajas = () => grupo.locator('.btab').evaluateAll(tabs =>
+            tabs.map(tab => tab.getBoundingClientRect().toJSON()));
+          await sistema(page, false);
+          const antes = await cajas();
+          const base = await grupo.screenshot({ animations: 'disabled' });
+          await sistema(page, true);
+          const despues = await cajas();
+          const candidato = await grupo.screenshot({ animations: 'disabled' });
+          const nombre = ruta.slice(1) + '-' + idioma;
+          await test.info().attach(nombre + '-base', { body: base, contentType: 'image/png' });
+          await test.info().attach(nombre + '-candidato', { body: candidato, contentType: 'image/png' });
+          await registrar(nombre, { antes, despues });
+          expect(despues).toEqual(antes);
+        }
+      });
+    }
 
     test('lápiz, ES y EN mantienen la caja y las dos posiciones de la píldora', async ({ page }) => {
       await irEnLaApp(page, '/mas');
@@ -243,5 +308,28 @@ for (const idioma of ['es', 'en']) {
       await compararTipografia(page.locator('.state-error-title'), 'titulo');
       await expect(page.locator('.state-error-body')).toHaveCSS('text-wrap', 'pretty');
     }
+  });
+}
+
+for (const [ruta, titulo] of [
+  ['/privacy', 'Aviso de privacidad'],
+  ['/facebook-data-deletion/', 'Eliminación de datos'],
+  ['/facebook-data-deletion/AAAAAAAAAAAAAAAAAAAA', 'Eliminación de datos'],
+] as const) {
+  test('la página legal ' + ruta + ' abre sin la hoja privada', async ({ page }) => {
+    const pedidos: string[] = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith('/ux-ui-sistema.css')) pedidos.push(path);
+    });
+    // Las dos páginas montan el título también cuando no hay backend.
+    await page.route('**/api/legal/aviso_privacidad', route => route.abort());
+    await page.route('**/api/auth/facebook/data-deletion/status/**', route => route.abort());
+    await page.goto(ruta);
+    await expect(page.getByRole('heading', { name: titulo, exact: true })).toBeVisible();
+    const hojas = await page.locator('style[data-vite-dev-id$="/ux-ui-sistema.css"]').count();
+    await registrar('carga pública', { ruta, pedidos, hojas });
+    expect(pedidos, 'pedidos de la hoja privada').toEqual([]);
+    expect(hojas, 'hojas privadas montadas').toBe(0);
   });
 }

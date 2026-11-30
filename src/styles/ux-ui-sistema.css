@@ -16,8 +16,9 @@
   inset-inline: 0;
 }
 
+/* La tarjeta montada cubre la última fila visible de las pestañas. */
 .btab::after {
-  top: -4px;
+  top: -5px;
   bottom: 0;
 }
 
