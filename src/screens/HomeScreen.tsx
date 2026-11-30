@@ -26,6 +26,7 @@ import {
   AppHeader, BubbleTabs, Launcher, MountedCard, type BubbleTab,
 } from '../components/AppHeader';
 import { FriendAvatarNotice } from '../components/FriendAvatarNotice';
+import { UnirmeConCodigo } from '../components/UnirmeConCodigo';
 import { InvitacionEnInicio, useInvitacionesDeInicio } from './InvitacionEnInicio';
 import { AvisoAgregarAInicio } from '../instalar/GuiaAgregarAInicio';
 import { ultimoVisto, useEsperaVisible } from '../api/ultimoVisto';
@@ -455,9 +456,7 @@ export function HomeScreen() {
         {tab === 'viajes' && listaDeCerradosAbierta && <ListaDeCerrados conteo={cerradosDeViajes} />}
         {/* D302 · los próximos, debajo de la tarjeta, al tocar «Próximos». */}
         {tab === 'viajes' && listaDeProximosAbierta && <ListaDeProximos viajes={proximos} />}
-        {/* Decisión 109 · la invitación pendiente, arriba de todo lo que sigue a
-            las pestañas (la tarjeta montada va enganchada a ellas y no se
-            separa). Sin invitaciones no dibuja nada. */}
+        <UnirmeConCodigo />
         <InvitacionEnInicio lista={invitaciones.lista} cargar={invitaciones.cargar} />
         {/* D363 · 2f · la tarjeta Tutorial va debajo de la invitación pendiente (Q5), y en 4a la mesa de ejemplo
             ocupa su lugar; una mesa abierta real queda debajo, donde siempre. */}

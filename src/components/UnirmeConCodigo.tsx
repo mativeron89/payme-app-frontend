@@ -20,7 +20,7 @@ import { useToast } from './ui';
 
 /**
  * D219 · D223 · «Unirme con código», para quien quiere sumarse a una mesa sin
- * tener el link. Sólo en Mesas (D223-3), arriba del historial, como una fila
+ * tener el link. En Inicio (D1047), debajo de sus pestañas, como una burbuja
  * que se abre EN EL LUGAR (turno 2 · 2.1–2.8). Todos los estados viven adentro:
  * el campo, enviando, código equivocado, demasiados intentos, la espera y «no
  * se pudo». Aceptado entra directo a la mesa (turno 1 · 7).
@@ -152,7 +152,7 @@ export function UnirmeConCodigo() {
     }
   }, [terminarEspera, volverAlCampo]);
 
-  // X06 · al abrir Mesas, la espera guardada de ESTA cuenta se retoma (una vez).
+  // X06 · al abrir Inicio, la espera guardada de ESTA cuenta se retoma (una vez).
   const retomadaRef = useRef(false);
   useEffect(() => {
     if (retomadaRef.current) return;
@@ -263,17 +263,16 @@ export function UnirmeConCodigo() {
   const completo = cifras.length === CIFRAS_DEL_CODIGO;
 
   return (
-    <section className={`card unirse${abierto ? ' unirse--abierto' : ''}`}>
+    <section className={`unirse-burbuja unirse${abierto ? ' unirse--abierto' : ''}`}>
       <button
         type="button"
-        className="unirse-cabecera"
+        className="launch unirse-cabecera"
         aria-expanded={abierto}
         aria-controls={regionId}
         onClick={() => setAbierto((a) => !a)}
       >
-        <span className="unirse-numeral" aria-hidden="true">#</span>
-        <span className="unirse-titulo">{t('Unirme con código')}</span>
-        <Icon name="chevron-down" size={20} className={`unirse-flecha${abierto ? ' open' : ''}`} />
+        <span className="launch-ico" aria-hidden="true"><Icon name="hash" size={22} /></span>
+        <span className="launch-label">{t('Unirme con código')}</span>
       </button>
       <div id={regionId} className="unirse-cuerpo" hidden={!abierto}>
         {(estado.paso === 'campo' || estado.paso === 'enviando') && (

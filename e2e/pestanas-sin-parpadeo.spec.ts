@@ -44,7 +44,7 @@ async function tocarYMedir(page: Page, pestana: Pestana): Promise<{ ms: number; 
         const s = document.querySelector('section.home-mesa[aria-label="Tu mesa abierta"]');
         return !!s && s.children.length > 0 && !s.querySelector('.sk-neutro');
       }
-      if (p === 'Mesas') return !!document.querySelector('.unirse') && (document.body.textContent ?? '').includes('$224.25');
+      if (p === 'Mesas') return !!document.querySelector('.history-scroll') && (document.body.textContent ?? '').includes('$224.25');
       return !!document.querySelector('.friend-row');
     };
     const boton = [...document.querySelectorAll('nav.appbar button')]

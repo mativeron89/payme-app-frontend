@@ -143,6 +143,9 @@ test.describe('D360-8 · deslizar una mesa con el dedo', () => {
   });
 
   test('🔴 decidido el arrastre a la izquierda, si el dedo además sube la lista no se desplaza y la tarjeta abre', async ({ page }) => {
+    // D1062 · el mes abierto debe tener filas suficientes para desplazar la lista.
+    await page.clock.setFixedTime(new Date('2026-10-25T18:00:00Z'));
+    await page.addInitScript(() => localStorage.setItem('payme.app.mock.mis_mesas.v1', 'muchas'));
     await aMesas(page);
     const mesa = tarjeta(page);
     const scroll = page.locator('.scroll.history-scroll');

@@ -82,8 +82,7 @@ async function nadaTapado(page: Page): Promise<void> {
       const x = r.left + r.width / 2;
       const y = Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1);
       // Un botón que su contenedor con scroll ya dejó afuera no se ve: no lo
-      // tapa el cartel, lo recorta el scroll. (D223: «Unirme con código», arriba
-      // de Mesas, queda ahí al bajar la lista; antes contaba como tapado.)
+      // tapa el cartel, lo recorta el scroll.
       let contenedor = b.parentElement;
       while (contenedor && !/(auto|scroll)/.test(getComputedStyle(contenedor).overflowY)) contenedor = contenedor.parentElement;
       if (contenedor) {

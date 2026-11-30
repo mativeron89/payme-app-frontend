@@ -86,7 +86,7 @@ for (const ancho of [375, 390]) {
     test.use({ viewport: { width: ancho, height: 812 } });
 
     for (const caso of [
-      { nombre: 'sin viajes (lo último es la tarjeta)', viajes: false, ultimo: 'mounted-card' },
+      { nombre: 'sin viajes (lo último es Unirme con código)', viajes: false, ultimo: 'unirse-burbuja' },
       { nombre: 'con viajes (lo último es el último viaje)', viajes: true, ultimo: 'home-viajes' },
     ] as const) {
       test(`🔴 ${caso.nombre}: el texto, en el medio del espacio libre hasta el círculo de Nueva`, async ({ page }) => {

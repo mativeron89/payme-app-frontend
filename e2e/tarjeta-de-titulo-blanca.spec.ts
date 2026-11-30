@@ -280,7 +280,7 @@ test('mesa · pagar mi parte → ¡Listo!', async ({ page }) => {
 
 // ─── Mesas ──────────────────────────────────────────────────────────────
 
-test('mesas · historial y Unirme con código', async ({ page }) => {
+test('mesas · historial', async ({ page }) => {
   await entrar(page);
   await ir(page, '/mesas');
   await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();

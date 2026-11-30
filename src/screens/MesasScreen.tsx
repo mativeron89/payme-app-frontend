@@ -1,6 +1,6 @@
 import { EstadoVacio } from '../components/EstadoVacio';
 import { InformacionDelConsumo } from '../components/InformacionDelConsumo';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIdioma } from '../i18n/idioma';
 import { api } from '../api';
@@ -12,7 +12,7 @@ import { fullName } from '../utils/identity';
 import { AppBottomBar, useAccionDelCentro } from '../components/AppBottomBar';
 import { AppHeaderBack } from '../components/AppHeader';
 import { Icon, type IconName } from '../components/Icon';
-import { UnirmeConCodigo } from '../components/UnirmeConCodigo';
+import { MemoriaDeCuenta } from '../api/memoriaDeCuenta';
 import { FilaDeslizable } from '../components/FilaDeslizable';
 import { useHojaModal } from '../components/useHojaModal';
 import { useToast } from '../components/ui';
@@ -126,7 +126,16 @@ interface PrimeraPaginaDeVisitas {
   readonly nextCursor: string | null;
 }
 
+const memoriaDeMeses = new MemoriaDeCuenta<Readonly<Record<string, boolean>>>();
+
 export function MesasScreen() {
+  const idDeHistorial = useId();
+  const [mesesElegidos, setMesesElegidos] = useState(() => memoriaDeMeses.leer() ?? {});
+  function alternarMes(clave: string, abierto: boolean) {
+    const siguientes = { ...mesesElegidos, [clave]: !abierto };
+    memoriaDeMeses.guardar(siguientes);
+    setMesesElegidos(siguientes);
+  }
   const { presentationZone } = useRegion();
   const escanear = useAccionDelCentro();
   const { t, locale } = useIdioma();
@@ -796,6 +805,8 @@ export function MesasScreen() {
     }
   };
 
+  const mesInicial = meses.find(g => g.key !== 'sin-fecha')?.key ?? meses[0]?.key;
+
   const modales = (
     <>
       {ticketCode && (
@@ -866,8 +877,6 @@ export function MesasScreen() {
         unread={unread}
         onBell={() => navigate('avisos')}
       />
-      {/* D223 · turno 2 · 2.1: la burbuja dice «Mesas» (antes «Historial»,
-          §1.10), porque arriba del historial vive ahora «Unirme con código». */}
       <div className="title-card">
         <FilaDeTitulo icono="mesa">
           <h1 className="title-card-title">{t('Mesas')}</h1>
@@ -875,9 +884,6 @@ export function MesasScreen() {
       </div>
 
       <div className="scroll history-scroll" ref={scrollRef}>
-        {/* D219 · D223-3 · «Unirme con código», sólo acá: una fila que se abre
-            en el lugar, arriba del historial. */}
-        <UnirmeConCodigo />
         {zoneCaption && <p className="caption">{zoneCaption}</p>}
 
         {/* D293 · una lista que falla tiene su aviso, arriba; las otras se siguen viendo. */}
@@ -887,12 +893,25 @@ export function MesasScreen() {
 
         {hayLista ? (
           <section className="tus-mesas" aria-label={t('Tus mesas')}>
-            {meses.map((g) => (
-              <section key={g.key} aria-label={g.label === 'Sin fecha' ? t('Sin fecha') : g.label}>
-                <h2 className="mes-sticky">{g.label === 'Sin fecha' ? t('Sin fecha') : g.label}</h2>
-                {g.renglones.map((r) => renglon(r, g))}
-              </section>
-            ))}
+            {meses.map((g) => {
+              const abierto = mesesElegidos[g.key] ?? (g.key === mesInicial);
+              const titulo = g.label === 'Sin fecha' ? t('Sin fecha') : g.label;
+              const panelId = `${idDeHistorial}-${g.key}`;
+              return (
+                <section key={g.key} aria-label={titulo}>
+                  <h2 className="mes-sticky">
+                    <button type="button" className="mes-desplegable" aria-expanded={abierto}
+                      aria-controls={panelId} onClick={() => alternarMes(g.key, abierto)}>
+                      {titulo}
+                      <Icon name="chevron-down" size={16} />
+                    </button>
+                  </h2>
+                  <div id={panelId} hidden={!abierto}>
+                    {g.renglones.map((r) => renglon(r, g))}
+                  </div>
+                </section>
+              );
+            })}
             {!mezcla.cargando && mezcla.conMas.length > 0 && (
               <>
                 {falloMas && (

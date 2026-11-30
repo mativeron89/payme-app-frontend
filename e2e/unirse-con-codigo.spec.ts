@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ingresar } from './_app';
+import { ingresar, irEnLaApp } from './_app';
 
 /**
  * AF-UNIRSE-CODIGO · D219 · D223 · «Unirme con código», del lado de quien pide
@@ -62,10 +62,11 @@ const campo = (page: Page) => page.getByLabel('Escribe el código de la mesa');
 const solicitar = (page: Page) => page.getByRole('button', { name: 'Solicitar unirme', exact: true });
 const espera = (page: Page) => page.locator('.unirse-espera');
 
-async function enMesas(page: Page, retener: 'pedido' | 'cancelacion' | null = null): Promise<void> {
+async function enInicio(page: Page, retener: 'pedido' | 'cancelacion' | null = null): Promise<void> {
   await ingresar(page);
-  await page.goto('/mesas');
-  await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
+  // El ingreso desde la raíz conserva «/». Estos casos ejercitan la ruta explícita de Inicio.
+  await irEnLaApp(page, '/home');
+  await expect(fila(page)).toBeVisible();
   await espiar(page, retener);
 }
 
@@ -85,35 +86,26 @@ async function capturar(page: Page, nombre: string): Promise<void> {
 }
 
 test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
-  test('🔴 A01 · sólo en Mesas, arriba del historial, sin subtítulo; Inicio no la tiene', async ({ page }) => {
+  test('🔴 A01 · sólo en Inicio; Mesas conserva el título y el historial', async ({ page }) => {
     await ingresar(page);
-    await expect(page.getByRole('button', { name: 'Unirme con código' })).toHaveCount(0);
-    await page.goto('/mesas');
-    await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Historial', exact: true })).toHaveCount(0);
     await expect(fila(page)).toBeVisible();
     await expect(fila(page)).toHaveAttribute('aria-expanded', 'false');
-    // Arriba del historial: la fila va antes que las mesas cerradas.
-    await expect(page.locator('.tus-mesas, .hist-row, .mesa-empty').first()).toBeVisible();
-    const orden = await page.evaluate(() => {
-      const unirse = document.querySelector('.unirse')!;
-      const historial = document.querySelector('.tus-mesas, .hist-row, .mesa-empty')!;
-      return unirse.compareDocumentPosition(historial) & Node.DOCUMENT_POSITION_FOLLOWING;
-    });
-    expect(orden).toBeTruthy();
-    await expect(page.locator('.unirse-cabecera')).toHaveText('#Unirme con código');
+    await expect(fila(page)).toHaveText('Unirme con código');
     await capturar(page, 'unirse-fila-cerrada-375');
+    await irEnLaApp(page, '/mesas');
+    await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Historial', exact: true })).toHaveCount(0);
+    await expect(fila(page)).toHaveCount(0);
   });
 
   test('🔴 A02 · se abre en el lugar y abrir o cerrar no envía nada', async ({ page }) => {
-    await enMesas(page);
+    await enInicio(page);
     await fila(page).click();
     await expect(fila(page)).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('.unirse-flecha')).toHaveClass(/open/);
     await expect(page.getByText('Escribe el código de la mesa')).toBeVisible();
     await expect(page.locator('.unirse-prefijo')).toHaveText('PA-');
     await expect(page.locator('.unirse-celda')).toHaveCount(5);
-    await expect(page).toHaveURL(/\/mesas$/);
+    await expect(page).toHaveURL(/\/home$/);
     await fila(page).click();
     await expect(fila(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(campo(page)).toBeHidden();
@@ -123,7 +115,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
   });
 
   test('🔴 A03 · apagado hasta 5 números, teclado numérico, y el cero inicial se conserva', async ({ page }) => {
-    await enMesas(page);
+    await enInicio(page);
     await fila(page).click();
     await expect(campo(page)).toHaveAttribute('inputmode', 'numeric');
     for (const parcial of ['1', '12', '123', '1234']) {
@@ -144,14 +136,14 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
   });
 
   test('pegar el código entero («PA-12345») deja los cinco números', async ({ page }) => {
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, 'PA-12345');
     await expect(page.locator('.unirse-celda')).toHaveText(['1', '2', '3', '4', '5']);
     await expect(solicitar(page)).toBeEnabled();
   });
 
   test('🔴 A04 · enviando: spinner, el campo fijo y UN solo pedido aunque se toque dos veces', async ({ page }) => {
-    await enMesas(page, 'pedido');
+    await enInicio(page, 'pedido');
     await abrirYEscribir(page, '12345');
     // D236 · el botón listo: naranja con texto BLANCO (Mati: «La letra de la
     // burbuja naranja tiene que ser blanca»). Era navy.
@@ -193,7 +185,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 A05 · la espera: el código escrito, «Esperando respuesta», el vencimiento y Cancelar; nada de la mesa', async ({ page }) => {
     await costura(page, { vence_en_s: 600 });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
@@ -215,7 +207,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 A07 · A09 · código equivocado: al instante, celdas en rojo, y se borra al editar', async ({ page }) => {
     await costura(page, { pedir: 'not_found' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '99999');
     await solicitar(page).click();
     const error = page.getByRole('alert').filter({ hasText: 'No encontramos una mesa abierta con ese código. Revísalo.' });
@@ -235,7 +227,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('A10 · 400 join_code_invalid: el mismo aviso que el código equivocado, sin espera', async ({ page }) => {
     await costura(page, { pedir: 'invalid' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(page.getByText('No encontramos una mesa abierta con ese código. Revísalo.')).toBeVisible();
@@ -244,7 +236,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 A11 · demasiados intentos: el aviso sin hora, y campo y botón bloqueados', async ({ page }) => {
     await costura(page, { pedir: 'rate_limited' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Hiciste muchos intentos. Prueba de nuevo en un rato.' })).toBeVisible();
@@ -257,7 +249,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 A12 · ya estaba en la mesa: entra directo, sin espera ni aviso de aceptación', async ({ page }) => {
     await costura(page, { pedir: 'already', mesa: 'PA-2847' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(page).toHaveURL(/\/mesa\/PA-2847$/);
@@ -265,20 +257,25 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
   });
 
   test('🔴 A13 · se recarga la app con la espera: la retoma con el mismo código, sin pedir otra', async ({ page }) => {
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
     await page.reload();
+    await expect(espera(page)).toContainText('PA-12345');
+    await irEnLaApp(page, '/mesas');
+    await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
     await espiar(page);
+    await irEnLaApp(page, '/home');
     await expect(fila(page)).toHaveAttribute('aria-expanded', 'true');
     await expect(espera(page)).toContainText('PA-12345');
     await expect(espera(page).locator('.unirse-vence')).toBeVisible();
+    expect((await contar(page)).consultas).toBe(1);
     expect((await contar(page)).pedidos).toEqual([]);
   });
 
   test('🔴 A14 · Cancelar: después del 200, el campo vacío', async ({ page }) => {
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await espera(page).getByRole('button', { name: 'Cancelar', exact: true }).click();
@@ -292,7 +289,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 A16 · rechazada: «no se pudo», sin motivo; «Escribir otro código» vuelve al campo vacío', async ({ page }) => {
     await costura(page, { estado: 'rejected', tras: 1 });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
@@ -306,7 +303,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
   });
 
   test('al cancelar deja de anunciar que espera la respuesta de la mesa', async ({ page }) => {
-    await enMesas(page, 'cancelacion');
+    await enInicio(page, 'cancelacion');
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     const estado = espera(page).getByRole('status');
@@ -321,7 +318,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('UX-09 · al fallar Cancelar conserva el pedido y ofrece reintentar', async ({ page }) => {
     await costura(page, { cancelar: 'error' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await espera(page).getByRole('button', { name: 'Cancelar' }).click();
@@ -347,7 +344,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('A17 · vencida: el mismo «no se pudo»', async ({ page }) => {
     await costura(page, { estado: 'expired', tras: 1 });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
@@ -357,7 +354,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 A18 · aceptada: entra directo a la mesa, con «Te aceptaron» arriba de la barra', async ({ page }) => {
     await costura(page, { estado: 'accepted', tras: 1, mesa: 'PA-4520' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
@@ -377,7 +374,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 A19 · Cancelar pierde contra la aceptación (409): manda el estado, y entra', async ({ page }) => {
     await costura(page, { cancelar: 'not_pending', mesa: 'PA-4520' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await espera(page).getByRole('button', { name: 'Cancelar', exact: true }).click();
@@ -387,7 +384,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('A17 · Cancelar con 410: «no se pudo»', async ({ page }) => {
     await costura(page, { cancelar: 'expired' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await espera(page).getByRole('button', { name: 'Cancelar', exact: true }).click();
@@ -397,7 +394,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
   for (const [id, pedir] of [['A21', 'not_allowed'], ['A22', 'full']] as const) {
     test(`🔴 ${id} · 409 ${pedir}: «no se pudo», sin motivo ni detalle de la mesa`, async ({ page }) => {
       await costura(page, { pedir });
-      await enMesas(page);
+      await enInicio(page);
       await abrirYEscribir(page, '12345');
       await solicitar(page).click();
       await expect(page.locator('.unirse-no-se-pudo')).toHaveText(pedir === 'full' ? /Esta mesa tiene muchas solicitudes pendientes/ : /No pudimos sumarte a esta mesa/);
@@ -409,7 +406,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
   for (const [id, pedir] of [['A23', 'suspended'], ['A24', 'error'], ['P08', 'malformed']] as const) {
     test(`🔴 ${id} · ${pedir}: el aviso correspondiente, sin espera ni éxito inventados`, async ({ page }) => {
       await costura(page, { pedir });
-      await enMesas(page);
+      await enInicio(page);
       await abrirYEscribir(page, '12345');
       await solicitar(page).click();
       if (pedir === 'suspended') await expect(page.getByText('Tu cuenta está suspendida. Escríbenos.', { exact: true })).toBeVisible();
@@ -421,7 +418,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 P01 · un pendiente con datos de la mesa (señuelos) se rechaza: no aparecen ni se espera', async ({ page }) => {
     await costura(page, { pedir: 'decoy' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(page.getByText('No pudimos confirmar el resultado. Intenta de nuevo.')).toBeVisible();
@@ -432,7 +429,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 P08 · una consulta con una clave de más no aplica nada: la espera sigue y lo dice', async ({ page }) => {
     await costura(page, { estado: 'decoy' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
@@ -444,20 +441,20 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
 
   test('🔴 P08 · la respuesta de otro pedido (otro id) no entra a ninguna mesa', async ({ page }) => {
     await costura(page, { estado: 'otro_id' });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
     await volverALaApp(page);
     await expect(espera(page).getByText('No pudimos comprobar la respuesta. Vamos a intentarlo otra vez en unos segundos; no necesitas hacer otra solicitud.')).toBeVisible();
-    await expect(page).toHaveURL(/\/mesas$/);
+    await expect(page).toHaveURL(/\/home$/);
   });
 });
 
 test.describe('C · la espera se consulta cada 10 s a la vista, y nunca en segundo plano', () => {
   test('🔴 a la vista: ninguna consulta antes de 10 s, una a los 10 s', async ({ page }) => {
     await page.clock.install();
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
@@ -481,7 +478,7 @@ test.describe('C · la espera se consulta cada 10 s a la vista, y nunca en segun
 
   test('🔴 en segundo plano no consulta', async ({ page }) => {
     await page.clock.install();
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
@@ -493,7 +490,7 @@ test.describe('C · la espera se consulta cada 10 s a la vista, y nunca en segun
   test('🔴 en cero, una consulta (el contador no decide nada)', async ({ page }) => {
     await page.clock.install();
     await costura(page, { vence_en_s: 3 });
-    await enMesas(page);
+    await enInicio(page);
     await abrirYEscribir(page, '12345');
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
@@ -506,7 +503,7 @@ test.describe('C · la espera se consulta cada 10 s a la vista, y nunca en segun
 });
 
 test('U18 · código y cuenta suspendida: muestra el estado de la cuenta, sin afirmar admisión', async ({ page }) => {
-  await enMesas(page);
+  await enInicio(page);
   await page.evaluate(async () => {
     const ruta = '/src/api/index.ts';
     const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/index');

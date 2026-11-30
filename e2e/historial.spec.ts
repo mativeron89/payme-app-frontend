@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { abrirMesaConLink, ingresar } from './_app';
 import { enTuMesaConLaLista } from './_mesa';
 
@@ -37,6 +37,13 @@ async function declararCorteYRecargar(page: import('@playwright/test').Page): Pr
   await page.reload();
 }
 
+async function abrirMesesDelHistorial(page: Page) {
+  // Estos casos comparan los pagos de todos los meses del seed.
+  const cerrados = page.locator('.mes-sticky button[aria-expanded="false"]');
+  const cantidad = await cerrados.count();
+  for (let i = 0; i < cantidad; i++) await cerrados.first().click();
+}
+
 test.describe('Historial (§1.10)', () => {
   for (const fixture of [
     { instant: '2026-10-04T01:00:00Z', month: 'septiembre de 2026' },
@@ -55,9 +62,6 @@ test.describe('Historial (§1.10)', () => {
       await ingresar(page);
       await page.goto('/#/mesas');
 
-      // D223 · turno 2 · 2.1: el título de la pantalla vuelve a ser «Mesas»
-      // (fue «Historial» desde §1.10): arriba del historial vive ahora «Unirme
-      // con código».
       await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Volver', exact: true })).toBeVisible();
       await expect(page.getByText('Atajo de demo:', { exact: true })).toHaveCount(0);
@@ -65,6 +69,7 @@ test.describe('Historial (§1.10)', () => {
       // Se afirma el mes y la pertenencia de la mesa más nueva: las otras dos
       // también son de septiembre y no deben enmascarar un agrupado UTC erróneo.
       await expect(page.getByRole('heading', { name: fixture.month, exact: true })).toBeVisible();
+      await abrirMesesDelHistorial(page);
       await expect(page.getByRole('region', { name: fixture.month, exact: true })
         .getByRole('button', { name: /\$224\.25/ })).toBeVisible();
 
@@ -99,6 +104,7 @@ test.describe('Historial (§1.10)', () => {
           await expect(page.getByRole('button', { name: 'Volver', exact: true })).toBeVisible();
           await expect(page.getByText('Atajo de demo:', { exact: true })).toHaveCount(0);
           await expect(page.getByRole('heading', { name: fixture.month, exact: true })).toBeVisible();
+          await abrirMesesDelHistorial(page);
           await expect(page.getByRole('region', { name: fixture.month, exact: true })
             .getByRole('button', { name: /\$224\.25/ })).toBeVisible();
           await expect(page.getByText('$224.25')).toBeVisible();

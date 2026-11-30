@@ -79,8 +79,10 @@ test.describe('en Safari de iPhone', () => {
     await expect(guia(page)).toHaveCount(0);
     await page.evaluate(() => localStorage.setItem('payme.app.mesa-guardada.v1', '1'));
     await irEnLaApp(page, '/mesas');
-    await expect(page.getByRole('button', { name: 'Unirme con código', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Unirme con código', exact: true })).toHaveCount(0);
     await irEnLaApp(page, '/home');
+    await expect(page.getByRole('button', { name: 'Unirme con código', exact: true })).toBeVisible();
     await expect(guia(page)).toBeVisible();
   });
 

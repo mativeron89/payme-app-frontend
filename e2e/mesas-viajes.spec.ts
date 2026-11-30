@@ -138,6 +138,8 @@ for (const ancho of [375, 390] as const) {
       await expect(page.locator('.vjt-pie-fila .vjt-pie-rotulo')).toHaveText('Te toca');
       await expect(page.locator('.vjt-pie-fila .vjt-monto')).toHaveText('$530');
       await page.goBack();
+      const mesDeLaOlla = lista(page).locator('section').filter({ has: page.locator('.vj-visita').filter({ hasText: 'La Olla' }) });
+      await mesDeLaOlla.locator('h2 button').click();
       await expect(deViaje(page, 'La Olla')).toBeVisible();
       await deViaje(page, 'La Olla').locator('button.fila-ticket').click();
       await expect(page).toHaveURL(new RegExp(`/viaje-ticket/${OAXACA}\\.d2000000-[0-9a-f-]+$`));
