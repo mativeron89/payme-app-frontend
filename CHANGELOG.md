@@ -1,3 +1,7 @@
+## 0.288.4 · 2026-11-30
+
+- «Unirme con código» pasó a Inicio. En Mesas, toca un mes para abrir o cerrar su historial. La app recuerda tu selección mientras navegas y la reinicia cuando cambia la cuenta.
+
 ## 0.288.3 · 2026-11-30
 
 - Es más fácil tocar las pestañas de Inicio y Amigos, el lápiz del perfil, el selector de idioma y los botones chicos. Los importes usan cifras de ancho uniforme y los títulos largos equilibran sus renglones.

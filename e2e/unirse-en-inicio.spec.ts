@@ -99,13 +99,16 @@ for (const ancho of [375, 390]) {
         await page.getByRole('tablist').getByRole('tab').last().click();
         const boton = page.getByRole('button', { name: idiomas[idioma].unirme, exact: true });
         await expect(boton).toBeVisible();
+        const listas = page.locator('.vj-lanzadores button[aria-pressed]');
+        await expect(listas).toHaveCount(2);
+        await listas.first().click();
+        await expect(page.locator('.vj-inicio-lista')).toBeVisible();
         await captura(page, `${ancho}-${idioma}-inicio-viajes-cerrada`);
         await boton.click();
         await expect(page.locator('.unirse-cuerpo')).toBeVisible();
         await captura(page, `${ancho}-${idioma}-inicio-viajes-abierta`);
         await boton.click();
-        const listas = page.locator('.vj-lanzadores button[aria-pressed]');
-        await expect(listas).toHaveCount(2);
+        await listas.first().click();
         for (const lista of await listas.all()) {
           await lista.click();
           await expect(page.locator('.vj-inicio-lista')).toBeVisible();
@@ -225,7 +228,31 @@ test('cada mes tiene 44 filas táctiles enteras en su ancho', async ({ page }) =
   }
 });
 
-test('Sin fecha usa el mismo botón y panel que los meses fechados', async ({ page }) => {
+test('vaciar la cuenta reinicia sólo al mes más reciente, en Mesas y al volver', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('payme.app.mock.viajes.v1', 'encendido'));
+  await relojFueraDeLasFechasDeLosViajes(page);
+  await ingresar(page);
+  await irEnLaApp(page, '/mesas');
+  const meses = page.locator('h2.mes-sticky button');
+  await expect(meses.nth(1)).toBeVisible();
+  const iniciales = Array.from({ length: await meses.count() }, (_, i) => String(i === 0));
+  const estados = () => meses.evaluateAll(botones => botones.map(b => b.getAttribute('aria-expanded')));
+  await expect.poll(estados).toEqual(iniciales);
+  await meses.nth(1).click();
+  await expect(meses.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await page.evaluate(async () => {
+    const ruta = '/src/api/ultimoVisto.ts';
+    const { ultimoVisto } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/ultimoVisto');
+    ultimoVisto.vaciar();
+  });
+  await expect.poll(estados).toEqual(iniciales);
+  await irEnLaApp(page, '/home');
+  await expect(page.locator('.unirse-burbuja')).toBeVisible();
+  await irEnLaApp(page, '/mesas');
+  await expect.poll(estados).toEqual(iniciales);
+});
+
+test('Sin fecha primero queda cerrado y abre el mes fechado más reciente', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('payme.app.mock.mis_mesas.v1', 'sin_cobro'));
   await ingresar(page);
   await page.evaluate(async () => {
@@ -234,11 +261,18 @@ test('Sin fecha usa el mismo botón y panel que los meses fechados', async ({ pa
     const original = api.getMyMesas.bind(api);
     api.getMyMesas = async (...args) => {
       const pagina = await original(...args);
-      return { ...pagina, mesas: pagina.mesas.map(m => m.code === 'PA-6604' ? { ...m, createdAt: null } : m) };
+      const sinFecha = pagina.mesas.find(m => m.code === 'PA-6604');
+      const reciente = pagina.mesas.find(m => m.code === 'PA-7310');
+      if (!sinFecha || !reciente) throw new Error('Faltan las dos mesas sintéticas');
+      return { ...pagina, mesas: [{ ...sinFecha, createdAt: null }, { ...reciente, createdAt: '2032-04-16T12:00:00Z' }] };
     };
   });
   await irEnLaApp(page, '/mesas');
   const boton = page.getByRole('button', { name: 'Sin fecha', exact: true });
+  const meses = page.locator('h2.mes-sticky button');
+  await expect(meses.first()).toHaveText('Sin fecha');
+  await expect(meses.nth(1)).toContainText(/abril.*2032/i);
+  await expect(meses.nth(1)).toHaveAttribute('aria-expanded', 'true');
   await expect(boton).toBeEnabled();
   await expect(boton).toHaveAttribute('aria-expanded', 'false');
   const panel = page.locator(`[id="${await boton.getAttribute('aria-controls')}"]`);

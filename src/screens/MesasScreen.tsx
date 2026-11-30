@@ -405,6 +405,7 @@ export function MesasScreen() {
    * remonta: sin esto, B vería la lista de A hasta que llegara la suya.
    */
   useEffect(() => ultimoVisto.alVaciarse(() => {
+    setMesesElegidos({});
     setVisitas(null);
     setCursorVisitas(null);
     setFalloVisitas(false);
