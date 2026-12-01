@@ -1,3 +1,7 @@
+## 0.290.0 · 2026-12-01
+
+- El gesto de volver del teléfono hace lo mismo que el botón de la app: con una hoja abierta, primero la cierra, y con platos marcados sin guardar muestra «Tienes cambios sin guardar».
+
 ## 0.289.0 · 2026-11-30
 
 - Las hojas inferiores tienen una manija. Desliza hacia abajo desde ella o desde la cabecera para cerrar. Si sueltas antes, la hoja vuelve a su lugar.
