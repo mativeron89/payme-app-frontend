@@ -76,8 +76,14 @@ export function PagosScreen() {
           pagos: [...r.history],
           hayMas: r.history.length === PAGINA,
         });
-        // `null`: ya no es de quien lo pidió (otra cuenta): no se muestra.
-        if (!g) return;
+        // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): no se muestra. C334D · e14:H1 · lo de
+        // antes se saca, «Cargar más» deja de esperar y se pide con el turno de ahora.
+        if (!g) {
+          setPagos(null);
+          setDeMemoria(false);
+          if (ultimoVisto.hayCuenta()) primeraPagina();
+          return;
+        }
         setPagos(g.valor.pagos);
         setHayMas(g.valor.hayMas);
         setDeMemoria(false);

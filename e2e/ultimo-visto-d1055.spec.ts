@@ -143,6 +143,81 @@ const CARGANDO = '.loading';
 const SK_AVISOS = '.sk-neutro[aria-label="Cargando avisos…"]';
 const SK_MESA = '.sk-neutro[aria-label="Cargando mesa…"]';
 
+/** Cambia el estado del mock desde la página (el mismo `state` que usa la fachada). */
+type EstadoMock = {
+  notifications: Array<Record<string, unknown>>;
+  pendingInvitations: unknown[];
+  history: Array<Record<string, unknown>>;
+  paymentMethods: Array<Record<string, unknown>>;
+};
+
+/**
+ * C334D · e14:H1 · la memoria se vacía con la pantalla MONTADA y su pedido en vuelo (como un cambio de cuenta que no
+ * desmonta, o un `vaciar` en el medio): la respuesta pedida antes ya no es de ahora. No se muestra, la pantalla no
+ * queda inerte y vuelve a pedir con el turno de ahora.
+ */
+interface CasoEnVuelo {
+  readonly nombre: string;
+  readonly ruta: string;
+  readonly listo: string;
+  /** Lo que cambia entre la primera visita y el pedido en vuelo (la respuesta tardía de la cuenta A). */
+  readonly tardia: (page: Page) => Promise<void>;
+  /** El selector y el texto que sólo tiene la respuesta tardía. */
+  readonly marca: readonly [string, string];
+  /** Lo que devuelve el dueño después de vaciar (la cuenta de ahora) y cómo se ve. */
+  readonly ahora: (page: Page) => Promise<void>;
+  readonly final: string;
+  readonly conStats?: boolean;
+}
+
+const enElMock = (page: Page, fn: string, arg: unknown = null) => page.evaluate(async ([cuerpo, a]) => {
+  const ruta = '/src/api/mock/store.ts';
+  const { state, persist } = await import(/* @vite-ignore */ ruta) as { state: EstadoMock; persist: () => void };
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  new Function('state', 'a', cuerpo as string)(state, a);
+  persist();
+}, [fn, arg] as const);
+
+const CASOS_EN_VUELO: readonly CasoEnVuelo[] = [
+  {
+    nombre: 'Estadísticas',
+    ruta: '/estadisticas',
+    listo: RESUMEN,
+    conStats: true,
+    tardia: (page) => page.evaluate(([k]) => localStorage.setItem(k!, 'cuatro'), [STATS]),
+    marca: [RESUMEN, '$770'],
+    ahora: (page) => page.evaluate(([k]) => localStorage.setItem(k!, 'vacio'), [STATS]),
+    final: 'Todavía no registramos',
+  },
+  {
+    nombre: 'Avisos',
+    ruta: '/avisos',
+    listo: AVISO,
+    tardia: (page) => enElMock(page, "state.notifications = [...state.notifications, { ...state.notifications[0], id: 'aviso-tardio-a', body: 'Respuesta tardía de A' }];"),
+    marca: ['.aviso-title', 'Respuesta tardía de A'],
+    ahora: (page) => enElMock(page, 'state.notifications = []; state.pendingInvitations = [];'),
+    final: 'No tienes avisos.',
+  },
+  {
+    nombre: 'Pagos',
+    ruta: '/pagos',
+    listo: PAGO,
+    tardia: (page) => enElMock(page, "state.history = [{ ...state.history[0], id: 'pago-tardio-a', restaurant: 'Restaurante tardío A', date: new Date().toISOString() }, ...state.history];"),
+    marca: ['.pago-row', 'Restaurante tardío A'],
+    ahora: (page) => enElMock(page, 'state.history = [];'),
+    final: 'Todavía no pagaste ninguna mesa.',
+  },
+  {
+    nombre: 'Tarjetas',
+    ruta: '/tarjetas',
+    listo: TARJETA,
+    tardia: (page) => enElMock(page, "state.paymentMethods = [...state.paymentMethods, { ...state.paymentMethods[0], id: 'pm_tardio_a', bank_name: 'Banco tardío A', last_four: '0007', is_default: false }];"),
+    marca: [TARJETA, 'Banco tardío A'],
+    ahora: (page) => enElMock(page, 'state.paymentMethods = [];'),
+    final: 'Todavía no guardaste ninguna tarjeta.',
+  },
+];
+
 test.describe('C334D · D1055 · lo último visto en Estadísticas, Avisos, Pagos y Tarjetas', () => {
   test('🔴 1 · Estadísticas: la segunda visita en ≤ 2 cuadros, sin esqueleto, y lo nuevo la reemplaza', async ({ page }) => {
     await espiar(page, [ESQUELETO_STATS]);
@@ -412,5 +487,92 @@ test.describe('C334D · D1055 · lo último visto en Estadísticas, Avisos, Pago
     expect(vistos).toContain(ESQUELETO_STATS);
     expect(vistos).toContain(SK_AVISOS);
     expect(vistos).toContain(PAGO_SK);
+  });
+
+  for (const caso of CASOS_EN_VUELO) {
+    test(`🔴 H1 · ${caso.nombre}: con la memoria vaciada en vuelo, la respuesta de antes no se ve, sale de inerte y pide de nuevo`, async ({ page }) => {
+      await espiar(page, []);
+      if (caso.conStats) {
+        await page.addInitScript(([k]) => { if (!localStorage.getItem(k!)) localStorage.setItem(k!, 'una'); }, [STATS]);
+      }
+      await ingresar(page);
+      await irYMedir(page, caso.ruta, caso.listo);
+      await aInicio(page);
+      // El dueño cambia: el pedido que sale ahora trae lo que sólo tiene la respuesta tardía.
+      await caso.tardia(page);
+      await latencia(page, 1500);
+      const m = await marca(page);
+      await buscar(page, caso.marca[0], caso.marca[1]);
+      await irEnLaApp(page, caso.ruta);
+      await expect(page.locator(caso.listo).first()).toBeVisible();
+      // Con el pedido en vuelo: lo de ahora es otro y la memoria se vacía (la generación sube; la pantalla sigue montada).
+      await caso.ahora(page);
+      await page.evaluate(async () => {
+        const ruta = '/src/api/ultimoVisto.ts';
+        const { ultimoVisto } = await import(/* @vite-ignore */ ruta) as { ultimoVisto: { vaciar: () => void } };
+        ultimoVisto.vaciar();
+      });
+      await expect(page.getByText(caso.final).first()).toBeVisible({ timeout: 10_000 });
+      // Nada queda inerte por el `null` de `guardar` (Avisos y Tarjetas lo ponen con la memoria a la vista).
+      await expect(page.locator('.screen [inert]')).toHaveCount(0);
+      await expect(page.locator('.screen [aria-busy="true"]')).toHaveCount(0);
+      // Y la respuesta pedida antes del `vaciar` no se dibujó ni un cuadro.
+      expect((await selectoresDesde(page, m)).filter((v) => v.startsWith('texto:'))).toEqual([]);
+    });
+  }
+
+  test('🔴 N1 · borrar una mesa de la app olvida la lista de Avisos: el aviso de esa mesa no vuelve ni un cuadro', async ({ page }) => {
+    // Sonda PAR-R5 del par: el sujeto y la siembra de `borrar-de-la-app.spec.ts` (mesa propia terminada con un aviso
+    // ligado a ella) más un aviso que queda.
+    await espiar(page, []);
+    await ingresar(page);
+    await page.evaluate(async () => {
+      const ruta = '/src/api/mock/store.ts';
+      const { state, persist } = await import(/* @vite-ignore */ ruta) as {
+        state: {
+          mesas: Array<{ id: string; status: string; openedByUser?: boolean }>;
+          notifications: unknown[];
+        };
+        persist: () => void;
+      };
+      const terminadas = ['fully_paid', 'expired', 'completed', 'settled', 'cancelled'];
+      const mesa = state.mesas.find((m) => m.openedByUser && terminadas.includes(m.status));
+      if (!mesa) throw new Error('sin mesa terminada propia en el seed');
+      const ahora = new Date().toISOString();
+      state.notifications = [
+        { id: 'aviso-de-la-mesa', type: 'generic', title: null, body: 'Aviso de la mesa', payload: null,
+          related_entity_type: 'mesa', related_entity_id: mesa.id, read_at: null, created_at: ahora },
+        { id: 'aviso-que-queda', type: 'generic', title: null, body: 'Otro aviso que queda', payload: null,
+          related_entity_type: null, related_entity_id: null, read_at: null, created_at: ahora },
+      ];
+      persist();
+    });
+    await irYMedir(page, '/avisos', AVISO);
+    await expect(page.locator(AVISO)).toHaveCount(2);
+
+    // A Mesas por la app (sin recargar): se borra la mesa de «Tus mesas», sólo la mesa.
+    await irEnLaApp(page, '/mesas');
+    const tarjeta = page.getByRole('region', { name: 'Tus mesas' }).locator('.tu-mesa').first();
+    await expect(tarjeta).toBeVisible();
+    const caja = (await tarjeta.boundingBox())!;
+    const y = caja.y + Math.min(30, caja.height / 2);
+    const x = caja.x + caja.width - 40;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let k = 1; k <= 8; k += 1) await page.mouse.move(x - (120 * k) / 8, y);
+    await page.mouse.up();
+    await tarjeta.locator('.deslizable-eliminar').click();
+    await page.getByRole('dialog', { name: '¿Borrar también su historial?' })
+      .getByRole('button', { name: 'No, sólo la mesa', exact: true }).click();
+    await expect(page.getByText('Borraste la mesa de tu app.')).toBeVisible();
+
+    // Vuelta a Avisos, lenta: lo que se dibuje mientras llega la respuesta no puede traer el aviso de la mesa borrada.
+    await latencia(page, 1500);
+    const m = await marca(page);
+    await buscar(page, '.aviso-title', 'Aviso de la mesa');
+    await irEnLaApp(page, '/avisos');
+    await expect(page.locator('.aviso-title').filter({ hasText: 'Otro aviso que queda' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(AVISO)).toHaveCount(1);
+    expect((await selectoresDesde(page, m)).filter((v) => v.startsWith('texto:'))).toEqual([]);
   });
 });

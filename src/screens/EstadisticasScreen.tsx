@@ -129,8 +129,13 @@ export function EstadisticasScreen() {
       .then((s) => {
         if (!vigente()) return;
         const g = ultimoVisto.guardar<ResumenGuardado>(turno, 'estadisticas.resumen', { clave, stats: s });
-        // `null`: ya no es de quien lo pidió (otra cuenta): no se muestra.
-        if (!g) return;
+        // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): no se muestra. C334D · e14:H1 · lo de
+        // antes se saca y se pide con el turno de ahora.
+        if (!g) {
+          setStats(null);
+          if (ultimoVisto.hayCuenta()) cargar();
+          return;
+        }
         setStats(g.valor.stats);
       })
       .catch(() => {

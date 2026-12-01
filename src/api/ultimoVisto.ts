@@ -131,6 +131,14 @@ export class UltimoVisto {
     return this.sigue(turno);
   }
 
+  /**
+   * C334D · e14:H1 · ¿hay una cuenta adentro ahora? Una pantalla cuyo pedido quedó viejo (`guardar` devolvió `null`)
+   * vuelve a pedir sólo si la hay: sin sesión no hay nada que pedir, y así no queda pidiendo en bucle.
+   */
+  hayCuenta(): boolean {
+    return this.vigente() !== null;
+  }
+
   private sigue(turno: TurnoDeUltimoVisto): boolean {
     return turno.dueno !== null && turno.dueno === this.vigente() && turno.generacion === this.generacion;
   }
@@ -231,9 +239,14 @@ export function vigilarUltimoVistoConLaSesion(): () => void {
   return ultimoVisto.vigilarSesion(subscribeSession);
 }
 
-/** Borra todo lo que depende de las mesas (después de una acción sobre una mesa). */
+/**
+ * Borra todo lo que depende de las mesas (después de una acción sobre una mesa). C334D · par:N1 · también la lista de
+ * Avisos: el dueño saca los avisos de una mesa borrada de la app (`ocultamientos-v1.json`, `GET /notifications`: «sale»),
+ * y aceptar una invitación o salir de una mesa también cambian la bandeja. Cuesta que, después de pasar por una mesa, la
+ * próxima visita a Avisos se pida de cero, como ya pasa con las demás claves de las mesas.
+ */
 export function olvidarLoDeMesas(): void {
-  ultimoVisto.olvidar(...CLAVES_DE_MESAS);
+  ultimoVisto.olvidar(...CLAVES_DE_MESAS, ...CLAVES_DE_AVISOS);
 }
 
 /**

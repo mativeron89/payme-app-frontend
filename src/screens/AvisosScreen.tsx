@@ -308,8 +308,14 @@ export function AvisosScreen() {
     api.getNotifications()
       .then((r) => {
         const g = ultimoVisto.guardar(turno, 'avisos.lista', r.notifications);
-        // `null`: ya no es de quien lo pidió (otra cuenta): ni se muestra ni poda las fotos de la de ahora.
-        if (!g) return;
+        // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): ni se muestra ni poda las fotos de la
+        // de ahora. C334D · e14:H1 · lo de antes se saca, la lista deja de estar inerte y se pide con el turno de ahora.
+        if (!g) {
+          setNotifs(null);
+          setDeMemoria(false);
+          if (ultimoVisto.hayCuenta()) load();
+          return;
+        }
         podarFotosDeInvitadores(g.valor);
         setNotifs(g.valor);
         setDeMemoria(false);

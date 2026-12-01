@@ -110,8 +110,14 @@ export function CardsPanel() {
     api.getPaymentMethods()
       .then((r) => {
         const g = ultimoVisto.guardar(turno, 'tarjetas.metodos', r.payment_methods);
-        // `null`: ya no es de quien lo pidió (otra cuenta): no se muestra.
-        if (!g) return;
+        // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): no se muestra. C334D · e14:H1 · lo de
+        // antes se saca, nada queda inerte y se pide con el turno de ahora.
+        if (!g) {
+          setPms(null);
+          setDeMemoria(false);
+          if (ultimoVisto.hayCuenta()) loadPms();
+          return;
+        }
         setPms(g.valor);
         setDeMemoria(false);
       })
