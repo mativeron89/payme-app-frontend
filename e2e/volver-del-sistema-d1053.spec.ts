@@ -63,10 +63,12 @@ async function captura(page: Page, nombre: string): Promise<void> {
 test.describe('D1053 · el «atrás» del sistema', () => {
   test('1 · I1/I2 · con «Configuración de la mesa» abierta, atrás cierra sólo la hoja: misma URL, mismo foco que Escape', async ({ page }) => {
     await aLaMesa(page);
+    // Escape devuelve el foco al engranaje (en el cuadro siguiente): es la referencia del «atrás».
+    const engranaje = page.getByRole('button', { name: 'Configuración de la mesa', exact: true });
     await abrirConfiguracionDeLaMesa(page);
     await page.keyboard.press('Escape');
     await expect(configuracion(page)).toHaveCount(0);
-    const focoConEscape = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent);
+    await expect(engranaje).toBeFocused();
     await expect.poll(() => centinelas(page)).toBe(0);
 
     await abrirConfiguracionDeLaMesa(page);
@@ -75,8 +77,7 @@ test.describe('D1053 · el «atrás» del sistema', () => {
     await expect(configuracion(page)).toHaveCount(0);
     await expect(page).toHaveURL(MESA);
     await expect(page.locator('.app')).not.toHaveAttribute('inert');
-    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent))
-      .toBe(focoConEscape);
+    await expect(engranaje).toBeFocused();
     await captura(page, 'atras-hoja-cerrada');
 
     // I1 · cerrar por el ✕ deja el historial como estaba: un solo atrás real vuelve a Mesas.
