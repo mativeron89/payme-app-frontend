@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { abrirMesesDelHistorial } from './_historial';
 import { abrirMesaConLink, ingresar, irEnLaApp } from './_app';
 import { enTuMesaConLaLista } from './_mesa';
 
@@ -509,6 +510,7 @@ test.describe('D240 punto 14 · la burbuja del detalle, separada de la línea', 
   test('en el historial: 12 px de la línea, igual que los costados y el pie; la línea sigue', async ({ page }) => {
     await ingresar(page);
     await page.goto('/#/mesas');
+    await abrirMesesDelHistorial(page);
     const fila = page.getByRole('button', { name: /\$224\.25/ });
     await fila.click();
     const item = page.locator('.hist-item').filter({ has: fila });
@@ -528,6 +530,7 @@ test.describe('D240 punto 14 · la burbuja del detalle, separada de la línea', 
     await page.addInitScript(() => localStorage.setItem('payme.app.mock.mis_mesas.v1', 'sin_cobro'));
     await ingresar(page);
     await page.goto('/#/mesas');
+    await abrirMesesDelHistorial(page);
     const mesa = page.locator('.tu-mesa').filter({ hasText: 'Tacos El Güero' });
     // AF-BORRAR-MESAS · la tarjeta tiene además «Eliminar»: el botón de la tarjeta.
     await mesa.locator('button.fila-ticket').click();
@@ -588,6 +591,7 @@ test.describe('D240 punto 16 · los ítems iguales juntos en el detalle de Mesas
     });
     await page.reload();
     await page.goto('/#/mesas');
+    await abrirMesesDelHistorial(page);
     const fila = page.getByRole('button', { name: /\$224\.25/ });
     await fila.click();
     const item = page.locator('.hist-item').filter({ has: fila });

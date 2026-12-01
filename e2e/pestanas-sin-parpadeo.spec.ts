@@ -44,7 +44,8 @@ async function tocarYMedir(page: Page, pestana: Pestana): Promise<{ ms: number; 
         const s = document.querySelector('section.home-mesa[aria-label="Tu mesa abierta"]');
         return !!s && s.children.length > 0 && !s.querySelector('.sk-neutro');
       }
-      if (p === 'Mesas') return !!document.querySelector('.history-scroll') && (document.body.textContent ?? '').includes('$224.25');
+      // PA-1099 es la mesa cerrada más reciente del seed, visible en el mes inicial.
+      if (p === 'Mesas') return !!document.querySelector('.tu-mesa[data-mesa="PA-1099"]')?.getClientRects().length;
       return !!document.querySelector('.friend-row');
     };
     const boton = [...document.querySelectorAll('nav.appbar button')]
@@ -142,7 +143,7 @@ test.describe('D237 · pestañas sin parpadeo', () => {
     // La captura, si llega a tiempo (no es una aserción).
     await page.locator('.pago-row.sk').first().waitFor({ state: 'visible', timeout: 2000 })
       .then(() => captura(page, 'mesas-primera-lenta-375'), () => undefined);
-    await expect(page.getByText('$224.25')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.tu-mesa[data-mesa="PA-1099"]')).toBeVisible({ timeout: 10_000 });
     expect((await cargasDesde(page, antesDeMesas)).some((v) => v.startsWith('filas-sk:'))).toBe(true);
     const antesDeAmigos = await marcaDeCargas(page);
     await page.getByRole('button', { name: /^Amigos/ }).click();

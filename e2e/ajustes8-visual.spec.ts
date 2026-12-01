@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirMesesDelHistorial } from './_historial';
 import { abrirMesaConLink, ingresar } from './_app';
 import { abrirTusConsumos } from './_mesa';
 
@@ -185,6 +186,7 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
     await expect(first).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await capturar(page, 'v08-historial-cerrado');
 
+    await abrirMesesDelHistorial(page);
     const expandable = page.locator('.hist-row[aria-expanded]').first();
     await expandable.click();
     await expect(expandable).toHaveAttribute('aria-expanded', 'true');

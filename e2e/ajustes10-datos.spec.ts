@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { abrirMesesDelHistorial } from './_historial';
 import { ingresar } from './_app';
 
 async function capturar(page: import('@playwright/test').Page, name: string): Promise<void> {
@@ -23,6 +24,7 @@ test('U08 · Historial abre únicamente el detalle propio canónico cuando vino 
   await page.addInitScript(() => localStorage.setItem('payme.app.mock.mis_mesas.v1', 'sin_cobro'));
   await ingresar(page);
   await page.goto('/#/mesas');
+  await abrirMesesDelHistorial(page);
   const mesa = page.locator('.tu-mesa').filter({ hasText: 'Tacos El Güero' });
   // AF-BORRAR-MESAS · la tarjeta tiene además «Eliminar»: el botón de la tarjeta. D481 · abre la pantalla del ticket.
   await mesa.locator('button.fila-ticket').click();
@@ -43,6 +45,7 @@ test('U09 · una mesa abre el detalle digital completo y devuelve el foco al cer
   // D479/D482 · «Tus restaurantes» despliega el ticket dentro de la visita («Ver todo el ticket»); el detalle
   // digital vive en Mesas → la pantalla del ticket → «Ver detalle digital» (D481).
   await page.goto('/#/mesas');
+  await abrirMesesDelHistorial(page);
   await page.locator('.tu-mesa').filter({ hasText: 'Tacos El Güero' }).locator('button.fila-ticket').click();
   const trigger = page.getByRole('button', { name: 'Ver detalle digital', exact: true });
   await trigger.click();

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirMesesDelHistorial } from './_historial';
 import { ingresar } from './_app';
 import { configurarTicketSinQr } from './fixtures/ticket-sin-qr';
 import { sacarFoto } from './_camara';
@@ -123,6 +124,7 @@ test.describe('D100 · Historial: plato, «½» y monto en una sola línea', () 
     await page.addInitScript(() => localStorage.setItem('payme.app.mock.mis_mesas.v1', 'sin_cobro'));
     await ingresar(page);
     await page.goto('/mesas');
+    await abrirMesesDelHistorial(page);
     const mesa = page.locator('.tu-mesa').filter({ hasText: 'Tacos El Güero' });
     // AF-BORRAR-MESAS · la tarjeta tiene además «Eliminar»: el botón de la tarjeta.
     await mesa.locator('button.fila-ticket').click();
