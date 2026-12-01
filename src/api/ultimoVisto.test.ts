@@ -316,6 +316,22 @@ describe('🔴 D237 · guardas: memoria sola, y sólo para mostrar', () => {
   });
 
   /**
+   * C334D · e06:F01 · las pantallas de D1055 guardan en memoria tarjetas (banco o marca y últimos 4), avisos, pagos y el
+   * resumen de consumo: tampoco ellas pueden escribirlos en el almacenamiento del navegador. Sin contar comentarios.
+   */
+  it.each([
+    '../components/CardsPanel.tsx',
+    '../screens/AvisosScreen.tsx',
+    '../screens/PagosScreen.tsx',
+    '../screens/EstadisticasScreen.tsx',
+  ])('🔴 D1055 · %s no toca localStorage, sessionStorage ni IndexedDB', (ruta) => {
+    const fuente = FUENTES[ruta];
+    expect(fuente, ruta).toBeDefined();
+    const codigo = fuente!.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    expect(codigo, ruta).not.toMatch(/localStorage|sessionStorage|indexedDB|\bIDB/);
+  });
+
+  /**
    * Los ÚNICOS archivos que leen lo último visto. Son pantallas que muestran
    * listas; ninguno es un camino de acción (pagar, cerrar la mesa, aceptar,
    * rechazar, unirse), que piden lo suyo. Sumar uno es un acto explícito: hay
