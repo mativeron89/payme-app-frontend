@@ -5,7 +5,7 @@ import type { ViajeConFechas } from '../../api/viajesDeHoy';
 import { abrirCamaraNativa } from '../../camara/camaraNativa';
 import { useHojaModal } from '../../components/useHojaModal';
 import { useIdioma } from '../../i18n/idioma';
-import { EVENTO_RUTA, navigate } from '../../router';
+import { EVENTO_RUTA, navigate, ubicacionActual } from '../../router';
 import { cerrarHojaParaQueViaje, hojaParaQueViajeAbierta, suscribirHojaParaQueViaje } from './hojaParaQueViajeEstado';
 import { useViajesDeHoy } from './useViajesDeHoy';
 import './viajes.css';
@@ -23,7 +23,11 @@ import './viajes.css';
 /**
  * La hoja, montada una vez en `App`. Se muestra mientras está abierta y hay dos viajes o más que cubren hoy; si eso
  * deja de ser cierto (otra cuenta, se cerró un viaje), se cierra sola, para no reaparecer después sin que nadie la
- * pida. Cambiar de pantalla (Atrás incluido) también la cierra.
+ * pida. Cambiar de pantalla también la cierra.
+ *
+ * D1053 · el «atrás» del sistema con la hoja abierta la cierra y NO cambia de pantalla: lo atiende el centinela de
+ * `useHojaModal` (antes este `popstate` la cerraba y dejaba que la pantalla cambiara igual, el defecto D1053-b). Un
+ * `popstate` que SÍ cambia de pantalla (la navegación sintética de las pruebas, el Atrás largo) la sigue cerrando.
  */
 export function HojaParaQueViajeEnLaApp() {
   const estaAbierta = useSyncExternalStore(suscribirHojaParaQueViaje, hojaParaQueViajeAbierta, hojaParaQueViajeAbierta);
@@ -33,15 +37,20 @@ export function HojaParaQueViajeEnLaApp() {
     if (estaAbierta && deHoy.length < 2) cerrarHojaParaQueViaje();
   }, [estaAbierta, deHoy.length]);
   useEffect(() => {
-    window.addEventListener('popstate', cerrarHojaParaQueViaje);
+    if (!estaAbierta) return undefined;
+    const pantalla = ubicacionActual();
+    const siCambioDePantalla = () => {
+      if (ubicacionActual() !== pantalla) cerrarHojaParaQueViaje();
+    };
+    window.addEventListener('popstate', siCambioDePantalla);
     window.addEventListener('hashchange', cerrarHojaParaQueViaje);
     window.addEventListener(EVENTO_RUTA, cerrarHojaParaQueViaje);
     return () => {
-      window.removeEventListener('popstate', cerrarHojaParaQueViaje);
+      window.removeEventListener('popstate', siCambioDePantalla);
       window.removeEventListener('hashchange', cerrarHojaParaQueViaje);
       window.removeEventListener(EVENTO_RUTA, cerrarHojaParaQueViaje);
     };
-  }, []);
+  }, [estaAbierta]);
   if (!visible) return null;
   return (
     <HojaParaQueViaje
