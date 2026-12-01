@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirMesesDelHistorial } from './_historial';
 import { ingresar } from './_app';
 
 /**
@@ -54,6 +55,7 @@ test('las mesas cerradas sin cobro aparecen con su monto; lo que elegiste y cóm
   await expect(page.getByRole('heading', { name: 'Tus mesas', exact: true })).toHaveCount(0);
 
   // D481 · la fila es nombre y monto (lo que eligió esta cuenta); cómo terminó y lo elegido, en la pantalla del ticket (3b).
+  await abrirMesesDelHistorial(page);
   const guero = seccion(page).locator('.tu-mesa').filter({ hasText: 'Tacos El Güero' });
   await expect(guero).toContainText('$450');
   await expect(guero).not.toContainText('Cerró sin cobro');
@@ -91,6 +93,7 @@ test('🔴 sin pagos pero CON mesas: no dice «Todavía no cerraste ninguna mesa
   await page.goto('/#/mesas');
   await expect(seccion(page)).toBeVisible();
   await esperarSinPagos(page);
+  await abrirMesesDelHistorial(page);
   await expect(seccion(page).locator('.tu-mesa').filter({ hasText: 'Tacos El Güero' })).toBeVisible();
   await expect(page.getByText('Todavía no cerraste ninguna mesa.')).toHaveCount(0);
   await capturar(page, '02-sin-pagos-con-mesas');

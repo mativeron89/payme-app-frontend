@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { abrirMesesDelHistorial } from './_historial';
 import { ingresar, irEnLaApp, relojFueraDeLasFechasDeLosViajes } from './_app';
 import { sacarFoto } from './_camara';
 import { configurarTicketSinQr } from './fixtures/ticket-sin-qr';
@@ -444,6 +445,7 @@ test.describe('D360 · P09 · el detalle de las mesas que no son de viaje', () =
     await ingresar(page, { sinInvitaciones: true });
     await page.goto('/#/mesas');
     const tusMesas = page.getByRole('region', { name: 'Tus mesas' });
+    await abrirMesesDelHistorial(page);
     const tacuba = tusMesas.locator('.tu-mesa').filter({ hasText: 'Café Tacuba' });
     await expect(tacuba).toContainText('$180');
     const filas = await tusMesas.locator('.tu-mesa').count();

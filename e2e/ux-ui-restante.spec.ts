@@ -1,4 +1,5 @@
 import { cerrarAntesDelFrame } from './_foco';
+import { abrirMesesDelHistorial } from './_historial';
 import { expect, test, type Page } from '@playwright/test';
 import { hastaCompartir } from './fixtures/mi-parte-d344';
 import { ingresar } from './_app';
@@ -239,6 +240,7 @@ for (const lang of ['es', 'en'] as const) {
       };
     });
     await page.goto('/#/mesas');
+    await abrirMesesDelHistorial(page);
     const filas = page.locator('.tu-mesa');
     const acciones = filas.getByRole('button', { name: en ? /^Delete / : /^Eliminar / });
     await expect(acciones).toHaveCount(3);

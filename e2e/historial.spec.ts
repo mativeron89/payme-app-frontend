@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { abrirMesesDelHistorial } from './_historial';
 import { abrirMesaConLink, ingresar } from './_app';
 import { enTuMesaConLaLista } from './_mesa';
 
@@ -35,13 +36,6 @@ async function declararCorteYRecargar(page: import('@playwright/test').Page): Pr
     localStorage.setItem('payme.app.mock.money_rail.v1', 'disabled');
   });
   await page.reload();
-}
-
-async function abrirMesesDelHistorial(page: Page) {
-  // Estos casos comparan los pagos de todos los meses del seed.
-  const cerrados = page.locator('.mes-sticky button[aria-expanded="false"]');
-  const cantidad = await cerrados.count();
-  for (let i = 0; i < cantidad; i++) await cerrados.first().click();
 }
 
 test.describe('Historial (§1.10)', () => {
@@ -122,6 +116,7 @@ test.describe('Historial (§1.10)', () => {
     await ingresar(page);
     await page.goto('/#/mesas');
 
+    await abrirMesesDelHistorial(page);
     const fila = page.getByRole('button', { name: /\$224\.25/ });
     await expect(fila).toHaveAttribute('aria-expanded', 'false');
     await fila.click();
@@ -143,6 +138,7 @@ test.describe('Historial (§1.10)', () => {
     await ingresar(page);
     await page.goto('/#/mesas');
 
+    await abrirMesesDelHistorial(page);
     const fila = page.getByRole('button', { name: /\$418/ });
     await fila.click();
     await expect(page.getByText('Omakase', { exact: true })).toBeVisible();
@@ -206,6 +202,7 @@ test.describe('Historial (§1.10)', () => {
 
     await page.goto('/#/mesas');
     await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
+    await abrirMesesDelHistorial(page);
     // La pantalla no está vacía ni rota: el seed sigue ahí…
     await expect(page.getByText('$224.25')).toBeVisible();
     // …y MI mesa viva no está.
