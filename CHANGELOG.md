@@ -1,3 +1,7 @@
+## 0.291.0 · 2026-12-01
+
+- Al volver a Estadísticas y Avisos ves enseguida lo de la última vez mientras se actualiza. En Avisos, los botones esperan a que llegue la lista nueva. Al abrir una mesa que tarda, aparece una línea gris en lugar de «Cargando mesa…».
+
 ## 0.289.0 · 2026-11-30
 
 - Las hojas inferiores tienen una manija. Desliza hacia abajo desde ella o desde la cabecera para cerrar. Si sueltas antes, la hoja vuelve a su lugar.
