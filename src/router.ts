@@ -275,21 +275,26 @@ function destino(page: PageId, param?: string): string {
 
 export function navigate(page: PageId, param?: string): void {
   if (ubicacionActual() === destino(page, param)) return;
-  // D1053 · con una hoja abierta o un borrador, primero se bajan sus centinelas: la página nueva queda encima de la
-  // pantalla, sin entradas muertas en el medio. Sin centinelas corre en el acto, como siempre.
-  conHistorialLibre(() => {
+  const ir = (escribir: (next: string) => void) => (): boolean => {
     const next = destino(page, param);
     if (ubicacionActual() === next) return false;
     internalNavs += 1;
     try {
-      window.history.pushState(null, '', next);
+      escribir(next);
     } catch {
       window.location.assign(next);
       return true;
     }
     avisarRuta();
     return true;
-  });
+  };
+  // D1053 · con una hoja abierta o un borrador, la página nueva queda encima de la pantalla sin entradas muertas en
+  // el medio: con un solo centinela, ocupa su entrada en el acto; con más, se bajan primero. Sin centinelas corre en
+  // el acto, como siempre.
+  conHistorialLibre(
+    ir((next) => window.history.pushState(null, '', next)),
+    ir((next) => window.history.replaceState(null, '', next)),
+  );
 }
 
 /**

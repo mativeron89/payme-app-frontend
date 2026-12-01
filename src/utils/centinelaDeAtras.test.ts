@@ -260,6 +260,23 @@ describe('D1053 · navegar con centinelas puestos (router)', () => {
     expect(b.urls()).toEqual(['/mesa/PA-1', '/mesas']);
   });
 
+  it('🔴 con UN centinela, navigate cambia la URL EN EL ACTO pisando esa entrada: el aviso de después ya sale en la página nueva', async () => {
+    const b = navegador('/home');
+    const router = await import('../router');
+    const { apilarCentinela, atenderPopstate } = await modulo();
+    router.navigate('mesa', 'PA-1');
+    apilarCentinela(() => undefined);
+    router.navigate('home');
+    // Sincrónico: quien navega y después muestra un aviso (Finalizar, D945) ya lo muestra en Inicio.
+    expect(b.url()).toBe('/home');
+    expect(b.history.go).not.toHaveBeenCalled();
+    // Sin entradas muertas: […, home, mesa, home], como sin centinelas.
+    expect(b.urls()).toEqual(['/home', '/mesa/PA-1', '/home']);
+    // Y el atrás de después vuelve a la mesa como una página más (el router re-rutea).
+    expect(b.atras(atenderPopstate)).toBe(false);
+    expect(b.url()).toBe('/mesa/PA-1');
+  });
+
   it('sin centinelas, la navegación corre en el acto (como siempre)', async () => {
     navegador();
     const { conHistorialLibre } = await modulo();

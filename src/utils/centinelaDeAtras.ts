@@ -14,8 +14,11 @@
  *   queda como estaba: un solo «atrás» real después lleva a la pantalla anterior.
  * - Si el dueño sigue después de su «atrás» (los platos siguen sin guardar), el centinela se vuelve a armar.
  * - Navegar con centinelas puestos baja primero los centinelas, espera ese `popstate` (que se ignora) y recién ahí
- *   empuja la página nueva: sin entradas muertas. `goBack` salta los N centinelas y la pantalla de una
- *   (`history.go(-(N + 1))`). `internalNavs` (router) no los cuenta.
+ *   empuja la página nueva: sin entradas muertas. Con UN solo centinela (el caso común: una hoja o un borrador), la
+ *   página nueva PISA esa entrada en el acto (`replaceState`): el historial queda igual, `[…, pantalla, nueva]`, y la
+ *   URL cambia sincrónicamente, como sin centinelas (quien navega y después muestra un aviso, como «Finalizar» con
+ *   «Listo, quedó guardado», D945/D954, ya lo muestra en la página nueva). `goBack` salta los N centinelas y la
+ *   pantalla de una (`history.go(-(N + 1))`). `internalNavs` (router) no los cuenta.
  * - 🔴 **StrictMode** (`main.tsx`): en desarrollo un efecto se monta, se suelta y se vuelve a montar en el mismo
  *   cuadro. Empujar es inmediato, pero bajar se difiere una microtarea y se recalcula ahí: si alguien volvió a apilar,
  *   no se baja nada.
@@ -217,11 +220,18 @@ export function atenderPopstate(): boolean {
 /**
  * Corre `op` (empujar o reemplazar la página) con el historial sin centinelas: si hay, los baja primero y espera su
  * `popstate`. Sin centinelas corre en el acto. `op` devuelve si cambió de página: entonces los dueños que todavía
- * estén montados un instante no vuelven a empujar en la página nueva.
+ * estén montados un instante no vuelven a empujar en la página nueva. `pisarElCentinela` (opcional, sólo `navigate`)
+ * es la misma navegación hecha sobre la entrada de un único centinela, sincrónica.
  */
-export function conHistorialLibre(op: () => boolean): void {
+export function conHistorialLibre(op: () => boolean, pisarElCentinela?: () => boolean): void {
   if (!historial() || (enHistorial === 0 && !enVuelo && cola.length === 0)) {
     if (op()) soltarCadena();
+    return;
+  }
+  // Un solo centinela y nada en vuelo: la página nueva ocupa su entrada en el acto (sólo para empujar una página;
+  // reemplazar la ruta tiene que sacar también la de abajo, y esa espera la bajada).
+  if (pisarElCentinela && enHistorial === 1 && !enVuelo && cola.length === 0 && profundidadActual() === 1) {
+    if (pisarElCentinela()) soltarCadena();
     return;
   }
   cola.push(op);
