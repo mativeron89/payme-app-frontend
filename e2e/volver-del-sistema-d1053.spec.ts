@@ -57,6 +57,8 @@ async function captura(page: Page, nombre: string): Promise<void> {
   const dir = process.env.PAYME_E2E_CAPTURAS;
   if (!dir) return;
   await page.locator('.hdr-user').evaluateAll((els) => els.forEach((el) => { el.textContent = 'Demo'; }));
+  // La hoja entra con una animación de 250 ms (D1052): la captura espera a que termine.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   await page.screenshot({ path: `${dir}/${nombre}-${page.viewportSize()!.width}.png` });
 }
 
