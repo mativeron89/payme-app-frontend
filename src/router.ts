@@ -1,5 +1,6 @@
 import { capturarEnlaceDeCorreo, descartarConfirmacionCorreo, esEnlaceDeCorreo, RUTA_CONFIRMACION_CORREO } from './api/emailChangeLink';
 import { useEffect, useState } from 'react';
+import { atenderPopstate, conHistorialLibre, volverAtras } from './utils/centinelaDeAtras';
 
 /**
  * Mini-router propio. **n130 (AF-HISTORY-N130): rutas normales con History API**
@@ -260,6 +261,8 @@ export function ubicacionActual(): string {
 // Navegaciones hechas DENTRO de la app: goBack() vuelve por el historial real
 // del navegador (cada navegación crea una entrada), pero si la pantalla se
 // abrió directo (deep link, refresh) no hay adónde volver → cae al fallback.
+// D1053 · las entradas de los centinelas (`utils/centinelaDeAtras.ts`) NO cuentan
+// acá: son otro eje, y el centinela las salta él mismo.
 let internalNavs = 0;
 
 function destino(page: PageId, param?: string): string {
@@ -271,16 +274,22 @@ function destino(page: PageId, param?: string): string {
 }
 
 export function navigate(page: PageId, param?: string): void {
-  const next = destino(page, param);
-  if (ubicacionActual() === next) return;
-  internalNavs += 1;
-  try {
-    window.history.pushState(null, '', next);
-  } catch {
-    window.location.assign(next);
-    return;
-  }
-  avisarRuta();
+  if (ubicacionActual() === destino(page, param)) return;
+  // D1053 · con una hoja abierta o un borrador, primero se bajan sus centinelas: la página nueva queda encima de la
+  // pantalla, sin entradas muertas en el medio. Sin centinelas corre en el acto, como siempre.
+  conHistorialLibre(() => {
+    const next = destino(page, param);
+    if (ubicacionActual() === next) return false;
+    internalNavs += 1;
+    try {
+      window.history.pushState(null, '', next);
+    } catch {
+      window.location.assign(next);
+      return true;
+    }
+    avisarRuta();
+    return true;
+  });
 }
 
 /**
@@ -292,15 +301,20 @@ export function navigate(page: PageId, param?: string): void {
  * invitación. Una ruta a la que no se puede entrar tampoco se puede volver.
  */
 export function replaceRoute(page: PageId, param?: string): void {
-  const next = destino(page, param);
-  if (ubicacionActual() === next) return;
-  try {
-    window.history.replaceState(window.history.state, '', next);
-  } catch {
-    window.location.replace(next);
-    return;
-  }
-  avisarRuta();
+  if (ubicacionActual() === destino(page, param)) return;
+  // D1053 · reemplazar con centinelas puestos reescribiría la entrada de un centinela: se bajan primero.
+  conHistorialLibre(() => {
+    const next = destino(page, param);
+    if (ubicacionActual() === next) return false;
+    try {
+      window.history.replaceState(window.history.state, '', next);
+    } catch {
+      window.location.replace(next);
+      return true;
+    }
+    avisarRuta();
+    return true;
+  });
 }
 
 /**
@@ -314,13 +328,17 @@ export function replaceRoute(page: PageId, param?: string): void {
  */
 function reemplazarUrl(url: string): void {
   if (ubicacionActual() === url) return;
-  try {
-    window.history.replaceState(window.history.state, '', url);
-  } catch {
-    window.location.replace(url);
-    return;
-  }
-  avisarRuta();
+  conHistorialLibre(() => {
+    if (ubicacionActual() === url) return false;
+    try {
+      window.history.replaceState(window.history.state, '', url);
+    } catch {
+      window.location.replace(url);
+      return true;
+    }
+    avisarRuta();
+    return true;
+  });
 }
 
 /** Al cerrar sesión: la pantalla de ingreso, sin la ruta que quedó. */
@@ -369,7 +387,8 @@ function normalizarDesconocida(): boolean {
 export function goBack(fallback: PageId, fallbackParam?: string): void {
   if (internalNavs > 0) {
     internalNavs -= 1;
-    window.history.back();
+    // D1053 · `history.back()` si no hay centinelas; con N puestos, `history.go(-(N + 1))` de una.
+    volverAtras();
   } else {
     navigate(fallback, fallbackParam);
   }
@@ -386,16 +405,22 @@ export function useRoute(): Route {
       if (normalizarDesconocida()) return;
       setRoute(resolveLocation().route);
     };
+    // D1053 · un «atrás» entre centinelas (una hoja abierta, un borrador) lo
+    // atiende su dueño y la URL no cambia: no se re-rutea.
+    const onAtrasOAdelante = () => {
+      if (atenderPopstate()) return;
+      onChange();
+    };
     // `popstate` (Atrás/Adelante), `hashchange` (un `#/…` viejo que llega con
     // la app abierta, o los flujos que todavía trabajan sobre el fragmento) y
     // el aviso propio de `navigate`/`replaceRoute`.
-    window.addEventListener('popstate', onChange);
+    window.addEventListener('popstate', onAtrasOAdelante);
     window.addEventListener('hashchange', onChange);
     window.addEventListener(EVENTO_RUTA, onChange);
     // Ningún evento corre por la URL con la que se montó la app.
     onChange();
     return () => {
-      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('popstate', onAtrasOAdelante);
       window.removeEventListener('hashchange', onChange);
       window.removeEventListener(EVENTO_RUTA, onChange);
     };

@@ -74,9 +74,12 @@ describe('G-35 · normalización segura de una ruta desconocida', () => {
 
   it('useRoute normaliza al montar y ante cada cambio de ruta', () => {
     expect(routerSource).toContain('if (normalizarDesconocida()) return;');
-    for (const evento of ["'popstate'", "'hashchange'", 'EVENTO_RUTA']) {
+    for (const evento of ["'hashchange'", 'EVENTO_RUTA']) {
       expect(routerSource).toContain(`window.addEventListener(${evento}, onChange);`);
     }
+    // D1053 · `popstate` pasa primero por el centinela: sólo un «atrás» entre centinelas (misma URL) no re-rutea.
+    expect(routerSource).toContain("window.addEventListener('popstate', onAtrasOAdelante);");
+    expect(routerSource).toMatch(/const onAtrasOAdelante = \(\) => \{\s*if \(atenderPopstate\(\)\) return;\s*onChange\(\);\s*\};/);
   });
 });
 
