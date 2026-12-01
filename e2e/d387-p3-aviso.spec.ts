@@ -216,7 +216,8 @@ test('D387 · abandonar mientras llega el nombre descarta la respuesta, también
   const mesa = await abrirMesaConLink(page, { modo: 'consumo' });
   await instrumentar(page, 'detalle-retenido');
   await alLink(page, mesa);
-  await expect(page.getByText('Cargando mesa…')).toBeVisible();
+  // D1055 · D.4 · «Cargando mesa…» es ahora la línea neutra (con esa etiqueta), pasados 300 ms: el detalle sigue retenido.
+  await expect(page.getByLabel('Cargando mesa…')).toBeVisible();
   await expect.poll(async () => (await sonda(page)).detalles.length).toBe(2);
   await page.evaluate(async () => {
     const ruta = '/src/router.ts';

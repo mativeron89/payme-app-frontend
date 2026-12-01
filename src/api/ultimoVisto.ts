@@ -51,11 +51,20 @@ export type ClaveUltimoVisto =
   | 'mesas.visitas'
   | 'amigos.amigos'
   | 'amigos.grupos'
-  | 'amigos.solicitudes';
+  | 'amigos.solicitudes'
+  /** D1055 · el resumen de Estadísticas, con la clave del período al que pertenece. */
+  | 'estadisticas.resumen'
+  /** D1055 · la primera página de Pagos y si quedan más. */
+  | 'pagos.historial'
+  /** D1055 · la lista de Avisos, ya decodificada. */
+  | 'avisos.lista'
+  /** D1055 · las tarjetas guardadas (banco o marca y últimos 4: dato personal, sólo en memoria como todo esto). */
+  | 'tarjetas.metodos';
 
 /**
  * Lo que depende de las mesas: se borra después de cualquier acción sobre una mesa. D293 · también las visitas de viaje
  * de Mesas: un ticket cuyo recibo abrió una mesa que cuenta para mí no es visita, y ocultar esa mesa lo vuelve visita.
+ * D1055 · también el resumen de Estadísticas y la primera página de Pagos: pagar o cerrar una mesa los cambia.
  */
 export const CLAVES_DE_MESAS: readonly ClaveUltimoVisto[] = [
   'inicio.mesasAbiertas',
@@ -63,7 +72,15 @@ export const CLAVES_DE_MESAS: readonly ClaveUltimoVisto[] = [
   'mesas.tusMesas',
   'mesas.historial',
   'mesas.visitas',
+  'estadisticas.resumen',
+  'pagos.historial',
 ];
+
+/**
+ * D1055 · lo de Avisos: se borra después de borrar uno o todos, marcar leído, aceptar o rechazar, y cuando el sin leer
+ * sube (llegó un aviso nuevo). Aparte de las mesas, para que lo de las mesas no cambie por ellos.
+ */
+export const CLAVES_DE_AVISOS: readonly ClaveUltimoVisto[] = ['avisos.lista'];
 
 /** Lo de Amigos: se borra después de aceptar, rechazar, cancelar, bloquear o tocar grupos. */
 export const CLAVES_DE_AMIGOS: readonly ClaveUltimoVisto[] = ['amigos.amigos', 'amigos.grupos', 'amigos.solicitudes'];
@@ -147,11 +164,12 @@ export class UltimoVisto {
   /**
    * D237 · llegó el sin leer: si SUBIÓ respecto de lo guardado, puede haber
    * llegado un aviso de una mesa (te aceptaron, te invitaron, se cerró) y lo de
-   * las mesas se borra. Devuelve lo que hay que mostrar, o `null` (T-01).
+   * las mesas se borra. D1055 · también la lista de Avisos: llegó uno nuevo.
+   * Devuelve lo que hay que mostrar, o `null` (T-01).
    */
   registrarSinLeer(turno: TurnoDeUltimoVisto, ahora: number): { readonly valor: number } | null {
     if (!this.sigue(turno)) return null;
-    if (subioSinLeer(this.leer<number>('sinLeer'), ahora)) this.olvidar(...CLAVES_DE_MESAS);
+    if (subioSinLeer(this.leer<number>('sinLeer'), ahora)) this.olvidar(...CLAVES_DE_MESAS, ...CLAVES_DE_AVISOS);
     return this.guardar(turno, 'sinLeer', ahora);
   }
 
@@ -232,12 +250,31 @@ export function olvidarLoDeViajes(): void {
   ultimoVisto.olvidar('inicio.viajesAbiertos', 'inicio.pendientesDeViajes');
   // D293 · las visitas de Mesas también: salir de un viaje las saca, y cerrarlo fija lo que me toca.
   ultimoVisto.olvidar('mesas.visitas');
+  // D1055 · y el resumen de Estadísticas: el dueño lo calcula al leer con los tickets de los viajes (corregir uno lo
+  // cambia, D278-3), así que después de una acción de Viajes no se muestra el de antes.
+  ultimoVisto.olvidar('estadisticas.resumen');
   for (const fn of [...alOlvidarViajes]) fn();
 }
 
 /** Borra todo lo de Amigos (después de responder, bloquear o tocar grupos). */
 export function olvidarLoDeAmigos(): void {
   ultimoVisto.olvidar(...CLAVES_DE_AMIGOS);
+}
+
+/** D1055 · borra la lista de Avisos (después de borrar, marcar leído, aceptar o rechazar). */
+export function olvidarLoDeAvisos(): void {
+  ultimoVisto.olvidar(...CLAVES_DE_AVISOS);
+}
+
+/**
+ * D1055 · «nunca para botones que hacen algo»: mientras lo que se ve viene de la memoria, lo que tiene botones queda
+ * inerte (ni toques ni foco) hasta que llega la respuesta, que suele tardar 100–200 ms. Se pone con una ref y no con
+ * un efecto para que valga desde el primer cuadro dibujado.
+ */
+export function inerteSi(activo: boolean): (el: HTMLElement | null) => void {
+  return (el) => {
+    if (el) el.inert = activo;
+  };
 }
 
 /**

@@ -2,7 +2,7 @@ import { FotoDeMesaAbierta } from './FotoDeMesaAbierta';
 import { CLOSURE_CHANGED, closureDeadlineValid, decodeSelectionClosureRejection, freezeSelectionRequest, isSelectionClosureRejection, selectionClosureConfirmation } from '../api/selectionClosure';
 import type { SelectionClosureChallenge } from '../api/types';
 import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { olvidarLoDeMesas } from '../api/ultimoVisto';
+import { olvidarLoDeMesas, useEsperaVisible } from '../api/ultimoVisto';
 import { useIdioma } from '../i18n/idioma';
 import { api, IS_MOCK, newIdempotencyKey } from '../api';
 import { FotosDeParticipantes } from '../api/fotosDeParticipantes';
@@ -459,6 +459,11 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
   const propinaGuardando = estadoPropina.fase === 'guardando';
   const [mesa, setMesa] = useState<MesaDetail | null>(null);
   const [errorDeCarga, setErrorDeCarga] = useState<'sin-conexion' | 'no-encontrada' | 'error-generico' | null>(null);
+  /**
+   * D1055 · D.4 · «Cargando mesa…» es una línea neutra y sólo si la mesa tarda más de 300 ms (D237): un parpadeo de
+   * 100 ms no informa nada. Va acá, antes de cualquier `return`, para que el orden de los hooks no cambie.
+   */
+  const esperaDeLaMesa = useEsperaVisible(mesa === null && errorDeCarga === null);
   const [view, setView] = useState<View>('detail');
   // v2.18 (fracciones): selección = ítem → fracción elegida en bps.
   const [selected, setSelected] = useState<Map<string, number>>(new Map());
@@ -2617,9 +2622,9 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
     return (
       <div className="screen">
         <TopBar title={t('Mesa')} onBack={isGuest ? undefined : () => goBack('mesas')} />
-        <div className="loading" role="status" aria-live="polite">
-          {t('Cargando mesa…')}
-        </div>
+        {esperaDeLaMesa && (
+          <div className="sk-neutro" aria-busy="true" aria-label={t('Cargando mesa…')}><span className="sk-line w55" /></div>
+        )}
       </div>
     );
   }

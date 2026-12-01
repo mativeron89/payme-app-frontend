@@ -4,7 +4,15 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CLAVES_DE_AMIGOS, CLAVES_DE_MESAS, UltimoVisto, subioSinLeer, type ClaveUltimoVisto } from './ultimoVisto';
+import {
+  CLAVES_DE_AMIGOS,
+  CLAVES_DE_AVISOS,
+  CLAVES_DE_MESAS,
+  UltimoVisto,
+  inerteSi,
+  subioSinLeer,
+  type ClaveUltimoVisto,
+} from './ultimoVisto';
 
 function conDueno(inicial: string | null) {
   const estado = { dueno: inicial };
@@ -111,14 +119,31 @@ describe('D237 · lo último visto, en memoria y por cuenta', () => {
 
   it('olvidar borra sólo lo pedido; las listas de mesas y de amigos', () => {
     const { cache, guardarYa } = conDueno('A');
-    for (const clave of [...CLAVES_DE_MESAS, ...CLAVES_DE_AMIGOS, 'sinLeer'] as const) guardarYa(clave, 1);
+    for (const clave of [...CLAVES_DE_MESAS, ...CLAVES_DE_AMIGOS, ...CLAVES_DE_AVISOS, 'sinLeer', 'tarjetas.metodos'] as const) {
+      guardarYa(clave, 1);
+    }
     cache.olvidar(...CLAVES_DE_MESAS);
     for (const clave of CLAVES_DE_MESAS) expect(cache.leer(clave)).toBeUndefined();
     for (const clave of CLAVES_DE_AMIGOS) expect(cache.leer(clave)).toBe(1);
+    for (const clave of CLAVES_DE_AVISOS) expect(cache.leer(clave)).toBe(1);
     expect(cache.leer('sinLeer')).toBe(1);
+    expect(cache.leer('tarjetas.metodos')).toBe(1);
     // D293 · las visitas de viaje de Mesas también dependen de las mesas (ocultar la mesa de un recibo vuelve visita al ticket).
-    expect(CLAVES_DE_MESAS).toEqual(['inicio.mesasAbiertas', 'inicio.invitaciones', 'mesas.tusMesas', 'mesas.historial', 'mesas.visitas']);
+    // D1055 · el resumen de Estadísticas y la primera página de Pagos también: pagar o cerrar una mesa los cambia.
+    expect(CLAVES_DE_MESAS).toEqual([
+      'inicio.mesasAbiertas',
+      'inicio.invitaciones',
+      'mesas.tusMesas',
+      'mesas.historial',
+      'mesas.visitas',
+      'estadisticas.resumen',
+      'pagos.historial',
+    ]);
     expect(CLAVES_DE_AMIGOS).toEqual(['amigos.amigos', 'amigos.grupos', 'amigos.solicitudes']);
+    // D1055 · los avisos van aparte: no son de las mesas (su `toEqual` no cambia por ellos).
+    expect(CLAVES_DE_AVISOS).toEqual(['avisos.lista']);
+    expect(CLAVES_DE_MESAS).not.toContain('avisos.lista');
+    expect(CLAVES_DE_MESAS).not.toContain('tarjetas.metodos');
   });
 
   it('D293 · después de crear, aceptar, salir o cerrar un viaje, también se olvidan las visitas de viaje de Mesas', () => {
@@ -127,20 +152,24 @@ describe('D237 · lo último visto, en memoria y por cuenta', () => {
     expect(cuerpo.slice(0, cuerpo.indexOf('\n}\n'))).toContain("ultimoVisto.olvidar('mesas.visitas');");
   });
 
-  it('🔴 al llegar el sin leer: si SUBIÓ se borra lo de las mesas, y nada más', () => {
+  it('🔴 al llegar el sin leer: si SUBIÓ se borra lo de las mesas y los avisos, y nada más', () => {
     const { cache, guardarYa, sinLeerYa } = conDueno('A');
     expect(sinLeerYa(2)).toBe(2);
-    for (const clave of [...CLAVES_DE_MESAS, ...CLAVES_DE_AMIGOS] as const) guardarYa(clave, 1);
+    for (const clave of [...CLAVES_DE_MESAS, ...CLAVES_DE_AMIGOS, ...CLAVES_DE_AVISOS, 'tarjetas.metodos'] as const) {
+      guardarYa(clave, 1);
+    }
     // Igual: no se toca nada.
     sinLeerYa(2);
-    for (const clave of CLAVES_DE_MESAS) expect(cache.leer(clave)).toBe(1);
+    for (const clave of [...CLAVES_DE_MESAS, ...CLAVES_DE_AVISOS]) expect(cache.leer(clave)).toBe(1);
     // Bajó (se leyó un aviso): tampoco.
     sinLeerYa(1);
-    for (const clave of CLAVES_DE_MESAS) expect(cache.leer(clave)).toBe(1);
-    // Subió: lo de las mesas se va; lo de Amigos queda.
+    for (const clave of [...CLAVES_DE_MESAS, ...CLAVES_DE_AVISOS]) expect(cache.leer(clave)).toBe(1);
+    // Subió: lo de las mesas y (D1055) la lista de avisos se van; lo de Amigos y las tarjetas quedan.
     expect(sinLeerYa(3)).toBe(3);
     for (const clave of CLAVES_DE_MESAS) expect(cache.leer(clave)).toBeUndefined();
+    expect(cache.leer('avisos.lista')).toBeUndefined();
     for (const clave of CLAVES_DE_AMIGOS) expect(cache.leer(clave)).toBe(1);
+    expect(cache.leer('tarjetas.metodos')).toBe(1);
     expect(cache.leer('sinLeer')).toBe(3);
   });
 
@@ -149,6 +178,41 @@ describe('D237 · lo último visto, en memoria y por cuenta', () => {
     expect(subioSinLeer(2, 2)).toBe(false);
     expect(subioSinLeer(3, 1)).toBe(false);
     expect(subioSinLeer(2, 3)).toBe(true);
+  });
+});
+
+describe('🔴 D1055 · Estadísticas, Pagos, Avisos y Tarjetas: lo de una cuenta no lo ve otra (criterio 5)', () => {
+  const CLAVES_D1055: readonly ClaveUltimoVisto[] = ['estadisticas.resumen', 'pagos.historial', 'avisos.lista', 'tarjetas.metodos'];
+  const deA: Readonly<Record<string, unknown>> = {
+    'estadisticas.resumen': { clave: 'this_month', stats: { month: { spent_cents: 216500 } } },
+    'pagos.historial': { pagos: [{ id: 'pago-de-A', amount_cents: 22425 }], hayMas: false },
+    'avisos.lista': [{ id: 'aviso-de-A', body: 'Se cobró el faltante' }],
+    'tarjetas.metodos': [{ id: 'pm-de-A', bank_name: 'Santander', last_four: '4532' }],
+  };
+
+  it('con la cuenta B adentro, ninguna de las cuatro devuelve lo de A, y una respuesta tardía de A no se guarda', () => {
+    const { cache, estado, guardarYa } = conDueno('A');
+    for (const clave of CLAVES_D1055) guardarYa(clave, deA[clave]);
+    for (const clave of CLAVES_D1055) expect(cache.leer(clave), clave).toEqual(deA[clave]);
+    const turnoDeA = cache.turno();
+    estado.dueno = 'B';
+    for (const clave of CLAVES_D1055) {
+      expect(cache.leer(clave), clave).toBeUndefined();
+      expect(cache.guardar(turnoDeA, clave, deA[clave]), clave).toBeNull();
+      expect(cache.leer(clave), clave).toBeUndefined();
+    }
+    expect(cache.tamano()).toBe(0);
+  });
+
+  it('cerrar sesión las vacía, y lo que pidió A antes no llega después de entrar B', () => {
+    const { cache, cambiarA, guardarYa } = conSesion('A');
+    for (const clave of CLAVES_D1055) guardarYa(clave, deA[clave]);
+    const turnoDeA = cache.turno();
+    cambiarA(null);
+    expect(cache.tamano()).toBe(0);
+    cambiarA('B');
+    for (const clave of CLAVES_D1055) expect(cache.guardar(turnoDeA, clave, deA[clave]), clave).toBeNull();
+    expect(cache.tamano()).toBe(0);
   });
 });
 
@@ -258,10 +322,16 @@ describe('🔴 D237 · guardas: memoria sola, y sólo para mostrar', () => {
    * que agregarlo acá y explicar por qué no es una acción.
    */
   const LECTORES = [
+    // D1055 · Tarjetas, Avisos, Estadísticas y Pagos muestran; sus botones quedan inertes mientras lo que se ve es de
+    // la memoria (Avisos y Tarjetas), y cada acción pide lo suyo.
+    '../components/CardsPanel.tsx',
     '../components/useSinLeer.ts',
+    '../screens/AvisosScreen.tsx',
+    '../screens/EstadisticasScreen.tsx',
     '../screens/HomeScreen.tsx',
     '../screens/InvitacionEnInicio.tsx',
     '../screens/MesasScreen.tsx',
+    '../screens/PagosScreen.tsx',
     '../screens/SocialScreen.tsx',
   ];
 
@@ -322,15 +392,91 @@ describe('🔴 D237 · guardas: memoria sola, y sólo para mostrar', () => {
         expect(cuerpo[0]!.trim(), `${ruta}:${i + 2}`).toBe('if (!ultimoVisto.esDeAhora(turno)) return;');
       });
     }
-    // Inicio, invitaciones, tus mesas, historial, amigos, grupos, (D265) los viajes abiertos de Inicio y (D293) los
-    // restaurantes de viaje de Mesas.
-    expect(vistos).toBe(8);
+    // Inicio, invitaciones, tus mesas, historial, amigos, grupos, (D265) los viajes abiertos de Inicio, (D293) los
+    // restaurantes de viaje de Mesas y (D1055) el resumen de Estadísticas, la primera página de Pagos, la lista de
+    // Avisos y las tarjetas.
+    expect(vistos).toBe(12);
   });
 
-  it('ni la mesa, ni el alta, ni la cámara, ni Avisos lo leen', () => {
-    for (const ruta of ['../screens/MesaScreen.tsx', '../screens/CreateMesaFlow.tsx', '../screens/AvisosScreen.tsx', '../screens/JoinMesaScreen.tsx']) {
+  it('ni la mesa, ni el alta, ni la cámara lo leen', () => {
+    // D1055 · Avisos salió de esta lista: muestra lo último visto, con la lista inerte hasta que llega la respuesta.
+    for (const ruta of ['../screens/MesaScreen.tsx', '../screens/CreateMesaFlow.tsx', '../screens/JoinMesaScreen.tsx']) {
       expect(FUENTES[ruta], ruta).toBeDefined();
       expect(FUENTES[ruta], ruta).not.toMatch(/ultimoVisto\.leer|ultimoVisto\.guardar/);
     }
+  });
+});
+
+/** El cuerpo de una función de un componente (de su firma hasta el `}` de su sangría). */
+function cuerpoDe(ruta: string, firma: string): string {
+  const fuente = FUENTES[ruta]!;
+  const desde = fuente.indexOf(firma);
+  if (desde < 0) return '';
+  const sangria = fuente.slice(fuente.lastIndexOf('\n', desde) + 1, desde);
+  const fin = fuente.indexOf(`\n${sangria}}\n`, desde);
+  return fuente.slice(desde, fin < 0 ? undefined : fin);
+}
+
+describe('🔴 D1055 · lo último visto en Estadísticas, Pagos, Avisos y Tarjetas', () => {
+  it('inerteSi pone y saca `inert` en el elemento (lo usa la ref desde el primer cuadro)', () => {
+    const el = { inert: false } as unknown as HTMLElement;
+    inerteSi(true)(el);
+    expect(el.inert).toBe(true);
+    inerteSi(false)(el);
+    expect(el.inert).toBe(false);
+    expect(() => inerteSi(true)(null)).not.toThrow();
+  });
+
+  it('criterio 2 · Estadísticas muestra lo guardado sólo si es del período elegido', () => {
+    const fuente = FUENTES['../screens/EstadisticasScreen.tsx']!;
+    const usos = fuente.match(/resumenDelPeriodo\(clave\)/g) ?? [];
+    // El estado inicial y cada carga pasan por la misma lectura, que compara la clave del período.
+    expect(usos.length).toBeGreaterThanOrEqual(2);
+    expect(cuerpoDe('../screens/EstadisticasScreen.tsx', 'function resumenDelPeriodo(')).toMatch(/\.clave === clave \? .*\.stats : null/);
+    expect(fuente).toMatch(/ultimoVisto\.guardar<ResumenGuardado>\(turno, 'estadisticas\.resumen', \{ clave, stats: s \}\)/);
+  });
+
+  it('criterio 6 · Avisos olvida su lista después de cada acción', () => {
+    const ruta = '../screens/AvisosScreen.tsx';
+    for (const firma of [
+      'async function borrarUna(',
+      'async function borrarTodas(',
+      'async function markAll(',
+      'async function openNotification(',
+      'async function responderInvitacionAViaje(',
+      'function aceptarInvitacion(',
+    ]) {
+      expect(cuerpoDe(ruta, firma), firma).toContain('olvidarLoDeAvisos();');
+    }
+  });
+
+  it('criterio 6 · Tarjetas olvida después de hacer principal, quitar y guardar una', () => {
+    const ruta = '../components/CardsPanel.tsx';
+    for (const firma of ['async function setDefault(', 'async function removePm(', 'async function addCard(']) {
+      expect(cuerpoDe(ruta, firma), firma).toContain("ultimoVisto.olvidar('tarjetas.metodos');");
+    }
+  });
+
+  it('🔴 «nunca para botones que hacen algo»: con lo de la memoria, Avisos y Tarjetas quedan inertes', () => {
+    const avisos = FUENTES['../screens/AvisosScreen.tsx']!;
+    expect(avisos).toMatch(/<div className="avisos-actions" ref=\{inerteSi\(deMemoria\)\}/);
+    expect(avisos).toMatch(/className=\{`inv-card[^`]*`\}\s+ref=\{inerteSi\(deMemoria\)\}/);
+    expect(avisos).toMatch(/<div className="avisos-lista" ref=\{inerteSi\(deMemoria\)\} aria-busy=\{deMemoria \|\| undefined\}>/);
+    const tarjetas = FUENTES['../components/CardsPanel.tsx']!;
+    expect(tarjetas.match(/ref=\{inerteSi\(deMemoria\)\}/g)?.length).toBe(4);
+    // La memoria se suelta cuando llega la respuesta (o falla): nunca queda inerte para siempre.
+    expect(cuerpoDe('../screens/AvisosScreen.tsx', 'function load(')).toMatch(/setDeMemoria\(false\)[\s\S]*setDeMemoria\(false\)/);
+    expect(cuerpoDe('../components/CardsPanel.tsx', 'function loadPms(')).toMatch(/setDeMemoria\(false\)[\s\S]*setDeMemoria\(false\)/);
+  });
+
+  it('D.4 · «Cargando mesa…» y «Cargando avisos…» son una línea neutra que espera 300 ms, sin texto nuevo', () => {
+    const mesa = FUENTES['../screens/MesaScreen.tsx']!;
+    expect(mesa).toContain('useEsperaVisible(mesa === null && errorDeCarga === null)');
+    expect(mesa).toMatch(/<div className="sk-neutro" aria-busy="true" aria-label=\{t\('Cargando mesa…'\)\}>/);
+    expect(mesa).not.toMatch(/className="loading"[^>]*>\s*\{t\('Cargando mesa…'\)\}/);
+    const avisos = FUENTES['../screens/AvisosScreen.tsx']!;
+    expect(avisos).toContain('useEsperaVisible(notifs === null)');
+    expect(avisos).toMatch(/<div className="sk-neutro" aria-busy="true" aria-label=\{t\('Cargando avisos…'\)\}>/);
+    expect(avisos).not.toContain("<div className=\"loading\">{t('Cargando avisos…')}</div>");
   });
 });

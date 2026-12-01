@@ -13,6 +13,7 @@ import { formatMXN } from '../utils/format';
 import { agruparPorMes } from './pagosView';
 import { fullName } from '../utils/identity';
 import { FilaDeTitulo } from '../components/TarjetaDeTitulo';
+import { ultimoVisto } from '../api/ultimoVisto';
 
 /**
  * **Pagos** — la pantalla real que lanza el acceso "Ver pagos" de la pestaña
@@ -31,37 +32,65 @@ import { FilaDeTitulo } from '../components/TarjetaDeTitulo';
 /** Tope del emisor: `historyQuery` valida `limit` entre 1 y 100. */
 const PAGINA = 20;
 
+/** D1055 · lo último visto de Pagos: la primera página y si quedan más. «Cargar más» no se guarda. */
+interface PrimeraPaginaDePagos {
+  readonly pagos: HistoryEntry[];
+  readonly hayMas: boolean;
+}
+
 export function PagosScreen() {
   const { t } = useIdioma();
   const { session } = useAuth();
   const { walletRailEnabled, accountActivity } = useWalletRail();
   const vista = accountRailView(walletRailEnabled, accountActivity);
 
-  const [pagos, setPagos] = useState<HistoryEntry[] | null>(null);
-  const [hayMas, setHayMas] = useState(false);
+  // D1055 · la segunda visita se dibuja con la primera página de la última vez, mientras se pide de nuevo.
+  const [guardada] = useState(() => ultimoVisto.leer<PrimeraPaginaDePagos>('pagos.historial'));
+  const [pagos, setPagos] = useState<HistoryEntry[] | null>(() => guardada?.pagos ?? null);
+  const [hayMas, setHayMas] = useState(() => guardada?.hayMas ?? false);
+  /** D1055 · lo que se ve es de la memoria y la respuesta no llegó: «Cargar más» espera (pegaría sobre lo viejo). */
+  const [deMemoria, setDeMemoria] = useState(() => guardada !== undefined);
   const [cargandoMas, setCargandoMas] = useState(false);
   const [fallo, setFallo] = useState(false);
 
+  /**
+   * El contrato no publica un total ni un `has_more`. La única señal honesta
+   * de que quedan más es que la página vino LLENA — y por eso "Cargar más"
+   * puede aparecer una vez de más y traer cero. Es preferible a inventar un
+   * conteo: con una página corta sabemos que se terminó, con una llena no
+   * sabemos nada, y el botón dice justamente eso.
+   */
   const traer = useCallback(async (offset: number) => {
     const r = await api.getHistory({ limit: PAGINA, offset });
-    /**
-     * El contrato no publica un total ni un `has_more`. La única señal honesta
-     * de que quedan más es que la página vino LLENA — y por eso "Cargar más"
-     * puede aparecer una vez de más y traer cero. Es preferible a inventar un
-     * conteo: con una página corta sabemos que se terminó, con una llena no
-     * sabemos nada, y el botón dice justamente eso.
-     */
     setHayMas(r.history.length === PAGINA);
     return r.history;
   }, []);
 
   const primeraPagina = useCallback(() => {
     setFallo(false);
-    setPagos(null);
-    traer(0)
-      .then(setPagos)
-      .catch(() => setFallo(true));
-  }, [traer]);
+    // T-01 · la cuenta se toma AL PEDIR.
+    const turno = ultimoVisto.turno();
+    api.getHistory({ limit: PAGINA, offset: 0 })
+      .then((r) => {
+        const g = ultimoVisto.guardar<PrimeraPaginaDePagos>(turno, 'pagos.historial', {
+          pagos: [...r.history],
+          hayMas: r.history.length === PAGINA,
+        });
+        // `null`: ya no es de quien lo pidió (otra cuenta): no se muestra.
+        if (!g) return;
+        setPagos(g.valor.pagos);
+        setHayMas(g.valor.hayMas);
+        setDeMemoria(false);
+      })
+      .catch(() => {
+        if (!ultimoVisto.esDeAhora(turno)) return;
+        // D1055 · criterio 10 · el error se ve solo: lo de la memoria se olvida y no queda a la vista.
+        ultimoVisto.olvidar('pagos.historial');
+        setPagos(null);
+        setDeMemoria(false);
+        setFallo(true);
+      });
+  }, []);
 
   useEffect(() => {
     if (!vista.showAccountActivity) return;
@@ -69,7 +98,7 @@ export function PagosScreen() {
   }, [vista.showAccountActivity, primeraPagina]);
 
   async function cargarMas() {
-    if (cargandoMas || !pagos) return;
+    if (cargandoMas || !pagos || deMemoria) return;
     setCargandoMas(true);
     try {
       const mas = await traer(pagos.length);
@@ -170,7 +199,7 @@ export function PagosScreen() {
                 className="btn btn-ghost"
                 style={{ marginTop: 12 }}
                 onClick={() => void cargarMas()}
-                disabled={cargandoMas}
+                disabled={cargandoMas || deMemoria}
               >
                 {cargandoMas ? t('Cargando…') : t('Cargar más')}
               </button>

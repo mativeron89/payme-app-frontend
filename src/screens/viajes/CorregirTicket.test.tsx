@@ -187,12 +187,23 @@ describe('🔴 5 · después de guardar, Estadísticas se pide de nuevo', () => 
   const pantallas = import.meta.glob('/src/screens/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   const deEstadisticas = Object.entries(pantallas).filter(([ruta, src]) => !ruta.includes('.test.') && /\bapi\s*\.\s*getStats\w*\(/.test(src));
 
-  it('las pantallas que piden Estadísticas no guardan lo que trajeron', () => {
+  it('las pantallas que piden Estadísticas no guardan lo que trajeron (salvo el resumen de D1055, que se olvida al corregir)', () => {
     expect(deEstadisticas.map(([r]) => r.split('/').pop()).sort())
       .toEqual(['EstadisticasScreen.tsx', 'EvolucionScreen.tsx', 'QueComesScreen.tsx', 'TusRestaurantesScreen.tsx']);
     for (const [ruta, src] of deEstadisticas) {
-      expect(src, ruta).not.toMatch(/ultimoVisto|MemoriaDeCuenta|useUltimoVisto|sessionStorage|localStorage/);
+      expect(src, ruta).not.toMatch(/MemoriaDeCuenta|useUltimoVisto|sessionStorage|localStorage/);
+      // D1055 · Mati: lo último visto también en Estadísticas. Sólo el resumen, en memoria, y siempre se vuelve a pedir.
+      if (ruta.endsWith('/EstadisticasScreen.tsx')) {
+        expect(src.match(/ultimoVisto\.(leer|guardar)[<(][^,)]*'([a-z.A-Z]+)'/g)?.every((l) => l.includes("'estadisticas.resumen'"))).toBe(true);
+      } else expect(src, ruta).not.toMatch(/ultimoVisto/);
     }
+  });
+
+  it('D1055 · al corregir, lo último visto del resumen de Estadísticas se olvida (no se muestra lo de antes)', () => {
+    // `guardarCorreccion` llama a `olvidarLoDeViajes` (la prueba de abajo); ese olvido incluye el resumen.
+    const nucleo = readFileSync(new URL('../../api/ultimoVisto.ts', import.meta.url), 'utf8');
+    const cuerpo = nucleo.slice(nucleo.indexOf('export function olvidarLoDeViajes(): void {'));
+    expect(cuerpo.slice(0, cuerpo.indexOf('\n}\n'))).toContain("ultimoVisto.olvidar('estadisticas.resumen');");
   });
 
   it('la pantalla del ticket olvida lo de Viajes de Inicio al corregir', () => {
