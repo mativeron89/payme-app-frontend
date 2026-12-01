@@ -512,7 +512,8 @@ test.describe('C334D · D1055 · lo último visto en Estadísticas, Avisos, Pago
         const { ultimoVisto } = await import(/* @vite-ignore */ ruta) as { ultimoVisto: { vaciar: () => void } };
         ultimoVisto.vaciar();
       });
-      await expect(page.getByText(caso.final).first()).toBeVisible({ timeout: 10_000 });
+      // `soft`: si no llega a lo de ahora, igual se mira abajo si se dibujó la respuesta de antes.
+      await expect.soft(page.getByText(caso.final).first()).toBeVisible({ timeout: 10_000 });
       // Nada queda inerte por el `null` de `guardar` (Avisos y Tarjetas lo ponen con la memoria a la vista).
       await expect(page.locator('.screen [inert]')).toHaveCount(0);
       await expect(page.locator('.screen [aria-busy="true"]')).toHaveCount(0);
