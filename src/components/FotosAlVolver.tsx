@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useIdioma } from '../i18n/idioma';
-import { contenerTab } from './useHojaModal';
+import { apilarCapa, contenerTab } from './useHojaModal';
 import { Icon } from './Icon';
 
 /** D935 · Copias recodificadas en memoria. El original sólo se usa al ajustar el recuadro. */
@@ -77,16 +77,23 @@ export function FotosAlVolver({
   }, [confirmandoSalida]);
   useEffect(() => {
     if (!fotoEnVista && !confirmandoSalida) return undefined;
+    const cerrarCapa = () => {
+      if (fotoEnVista) {
+        setVista(null);
+        miniaturas.current.get(fotoEnVista.id)?.focus();
+      } else seguirSacando();
+    };
     const alTeclado = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (fotoEnVista) {
-          setVista(null);
-          miniaturas.current.get(fotoEnVista.id)?.focus();
-        } else seguirSacando();
-      } else if (capaRef.current) contenerTab(e, capaRef.current);
+      if (e.key === 'Escape') cerrarCapa();
+      else if (capaRef.current) contenerTab(e, capaRef.current);
     };
     document.addEventListener('keydown', alTeclado);
-    return () => document.removeEventListener('keydown', alTeclado);
+    // D1053 · el «atrás» del sistema cierra la foto grande o el aviso de salir, como Escape.
+    const desapilar = apilarCapa(Symbol('fotos-al-volver'), cerrarCapa);
+    return () => {
+      document.removeEventListener('keydown', alTeclado);
+      desapilar();
+    };
   }, [fotoEnVista, confirmandoSalida]);
 
   return (

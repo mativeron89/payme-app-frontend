@@ -1,3 +1,4 @@
+import { apilarCentinela } from '../utils/centinelaDeAtras';
 import { useDeslizarParaCerrar } from './useDeslizarParaCerrar';
 import { useEffect, useRef, type RefObject } from 'react';
 
@@ -37,10 +38,19 @@ const abiertas = new Set<symbol>();
  */
 const pila: symbol[] = [];
 
-/** Suma una capa arriba de la pila; devuelve cómo sacarla (en cualquier orden). */
-export function apilarCapa(capa: symbol): () => void {
+/**
+ * Suma una capa arriba de la pila; devuelve cómo sacarla (en cualquier orden).
+ *
+ * D1053 · con `alAtras`, el «atrás» del sistema (gesto de borde de iOS, botón Atrás) cierra esta capa en lugar de
+ * cambiar de pantalla: se apila un centinela de historial junto con la capa y se suelta con ella
+ * (`utils/centinelaDeAtras.ts`). Lo usan `useHojaModal` y los diálogos que no usan el hook (el detalle digital y las
+ * capas de «Fotos al volver»), cada uno con su mismo cierre de Escape.
+ */
+export function apilarCapa(capa: symbol, alAtras?: () => void): () => void {
   pila.push(capa);
+  const soltarCentinela = alAtras ? apilarCentinela(alAtras) : null;
   return () => {
+    soltarCentinela?.();
     const i = pila.lastIndexOf(capa);
     if (i >= 0) pila.splice(i, 1);
   };
@@ -92,7 +102,8 @@ export function useHojaModal(
   useEffect(() => {
     const esta = capa.current;
     abiertas.add(esta);
-    const desapilar = apilarCapa(esta);
+    // D1053 · el «atrás» del sistema cierra la hoja como Escape (el mismo `alCerrar`).
+    const desapilar = apilarCapa(esta, () => cerrar.current());
     aplicarInerte();
     inicial.current?.focus();
 

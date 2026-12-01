@@ -89,7 +89,8 @@ export function TicketDigitalDialog({
     const dialog = dialogRef.current;
     // D481 · una capa de la pila: con el visor abajo, Escape y Tab son de esta hoja y no del visor.
     const capa = Symbol('detalle-digital');
-    const desapilar = apilarCapa(capa);
+    // D1053 · el «atrás» del sistema la cierra como Escape (vuelve a la foto si estaba encima del visor).
+    const desapilar = apilarCapa(capa, onClose);
     const keepFocusInside = (event: KeyboardEvent) => {
       if (!esLaCapaDeArriba(capa)) return;
       if (event.key === 'Escape') {
