@@ -65,6 +65,7 @@ import { textoDeLaPropinaDeLaMesa } from './propinaDeLaMesaView';
 import { compartirTexto, montoDeAjustes, textoDelReparto } from './compartirReparto';
 import type { PreparacionListo } from './mesaRecovery';
 import { CodigoQr } from '../components/CodigoQr';
+import { apilarCentinela } from '../utils/centinelaDeAtras';
 import { FichasDeIniciales } from '../components/FichasDeIniciales';
 import { FICHAS_POR_PLATO, fichasALaVista, quienEligioDelPlato, textoDeQuienEligio } from './quienEligioView';
 
@@ -693,6 +694,17 @@ export function MesaDetailView({
     accion: () => void;
     disparador: HTMLButtonElement | null;
   } | null>(null);
+  /**
+   * D1053 · con platos marcados sin guardar, el «atrás» del sistema (gesto de borde de iOS, botón Atrás) abre el mismo
+   * «Tienes cambios sin guardar» que el botón Volver, con su misma salida (`onBack`). Mientras haya borrador el
+   * centinela se vuelve a armar: otro «atrás» vuelve a avisar.
+   */
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  useEffect(() => {
+    if (!tieneBorrador) return undefined;
+    return apilarCentinela(() => setSalidaPendiente({ accion: () => onBackRef.current(), disparador: null }));
+  }, [tieneBorrador]);
   const cerrarAvisoYRestaurarFoco = () => {
     const disparador = salidaPendiente?.disparador;
     setSalidaPendiente(null);
