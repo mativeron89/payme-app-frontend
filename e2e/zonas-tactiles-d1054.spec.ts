@@ -113,6 +113,12 @@ async function buscador(page: Page, alto = 46) {
   }
 }
 
+// Al llegar los contactos, la hoja crece y la lupa cambia de posición.
+async function buscadorDeInvitaciones(page: Page, alto = 46) {
+  await expect(page.locator('.inv-panel .inv-row').first()).toBeVisible();
+  await buscador(page, alto);
+}
+
 // Chromium puede rasterizar el recorte de un padre y el radio de un hijo con
 // distinta cobertura en el mismo píxel de borde. Cada píxel distinto debe
 // estar a un píxel del contorno interior de una esquina; el resto es exacto.
@@ -232,12 +238,12 @@ for (const [width, height] of [[320, 568], [390, 844]] as const) {
       await irEnLaApp(page, '/mesa/PA-2847');
       await page.getByRole('button', { name: 'Configuración de la mesa', exact: true }).click();
       await page.getByRole('button', { name: 'Invitar amigos de PayMe' }).click();
-      await buscador(page, 69);
+      await buscadorDeInvitaciones(page, 69);
       await irEnLaApp(page, '/home');
       await page.evaluate(() => localStorage.setItem('payme.app.mock.money_rail.v1', 'disabled'));
       await page.reload();
       await abrirMesaConLink(page, { sinGarantia: true });
-      await buscador(page);
+      await buscadorDeInvitaciones(page);
       await zona(page.locator('.inv-row .btn-sm').first(), 1, 1);
     });
   });
