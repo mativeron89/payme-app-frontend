@@ -249,9 +249,12 @@ test.describe('C334D · D1055 · lo último visto en Estadísticas, Avisos, Pago
     const m = await marca(page);
     await page.getByRole('button', { name: /^Período: / }).click();
     await page.getByRole('radio', { name: /^Últimos 3 meses/ }).click();
+    // e08:S2 · el espía se lee con `poll`: las dos esperas de abajo se cumplían enseguida con el estado anterior y la
+    // lectura llegaba antes de que el período nuevo dibujara su esqueleto (8 de 10 rojas en una máquina rápida). Si se
+    // mostrara el resumen de otro período, el esqueleto no aparece nunca y esto sigue fallando.
+    await expect.poll(() => selectoresDesde(page, m), { timeout: 10_000 }).toContain(ESQUELETO_STATS);
     await expect(page.locator(RESUMEN)).toBeVisible({ timeout: 10_000 });
     await expect(page.locator(ESQUELETO_STATS)).toHaveCount(0);
-    expect(await selectoresDesde(page, m)).toContain(ESQUELETO_STATS);
   });
 
   test('🔴 3 · Avisos: sin «Cargando avisos…» en la segunda visita, y la lista inerte hasta la respuesta', async ({ page }) => {
