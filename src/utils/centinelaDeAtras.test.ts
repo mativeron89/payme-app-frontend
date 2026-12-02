@@ -72,6 +72,39 @@ function navegador(inicial = '/mesa/PA-1') {
       i = Math.min(entradas.length - 1, i + 1);
       return atender();
     },
+    /**
+     * e06:H1 · el MISMO `popstate` le llega a `n` suscriptores (en la app, un `useRoute()` por componente: 2 en la
+     * mesa, 3 en Inicio). Entre un oyente y el siguiente el navegador corre las microtareas, así que lo que el primero
+     * agenda ya pasó cuando corre el segundo.
+     */
+    async entregar(n: number, atender: (e: Event) => boolean): Promise<boolean> {
+      const evento = {} as Event;
+      const vistos: boolean[] = [];
+      for (let k = 0; k < n; k += 1) {
+        vistos.push(atender(evento));
+        await Promise.resolve();
+      }
+      return vistos[0]!;
+    },
+    async recorrerCon(n: number, atender: (e: Event) => boolean): Promise<void> {
+      await vaciar();
+      while (pedidos.length > 0) {
+        const d = pedidos.shift()!;
+        i = Math.min(entradas.length - 1, Math.max(0, i + d));
+        await this.entregar(n, atender);
+        await vaciar();
+      }
+    },
+    async adelanteCon(n: number, atender: (e: Event) => boolean): Promise<boolean> {
+      i = Math.min(entradas.length - 1, i + 1);
+      return this.entregar(n, atender);
+    },
+    async atrasCon(n: number, atender: (e: Event) => boolean): Promise<boolean> {
+      i = Math.max(0, i - 1);
+      return this.entregar(n, atender);
+    },
+    /** Los traslados pedidos que el navegador todavía no hizo. */
+    pendientes: () => [...pedidos],
   };
 }
 
@@ -309,5 +342,136 @@ describe('D1053 · navegar con centinelas puestos (router)', () => {
     router.goBack('home');
     expect(b.history.back).toHaveBeenCalledTimes(1);
     expect(b.history.go).not.toHaveBeenCalled();
+  });
+});
+
+describe('e06:H1 · un popstate se atiende una sola vez aunque lo escuchen varios suscriptores', () => {
+  it.each([1, 2, 3])('%i suscriptor(es): cerrar con ✕ y «adelante» baja UNA entrada y se queda en la mesa', async (n) => {
+    const b = navegador('/mesas');
+    b.history.pushState(null, '', '/mesa/PA-1');
+    const { apilarCentinela, atenderPopstate } = await modulo();
+    const soltar = apilarCentinela(() => undefined);
+    soltar();
+    await b.recorrerCon(n, atenderPopstate);
+    expect(b.indice()).toBe(1);
+    b.history.go.mockClear();
+    expect(await b.adelanteCon(n, atenderPopstate)).toBe(true);
+    await b.recorrerCon(n, atenderPopstate);
+    expect(b.history.go).toHaveBeenCalledTimes(1);
+    expect(b.url()).toBe('/mesa/PA-1');
+    expect(b.indice()).toBe(1);
+  });
+
+  it.each([1, 2, 3])('%i suscriptor(es): cerrar con «atrás» y «adelante» también se queda', async (n) => {
+    const b = navegador('/mesas');
+    b.history.pushState(null, '', '/mesa/PA-1');
+    const { apilarCentinela, atenderPopstate } = await modulo();
+    let soltar = () => undefined as void;
+    soltar = apilarCentinela(() => soltar());
+    await b.atrasCon(n, atenderPopstate);
+    await b.recorrerCon(n, atenderPopstate);
+    b.history.go.mockClear();
+    await b.adelanteCon(n, atenderPopstate);
+    await b.recorrerCon(n, atenderPopstate);
+    expect(b.history.go).toHaveBeenCalledTimes(1);
+    expect(b.indice()).toBe(1);
+  });
+
+  it.each([2, 3])('%i suscriptores: borrador + hoja, cerrar la hoja con ✕ y «adelante» no abre el aviso', async (n) => {
+    const b = navegador('/mesas');
+    b.history.pushState(null, '', '/mesa/PA-1');
+    const { apilarCentinela, atenderPopstate, centinelasEnElHistorial } = await modulo();
+    const aviso = vi.fn();
+    apilarCentinela(aviso);
+    const soltarHoja = apilarCentinela(() => undefined);
+    soltarHoja();
+    await b.recorrerCon(n, atenderPopstate);
+    await b.adelanteCon(n, atenderPopstate);
+    await b.recorrerCon(n, atenderPopstate);
+    expect(aviso).not.toHaveBeenCalled();
+    expect(b.url()).toBe('/mesa/PA-1');
+    expect(centinelasEnElHistorial()).toBe(1);
+  });
+
+  it('un «atrás» real con 3 suscriptores llega al dueño UNA vez', async () => {
+    const b = navegador('/mesas');
+    b.history.pushState(null, '', '/mesa/PA-1');
+    const { apilarCentinela, atenderPopstate } = await modulo();
+    const alAtras = vi.fn();
+    apilarCentinela(alAtras);
+    expect(await b.atrasCon(3, atenderPopstate)).toBe(true);
+    expect(alAtras).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('e06:H3 · reemplazar la ruta con un centinela puesto', () => {
+  it('replaceRoute baja primero y reemplaza la entrada de la pantalla: atrás va a la de antes, sin entradas muertas', async () => {
+    const b = navegador('/home');
+    const router = await import('../router');
+    const { apilarCentinela, atenderPopstate } = await modulo();
+    router.navigate('tarjetas');
+    apilarCentinela(() => undefined);
+    router.replaceRoute('pagos');
+    expect(b.history.go).toHaveBeenCalledWith(-1);
+    await b.recorrer(atenderPopstate);
+    expect(b.url()).toBe('/pagos');
+    expect(b.indice()).toBe(1);
+    // La pantalla reemplazada no queda detrás: un atrás va a Inicio.
+    expect(b.urls().slice(0, 2)).toEqual(['/home', '/pagos']);
+    b.atras(atenderPopstate);
+    expect(b.url()).toBe('/home');
+  });
+
+  it('volverAlIngreso (reemplazarUrl) también baja primero y deja «/» en la entrada de la pantalla', async () => {
+    const b = navegador('/home');
+    const router = await import('../router');
+    const { apilarCentinela, atenderPopstate } = await modulo();
+    router.navigate('mas');
+    apilarCentinela(() => undefined);
+    router.volverAlIngreso();
+    expect(b.url()).toBe('/mas');
+    await b.recorrer(atenderPopstate);
+    expect(b.url()).toBe('/');
+    expect(b.urls().slice(0, 2)).toEqual(['/home', '/']);
+  });
+});
+
+describe('e06:H4 · la red de 600 ms si el popstate de un traslado propio no llega', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('la navegación encolada corre a los 600 ms y el go no se vuelve a pedir', async () => {
+    vi.useFakeTimers();
+    const b = navegador('/mesa/PA-1');
+    const { apilarCentinela, conHistorialLibre } = await modulo();
+    apilarCentinela(() => undefined);
+    apilarCentinela(() => undefined);
+    const op = vi.fn(() => true);
+    conHistorialLibre(op);
+    expect(b.history.go).toHaveBeenCalledTimes(1);
+    expect(op).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(599);
+    expect(op).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(op).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(b.history.go).toHaveBeenCalledTimes(1);
+  });
+
+  it('E14:H2 · cerrar una hoja con un traslado lento no pide una segunda bajada', async () => {
+    vi.useFakeTimers();
+    const b = navegador('/mesa/PA-1');
+    const { apilarCentinela, atenderPopstate } = await modulo();
+    const soltar = apilarCentinela(() => undefined);
+    soltar();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(b.history.go).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(600);
+    // El traslado llega tarde (900 ms): no se reemite ni se toma por un «atrás».
+    expect(b.pendientes()).toEqual([-1]);
+    await vi.advanceTimersByTimeAsync(300);
+    b.atras(atenderPopstate);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(b.history.go).toHaveBeenCalledTimes(1);
+    expect(b.indice()).toBe(0);
   });
 });

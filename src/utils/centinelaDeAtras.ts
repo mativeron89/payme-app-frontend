@@ -51,8 +51,20 @@ let cadena: string | null = null;
 const CARGA = Math.random().toString(36).slice(2, 10);
 let cadenas = 0;
 
-/** Un traslado propio en vuelo: hasta su `popstate` no se toca el historial. */
-let enVuelo: { readonly tipo: 'bajar' | 'salir'; readonly reloj: ReturnType<typeof setTimeout> } | null = null;
+/**
+ * Un traslado propio en vuelo: hasta su `popstate` no se toca el historial. `objetivo` es la profundidad a la que se
+ * baja (sólo `bajar`): si el `popstate` no llega a tiempo, se da por llegado ahí y NO se vuelve a pedir (E14:H2).
+ */
+let enVuelo: {
+  readonly tipo: 'bajar' | 'salir';
+  readonly objetivo: number;
+  readonly reloj: ReturnType<typeof setTimeout>;
+} | null = null;
+/**
+ * e06:H1 · el router escucha `popstate` una vez por `useRoute()` montado (2 en la mesa, 3 en Inicio) y cada uno llama
+ * a `atenderPopstate`. Es una máquina de estados: se atiende UNA vez por evento y los demás leen el resultado.
+ */
+const atendidos = new WeakMap<object, boolean>();
 /** Lo que necesita el historial sin centinelas (empujar o reemplazar la página). */
 const cola: Array<() => boolean> = [];
 let salidaPedida = false;
@@ -107,16 +119,17 @@ function empujar(objetivo: number): void {
 function trasladar(delta: number, tipo: 'bajar' | 'salir'): void {
   const h = historial();
   if (!h) return;
-  enVuelo = { tipo, reloj: setTimeout(vencerTraslado, ESPERA_MAXIMA_MS) };
+  enVuelo = { tipo, objetivo: Math.max(0, enHistorial + delta), reloj: setTimeout(vencerTraslado, ESPERA_MAXIMA_MS) };
   h.go(delta);
 }
 
 function vencerTraslado(): void {
   if (!enVuelo || !historial()) return;
-  const { tipo } = enVuelo;
+  const { tipo, objetivo } = enVuelo;
   enVuelo = null;
   if (tipo === 'salir') soltarCadena();
-  else enHistorial = profundidadActual() ?? 0;
+  // Se da por llegado a donde se pidió: leer `history.state` acá volvería a pedir la misma bajada (E14:H2).
+  else enHistorial = objetivo;
   procesar(true);
 }
 
@@ -179,8 +192,22 @@ export function apilarCentinela(alAtras: () => void): () => void {
 /**
  * Lo llama el router en cada `popstate`, antes de re-rutear. `true` = fue un movimiento entre centinelas de esta
  * pantalla (la URL no cambió): el router se queda quieto. `false` = el router hace lo de siempre.
+ *
+ * Con `evento`, se atiende una sola vez por evento: el router lo llama desde cada `useRoute()` montado, y el segundo
+ * oyente del mismo `popstate` no puede tomar por propio el traslado que pidió el primero (e06:H1).
  */
-export function atenderPopstate(): boolean {
+export function atenderPopstate(evento?: Event): boolean {
+  if (evento) {
+    const visto = atendidos.get(evento);
+    if (visto !== undefined) return visto;
+    const resultado = atenderUnaVez();
+    atendidos.set(evento, resultado);
+    return resultado;
+  }
+  return atenderUnaVez();
+}
+
+function atenderUnaVez(): boolean {
   if (!historial()) return false;
   const n = profundidadActual();
   if (enVuelo) {

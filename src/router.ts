@@ -412,8 +412,9 @@ export function useRoute(): Route {
     };
     // D1053 · un «atrás» entre centinelas (una hoja abierta, un borrador) lo
     // atiende su dueño y la URL no cambia: no se re-rutea.
-    const onAtrasOAdelante = () => {
-      if (atenderPopstate()) return;
+    // e06:H1 · se pasa el evento: con varios `useRoute()` montados, el centinela lo atiende una sola vez.
+    const onAtrasOAdelante = (evento: PopStateEvent) => {
+      if (atenderPopstate(evento)) return;
       onChange();
     };
     // `popstate` (Atrás/Adelante), `hashchange` (un `#/…` viejo que llega con

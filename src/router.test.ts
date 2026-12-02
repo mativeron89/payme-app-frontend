@@ -79,7 +79,8 @@ describe('G-35 · normalización segura de una ruta desconocida', () => {
     }
     // D1053 · `popstate` pasa primero por el centinela: sólo un «atrás» entre centinelas (misma URL) no re-rutea.
     expect(routerSource).toContain("window.addEventListener('popstate', onAtrasOAdelante);");
-    expect(routerSource).toMatch(/const onAtrasOAdelante = \(\) => \{\s*if \(atenderPopstate\(\)\) return;\s*onChange\(\);\s*\};/);
+    // e06:H1 · con el evento, para que varios `useRoute()` no lo atiendan dos veces.
+    expect(routerSource).toMatch(/const onAtrasOAdelante = \(evento: PopStateEvent\) => \{\s*if \(atenderPopstate\(evento\)\) return;\s*onChange\(\);\s*\};/);
   });
 });
 
