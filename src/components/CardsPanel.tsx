@@ -15,6 +15,7 @@ import { isDefinitiveMutationError, isServiceUnavailable } from '../api/mutation
 import { loadSession, type StoredSession } from '../api/storage';
 import { confirmCardSetup } from '../api/stripe';
 import type { PaymentMethod } from '../api/types';
+import { inerteSi, ultimoVisto } from '../api/ultimoVisto';
 import { createInFlightMutex } from '../utils/inFlight';
 import {
   CARD_RAIL_UNAVAILABLE_COPY,
@@ -94,10 +95,39 @@ export function CardsPanel() {
     error: null,
     empty: true,
   });
-  const [pms, setPms] = useState<PaymentMethod[] | null>(null);
+  /**
+   * D1055 · la segunda visita se dibuja con las tarjetas de la última vez (banco o marca y últimos 4: dato personal,
+   * sólo en memoria y de esta cuenta), mientras se piden de nuevo. Mientras lo que se ve es de la memoria, «Hacer
+   * principal», quitar y agregar quedan inertes: «nunca para botones que hacen algo».
+   */
+  const [guardadas] = useState(() => ultimoVisto.leer<PaymentMethod[]>('tarjetas.metodos'));
+  const [pms, setPms] = useState<PaymentMethod[] | null>(() => guardadas ?? null);
+  const [deMemoria, setDeMemoria] = useState(() => guardadas !== undefined);
 
   function loadPms() {
-    api.getPaymentMethods().then((r) => setPms(r.payment_methods)).catch(() => setPms([]));
+    // T-01 · la cuenta se toma AL PEDIR.
+    const turno = ultimoVisto.turno();
+    api.getPaymentMethods()
+      .then((r) => {
+        const g = ultimoVisto.guardar(turno, 'tarjetas.metodos', r.payment_methods);
+        // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): no se muestra. C334D · e14:H1 · lo de
+        // antes se saca, nada queda inerte y se pide con el turno de ahora.
+        if (!g) {
+          setPms(null);
+          setDeMemoria(false);
+          if (ultimoVisto.hayCuenta()) loadPms();
+          return;
+        }
+        setPms(g.valor);
+        setDeMemoria(false);
+      })
+      .catch(() => {
+        if (!ultimoVisto.esDeAhora(turno)) return;
+        // D1055 · criterio 10 · lo de la memoria se olvida y no queda a la vista (el vacío es lo de antes).
+        ultimoVisto.olvidar('tarjetas.metodos');
+        setPms([]);
+        setDeMemoria(false);
+      });
   }
 
   // Tarjetas: card-only puro, no depende de ninguna capability.
@@ -108,6 +138,8 @@ export function CardsPanel() {
   async function setDefault(id: string) {
     try {
       await api.setDefaultPaymentMethod(id);
+      // D1055 · criterio 6 · lo de la memoria ya no es cierto: se pide de cero.
+      ultimoVisto.olvidar('tarjetas.metodos');
       loadPms();
     } catch {
       toast(t('No se pudo actualizar'));
@@ -118,6 +150,7 @@ export function CardsPanel() {
     if (!window.confirm(t('¿Quitar la tarjeta terminada en {0}?', pm.last_four))) return;
     try {
       await api.removePaymentMethod(pm.id);
+      ultimoVisto.olvidar('tarjetas.metodos');
       toast(t('Tarjeta eliminada'));
       loadPms();
     } catch {
@@ -222,6 +255,7 @@ export function CardsPanel() {
       cardAttemptRef.current = null;
       setCardRetryStage('none');
       setCardSetupBlocked(null);
+      ultimoVisto.olvidar('tarjetas.metodos');
       toast(t('Tarjeta guardada ✓'));
       setAdding(false);
       setCardEl(null);
@@ -296,7 +330,7 @@ export function CardsPanel() {
       {/* Vacío REAL: sin borde, y con su acción. Es el único estado del sistema
           que no lleva borde. */}
       {pms?.length === 0 && !adding && (
-        <div className="mesa-empty">
+        <div className="mesa-empty" ref={inerteSi(deMemoria)}>
           <div className="mesa-empty-title">{t('Todavía no guardaste ninguna tarjeta.')}</div>
           {!cardRailAvailable && <CardRailUnavailable />}
           <button
@@ -313,7 +347,7 @@ export function CardsPanel() {
       {pms?.map((pm) => {
         const vto = vencimiento(pm);
         return (
-          <div key={pm.id} className="pm-row">
+          <div key={pm.id} className="pm-row" ref={inerteSi(deMemoria)} aria-busy={deMemoria || undefined}>
             <CardBrandChip brand={pm.brand} />
             <div className="pm-main">
               {/**
@@ -358,7 +392,7 @@ export function CardsPanel() {
       })}
 
       {adding ? (
-        <div className="card card-p" style={{ marginTop: 6 }}>
+        <div className="card card-p" style={{ marginTop: 6 }} ref={inerteSi(deMemoria)}>
           <div className="sectlabel">{t('Nueva tarjeta')}</div>
           {cardRetryStage !== 'none' && (
             <div className="note note-orange" style={{ marginBottom: 12 }} role="status">
@@ -440,6 +474,7 @@ export function CardsPanel() {
             <button
               type="button"
               className="pm-add"
+              ref={inerteSi(deMemoria)}
               onClick={() => setAdding(true)}
               disabled={!cardRailAvailable}
             >

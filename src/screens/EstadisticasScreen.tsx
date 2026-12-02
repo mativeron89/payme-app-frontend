@@ -37,6 +37,7 @@ import { CabeceraDeEstadisticas, EsqueletoDeEstadisticas } from './CabeceraDeEst
 import { IconoDeEstadisticas } from './IconosDeEstadisticas';
 import { nombreDePlato } from '../utils/nombreDePlato';
 import { PresupuestoDelMes } from '../agente/PresupuestoDelMes';
+import { ultimoVisto } from '../api/ultimoVisto';
 
 /**
  * D444/D449 · presentación de los contratos vigentes de estadísticas.
@@ -72,13 +73,30 @@ function entero(n: number | null | undefined): string {
   return typeof n === 'number' && Number.isFinite(n) ? String(n) : NO_DISPONIBLE;
 }
 
+/**
+ * D1055 · lo último visto de Estadísticas: el MISMO `stats` ya validado, con el período al que pertenece. Sólo se
+ * muestra si es del período elegido ahora; de otro período, la pantalla carga como siempre (con su esqueleto).
+ */
+interface ResumenGuardado {
+  readonly clave: ClavePeriodo;
+  readonly stats: StatsResponse;
+}
+
+function resumenDelPeriodo(clave: ClavePeriodo): StatsResponse | null {
+  const guardado = ultimoVisto.leer<ResumenGuardado>('estadisticas.resumen');
+  return guardado?.clave === clave ? guardado.stats : null;
+}
+
 export function EstadisticasScreen() {
   const { t } = useIdioma();
   const { session } = useAuth();
   const { walletRailEnabled, accountActivity } = useWalletRail();
   const vista = accountRailView(walletRailEnabled, accountActivity);
 
-  const [stats, setStats] = useState<StatsResponse | null>(null);
+  /** AF-31 · el período elegido, compartido con 2b y 2c. */
+  const clave = usePeriodoEstadisticas();
+  // D1055 · la segunda visita se dibuja con lo último visto de este período, mientras se pide de nuevo por detrás.
+  const [stats, setStats] = useState<StatsResponse | null>(() => resumenDelPeriodo(clave));
   const [fallo, setFallo] = useState(false);
 
   /**
@@ -88,8 +106,6 @@ export function EstadisticasScreen() {
    * acceso: la pantalla 2b sabe mostrar su error con «Reintentar».
    */
   const [restaurantes, setRestaurantes] = useState<AccesoRestaurantes>({ estado: 'cargando' });
-  /** AF-31 · el período elegido, compartido con 2b y 2c. */
-  const clave = usePeriodoEstadisticas();
   /** AF-31 · el acceso a «Qué comes» (2c), con la misma regla que el de 2b. */
   const [platos, setPlatos] = useState<Sondeo<PlatosDelPeriodo>>({ estado: 'cargando' });
   /** AF-31 · el acceso a «Evolución» (2f). No depende del período: son 6 meses fijos. */
@@ -101,14 +117,35 @@ export function EstadisticasScreen() {
   const cargar = useCallback(() => {
     const vigente = nuevaTanda();
     setFallo(false);
-    setStats(null);
+    // D1055 · con lo último visto de este período no se vuelve al esqueleto; de otro período (o nada), sí.
+    setStats(resumenDelPeriodo(clave));
     setRestaurantes({ estado: 'cargando' });
     setPlatos({ estado: 'cargando' });
     setEvolucion({ estado: 'cargando' });
+    // T-01 · la cuenta se toma AL PEDIR.
+    const turno = ultimoVisto.turno();
     api
       .getStats(clave)
-      .then((s) => { if (vigente()) setStats(s); })
-      .catch(() => { if (vigente()) setFallo(true); });
+      .then((s) => {
+        if (!vigente()) return;
+        const g = ultimoVisto.guardar<ResumenGuardado>(turno, 'estadisticas.resumen', { clave, stats: s });
+        // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): no se muestra. C334D · e14:H1 · lo de
+        // antes se saca y se pide con el turno de ahora.
+        if (!g) {
+          setStats(null);
+          if (ultimoVisto.hayCuenta()) cargar();
+          return;
+        }
+        setStats(g.valor.stats);
+      })
+      .catch(() => {
+        if (!ultimoVisto.esDeAhora(turno)) return;
+        // D1055 · criterio 10 · el error se ve solo: lo de la memoria se olvida y no queda a la vista.
+        ultimoVisto.olvidar('estadisticas.resumen');
+        if (!vigente()) return;
+        setStats(null);
+        setFallo(true);
+      });
     api
       .getStatsRestaurants(clave)
       .then((datos) => { if (vigente()) setRestaurantes({ estado: 'listo', datos }); })

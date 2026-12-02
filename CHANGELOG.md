@@ -1,6 +1,10 @@
-## 0.290.0 · 2026-12-01
+## 0.292.0 · 2026-12-01
 
 - El gesto de volver del teléfono hace lo mismo que el botón de la app: con una hoja abierta, primero la cierra, y con platos marcados sin guardar muestra «Tienes cambios sin guardar».
+
+## 0.291.0 · 2026-12-01
+
+- Al volver a Estadísticas y Avisos ves enseguida lo de la última vez mientras se actualiza. En Avisos, los botones esperan a que llegue la lista nueva. Al abrir una mesa que tarda, aparece una línea gris en lugar de «Cargando mesa…».
 
 ## 0.289.0 · 2026-11-30
 

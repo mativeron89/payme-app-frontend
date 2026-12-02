@@ -44,8 +44,14 @@ async function tocarYMedir(page: Page, pestana: Pestana): Promise<{ ms: number; 
         const s = document.querySelector('section.home-mesa[aria-label="Tu mesa abierta"]');
         return !!s && s.children.length > 0 && !s.querySelector('.sk-neutro');
       }
-      // PA-1099 es la mesa cerrada más reciente del seed, visible en el mes inicial.
-      if (p === 'Mesas') return !!document.querySelector('.tu-mesa[data-mesa="PA-1099"]')?.getClientRects().length;
+      // Mesas está lista con sus DOS fuentes: «Tus mesas» (PA-1099, la mesa cerrada del seed) y el historial de pagos
+      // ($224.25, el pago del seed). C348 · e06:F01: con sólo PA-1099 un historial que falla pasaba por listo. Se mira
+      // la presencia en el DOM y no si se ve: Mesas abre sólo el mes más reciente y el mock fecha el seed relativo a
+      // hoy, así que la visibilidad dependería del día en que corre (los meses cerrados quedan en el DOM con `hidden`).
+      if (p === 'Mesas') {
+        return !!document.querySelector('.tu-mesa[data-mesa="PA-1099"]')
+          && (document.querySelector('.history-scroll')?.textContent ?? '').includes('$224.25');
+      }
       return !!document.querySelector('.friend-row');
     };
     const boton = [...document.querySelectorAll('nav.appbar button')]
@@ -143,7 +149,10 @@ test.describe('D237 · pestañas sin parpadeo', () => {
     // La captura, si llega a tiempo (no es una aserción).
     await page.locator('.pago-row.sk').first().waitFor({ state: 'visible', timeout: 2000 })
       .then(() => captura(page, 'mesas-primera-lenta-375'), () => undefined);
-    await expect(page.locator('.tu-mesa[data-mesa="PA-1099"]')).toBeVisible({ timeout: 10_000 });
+    // C348 · e06:F01 · las dos fuentes, sin depender de qué mes está abierto: la fila de «Tus mesas» en el DOM y el
+    // pago del historial en el texto (incluye los meses cerrados).
+    await expect(page.locator('.tu-mesa[data-mesa="PA-1099"]')).toBeAttached({ timeout: 10_000 });
+    await expect(page.locator('.history-scroll')).toContainText('$224.25', { timeout: 10_000 });
     expect((await cargasDesde(page, antesDeMesas)).some((v) => v.startsWith('filas-sk:'))).toBe(true);
     const antesDeAmigos = await marcaDeCargas(page);
     await page.getByRole('button', { name: /^Amigos/ }).click();

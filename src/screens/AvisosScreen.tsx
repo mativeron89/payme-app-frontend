@@ -62,7 +62,7 @@ import { ResponderInvitacionAViaje, RevisarPagoDeViaje } from './viajes/avisosDe
 import { useShortfallDetailCapability } from '../api/privateFeatures';
 import { readShortfallNotificationDisclosure } from '../api/shortfallDetail';
 import { ShortfallDisclosure } from '../components/ShortfallDisclosure';
-import { olvidarLoDeViajes } from '../api/ultimoVisto';
+import { inerteSi, olvidarLoDeAvisos, olvidarLoDeViajes, ultimoVisto, useEsperaVisible } from '../api/ultimoVisto';
 import { FilaDeTitulo } from '../components/TarjetaDeTitulo';
 import { AVISO_ES_TU_HORA, PARAM_TARJETA_CERCA } from '../api/agente';
 
@@ -263,7 +263,16 @@ export function AvisosScreen() {
   const toast = useToast();
   const { session } = useAuth();
   const shortfallCapability = useShortfallDetailCapability();
-  const [notifs, setNotifs] = useState<AppNotification[] | null>(null);
+  // D1055 · la segunda visita se dibuja con la lista de la última vez, mientras se pide de nuevo por detrás.
+  const [guardada] = useState(() => ultimoVisto.leer<AppNotification[]>('avisos.lista'));
+  const [notifs, setNotifs] = useState<AppNotification[] | null>(() => guardada ?? null);
+  /**
+   * D1055 · «nunca para botones que hacen algo»: mientras lo que se ve es de la memoria y la respuesta no llegó
+   * (100–200 ms), la lista, las acciones de arriba y las invitaciones quedan inertes.
+   */
+  const [deMemoria, setDeMemoria] = useState(() => guardada !== undefined);
+  /** D1055 · D.4 · «Cargando avisos…» es una línea neutra, y sólo si la primera carga pasa de 300 ms. */
+  const esperaVisible = useEsperaVisible(notifs === null);
   // C-01: la lista se guarda YA DECODIFICADA. El tipo del contrato promete
   // campos que la red puede no traer, y confiar en esa promesa era lo que
   // dejaba entrar a mesas muertas (y reventaba la pantalla con una fila mala).
@@ -294,12 +303,30 @@ export function AvisosScreen() {
   }
 
   function load() {
+    // T-01 · la cuenta se toma AL PEDIR.
+    const turno = ultimoVisto.turno();
     api.getNotifications()
       .then((r) => {
-        podarFotosDeInvitadores(r.notifications);
-        setNotifs(r.notifications);
+        const g = ultimoVisto.guardar(turno, 'avisos.lista', r.notifications);
+        // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): ni se muestra ni poda las fotos de la
+        // de ahora. C334D · e14:H1 · lo de antes se saca, la lista deja de estar inerte y se pide con el turno de ahora.
+        if (!g) {
+          setNotifs(null);
+          setDeMemoria(false);
+          if (ultimoVisto.hayCuenta()) load();
+          return;
+        }
+        podarFotosDeInvitadores(g.valor);
+        setNotifs(g.valor);
+        setDeMemoria(false);
       })
-      .catch(() => setNotifs([]));
+      .catch(() => {
+        if (!ultimoVisto.esDeAhora(turno)) return;
+        // D1055 · criterio 10 · lo de la memoria se olvida y no queda a la vista (el vacío es lo de antes).
+        ultimoVisto.olvidar('avisos.lista');
+        setNotifs([]);
+        setDeMemoria(false);
+      });
     api
       .getPendingInvitations()
       .then((r) => {
@@ -331,9 +358,16 @@ export function AvisosScreen() {
   // código recarga; un error avisa (el 410 con su copy) y recarga.
   const { ocupada: busyId, aceptar: accept } = useAceptarInvitacion(load);
 
+  /** D1055 · aceptar una invitación también cambia la bandeja: la próxima visita la pide de cero. */
+  function aceptarInvitacion(inv: InvitacionMostrable) {
+    olvidarLoDeAvisos();
+    return accept(inv);
+  }
+
   async function markAll() {
     try {
       await api.markAllNotificationsRead();
+      olvidarLoDeAvisos();
       load();
     } catch {
       toast(t('No se pudo marcar como leído'));
@@ -349,6 +383,8 @@ export function AvisosScreen() {
     setBorrandoId(notification.id);
     try {
       await api.deleteNotification(notification.id);
+      // D1055 · criterio 6 · lo de la memoria ya no es cierto: la próxima visita pide de cero.
+      olvidarLoDeAvisos();
       setNotifs((current) => (current ? sinLaNotificacion(current, notification.id) : current));
       const actual = loadSession();
       if (actual) fotosEnMemoria.retirar(actual, claveInvitador(notification.id));
@@ -366,6 +402,7 @@ export function AvisosScreen() {
     setBorrandoTodas(true);
     try {
       await api.deleteAllNotifications();
+      olvidarLoDeAvisos();
       setConfirmarBorrarTodas(false);
       setNotifs([]);
       podarFotosDeInvitadores([]);
@@ -393,6 +430,7 @@ export function AvisosScreen() {
         // D265 · un viaje abierto más: Inicio no muestra lo guardado sin él.
         olvidarLoDeViajes();
       } else await api.rechazarViaje(viajeId);
+      olvidarLoDeAvisos();
       setRespuestasAViajes((actual) => new Map(actual).set(viajeId, respuesta));
     } catch (err) {
       const { tipo } = errorDeViaje(err);
@@ -432,6 +470,7 @@ export function AvisosScreen() {
       // (ajena, ausente o ya leída en una carrera) conserva la pantalla y
       // muestra el error; nunca se sustituye por read-all.
       await api.markNotificationRead(notification.id);
+      olvidarLoDeAvisos();
       const readAt = new Date().toISOString();
       setNotifs((current) => current?.map((item) => (
         item.id === notification.id ? { ...item, read_at: readAt } : item
@@ -442,6 +481,7 @@ export function AvisosScreen() {
       if (status === 404) {
         try {
           const refreshed = await api.getNotifications();
+          olvidarLoDeAvisos();
           setNotifs(refreshed.notifications);
           const reconciled = reconciledReadDestination(
             refreshed.notifications,
@@ -482,7 +522,7 @@ export function AvisosScreen() {
             como acción principal (teal) y «Borrar todas» como secundaria (gris).
             Sin naranja: la barra de abajo ya tiene el suyo. */}
         {(hasUnread || hayNotificaciones) && (
-          <div className="avisos-actions">
+          <div className="avisos-actions" ref={inerteSi(deMemoria)}>
             <span className="avisos-resumen">
               {hasUnread ? t('{0} sin leer', cuantasSinLeer) : t('Todo leído')}
             </span>
@@ -523,7 +563,11 @@ export function AvisosScreen() {
                * string o forma rara caen en `desconocida`, que apaga la
                * tarjeta igual pero con copy distinta — no sabemos que cerró.
                */
-              <div key={inv.id} className={`inv-card${inv.admision !== 'admite' ? ' inv-card--cerrada' : ''}`}>
+              <div
+                key={inv.id}
+                className={`inv-card${inv.admision !== 'admite' ? ' inv-card--cerrada' : ''}`}
+                ref={inerteSi(deMemoria)}
+              >
                 <div className="inv-head">
                   {/* G-31 · CERRADO por el dueño v2.93.0: el ícono sale de
                       `restaurant_category`. Sin el campo, o con un valor que no
@@ -582,7 +626,7 @@ export function AvisosScreen() {
                   ) : (
                     <button
                       className="btn btn-navy btn-fit"
-                      onClick={() => accept(inv)}
+                      onClick={() => aceptarInvitacion(inv)}
                       disabled={busyId === inv.id}
                     >
                       {busyId === inv.id ? t('Sumándote…') : t('Sumarme')}
@@ -594,7 +638,10 @@ export function AvisosScreen() {
           </>
         )}
 
-        {notifs === null && <div className="loading">{t('Cargando avisos…')}</div>}
+        {/* D1055 · D.4 · una línea neutra (no promete una forma), sólo si la primera carga pasa de 300 ms. */}
+        {esperaVisible && (
+          <div className="sk-neutro" aria-busy="true" aria-label={t('Cargando avisos…')}><span className="sk-line w55" /></div>
+        )}
         {notifs?.length === 0 && invitations.length === 0 && (
           <div className="aviso-empty">
             <span className="aviso-empty-icono"><Icon name="bell" size={28} /></span>
@@ -607,7 +654,7 @@ export function AvisosScreen() {
         {invitations.length > 0 && hayNotificaciones && <h2 className="sectlabel">{t('Otros avisos')}</h2>}
         {/* D178 · una sola tarjeta con separadores, no una tarjeta por aviso. */}
         {hayNotificaciones && (
-        <div className="avisos-lista">
+        <div className="avisos-lista" ref={inerteSi(deMemoria)} aria-busy={deMemoria || undefined}>
           {notifs?.map((n) => {
             const sinLeer = !n.read_at;
             const destino = destinoDelAviso(n);
