@@ -57,6 +57,9 @@ import type {
   PaymentType,
 } from '../api/types';
 import { denominatorBps, originalParticipants, topePorcion } from '../api/mesaPresentation';
+import {
+  REPARTO_INACTIVO, claveDeAsignaciones, estadoTrasFallaDeLectura, repartoAplicaSinLectura, type EstadoDelReparto,
+} from './repartoView';
 import { useAuth } from '../auth/AuthContext';
 import { memoriaParaIdentidad } from '../components/InviteFriends';
 import { fullName } from '../utils/identity';
@@ -684,6 +687,45 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
       mesaReadEpochRef.current.next();
     };
   }, [guestToken, code, session?.principal_id]);
+
+  /**
+   * D1031 · C353 · §6.5 · la lectura del padrón del reparto (`GET items/share`), sin nada visible todavía: la
+   * hoja y la fila «Te lo asignó» llegan con P2 y leen este estado. Una lectura al cargar la mesa cuando todo lo
+   * demás aplica; otra sólo cuando cambia la clave de lo mío sin pagar (una asignación nueva aparece en el
+   * sondeo siguiente), nunca en cada sondeo. 404 o `item_share_not_applicable`: no se vuelve a pedir en esta
+   * mesa. Cualquier otra falla: `error`, sin aviso, y nada se afirma. Sólo en memoria; otra cuenta o mesa lo
+   * descarta.
+   */
+  const [, setReparto] = useState<EstadoDelReparto>(REPARTO_INACTIVO);
+  const repartoNoAplicaRef = useRef(false);
+  const repartoLecturaRef = useRef(0);
+  const leeReparto = !!mesa && repartoAplicaSinLectura({
+    mesa, pagosCortados: CORTE.pagosCortados, isGuest, ejemplo, invitacionPendiente,
+  });
+  const claveReparto = mesa ? claveDeAsignaciones(mesa.items) : '';
+  useEffect(() => {
+    repartoNoAplicaRef.current = false;
+    repartoLecturaRef.current += 1;
+    setReparto(REPARTO_INACTIVO);
+  }, [guestToken, code, session?.principal_id]);
+  useEffect(() => {
+    if (!leeReparto || repartoNoAplicaRef.current) return;
+    const identityEpoch = identityEpochRef.current.capture();
+    const lectura = ++repartoLecturaRef.current;
+    const vigente = () => identityEpochRef.current.isCurrent(identityEpoch) && repartoLecturaRef.current === lectura;
+    setReparto((anterior) => (anterior.estado === 'listo' ? anterior : { estado: 'cargando', lectura: null }));
+    api.getReparto(code)
+      .then((leido) => {
+        if (vigente()) setReparto({ estado: 'listo', lectura: leido });
+      })
+      .catch((err) => {
+        if (!vigente()) return;
+        const { code: codigo, status } = extractApiError(err);
+        const estado = estadoTrasFallaDeLectura(codigo, status);
+        if (estado === 'no_aplica') repartoNoAplicaRef.current = true;
+        setReparto({ estado, lectura: null });
+      });
+  }, [leeReparto, claveReparto, code]);
 
   async function copyInvitationLink() {
     if (!shareInFlightRef.current.tryEnter()) return;

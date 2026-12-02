@@ -1,3 +1,7 @@
+## 0.293.0 · 2026-12-01
+
+- Preparación para dividir un plato entre personas de la mesa por sus iniciales: la app conoce el contrato nuevo y, con los pagos apagados, lee quiénes están en la mesa y qué platos te asignaron. Todavía no se ve nada nuevo en pantalla.
+
 ## 0.292.0 · 2026-12-01
 
 - El gesto de volver del teléfono hace lo mismo que el botón de la app: con una hoja abierta, primero la cierra, y con platos marcados sin guardar muestra «Tienes cambios sin guardar».

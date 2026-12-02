@@ -116,6 +116,9 @@ export const CLASIFICACION_DEL_EJEMPLO = {
   lockItems: 'local',
   releaseItems: 'local',
   getMesaParticipants: 'local',
+  // C353 · D1031 · la mesa de ejemplo no ofrece repartir un plato: ni leer el padrón ni asignar.
+  getReparto: 'cortado',
+  repartirPlato: 'cortado',
   closeMesa: 'cortado',
   fijarPropinaDeLaMesa: 'cortado',
   ocultarMesa: 'cortado',
@@ -250,7 +253,7 @@ export const CLASIFICACION_DEL_EJEMPLO = {
  */
 export const RECIBEN_CODIGO_DE_MESA: ReadonlySet<keyof Api> = new Set<keyof Api>([
   'getMesa', 'getInformativeSelection', 'replaceInformativeSelection', 'confirmGuarantee3ds',
-  'lockItems', 'releaseItems', 'closeMesa', 'fijarPropinaDeLaMesa', 'ocultarMesa', 'mostrarMesa',
+  'lockItems', 'releaseItems', 'getReparto', 'repartirPlato', 'closeMesa', 'fijarPropinaDeLaMesa', 'ocultarMesa', 'mostrarMesa',
   'getMesaParticipants', 'getParticipantAvatar', 'requestJoin', 'getMesaJoinRequests',
   'acceptJoinRequest', 'rejectJoinRequest', 'payMesa', 'createInvitation', 'inviteFriend',
   'getShortfallDetail', 'getCalificacionDeMesa', 'putCalificacionDeMesa',

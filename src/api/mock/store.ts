@@ -95,6 +95,11 @@ export interface MockClaim {
   /** Fijado al pagar (la completadora ajusta); null mientras está locked. */
   amount_cents: number | null;
   status: 'locked' | 'paid';
+  /**
+   * D1031 · C353 · las iniciales de la cuenta que le asignó esta parte a quien la tiene (`assigned_by_user_id`
+   * del dueño, que el GET de `items/share` publica sólo como iniciales). Ausente en lo elegido por uno mismo.
+   */
+  assignedBy?: string;
 }
 
 interface MockItem {
@@ -1897,6 +1902,55 @@ function miembrosMock(m: MockMesa, identity: MockIdentity): {
       return { picked_by: quienes.map(ficha), picked_by_more: 0 };
     },
   };
+}
+
+/**
+ * D1031 · C353 · el reparto por iniciales en el mock (`contract/mesa-reparto-v1.json`). Costura
+ * `payme.app.mock.reparto.v1` (precedente: `payme.app.mock.miembros.v1`):
+ *   · `asignado`: un plato libre que empieza con «Pizza» llega asignado por «AM» a quien mira;
+ *   · `bloqueo`: el POST responde 409 `item_share_member_unavailable`, sólo con `{error}` (D1070);
+ *   · `corregido`: el POST responde 409 `item_share_recipient_corrected` (D1071);
+ *   · `varios`: el padrón suma tres miembros fijos después de los de la mesa, para k ≥ 3. Sus porciones quedan
+ *     como de «los demás» ('other'): el mock no distingue a cada otro.
+ */
+export type CosturaDelReparto = 'asignado' | 'bloqueo' | 'corregido' | 'varios';
+const COSTURAS_DEL_REPARTO: readonly CosturaDelReparto[] = ['asignado', 'bloqueo', 'corregido', 'varios'];
+export const INICIALES_DE_LOS_VARIOS: readonly string[] = ['LP', 'JR', 'CS'];
+
+export function costuraDelRepartoMock(): CosturaDelReparto | null {
+  try {
+    const valor = localStorage.getItem('payme.app.mock.reparto.v1');
+    return COSTURAS_DEL_REPARTO.find((c) => c === valor) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Como el dueño: mesa de consumo sin garantía con los pagos apagados. Si no, 409 `item_share_not_applicable`. */
+export function repartoMockAplica(m: MockMesa): boolean {
+  return pagosMockDeshabilitados() && m.division_mode === 'consumo' && m.guarantee_mode === false
+    && m.guarantee_method === 'none';
+}
+
+export interface PersonaDelPadronMock {
+  readonly ordinal: number;
+  readonly initials: string;
+  readonly mine: boolean;
+  readonly who: 'user' | 'other';
+}
+
+/** El padrón del reparto: los activos de la mesa, en orden de llegada y sin el tope de 12; más los de `varios`. */
+export function padronDelRepartoMock(m: MockMesa, identity: MockIdentity): PersonaDelPadronMock[] | null {
+  const miembros = miembrosMock(m, identity);
+  if (!miembros) return null;
+  const activos = miembros.members.list.map((f): PersonaDelPadronMock => ({
+    ordinal: f.ordinal, initials: f.initials, mine: f.mine, who: f.mine ? 'user' : 'other',
+  }));
+  if (costuraDelRepartoMock() !== 'varios') return activos;
+  const siguiente = activos.length === 0 ? 0 : activos[activos.length - 1]!.ordinal + 1;
+  return [...activos, ...INICIALES_DE_LOS_VARIOS.map((initials, i): PersonaDelPadronMock => ({
+    ordinal: siguiente + i, initials, mine: false, who: 'other',
+  }))];
 }
 
 /** v2.18: bps tomados (locked+paid) de un ítem. */

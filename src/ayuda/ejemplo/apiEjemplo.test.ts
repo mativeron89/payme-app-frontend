@@ -114,6 +114,13 @@ describe('D363 · la clasificación cubre toda la fachada', () => {
     ]);
   });
 
+  it('C353 · D1031 · repartir un plato no está en la guía: getReparto y repartirPlato, cortados y con el código de la mesa', () => {
+    for (const metodo of ['getReparto', 'repartirPlato'] as const) {
+      expect(CLASIFICACION_DEL_EJEMPLO[metodo], metodo).toBe('cortado');
+      expect(RECIBEN_CODIGO_DE_MESA.has(metodo), metodo).toBe(true);
+    }
+  });
+
   it('P3 · cerrar la mesa, pagar y pedir las solicitudes quedan cortados; y crear una mesa también', () => {
     for (const metodo of ['closeMesa', 'payMesa', 'getMesaJoinRequests', 'createMesa', 'scanTicket', 'fijarPropinaDeLaMesa', 'createInvitation', 'getPaymentMethods'] as const) {
       expect(CLASIFICACION_DEL_EJEMPLO[metodo], metodo).toBe('cortado');

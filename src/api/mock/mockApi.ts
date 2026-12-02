@@ -109,7 +109,10 @@ import { capacidadVistaPreviaMock, vistaPreviaMockSinNombre } from '../vistaPrev
 import {
   admiteSeleccionInformativa,
   availableBalance,
+  costuraDelRepartoMock,
   findMesa,
+  padronDelRepartoMock,
+  repartoMockAplica,
   markMesaPaid,
   materializeDemoMesa,
   mesaPayable,
@@ -3818,6 +3821,171 @@ export async function mockReleaseItems(
   }
   if (released.length > 0) advanceMockSelection(mesa);
   return delay({ released });
+}
+
+/**
+ * D1031 · C353 · espejo de `GET /api/mesas/:code/items/share` (`contract/mesa-reparto-v1.json`). El padrón
+ * completo por iniciales (sin el tope de 12) y lo que otra cuenta le asignó a quien mira. También tras el cierre.
+ * Con la costura `asignado`, un plato libre que empieza con «Pizza» llega asignado por «AM» a quien mira.
+ */
+export async function mockGetReparto(
+  code: string,
+  identity: MockIdentity,
+): Promise<{ roster_revision: string; members: Array<{ ordinal: number; initials: string; mine: boolean }>; assignments: Array<{ item_id: string; assigned_by_initials: string }> }> {
+  if (invitacionPendienteMock(code)) return fail(403, 'invitation_not_accepted');
+  const mesa = findMesa(code);
+  if (!mesa) return fail(404, 'mesa_not_found');
+  if (!repartoMockAplica(mesa)) return fail(409, 'item_share_not_applicable');
+  const padron = padronDelRepartoMock(mesa, identity);
+  if (!padron) return fail(404, 'mesa_not_found');
+  if (costuraDelRepartoMock() === 'asignado' && mesaPayable(mesa)) {
+    const pizza = mesa.items.find((i) => i.name.startsWith('Pizza') && i.claims.length === 0 && i.status !== 'paid');
+    if (pizza) {
+      pizza.claims = [{ who: identity, fraction_bps: 10000, amount_cents: null, status: 'locked', assignedBy: 'AM' }];
+      pizza.status = 'locked';
+      pizza.lock_expires_at = null;
+      advanceMockSelection(mesa);
+    }
+  }
+  const assignments = mesa.items.flatMap((i) => {
+    const asignada = i.claims.find((c) => c.who === identity && c.status === 'locked' && typeof c.assignedBy === 'string');
+    return asignada ? [{ item_id: i.id, assigned_by_initials: asignada.assignedBy! }] : [];
+  });
+  return delay({
+    roster_revision: await revisionDelPadronMock(mesa, padron),
+    members: padron.map((p) => ({ ordinal: p.ordinal, initials: p.initials, mine: p.mine })),
+    assignments,
+  });
+}
+
+/** La revisión cambia si cambia el padrón (quiénes y en qué orden), como la del dueño. */
+async function revisionDelPadronMock(mesa: MockMesa, padron: ReadonlyArray<{ ordinal: number; initials: string; who: string }>): Promise<string> {
+  return sha256Hex(JSON.stringify(['mesa-reparto/v1', mesa.id, padron.map((p) => [p.ordinal, p.initials, p.who])]));
+}
+
+/** Las intenciones ya escritas, sólo en memoria: misma cuenta, mesa y clave con el mismo cuerpo canónico → mismo acuse. */
+const repartosMock = new Map<string, string>();
+
+type PorcionMock = { ordinal: number; fraction_denominator?: number; fraction_bps?: number };
+
+function cuerpoDeRepartoMockValido(body: unknown): body is { item_id: string; roster_revision: string; idempotency_key: string; portions: PorcionMock[] } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
+  const b = body as Record<string, unknown>;
+  if (Object.keys(b).sort().join(',') !== 'idempotency_key,item_id,portions,roster_revision') return false;
+  if (typeof b.item_id !== 'string' || b.item_id.length === 0) return false;
+  if (typeof b.roster_revision !== 'string' || !/^[0-9a-f]{64}$/.test(b.roster_revision)) return false;
+  if (typeof b.idempotency_key !== 'string' || b.idempotency_key.length < 8 || b.idempotency_key.length > 100) return false;
+  if (!Array.isArray(b.portions) || b.portions.length < 2 || b.portions.length > 20) return false;
+  const ordinales = new Set<number>();
+  for (const p of b.portions as unknown[]) {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return false;
+    const r = p as Record<string, unknown>;
+    const claves = Object.keys(r);
+    if (!claves.includes('ordinal') || claves.some((k) => !['ordinal', 'fraction_denominator', 'fraction_bps'].includes(k))) return false;
+    if (claves.includes('fraction_denominator') && claves.includes('fraction_bps')) return false;
+    if (typeof r.ordinal !== 'number' || !Number.isSafeInteger(r.ordinal) || r.ordinal < 0 || ordinales.has(r.ordinal)) return false;
+    if ('fraction_denominator' in r && (typeof r.fraction_denominator !== 'number' || !Number.isSafeInteger(r.fraction_denominator)
+        || r.fraction_denominator < 1 || r.fraction_denominator > 20)) return false;
+    if ('fraction_bps' in r && (typeof r.fraction_bps !== 'number' || !FRACTION_VALUES.includes(r.fraction_bps))) return false;
+    ordinales.add(r.ordinal);
+  }
+  return true;
+}
+
+/**
+ * D1031 · D1066 · C353 · espejo de `POST /api/mesas/:code/items/share`. Valida lo barato como el dueño
+ * (`services/mesaReparto.js`): padrón vigente, ordinales del padrón, plato sin partes ajenas ni pagadas,
+ * fracciones del dominio de N y que entre todas completen el plato. Reemplaza lo propio del plato y crea la
+ * parte de cada quien; cuenta enseguida. Si completa la mesa, pide la confirmación D450 y no escribe hasta
+ * recibirla con el mismo cuerpo. Costuras `bloqueo` y `corregido`: los 409 neutros, sólo `{error}`.
+ */
+export async function mockRepartirPlato(
+  code: string,
+  body: unknown,
+  identity: MockIdentity,
+  closureConfirmation?: SelectionClosureConfirmation,
+): Promise<{ item_id: string; shared: true }> {
+  if (invitacionPendienteMock(code)) return fail(403, 'invitation_not_accepted');
+  const mesa = findMesa(code);
+  if (!mesa) return fail(404, 'mesa_not_found');
+  if (!cuerpoDeRepartoMockValido(body) || !validMockClosureConfirmation(closureConfirmation)) return fail(400, 'validation_error');
+  if (!repartoMockAplica(mesa)) return fail(409, 'item_share_not_applicable');
+  const portions = [...body.portions].sort((a, b) => a.ordinal - b.ordinal);
+  const recibo = { item_id: body.item_id, shared: true as const };
+  const claveDeLaIntencion = `${mesa.id}:${state.user.id}:${identity}:${body.idempotency_key}`;
+  const canonico = JSON.stringify([body.item_id, body.roster_revision, portions.map((p) => [p.ordinal, p.fraction_denominator ?? null, p.fraction_bps ?? null])]);
+  const previo = repartosMock.get(claveDeLaIntencion);
+  if (previo !== undefined) return previo === canonico ? delay(recibo) : fail(409, 'idempotency_key_conflict');
+  if (!mesaPayable(mesa)) return fail(409, 'mesa_not_active');
+  const padron = padronDelRepartoMock(mesa, identity);
+  if (!padron) return fail(404, 'mesa_not_found');
+  if (await revisionDelPadronMock(mesa, padron) !== body.roster_revision) return fail(409, 'item_share_roster_changed');
+  const destinatarios = portions.map((p) => padron.find((x) => x.ordinal === p.ordinal));
+  if (destinatarios.some((d) => !d)) return fail(409, 'item_share_member_unavailable');
+  if (costuraDelRepartoMock() === 'bloqueo') return fail(409, 'item_share_member_unavailable');
+
+  // validateItemFractions del dueño, con el mismo dominio que mockLockItems.
+  const original = originalParticipants(mesa.original_participants);
+  const pedidos: number[] = [];
+  for (const p of portions) {
+    if (p.fraction_denominator !== undefined) {
+      if (original === null) return fail(409, 'original_participants_unknown');
+      if (p.fraction_denominator > original) return fail(400, 'fraction_denominator_exceeds_original');
+      pedidos.push(denominatorBps(p.fraction_denominator));
+    } else if (p.fraction_bps !== undefined) {
+      if (original !== null) {
+        const allowed = Array.from({ length: topePorcion(original) }, (_, index) => denominatorBps(index + 1));
+        if (!allowed.includes(p.fraction_bps)) return fail(400, 'fraction_not_allowed_for_original_participants');
+      }
+      pedidos.push(p.fraction_bps);
+    } else {
+      pedidos.push(10000);
+    }
+  }
+  const item = mesa.items.find((i) => i.id === body.item_id);
+  if (!item) return fail(404, 'item_not_found');
+  if (item.status === 'paid' || item.claims.some((c) => c.status === 'paid' || c.who !== identity)) {
+    return fail(409, 'item_share_already_selected');
+  }
+  if (costuraDelRepartoMock() === 'corregido') return fail(409, 'item_share_recipient_corrected');
+  let restante = 10000;
+  const efectivos: number[] = [];
+  try {
+    for (const bps of pedidos) {
+      const eff = effectiveBps(bps, restante);
+      restante -= eff;
+      efectivos.push(eff);
+    }
+  } catch (e) {
+    if (e instanceof MockApiError) return fail(e.status, e.message, e.extra);
+    throw e;
+  }
+  if (restante !== 0) return fail(400, 'item_share_incomplete');
+
+  const iniciales = padron.find((x) => x.who === 'user')?.initials ?? '?';
+  const nuevos: MockClaim[] = destinatarios.map((d, i) => d!.who === 'user'
+    ? { who: identity, fraction_bps: efectivos[i]!, amount_cents: null, status: 'locked' }
+    : { who: 'other', fraction_bps: efectivos[i]!, amount_cents: null, status: 'locked', assignedBy: iniciales });
+  const proyectados = mesa.items.map((i) => (i.id === item.id ? { ...i, claims: nuevos } : i));
+  const wouldClose = proyectados.some((i) => !ceroCubierto(mesa, i)) && proyectados.every((i) =>
+    ceroCubierto(mesa, i) || i.claims.filter((c) => c.status === 'locked' || c.status === 'paid')
+      .reduce((sum, c) => sum + c.fraction_bps, 0) >= 10000);
+  const requests = { operation: 'consumo-repartir', item_id: body.item_id, roster_revision: body.roster_revision, idempotency_key: body.idempotency_key, portions };
+  const snapshot = await requireMockClosure(mesa, requests, identity, wouldClose, closureConfirmation);
+  if (snapshot !== mockClosureSnapshot(mesa, requests, identity)) return fail(409, CLOSURE_CHANGED);
+
+  item.claims = nuevos;
+  item.status = 'locked';
+  item.lock_expires_at = null;
+  const completa = mesa.items.some((i) => !ceroCubierto(mesa, i)) && mesa.items.every((i) => ceroCubierto(mesa, i)
+    || i.claims.filter((c) => c.status === 'locked' || c.status === 'paid').reduce((suma, c) => suma + c.fraction_bps, 0) >= 10000);
+  if (completa) {
+    mesa.status = 'expired';
+    mesa.closure_reason = 'all_items_selected';
+  }
+  advanceMockSelection(mesa);
+  repartosMock.set(claveDeLaIntencion, canonico);
+  return delay(recibo);
 }
 
 /**

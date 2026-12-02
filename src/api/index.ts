@@ -43,6 +43,9 @@ import {
 import { decodeMisMesas, type PaginaMisMesas } from './misMesas';
 import { aplicarConfigVistaPreviaDelLink, PLAZO_VISTA_PREVIA_MS } from './vistaPreviaDelLink';
 import { decodeSoltarConsumo, type ConsumoSoltado } from './soltarConsumo';
+import {
+  leerAcuseDeReparto, leerReparto, type AcuseDeReparto, type CuerpoDeReparto, type RepartoLeido,
+} from './reparto';
 import { decodeMesaCerrada, type MesaCerrada } from './cerrarMesa';
 import { cuerpoDelPutDePropina, leerRespuestaDelPutDePropina, type TipSetting } from './miParte';
 import { decodeParticipantes, type Participante } from './participantes';
@@ -577,6 +580,18 @@ export interface Api {
   lockItems(code: string, items: LockFractionRequest[], guestToken?: string, closureConfirmation?: SelectionClosureConfirmation): Promise<LockItemsResponse>;
   /** AF-25 · n80 · suelta lo propio no pagado; `[]` si no había nada que soltar. */
   releaseItems(code: string, itemIds: readonly string[]): Promise<readonly ConsumoSoltado[]>;
+  /**
+   * D1031 · C353 · `GET /api/mesas/:code/items/share` (`contract/mesa-reparto-v1.json`): el padrón completo por
+   * iniciales (sin el tope de 12 de `mesa.members`) y lo que otra cuenta le asignó a quien mira. Con sesión: un
+   * invitado por link no reparte. Una forma fuera del contrato rechaza con `reparto_response_malformed`.
+   */
+  getReparto(code: string): Promise<RepartoLeido>;
+  /**
+   * D1031 · C353 · `POST /api/mesas/:code/items/share`: reparte un plato en partes entre personas del padrón.
+   * Se escribe enseguida (D1066). El reintento manda el MISMO cuerpo con la MISMA clave; la confirmación de
+   * cierre (D450) también, más `closureConfirmation`. Sólo detrás de `CORTE.pagosCortados`.
+   */
+  repartirPlato(code: string, cuerpo: CuerpoDeReparto, closureConfirmation?: SelectionClosureConfirmation): Promise<AcuseDeReparto>;
   /** AF-34 · n98 · el organizador cierra la mesa sin garantía. La confirmación la pide la pantalla. */
   closeMesa(code: string): Promise<MesaCerrada>;
   /**
@@ -834,6 +849,31 @@ export interface Api {
 /** UUID v4 del navegador — para idempotency_key (8–100 chars por schema). */
 export function newIdempotencyKey(): string {
   return crypto.randomUUID();
+}
+
+/** D1031 · C353 · la lectura del reparto, o el rechazo: nada fuera del contrato llega a la pantalla. */
+function lecturaDeReparto(raw: unknown): RepartoLeido {
+  const lectura = leerReparto(raw);
+  if (!lectura) throw new Error('reparto_response_malformed');
+  return lectura;
+}
+
+/** D1031 · C353 · el acuse tiene que ser el de ESTE plato: sin acuse válido no se dice «listo». */
+function acuseDeReparto(raw: unknown, cuerpo: CuerpoDeReparto): AcuseDeReparto {
+  const acuse = leerAcuseDeReparto(raw);
+  if (!acuse || acuse.itemId !== cuerpo.item_id) throw new Error('reparto_response_malformed');
+  return acuse;
+}
+
+/** D1031 · C353 · el cuerpo del POST: el mismo de la intención, más la confirmación de cierre sólo si la hay. */
+function cuerpoDelReparto(cuerpo: CuerpoDeReparto, closureConfirmation?: SelectionClosureConfirmation): Record<string, unknown> {
+  return {
+    item_id: cuerpo.item_id,
+    roster_revision: cuerpo.roster_revision,
+    idempotency_key: cuerpo.idempotency_key,
+    portions: cuerpo.portions.map((p) => ({ ...p })),
+    ...(closureConfirmation && { closure_confirmation: closureConfirmation }),
+  };
 }
 
 /**
@@ -1304,6 +1344,12 @@ const realApi: Api = {
     decodeSoltarConsumo(await httpRequest<unknown>('POST', `/mesas/${encodeURIComponent(code)}/items/release`, {
       item_ids: [...itemIds],
     })),
+  getReparto: async (code) =>
+    lecturaDeReparto(await httpRequest<unknown>('GET', `/mesas/${encodeURIComponent(code)}/items/share`)),
+  repartirPlato: async (code, cuerpo, closureConfirmation) => acuseDeReparto(
+    await httpRequest<unknown>('POST', `/mesas/${encodeURIComponent(code)}/items/share`, cuerpoDelReparto(cuerpo, closureConfirmation)),
+    cuerpo,
+  ),
   payMesa: async (code, req, guestToken, expectation, intent) =>
     withPreparedMonetaryRequest(
       `mesa_pay:${code}`,
@@ -1932,6 +1978,9 @@ const mockApi: Api = {
   },
   lockItems: (code, items, guestToken, closureConfirmation) => mock.mockLockItems(code, items, guestToken ? 'guest' : 'user', closureConfirmation),
   releaseItems: async (code, itemIds) => decodeSoltarConsumo(await mock.mockReleaseItems(code, itemIds, 'user')),
+  getReparto: async (code) => lecturaDeReparto(await mock.mockGetReparto(code, 'user')),
+  repartirPlato: async (code, cuerpo, closureConfirmation) =>
+    acuseDeReparto(await mock.mockRepartirPlato(code, cuerpoDelReparto(cuerpo), 'user', closureConfirmation), cuerpo),
   closeMesa: async (code) => decodeMesaCerrada(await mock.mockCloseMesa(code, 'user')),
   fijarPropinaDeLaMesa: async (code, setting) => leerRespuestaDelPutDePropina(
     await mock.mockFijarPropinaDeLaMesa(code, cuerpoDelPutDePropina(setting), 'user'),
