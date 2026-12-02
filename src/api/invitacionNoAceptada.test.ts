@@ -15,11 +15,13 @@ const contrato = JSON.parse(
 ) as { invitacion_pendiente: { status: number; cuerpo: { error: string }; rutas: string[] } };
 
 describe('🔴 D268 · S-05 · el 403 de la invitación pendiente', () => {
-  it('el contrato del dueño: 403, ese cuerpo, en esas cuatro rutas', () => {
+  it('el contrato del dueño: 403, ese cuerpo, en esas seis rutas (C353 suma GET y POST items/share)', () => {
     const p = contrato.invitacion_pendiente;
     expect(p.status).toBe(403);
     expect(p.cuerpo).toEqual({ error: 'invitation_not_accepted' });
     expect(p.rutas).toEqual([
+      'GET /api/mesas/:code/items/share',
+      'POST /api/mesas/:code/items/share',
       'POST /api/mesas/:code/items/lock',
       'POST /api/mesas/:code/items/release',
       'POST /api/mesas/:code/pay',

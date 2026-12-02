@@ -5,6 +5,7 @@
   "description": "D450: confirmation of the current selection plan, not authentication or cryptographic evidence of a human gesture. Auth and visibility remain authoritative. No challenge persistence.",
   "endpoints": [
     "POST /api/mesas/:code/items/lock",
+    "POST /api/mesas/:code/items/share",
     "PUT /api/mesas/:code/informative-selection"
   ],
   "compatibility": {
@@ -19,7 +20,7 @@
     "bindings": [
       "protocol",
       "actor from authenticated session",
-      "operation consumo-lock or igual-replace",
+      "operation consumo-lock, consumo-repartir or igual-replace",
       "mesa id/status/division/guarantee/sin_garantia/expires_at/total_cents/original_participants/tip_setting",
       "items id/name/price_cents/quantity/status",
       "live claims id/item/user/bps/status/payment_attempt_id/attempt_status/expiry/created_at/paid_at/expired_at_tx OR all informative item/user/bps/created_at/updated_at",

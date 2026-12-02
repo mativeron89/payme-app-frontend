@@ -1,0 +1,53 @@
+{
+  "id": "payme.app.mesa_reparto/v1",
+  "version": 1,
+  "scope": "Mesa de consumo creada sin garantía, pagos apagados, sesión participante activa u organizador. Si el único vínculo es una invitación pendiente, ambos métodos responden 403 invitation_not_accepted en un restaurante público. En un restaurante privado el invitado pendiente recibe 404 mesa_not_found. Las iniciales y las asignaciones propias se consultan también después del cierre.",
+  "inherited_errors": {
+    "400": ["internal_error"],
+    "401": ["auth_required", "invalid_token", "invalid_issuer", "invalid_audience", "token_not_yet_valid", "session_not_found", "session_revoked", "session_expired", "session_subject_mismatch", "user_not_found"],
+    "403": ["cors_origin_forbidden", "user_suspended"],
+    "413": ["internal_error"],
+    "415": ["internal_error"],
+    "428": ["legal_acceptance_required", "username_required"],
+    "429": { "body": "Too many requests, please try again later.", "content_type": "text/html; charset=utf-8" },
+    "500": [{"error": "internal_error", "message": "Internal error", "correlation_id": "string"}],
+    "other_parser_transport": "400 por JSON inválido, longitud incorrecta, lectura interrumpida o un escape % mal formado en el código de mesa. 413 por superar 1 MB. 415 por codificación o charset no admitidos. Si el cliente aborta, la respuesta puede no llegar."
+  },
+  "read": {
+    "method": "GET",
+    "path": "/api/mesas/:code/items/share",
+    "errors": {
+      "403": ["invitation_not_accepted"],
+      "404": ["mesa_not_found"],
+      "409": ["item_share_not_applicable"]
+    },
+    "response": {
+      "roster_revision": "64 hex minúsculas. Releer si cambia el padrón.",
+      "members": "[{ordinal: entero >= 0, initials: string, mine: boolean}]. Sólo cuentas activas seleccionables, incluidos los ordinales posteriores al 11. Un bloqueo entre cuentas conserva el mismo padrón, revisión y campos.",
+      "assignments": "[{item_id: UUID, assigned_by_initials: string}]. Sólo porciones vigentes asignadas a la sesión por otra cuenta."
+    }
+  },
+  "write": {
+    "method": "POST",
+    "path": "/api/mesas/:code/items/share",
+    "body": {
+      "item_id": "UUID del renglón",
+      "roster_revision": "La del GET que mostró los ordinales",
+      "idempotency_key": "String de 8..100 caracteres, una clave por intención",
+      "portions": "2..20 ordinales distintos. Cada entrada es {ordinal, fraction_denominator} o {ordinal, fraction_bps}, con el dominio de items/lock. Omitir la fracción pide el entero como en lock. Entre todas deben completar el renglón.",
+      "closure_confirmation": "Opcional, mismo protocolo D450 que items/lock. Confirmar sólo por acción expresa con el cuerpo original y la revisión vigente."
+    },
+    "errors": {
+      "400": ["validation_error", "item_share_incomplete", "fraction_not_allowed_for_original_participants", "fraction_denominator_exceeds_original"],
+      "403": ["invitation_not_accepted"],
+      "404": ["mesa_not_found", "item_not_found"],
+      "409": ["mesa_not_active", "item_share_not_applicable", "item_share_roster_changed", "item_share_member_unavailable", "item_share_already_selected", "item_share_recipient_corrected", "fraction_not_available", "item_share_rounding_unavailable", "selection_closure_confirmation_required", "selection_closure_state_changed", "original_participants_unknown", "idempotency_key_conflict"]
+    },
+    "success": {"item_id": "UUID", "shared": true},
+    "member_unavailable": "En una asignación nueva, si hay un bloqueo en cualquier sentido entre quien reparte y algún destinatario, se rechaza el reparto entero antes de escribir. La respuesta es 409 con el único campo error igual a item_share_member_unavailable, como para un miembro indisponible. Se puede volver a repartir entre los demás.",
+    "replay": "Misma cuenta, mesa, clave y cuerpo canónico: mismo acuse, incluso tras una corrección o cierre. El orden de portions es irrelevante. Una clave usada para otro cuerpo da 409 idempotency_key_conflict. Volver a leer el detalle tras el acuse.",
+    "conflicts": ["mesa_not_active", "item_share_not_applicable", "item_share_roster_changed", "item_share_member_unavailable", "item_share_already_selected", "item_share_recipient_corrected", "fraction_not_available", "item_share_rounding_unavailable", "selection_closure_confirmation_required", "selection_closure_state_changed", "original_participants_unknown", "idempotency_key_conflict"],
+    "bad_request": ["validation_error", "item_share_incomplete", "fraction_not_allowed_for_original_participants", "fraction_denominator_exceeds_original"],
+    "correction": "Mientras la mesa está abierta, items/release devuelve la fracción al disponible y items/lock la reemplaza. El reparto cuenta inmediatamente. La confirmación de la última selección cierra la mesa. La corrección propia prevalece sobre el reintento."
+  }
+}

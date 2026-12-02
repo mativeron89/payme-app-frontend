@@ -1,4 +1,10 @@
-## Estado de selección por iniciales · AF 0.288.0
+## Reparto de un plato por iniciales · AF 0.293.0
+
+El inventario de contenido `8cf9f9400b7e4f9e5195ac395d2aa13ff830a88d` fue publicado por AB 2.221.8 en `4e3d286c301ce4b90d16dbe8573660149b19da7e`, sha256 `0107306bdfa164482add595756da458c9fc98b94a9d9be14b61fe524feb40a5c`, adoptado con `--adoptar-inventario` sin editarlo. Entra el contrato nuevo `mesa-reparto-v1.json` (sha256 `4e34b4b28e2ab6b2069fb31359e561a4860d454ba4fa0928850d6d17b4ebc3c2`, 4920 bytes) y cambian `mesa-acceso-v1.json` y `selection-closure-v1.schema.json`, que suman `items/share` a sus rutas. Los 43 hechos se regeneraron desde el commit de contenido, a partir de 14 fuentes.
+
+Comprende **26 archivos espejados** y 156 fuentes por huella.
+
+### Refresh anterior · Estado de selección por iniciales · AF 0.288.0
 
 El inventario de contenido `468dc52231f48374962cd78909618850caf93ab6` fue publicado por AB 2.218.5 en `8bef8a367d0bbcfd294c51537368dc02b07bf7c3`, sha256 `1a9f3fb5690cd91c75519647a48e21011a87b70a167e9981e67de1a18603081e`. Cambian los contratos de miembros y Mi parte y la huella de la ruta de mesas.
 

@@ -70,7 +70,9 @@ export const TOLERANCIA_DE_COMPLETAR = {
     {
       ruta: 'services/itemClaims.js',
       donde: '`COMPLETING_TOLERANCE_BPS` (:51) y `effectiveBps` (:59-66)',
-      sha256: '21656a4b25993e884755dedfd31044ee8a9c4a83c9d50ccfc2ec4ba7283a1013',
+      // C353 · AB 2.221.8 (8cf9f94) sólo cambió `acquire` (:207 en adelante, claimId y assignedBy): las líneas 1-206,
+      // con la constante y effectiveBps, son byte a byte las de 468dc52.
+      sha256: '549705a90dad24c05b040054dee5be065d5e62d7ce0173df1a54f473f3abd58d',
     },
     {
       ruta: 'services/informativeSelections.js',

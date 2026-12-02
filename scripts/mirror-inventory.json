@@ -1,8 +1,8 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "468dc52231f48374962cd78909618850caf93ab6",
-  "total": 178,
+  "commit": "8cf9f9400b7e4f9e5195ac395d2aa13ff830a88d",
+  "total": 182,
   "archivos": [
     {
       "origen": "contract/account-consents-v1.schema.json",
@@ -61,8 +61,8 @@
     {
       "origen": "contract/mesa-acceso-v1.json",
       "destino": "contract/mesa-acceso-v1.json",
-      "sha256": "e71cc570db586e1aecef7722f21a9da02f0ccf23a2d149bf3e47048172891d83",
-      "bytes": 5037
+      "sha256": "7ff4919e1d602e555b74679496f4e6d3146bb179e336301d3885c929c825ddd8",
+      "bytes": 5733
     },
     {
       "origen": "contract/mesa-join-requests-v1.json",
@@ -93,6 +93,12 @@
       "destino": "contract/mesa-presentation-v1.json",
       "sha256": "ae4a129f7d455791afdee233928d30403ba3b26961bec55d4281754accf3beeb",
       "bytes": 3460
+    },
+    {
+      "origen": "contract/mesa-reparto-v1.json",
+      "destino": "contract/mesa-reparto-v1.json",
+      "sha256": "4e34b4b28e2ab6b2069fb31359e561a4860d454ba4fa0928850d6d17b4ebc3c2",
+      "bytes": 4920
     },
     {
       "origen": "contract/notification-preferences-v1.schema.json",
@@ -127,8 +133,8 @@
     {
       "origen": "contract/selection-closure-v1.schema.json",
       "destino": "contract/selection-closure-v1.schema.json",
-      "sha256": "163f76fcfd34f03077200f8a5891d5ac63383761d1e723b86a1464d8c8b4f203",
-      "bytes": 5123
+      "sha256": "29104bdad26635bdccbb138af3e5ae564b7102b1538c032a8a4554df763cfef0",
+      "bytes": 5182
     },
     {
       "origen": "contract/social-auth-v1.json",
@@ -377,6 +383,12 @@
       "bytes": 3071
     },
     {
+      "origen": "db/migrate_reparto_asignado_por_v2.220.0.sql",
+      "destino": "db/migrate_reparto_asignado_por_v2.220.0.sql",
+      "sha256": "9e452da2530af7ac45308a8d2cf22e97d1909e79cb5804dff1b815064b59f858",
+      "bytes": 168
+    },
+    {
       "origen": "db/migrate_saved_cards_v2.28.2.sql",
       "destino": "db/migrate_saved_cards_v2.28.2.sql",
       "sha256": "64065f32947f936708492cc9fd1971aeb621d750833346be79847d1196b2406e",
@@ -469,8 +481,8 @@
     {
       "origen": "db/schema.sql",
       "destino": "db/schema.sql",
-      "sha256": "2b21ceca73f2f05426d214c585865b862c312a0c6400f117db8d4d0faa24d971",
-      "bytes": 74196
+      "sha256": "c1d3520a0dc3999bd6184923994911db13b61d8b1580cec404f27aebeaa9150f",
+      "bytes": 74749
     },
     {
       "origen": "docs/history/CHANGELOG_v2.11.md",
@@ -607,14 +619,14 @@
     {
       "origen": "routes/friends.js",
       "destino": "routes/friends.js",
-      "sha256": "10b5bd548c4c2f7d835ff43416beb953bd20829397a2490e26e8501141feb8d5",
-      "bytes": 30721
+      "sha256": "dd3d72ec4bd7d156bd57dff64951795e0ccc6522804addc806c97f113efd9d65",
+      "bytes": 31390
     },
     {
       "origen": "routes/groups.js",
       "destino": "routes/groups.js",
-      "sha256": "c8f9176cdc4530e21da56cd3dbe5202c3859a96e3af1ce94ede57600bf184be1",
-      "bytes": 6165
+      "sha256": "d592cbfd2390b71e37c40302745239b03ca5ca2c0f5453fc6efc701e6da0abce",
+      "bytes": 7053
     },
     {
       "origen": "routes/invitationPreview.js",
@@ -637,8 +649,8 @@
     {
       "origen": "routes/mesas.js",
       "destino": "routes/mesas.js",
-      "sha256": "41183595b4c2140963d653b011d3c58f9ef28d3cd5f1eeb8b3fdee2ad43d4f54",
-      "bytes": 221765
+      "sha256": "4df3dde086d069997065a031618b209f721cc6525db81702ee5e886d9d36c97c",
+      "bytes": 220097
     },
     {
       "origen": "routes/notificationPreferences.js",
@@ -655,8 +667,8 @@
     {
       "origen": "routes/ocr.js",
       "destino": "routes/ocr.js",
-      "sha256": "25473e8b65810c1aa48c55a012cb0b0f4c1bf5e8ef0bf83461d0bee81e6f4057",
-      "bytes": 32266
+      "sha256": "b33f691558d7d49616b0380b660e7444f118a7161be5e1f9085a134b78b0ab77",
+      "bytes": 32297
     },
     {
       "origen": "routes/payment-methods.js",
@@ -709,14 +721,14 @@
     {
       "origen": "routes/webhooks.js",
       "destino": "routes/webhooks.js",
-      "sha256": "8d8a88eeca71479317bc71648c2cf154beb0a88405ada2a191c9a80105eba848",
-      "bytes": 86914
+      "sha256": "49a009f920b35bab41fc614842d3069a4ad0078df2a2e77eca698e04265d9a4f",
+      "bytes": 86249
     },
     {
       "origen": "schemas/index.js",
       "destino": "schemas/index.js",
-      "sha256": "c8df7e07e6d52e30c157d2c79ce4e6ee58c16374fd67842d7a2a19d6ae97a784",
-      "bytes": 45572
+      "sha256": "6637a3a6459ce509bd5078c33fa93a7763815f33297e182f219211a74bb3205d",
+      "bytes": 46143
     },
     {
       "origen": "services/accountEmailChange.js",
@@ -841,8 +853,8 @@
     {
       "origen": "services/itemClaims.js",
       "destino": "services/itemClaims.js",
-      "sha256": "21656a4b25993e884755dedfd31044ee8a9c4a83c9d50ccfc2ec4ba7283a1013",
-      "bytes": 22966
+      "sha256": "549705a90dad24c05b040054dee5be065d5e62d7ce0173df1a54f473f3abd58d",
+      "bytes": 23089
     },
     {
       "origen": "services/joinRequests.js",
@@ -861,6 +873,18 @@
       "destino": "services/mesaPresentation.js",
       "sha256": "4c35c03d6af0910a51d9a47132b28f0bec03874ebe22789b8de94cf21e58cbd8",
       "bytes": 5295
+    },
+    {
+      "origen": "services/mesaReparto.js",
+      "destino": "services/mesaReparto.js",
+      "sha256": "c4b1671b6be07953ca7297578a01be5bc2062b371d8f00be29259688046ac134",
+      "bytes": 10269
+    },
+    {
+      "origen": "services/miembrosDeMesa.js",
+      "destino": "services/miembrosDeMesa.js",
+      "sha256": "2120bdf9cee6bd138fa69c5afaa7ce53950c22a149173de3b824d289876546a6",
+      "bytes": 6718
     },
     {
       "origen": "services/moneyRail.js",

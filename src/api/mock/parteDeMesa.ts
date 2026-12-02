@@ -14,7 +14,7 @@ import { splitEqual, tipFromBps } from '../../utils/money';
  *
  * ## Procedencia
  *
- * `services/parteDeMesa.js` en `468dc52231f48374962cd78909618850caf93ab6`, sha256 `93a9f0a6…766e` (medido con
+ * `services/parteDeMesa.js` en `8cf9f9400b7e4f9e5195ac395d2aa13ff830a88d`, sha256 `93a9f0a6…766e` (medido con
  * `git show … | shasum -a 256`, y es el que declara `scripts/mirror-inventory.json`). El espejo no copia ese archivo
  * (D268: sólo `contract/*.json`), así que la prueba de equivalencia son los vectores del dueño
  * (`tests/parte-de-mesa.test.js`, e14ec51c…) y los `ejemplos` del contrato, portados en `parteDeMesa.test.ts`.
@@ -51,7 +51,7 @@ import { splitEqual, tipFromBps } from '../../utils/money';
 
 // AB 2.217.7 aclara el margen de dos centavos en un comentario de parteDeMesa.js.
 export const PROCEDENCIA = {
-  commit: '468dc52231f48374962cd78909618850caf93ab6',
+  commit: '8cf9f9400b7e4f9e5195ac395d2aa13ff830a88d',
   ruta: 'services/parteDeMesa.js',
   sha256: '93a9f0a690ce9f1bbdb43945c68bde64fee7586466aa7ca048e82185ee98766e',
   dinero: { ruta: 'utils/money.js', sha256: '86542329793934a1866a7d101d0c21002f99cf838ca7aef2cf2dcf5a2a432891' },

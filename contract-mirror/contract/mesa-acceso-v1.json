@@ -7,21 +7,23 @@
     "El front decide por status, nunca por el código del error."
   ],
   "puerta": "middleware/auth.js · requireMesaParticipant (una sola puerta; quién entra no cambia)",
-  "quien_entra": "El titular, un participante activo o un invitado in-app con la invitación pendiente y vigente.",
+  "quien_entra": "El titular y los participantes activos acceden al detalle. En un restaurante público también accede un invitado in-app con invitación pendiente y vigente.",
   "quien_no_participa": { "status": 404, "cuerpo": { "error": "mesa_not_found" } },
   "invitacion_pendiente": {
     "desde": "v2.178.0 (D268 · S-05 de la auditoría de seguridad del 2026-10-10)",
-    "regla": "Invitar no es aceptar. Quien entra SÓLO con una invitación in-app pendiente ve la mesa para decidir si acepta (GET /api/mesas/:code con my_role \"participant\", como siempre, y GET de su selección informativa), pero no opera sobre ella.",
+    "regla": "Invitar no es aceptar. En un restaurante público, quien entra sólo con una invitación in-app pendiente y vigente ve la mesa para decidir si acepta (GET /api/mesas/:code con my_role \"participant\", como siempre, y GET de su selección informativa), pero recibe el 403 de este bloque al intentar las operaciones enumeradas. En restaurantes privados se aplica primero la visibilidad indicada en no_cambia.mesa_privada para las rutas allí enumeradas.",
     "status": 403,
     "cuerpo": { "error": "invitation_not_accepted" },
     "rutas": [
+      "GET /api/mesas/:code/items/share",
+      "POST /api/mesas/:code/items/share",
       "POST /api/mesas/:code/items/lock",
       "POST /api/mesas/:code/items/release",
       "POST /api/mesas/:code/pay",
       "PUT /api/mesas/:code/informative-selection"
     ],
     "por_que_esas": "Son las que toman, sueltan o pagan consumos; con el dinero apagado, completar la selección (lock o informative-selection) también cierra la mesa. Invitar ya era sólo del titular (only_opener_can_invite) y cerrar, también (not_mesa_organizer): no cambian.",
-    "no_es_oraculo": "Sólo lo recibe el propio invitado, que ya ve la mesa.",
+    "no_es_oraculo": "En un restaurante público, sólo el propio invitado que ya ve la mesa recibe este rechazo. En uno privado rige la salvedad de no_cambia.mesa_privada.",
     "despues_de_aceptar": "POST /api/invitations/:id/accept: opera como cualquier participante activo. Un participante activo que además tenga una invitación pendiente opera (gana lo aceptado)."
   },
   "igual_que": "Un código que no existe: el mismo status, el mismo cuerpo byte por byte y las mismas cabeceras (salvo date, ratelimit-* y x-correlation-id, que cambian en cada pedido). Vale también para una mesa cerrada, una invitación cancelada o una vencida.",
@@ -32,6 +34,8 @@
     "GET /api/mesas/:code/participants": { "desde": "v2.173.1 (n333)" },
     "GET /api/mesas/:code/join-requests": { "desde": "v2.173.1 (n333)" },
     "POST /api/mesas/:code/join-requests/:id/:decision": { "desde": "v2.173.1 (n333)", "decision": ["accept", "reject"] },
+    "GET /api/mesas/:code/items/share": { "desde": "v2.220.0 (D1031)" },
+    "POST /api/mesas/:code/items/share": { "desde": "v2.220.0 (D1031)" },
     "POST /api/mesas/:code/items/lock": { "desde": "v2.173.1 (n333)" },
     "POST /api/mesas/:code/items/release": { "desde": "v2.173.1 (n333)" },
     "POST /api/mesas/:code/close": { "desde": "v2.173.1 (n333)" },
@@ -48,7 +52,7 @@
     "sin_sesion": "401, antes de mirar la mesa.",
     "cuenta_suspendida": "403 {\"error\":\"user_suspended\"}, antes de mirar la mesa.",
     "no_titular": "403 {\"error\":\"not_mesa_organizer\"} a quien SÍ participa sin ser titular, en participants, join-requests (listar, accept, reject), close y tip; en invitations, 403 {\"error\":\"only_opener_can_invite\"}. No revela nada: esa persona ya ve la mesa.",
-    "mesa_privada": "Las dos de informative-selection pasan antes por la visibilidad de los restaurantes privados, que ya respondía este mismo 404."
+    "mesa_privada": "En un restaurante privado, quien sólo tiene una invitación pendiente recibe el mismo 404 mesa_not_found que para un código inexistente en GET del detalle, GET y PUT de informative-selection y GET y POST de items/share."
   },
   "antes": "Hasta v2.173.0, las diez rutas de n333 (accept y reject cuentan aparte) respondían 403 {\"error\":\"not_a_mesa_participant\"} a quien no participaba y 404 {\"error\":\"mesa_not_found\"} a un código inexistente.",
   "app_frontend": "0.232.0 no lee el código del error de estas rutas: decide por status, y quien no participa no llega a esas pantallas (el detalle ya le daba 404). Sólo cambia algo en un caso borde (perder el acceso con la pantalla abierta): al guardar la selección o al soltar un consumo, el 404 dice «todavía no está disponible» en lugar del error genérico, y el siguiente reload muestra «No encontramos esta mesa»."
