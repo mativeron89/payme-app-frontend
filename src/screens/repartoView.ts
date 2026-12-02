@@ -22,6 +22,7 @@ export type FaseDelReparto = 'inactivo' | 'cargando' | 'listo' | 'no_aplica' | '
 export interface EstadoDelReparto {
   readonly estado: FaseDelReparto;
   readonly lectura: RepartoLeido | null;
+  readonly cerrada?: boolean;
 }
 
 export const REPARTO_INACTIVO: EstadoDelReparto = Object.freeze({ estado: 'inactivo', lectura: null });
@@ -37,12 +38,12 @@ export interface ContextoDelReparto {
 }
 
 /** §6.3.1 menos la lectura: cuándo vale la pena leer el padrón. Cualquier duda, no. */
-export function repartoAplicaSinLectura(ctx: ContextoDelReparto): boolean {
+export function repartoAplicaSinLectura(ctx: ContextoDelReparto, cerrada = false): boolean {
   const { mesa } = ctx;
   return mesa.division_mode === 'consumo'
     && mesa.guarantee_mode === false
     && ctx.pagosCortados
-    && (mesa.status === 'open' || mesa.status === 'partially_paid')
+    && (cerrada ? mesa.status === 'expired' || mesa.status === 'completed' : mesa.status === 'open' || mesa.status === 'partially_paid')
     && !ctx.isGuest
     && !ctx.ejemplo
     && !ctx.invitacionPendiente
@@ -93,6 +94,7 @@ export function cuerpoDeReparto(p: {
   const original = originalParticipants(p.original);
   if (!p.itemId || !/^[0-9a-f]{64}$/.test(p.revision)) return null;
   if (p.clave.length < 8 || p.clave.length > 100) return null;
+  if (original === 1) return null;
   if (k < MINIMO_DE_PERSONAS || k > topeDePersonas(original)) return null;
   if (p.ordinales.some((o) => !Number.isSafeInteger(o) || o < 0)) return null;
   if (new Set(p.ordinales).size !== k) return null;

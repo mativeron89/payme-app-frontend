@@ -291,6 +291,10 @@ export class MockApiError extends Error {
  */
 function delay<T>(value: T): Promise<T> {
   persist();
+  return respuestaEnMemoria(value);
+}
+
+function respuestaEnMemoria<T>(value: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), latencia()));
 }
 
@@ -3828,6 +3832,8 @@ export async function mockReleaseItems(
  * completo por iniciales (sin el tope de 12) y lo que otra cuenta le asignó a quien mira. También tras el cierre.
  * Con la costura `asignado`, un plato libre que empieza con «Pizza» llega asignado por «AM» a quien mira.
  */
+const asignacionDeEjemploCreada = new WeakSet<MockMesa>();
+
 export async function mockGetReparto(
   code: string,
   identity: MockIdentity,
@@ -3838,20 +3844,21 @@ export async function mockGetReparto(
   if (!repartoMockAplica(mesa)) return fail(409, 'item_share_not_applicable');
   const padron = padronDelRepartoMock(mesa, identity);
   if (!padron) return fail(404, 'mesa_not_found');
-  if (costuraDelRepartoMock() === 'asignado' && mesaPayable(mesa)) {
+  if (costuraDelRepartoMock() === 'asignado' && mesaPayable(mesa) && !asignacionDeEjemploCreada.has(mesa)) {
     const pizza = mesa.items.find((i) => i.name.startsWith('Pizza') && i.claims.length === 0 && i.status !== 'paid');
     if (pizza) {
-      pizza.claims = [{ who: identity, fraction_bps: 10000, amount_cents: null, status: 'locked', assignedBy: 'AM' }];
+      asignacionDeEjemploCreada.add(mesa);
+      pizza.claims = [{ who: identity, fraction_bps: 10000, amount_cents: null, status: 'locked', assignedBy: 'AM', assignedFor: state.user.id }];
       pizza.status = 'locked';
       pizza.lock_expires_at = null;
       advanceMockSelection(mesa);
     }
   }
   const assignments = mesa.items.flatMap((i) => {
-    const asignada = i.claims.find((c) => c.who === identity && c.status === 'locked' && typeof c.assignedBy === 'string');
+    const asignada = i.claims.find((c) => c.who === identity && c.status === 'locked' && typeof c.assignedBy === 'string' && c.assignedFor === state.user.id);
     return asignada ? [{ item_id: i.id, assigned_by_initials: asignada.assignedBy! }] : [];
   });
-  return delay({
+  return respuestaEnMemoria({
     roster_revision: await revisionDelPadronMock(mesa, padron),
     members: padron.map((p) => ({ ordinal: p.ordinal, initials: p.initials, mine: p.mine })),
     assignments,
@@ -3915,7 +3922,7 @@ export async function mockRepartirPlato(
   const claveDeLaIntencion = `${mesa.id}:${state.user.id}:${identity}:${body.idempotency_key}`;
   const canonico = JSON.stringify([body.item_id, body.roster_revision, portions.map((p) => [p.ordinal, p.fraction_denominator ?? null, p.fraction_bps ?? null])]);
   const previo = repartosMock.get(claveDeLaIntencion);
-  if (previo !== undefined) return previo === canonico ? delay(recibo) : fail(409, 'idempotency_key_conflict');
+  if (previo !== undefined) return previo === canonico ? respuestaEnMemoria(recibo) : fail(409, 'idempotency_key_conflict');
   if (!mesaPayable(mesa)) return fail(409, 'mesa_not_active');
   const padron = padronDelRepartoMock(mesa, identity);
   if (!padron) return fail(404, 'mesa_not_found');
@@ -3965,7 +3972,7 @@ export async function mockRepartirPlato(
   const iniciales = padron.find((x) => x.who === 'user')?.initials ?? '?';
   const nuevos: MockClaim[] = destinatarios.map((d, i) => d!.who === 'user'
     ? { who: identity, fraction_bps: efectivos[i]!, amount_cents: null, status: 'locked' }
-    : { who: 'other', fraction_bps: efectivos[i]!, amount_cents: null, status: 'locked', assignedBy: iniciales });
+    : { who: 'other', fraction_bps: efectivos[i]!, amount_cents: null, status: 'locked', assignedBy: iniciales, assignedFor: state.user.id });
   const proyectados = mesa.items.map((i) => (i.id === item.id ? { ...i, claims: nuevos } : i));
   const wouldClose = proyectados.some((i) => !ceroCubierto(mesa, i)) && proyectados.every((i) =>
     ceroCubierto(mesa, i) || i.claims.filter((c) => c.status === 'locked' || c.status === 'paid')
@@ -3985,7 +3992,7 @@ export async function mockRepartirPlato(
   }
   advanceMockSelection(mesa);
   repartosMock.set(claveDeLaIntencion, canonico);
-  return delay(recibo);
+  return respuestaEnMemoria(recibo);
 }
 
 /**

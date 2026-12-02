@@ -162,7 +162,7 @@ const ESPANOL_LEGITIMO = new Set([
   // 46): «se mostrará a tus amigos». No es voseo.
   'mostrará',
   // D158/D165 · «otra persona heredará» es futuro de tercera persona.
-  'heredará',
+  'heredará', 'verá', 'podrá',
 ]);
 
 /**

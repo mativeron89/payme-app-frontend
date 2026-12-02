@@ -1,5 +1,9 @@
 ## 0.293.0 · 2026-12-01
 
+## 0.294.0 · 2026-12-02
+
+- En una mesa por consumo sin garantía, «Dividir con…» permite asignar partes iguales por iniciales. Cada persona puede soltar su parte mientras la mesa siga abierta. El cierre requiere confirmación.
+
 - Preparación para dividir un plato entre personas de la mesa por sus iniciales: la app conoce el contrato nuevo y, con los pagos apagados, lee quiénes están en la mesa y qué platos te asignaron. Todavía no se ve nada nuevo en pantalla.
 
 ## 0.292.0 · 2026-12-01

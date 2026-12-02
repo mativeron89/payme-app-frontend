@@ -1,3 +1,5 @@
+import { HojaDividirPlato, type AccionesDelReparto } from '../components/HojaDividirPlato';
+import { platoRepartible } from './repartoView';
 import { ManijaDeLaHoja } from '../components/ManijaDeLaHoja';
 import '../styles/ux-consumos.css';
 import { origenDelRecorteEnMesa } from '../api/recortePorConsumo';
@@ -110,6 +112,8 @@ export type SolicitudesDeUnirse =
   | { readonly estado: 'lista'; readonly lista: readonly SolicitudParaElTitular[] };
 
 export interface MesaDetailViewProps {
+  accionesReparto?: AccionesDelReparto;
+  asignacionesPropias?: ReadonlyMap<string, string>;
   mesa: MesaDetail;
   /**
    * D268 · S-05 · el dueño respondió `403 invitation_not_accepted`: la invitación
@@ -612,6 +616,7 @@ function DesgloseDeMiParte({
 }
 
 export function MesaDetailView({
+  accionesReparto, asignacionesPropias,
   mesa,
   invitacionPendiente = false,
   onVerAvisos,
@@ -1187,6 +1192,17 @@ export function MesaDetailView({
    * La lista de «¿Qué consumiste?» (y la nota de «Ya pagaste»). Quien no es
    * titular la ve como siempre; en «Tu mesa» (D223) va dentro de «Tus consumos».
    */
+  const [platoADividir, setPlatoADividir] = useState<MesaItem | null>(null);
+  const disparadorDividir = useRef<HTMLButtonElement | null>(null);
+  function salirDeReparto() {
+    setPlatoADividir(null);
+    requestAnimationFrame(() => {
+      const foco = disparadorDividir.current?.isConnected ? disparadorDividir.current
+        : itemsRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])') ?? document.querySelector<HTMLButtonElement>('.screen button');
+      foco?.focus();
+    });
+  }
+  const totalAsignados = asignacionesPropias?.size ?? 0;
   const listaDeConsumos = (
     <>
       {/* AF-QUE-CONSUMISTE · decisión 90 de Mati · la lista de «¿Qué
@@ -1210,6 +1226,9 @@ export function MesaDetailView({
           - regla 7: se suelta tocando el círculo o «Soltar», sin X roja.
           El estado (selección, límites de D79, bloqueos) sigue siendo de
           `MesaScreen`: acá sólo se dibuja y se avisan intenciones. */}
+      {totalAsignados > 0 && <p className="reparto-resumen" role="status">{totalAsignados === 1
+        ? t('Te asignaron 1 plato. Puedes soltarlo si no lo pediste.')
+        : t('Te asignaron {0} platos. Puedes soltar los que no pediste.', totalAsignados)}</p>}
       <div
         ref={itemsRef}
         className={`card qc-lista${itemsPulse ? ' tk-fold--pulse' : ''}`}
@@ -1247,6 +1266,8 @@ export function MesaDetailView({
           // 1A.3 · 'indeterminado' bloquea igual que 'tomado'.
           const bloqueado = state === 'tomado' || state === 'pagado' || state === 'indeterminado';
           const registrado = !sel && esMioElegido(i, esConsumo);
+          const autor = registrado ? asignacionesPropias?.get(i.id) : undefined;
+          const atribucion = autor ? t('Te lo asignó {0}', autor) : '';
           const soltableRegistrado = registrado && soltarDisponible && !frozenScope && !busy && !propinaGuardando
             && sePuedeSoltar(i, mesa, esConsumo);
           // D344 · mientras se guarda la propina de la mesa, tampoco se elige.
@@ -1339,6 +1360,10 @@ export function MesaDetailView({
                     );
                   })}
                 </div>
+                {accionesReparto && platoRepartible(i) && <button type="button" className="btn btn-ghost reparto-abrir"
+                  onClick={evento => { disparadorDividir.current = evento.currentTarget; setPlatoADividir(i); }}>
+                  <Icon name="users" size={16} /> {t('Dividir con…')}
+                </button>}
                 <button
                   type="button"
                   className="qc-soltar"
@@ -1355,7 +1380,7 @@ export function MesaDetailView({
                 data-estado={sel ? 'mio' : 'registrado'}
                 role="group"
                 aria-description={t('Elegido')}
-                aria-label={`${registrado ? `${nombreAria}${t(', {0}', etiquetaDeLoMio(i, t))}` : nombreAria}${ariaQuien}`}
+                aria-label={`${registrado ? `${nombreAria}${t(', {0}', etiquetaDeLoMio(i, t))}` : nombreAria}${atribucion ? t(', {0}', atribucion) : ariaQuien}`}
               >
                 {sel && !editBloqueado ? (
                   <button
@@ -1392,11 +1417,12 @@ export function MesaDetailView({
                     con palabras en una segunda línea («Pagaste ½ · elegiste ½
                     más»), como «Lo eligió otro»: confundir elegido con pagado es
                     confundir plata. Sin pago, la píldora ya dice la porción. */}
-                {(registrado && bpsValido(i.my_paid_bps) && i.my_paid_bps > 0) || lineaQuien ? (
+                {(registrado && bpsValido(i.my_paid_bps) && i.my_paid_bps > 0) || lineaQuien || atribucion ? (
                   <span className="qc-cuerpo">
                     {titulo('qc-nombre qc-nombre--mio')}
                     {registrado && bpsValido(i.my_paid_bps) && i.my_paid_bps > 0
                       && <span className="qc-etiqueta">{etiquetaDeLoMio(i, t)}</span>}
+                    {atribucion && <span className="qc-etiqueta">{atribucion}</span>}
                     {lineaQuien}
                   </span>
                 ) : titulo('qc-nombre qc-nombre--mio')}
@@ -1415,7 +1441,7 @@ export function MesaDetailView({
                 ) : (
                   <span className="qc-pildora qc-pildora--fija">{etiqueta}</span>
                 )}
-                {parte !== null && <span className="qc-parte">{formatMXN(parte)}</span>}
+                {!atribucion && parte !== null && <span className="qc-parte">{formatMXN(parte)}</span>}
               </div>
             );
             return tira ? <>{fila}{tira}</> : fila;
@@ -1873,6 +1899,14 @@ export function MesaDetailView({
           }}
         />
       )}
+      {platoADividir && accionesReparto && <HojaDividirPlato code={code} id={platoADividir.id} nombre={nombreDePlato(platoADividir.name)}
+        original={original} acciones={accionesReparto} salir={salirDeReparto}
+        cierre={(lista, confirmar, revisar, enVuelo) => <HojaAntesDeCerrar titulo={t('Con esto se cierra la mesa')}
+          sinGuardar={[...selected.keys()].some(id => id !== platoADividir.id)}
+          mios={[{ key: platoADividir.id, texto: t('{0} · con {1}', nombreDePlato(platoADividir.name), lista) }]}
+          confirmar={t('Asignar y cerrar')} cerrando={enVuelo} onConfirmar={confirmar} onRevisar={revisar} onSalir={revisar}
+          renglones={[t('Con este reparto ya se eligió todo lo de la mesa.'), t('Al confirmar, la mesa se cierra para todos.'),
+            t('Quienes reciben una parte ya no podrán corregirla.')]} />} />}
       {cierreSeleccion && (
         <HojaAntesDeCerrar
           titulo={t('Con esto se cierra la mesa')}

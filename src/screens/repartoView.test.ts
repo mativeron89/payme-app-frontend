@@ -206,6 +206,7 @@ describe('C353 · mapaDeErrores · una tabla única de código a destino', () =>
     ['item_share_recipient_corrected', 409, 'corregido'],
     ['item_share_already_selected', 409, 'ya_tomado'],
     ['fraction_not_available', 409, 'ya_tomado'],
+    ['codigo_desconocido', 404, 'no_aplica'],
     ['mesa_not_active', 409, 'mesa_no_activa'],
     ['item_share_rounding_unavailable', 409, 'redondeo'],
     ['item_share_not_applicable', 409, 'no_aplica'],

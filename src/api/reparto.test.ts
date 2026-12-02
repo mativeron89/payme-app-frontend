@@ -142,3 +142,9 @@ describe('C353 · los códigos de error son los del contrato, sin inventar ningu
     expect([...propios].sort()).toEqual([...delContrato].sort());
   });
 });
+
+it('rechaza una letra no NFC aunque siga siendo una sola letra Unicode', () => {
+  const raw = { roster_revision: 'a'.repeat(64), members: [{ ordinal: 0, initials: 'K', mine: true }], assignments: [] };
+  expect(leerReparto(raw)).toBeNull();
+  expect(leerReparto({ ...raw, members: [{ ...raw.members[0], initials: 'K' }] })).not.toBeNull();
+});

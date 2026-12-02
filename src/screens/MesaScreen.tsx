@@ -1,5 +1,7 @@
 import { FotoDeMesaAbierta } from './FotoDeMesaAbierta';
 import { CLOSURE_CHANGED, closureDeadlineValid, decodeSelectionClosureRejection, freezeSelectionRequest, isSelectionClosureRejection, selectionClosureConfirmation } from '../api/selectionClosure';
+import type { AccionesDelReparto } from '../components/HojaDividirPlato';
+import { nombreDePlato } from '../utils/nombreDePlato';
 import type { SelectionClosureChallenge } from '../api/types';
 import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { olvidarLoDeMesas, useEsperaVisible } from '../api/ultimoVisto';
@@ -58,7 +60,7 @@ import type {
 } from '../api/types';
 import { denominatorBps, originalParticipants, topePorcion } from '../api/mesaPresentation';
 import {
-  REPARTO_INACTIVO, claveDeAsignaciones, estadoTrasFallaDeLectura, repartoAplicaSinLectura, type EstadoDelReparto,
+  REPARTO_INACTIVO, claveDeAsignaciones, estadoTrasFallaDeLectura, repartoAplica, repartoAplicaSinLectura, type EstadoDelReparto,
 } from './repartoView';
 import { useAuth } from '../auth/AuthContext';
 import { memoriaParaIdentidad } from '../components/InviteFriends';
@@ -689,20 +691,18 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
   }, [guestToken, code, session?.principal_id]);
 
   /**
-   * D1031 · C353 · §6.5 · la lectura del padrón del reparto (`GET items/share`), sin nada visible todavía: la
-   * hoja y la fila «Te lo asignó» llegan con P2 y leen este estado. Una lectura al cargar la mesa cuando todo lo
-   * demás aplica; otra sólo cuando cambia la clave de lo mío sin pagar (una asignación nueva aparece en el
-   * sondeo siguiente), nunca en cada sondeo. 404 o `item_share_not_applicable`: no se vuelve a pedir en esta
-   * mesa. Cualquier otra falla: `error`, sin aviso, y nada se afirma. Sólo en memoria; otra cuenta o mesa lo
-   * descarta.
+   * Una lectura al abrir la mesa, otra cuando cambia lo mío sin pagar y una al cerrarse.
+   * Un 404 o item_share_not_applicable suprime las lecturas posteriores en esa mesa.
+   * El padrón y las atribuciones viven en memoria y se descartan al cambiar de identidad.
    */
-  const [, setReparto] = useState<EstadoDelReparto>(REPARTO_INACTIVO);
+  const [reparto, setReparto] = useState<EstadoDelReparto>(REPARTO_INACTIVO);
   const repartoNoAplicaRef = useRef(false);
   const repartoLecturaRef = useRef(0);
+  const cerradaParaReparto = mesa?.status === 'expired' || mesa?.status === 'completed';
   const leeReparto = !!mesa && repartoAplicaSinLectura({
     mesa, pagosCortados: CORTE.pagosCortados, isGuest, ejemplo, invitacionPendiente,
-  });
-  const claveReparto = mesa ? claveDeAsignaciones(mesa.items) : '';
+  }, cerradaParaReparto);
+  const claveReparto = cerradaParaReparto ? 'cerrada' : mesa ? claveDeAsignaciones(mesa.items) : '';
   useEffect(() => {
     repartoNoAplicaRef.current = false;
     repartoLecturaRef.current += 1;
@@ -716,7 +716,7 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
     setReparto((anterior) => (anterior.estado === 'listo' ? anterior : { estado: 'cargando', lectura: null }));
     api.getReparto(code)
       .then((leido) => {
-        if (vigente()) setReparto({ estado: 'listo', lectura: leido });
+        if (vigente()) setReparto({ estado: 'listo', lectura: leido, cerrada: cerradaParaReparto });
       })
       .catch((err) => {
         if (!vigente()) return;
@@ -725,7 +725,17 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
         if (estado === 'no_aplica') repartoNoAplicaRef.current = true;
         setReparto({ estado, lectura: null });
       });
-  }, [leeReparto, claveReparto, code]);
+    return () => { repartoLecturaRef.current += 1; };
+  }, [leeReparto, claveReparto, cerradaParaReparto, code, session?.principal_id]);
+
+  const asignacionesPropias = new Map<string, string>();
+  if (leeReparto && reparto.estado === 'listo' && reparto.cerrada === cerradaParaReparto && mesa) {
+    for (const asignacion of reparto.lectura?.assignments ?? []) {
+      if (mesa.items.some(i => i.id === asignacion.itemId && bpsValido(i.my_bps) && i.my_bps > 0)) {
+        asignacionesPropias.set(asignacion.itemId, asignacion.assignedByInitials);
+      }
+    }
+  }
 
   async function copyInvitationLink() {
     if (!shareInFlightRef.current.tryEnter()) return;
@@ -912,6 +922,47 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
       return null;
     }
   }, [leerMesaPropia, aplicarFotoPropia, guestToken]);
+
+  function ocultarReparto() {
+    repartoLecturaRef.current++;
+    repartoNoAplicaRef.current = true;
+    setReparto({ estado: 'no_aplica', lectura: null });
+  }
+
+  const accionesReparto: AccionesDelReparto = {
+    leer: async () => {
+      const identidad = identityEpochRef.current.capture();
+      try { return await api.getReparto(code); }
+      catch (error) {
+        const fallo = extractApiError(error);
+        if (identityEpochRef.current.isCurrent(identidad) && estadoTrasFallaDeLectura(fallo.code, fallo.status) === 'no_aplica') ocultarReparto();
+        throw error;
+      }
+    },
+    enviar: async (cuerpo, desafio) => {
+      if (!CORTE.pagosCortados) return Promise.reject(new Error('item_share_not_applicable'));
+      const acuse = await api.repartirPlato(code, cuerpo, desafio ? selectionClosureConfirmation(desafio) : undefined);
+      if (acuse.itemId !== cuerpo.item_id || acuse.shared !== true) throw new Error('acuse_invalido');
+    },
+    ocultar: ocultarReparto,
+    avisar: texto => toast(texto, { sobreLaBarra: true }),
+    actualizar: () => { void reload(); },
+    invitacionPendiente: () => setInvitacionPendiente(true),
+    terminado: (id, nombre) => {
+      editarBorrador();
+      const platos = new Map(seleccionRef.current);
+      const denominadores = new Map(denominadoresRef.current);
+      platos.delete(id);
+      denominadores.delete(id);
+      seleccionRef.current = platos;
+      denominadoresRef.current = denominadores;
+      setSelected(platos);
+      setSelectedDenominators(denominadores);
+      setAvisoGuardado(null);
+      toast(t('Listo, dividiste {0}. Cada persona ya ve su parte.', nombre), { sobreLaBarra: true });
+      void reload();
+    },
+  };
 
   useEffect(() => {
     reload();
@@ -2853,6 +2904,10 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
               <b>{t('Tu garantía cubrió')} {formatMXN(shortfall)}.</b> {t('El restaurante cobró el total y nadie quedó debiendo en la mesa. Pronto vas a poder pedirle ese monto a quien no llegó a pagar.')}
             </div>
           )}
+          {mesa.items.map(item => {
+            const autor = asignacionesPropias.get(item.id);
+            return autor && <p key={item.id}>{nombreDePlato(item.name)} · {t('Te lo asignó {0}', autor)}</p>;
+          })}
           {/* D553/D554 · la calificación con un toque, en la mesa cerrada. Apagada en el dueño, no aparece. */}
           {!isGuest && !ejemplo && <CalificarMesa code={code} />}
         </div>
@@ -3588,6 +3643,9 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
   ) : null;
   return (
     <MesaDetailView
+      asignacionesPropias={asignacionesPropias}
+      accionesReparto={repartoAplica({ mesa, pagosCortados: CORTE.pagosCortados, isGuest, ejemplo, invitacionPendiente }, reparto)
+        ? accionesReparto : undefined}
       fotoDelTicket={!ejemplo && !isGuest && !invitacionPendiente && session && mesa.code === code
         && (mesa.my_role === 'opener' || mesa.my_role === 'participant')
         && (mesa.status === 'open' || mesa.status === 'partially_paid')

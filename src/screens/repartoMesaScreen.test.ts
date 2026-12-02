@@ -90,7 +90,7 @@ describe('C353 · §6.5 · MesaScreen lee el padrón sólo cuando corresponde', 
   const RUTA = '/src/screens/MesaScreen.tsx';
   const fuente = FUENTES[RUTA]!;
   const sf = arbol(RUTA, fuente);
-  const lecturas = [...recorrer(sf)].filter((n) => esLlamadaA(n, sf, 'api', 'getReparto'));
+  const lecturas = [...recorrer(sf)].filter((n) => esLlamadaA(n, sf, 'api', 'getReparto') && efectoDe(n));
 
   /** El `useEffect` que contiene la lectura. */
   function efectoDe(n: ts.Node): ts.CallExpression | undefined {
@@ -127,7 +127,7 @@ describe('C353 · §6.5 · MesaScreen lee el padrón sólo cuando corresponde', 
     const deps = efecto.arguments[1];
     expect(deps && ts.isArrayLiteralExpression(deps)).toBe(true);
     const nombres = (deps as ts.ArrayLiteralExpression).elements.map((e) => e.getText(sf)).sort();
-    expect(nombres).toEqual(['claveReparto', 'code', 'leeReparto']);
+    expect(nombres).toEqual(['cerradaParaReparto', 'claveReparto', 'code', 'leeReparto', 'session?.principal_id']);
     const clave = [...recorrer(sf)].find(
       (n): n is ts.VariableDeclaration => ts.isVariableDeclaration(n) && n.name.getText(sf) === 'claveReparto',
     );
@@ -141,6 +141,36 @@ describe('C353 · §6.5 · MesaScreen lee el padrón sólo cuando corresponde', 
     expect(cuerpo).toMatch(/repartoLecturaRef\.current === lectura/);
     // Ninguna lectura vieja sobrevive a otra cuenta o a otra mesa: el reinicio va atado a la identidad.
     expect(fuente).toMatch(/useEffect\(\(\) => \{\s*repartoNoAplicaRef\.current = false;\s*repartoLecturaRef\.current \+= 1;\s*setReparto\(REPARTO_INACTIVO\);\s*\}, \[guestToken, code, session\?\.principal_id\]\);/);
+  });
+
+  it('el éxito y el rechazo comprueban la vigencia antes de cambiar el estado', () => {
+    const nodos = [...recorrer(efectoDe(lecturas[0]!)!)];
+    for (const metodo of ['then', 'catch']) {
+      const llamada = nodos.find((n): n is ts.CallExpression => ts.isCallExpression(n)
+        && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === metodo);
+      const fn = llamada?.arguments[0];
+      if (!fn || !ts.isArrowFunction(fn) || !ts.isBlock(fn.body)) throw new Error(metodo);
+      const guarda = fn.body.statements[0];
+      if (!guarda || !ts.isIfStatement(guarda)) throw new Error(metodo);
+      expect(guarda.expression.getText(sf)).toBe(metodo === 'then' ? 'vigente()' : '!vigente()');
+      expect(guarda.thenStatement.getText(sf)).toMatch(metodo === 'then' ? /^setReparto\(/ : /^return;/);
+    }
+    expect(nodos.some(n => ts.isPrefixUnaryExpression(n) && n.operator === ts.SyntaxKind.PlusPlusToken
+      && n.operand.getText(sf) === 'repartoLecturaRef.current')).toBe(true);
+  });
+
+  it('la lectura usa la identidad y la invitación efectivas y App remonta al cambiar de cuenta', () => {
+    const llamada = [...recorrer(sf)].find((n): n is ts.CallExpression => ts.isCallExpression(n)
+      && n.expression.getText(sf) === 'repartoAplicaSinLectura');
+    const contexto = llamada?.arguments[0];
+    if (!contexto || !ts.isObjectLiteralExpression(contexto)) throw new Error('contexto');
+    for (const nombre of ['isGuest', 'invitacionPendiente']) {
+      expect(contexto.properties.some(p => ts.isShorthandPropertyAssignment(p) && p.name.text === nombre)).toBe(true);
+    }
+    const app = arbol('App.tsx', FUENTES['/src/App.tsx']!);
+    const guia = [...recorrer(app)].find((n): n is ts.JsxOpeningElement => ts.isJsxOpeningElement(n) && n.tagName.getText(app) === 'GuiaProvider');
+    const key = guia?.attributes.properties.find(p => ts.isJsxAttribute(p) && p.name.getText(app) === 'key');
+    expect(key?.getText(app)).toBe('key={`${session.principal_id}:${session.family_id}`}');
   });
 
   it('🔴 criterio 8 · sin storage: ni la lectura ni los módulos del reparto tocan localStorage, sessionStorage ni IndexedDB', () => {

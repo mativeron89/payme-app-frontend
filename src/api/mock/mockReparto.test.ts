@@ -88,7 +88,8 @@ describe('C353 · mock · GET items/share', () => {
 
   it.each<[string, Partial<MockMesa>, number, string]>([
     ['partes iguales', { division_mode: 'igual' }, 409, 'item_share_not_applicable'],
-    ['con garantía', { guarantee_mode: true, guarantee_method: 'card' }, 409, 'item_share_not_applicable'],
+    ['modo de garantía', { guarantee_mode: true, guarantee_method: 'none' }, 409, 'item_share_not_applicable'],
+    ['método de garantía', { guarantee_mode: false, guarantee_method: 'card' }, 409, 'item_share_not_applicable'],
   ])('%s: %s %s', async (_caso, extra, status, code) => {
     const { mock } = await cargar(extra);
     expect(await error(mock.mockGetReparto('RP-0001', 'user'))).toMatchObject({ status, code });
@@ -103,6 +104,18 @@ describe('C353 · mock · GET items/share', () => {
   it('mesa que no existe: 404 mesa_not_found', async () => {
     const { mock } = await cargar();
     expect(await error(mock.mockGetReparto('ZZ-9999', 'user'))).toMatchObject({ status: 404, code: 'mesa_not_found' });
+  });
+
+  it('sólo publica la asignación vigente de quien consulta', async () => {
+    const { mock, store, mesa, leerReparto } = await cargar();
+    mesa.items[0]!.claims = [
+      { ...reclamo('other', 5000), assignedBy: 'LP', assignedFor: store.state.user.id },
+      { ...reclamo('user', 5000), assignedBy: 'AM', assignedFor: store.state.user.id },
+    ];
+    expect(leerReparto(await mock.mockGetReparto(mesa.code, 'user'))?.assignments)
+      .toEqual([{ itemId: 'i-libre', assignedByInitials: 'AM' }]);
+    store.state.user = { ...store.state.user, id: 'otra-cuenta-de-prueba' };
+    expect(leerReparto(await mock.mockGetReparto(mesa.code, 'user'))?.assignments).toEqual([]);
   });
 
   it('con la mesa cerrada se sigue leyendo (el contrato: iniciales y asignaciones también tras el cierre)', async () => {

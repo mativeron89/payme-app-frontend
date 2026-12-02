@@ -100,6 +100,8 @@ export interface MockClaim {
    * del dueño, que el GET de `items/share` publica sólo como iniciales). Ausente en lo elegido por uno mismo.
    */
   assignedBy?: string;
+  /** Cuenta del escenario local al que pertenece esta atribución. */
+  assignedFor?: string;
 }
 
 interface MockItem {
@@ -1481,7 +1483,8 @@ export function persist(): void {
   queueMicrotask(() => {
     saveQueued = false;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      // El padrón, las claves del reparto y la atribución sólo viven en memoria.
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state, (key, value: unknown) => key === 'assignedBy' || key === 'assignedFor' ? undefined : value));
     } catch {
       // cuota llena o modo privado: la demo sigue funcionando en memoria
     }

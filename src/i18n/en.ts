@@ -1623,4 +1623,34 @@ export const EN: Record<string, string> = {
   // C329 · inicio
   // «Correo» ya se traduce como «Email».
   // C329 · fin
+  // C356 · inicio
+  "Cargando personas…": "Loading people…",
+  "No pudimos cargar a las personas de la mesa. Intenta de nuevo.": "We couldn't load the people at the table. Try again.",
+  "Elige al menos 2 personas.": "Pick at least 2 people.",
+  "{0} personas · {1} cada una": "{0} people · {1} each",
+  "{0} personas · partes iguales": "{0} people · equal shares",
+  "Máximo {0} personas para este plato.": "At most {0} people for this dish.",
+  "Asignando…": "Assigning…",
+  "Listo, dividiste {0}. Cada persona ya ve su parte.": "Done, you split {0}. Everyone can see their share now.",
+  "No pudimos asignarle el plato a alguien de la lista. Elige a otras personas.": "We couldn't assign the dish to someone on the list. Pick other people.",
+  "La lista de la mesa cambió. Elige de nuevo.": "The table's list changed. Pick again.",
+  "Alguien ya corrigió este plato. Elige a otras personas.": "Someone already corrected this dish. Pick other people.",
+  "Este plato no se puede dividir así. Elige otra cantidad de personas.": "This dish can't be split that way. Pick a different number of people.",
+  "No pudimos dividir el plato. Intenta de nuevo.": "We couldn't split the dish. Try again.",
+  "No pudimos confirmar el reparto. Puedes reintentar: no se asigna dos veces.": "We couldn't confirm the split. You can retry: it won't be assigned twice.",
+  "Cada persona verá su parte y podrá soltarla mientras la mesa esté abierta; tú no podrás deshacerlo.": "Each person will see their share and can release it while the table is open; you won't be able to undo it.",
+  "Dividir con…": "Split with…",
+  "Dividir {0}": "Split {0}",
+  "Elige quiénes lo comparten. Cada quien recibe la misma parte.": "Choose who shares it. Everyone gets an equal share.",
+  "Personas de la mesa": "People at the table",
+  "Asignar": "Assign",
+  "Asignar y cerrar": "Assign and close",
+  "Te lo asignó {0}": "{0} assigned this to you",
+  "Te asignaron 1 plato. Puedes soltarlo si no lo pediste.": "You were assigned 1 dish. You can release it if you didn't ask for it.",
+  "Te asignaron {0} platos. Puedes soltar los que no pediste.": "You were assigned {0} dishes. You can release the ones you didn't ask for.",
+  "{0} · con {1}": "{0} · with {1}",
+  "Con este reparto ya se eligió todo lo de la mesa.": "With this split, everything on the table is picked.",
+  "Al confirmar, la mesa se cierra para todos.": "When you confirm, the table closes for everyone.",
+  "Quienes reciben una parte ya no podrán corregirla.": "People who receive a share will no longer be able to correct it.",
+  // C356 · fin
 };

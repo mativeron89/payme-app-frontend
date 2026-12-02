@@ -1,0 +1,52 @@
+.hoja-de-decision:has(.reparto-asignar) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-inline: var(--sp-4);
+  gap: 8px;
+  max-height: 94dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.hoja-de-decision:has(.reparto-asignar) > :not(button) { grid-column: 1 / -1; }
+.hoja-de-decision:has(.reparto-asignar) h2 {
+  font: 700 var(--fs-body)/var(--lh-body) var(--font-display);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.reparto-personas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  justify-items: center;
+  gap: 8px;
+  padding: 7px;
+  min-height: 58px;
+  max-height: 36dvh;
+  overflow-y: auto;
+}
+.reparto-persona {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+.reparto-persona[aria-pressed="true"] { outline: 3px solid var(--action); outline-offset: 2px; box-shadow: inset 0 0 0 2px #000; }
+.reparto-persona:focus-visible { box-shadow: inset 0 0 0 3px white; }
+.reparto-marca {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  background: var(--action);
+  border: 2px solid white;
+  border-radius: 50%;
+  width: 19px;
+  line-height: 15px;
+}
+.hoja-de-decision:has(.reparto-asignar) .btn, .qc-porciones .reparto-abrir { min-width: 44px; min-height: 44px; }
+.reparto-resumen { margin: 0 0 8px; }
