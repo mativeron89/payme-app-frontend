@@ -697,13 +697,14 @@ export function MesaDetailView({
   /**
    * D1053 · con platos marcados sin guardar, el «atrás» del sistema (gesto de borde de iOS, botón Atrás) abre el mismo
    * «Tienes cambios sin guardar» que el botón Volver, con su misma salida (`onBack`). Mientras haya borrador el
-   * centinela se vuelve a armar: otro «atrás» vuelve a avisar.
+   * centinela se vuelve a armar: otro «atrás» vuelve a avisar. Al cerrar ese aviso («Seguir editando», o el «atrás»),
+   * el foco vuelve al botón Volver, el equivalente del gesto en la pantalla (E14:H3: sin disparador quedaba en BODY).
    */
   const onBackRef = useRef(onBack);
   onBackRef.current = onBack;
   useEffect(() => {
     if (!tieneBorrador) return undefined;
-    return apilarCentinela(() => setSalidaPendiente({ accion: () => onBackRef.current(), disparador: null }));
+    return apilarCentinela(() => setSalidaPendiente({ accion: () => onBackRef.current(), disparador: volverRef.current }));
   }, [tieneBorrador]);
   const cerrarAvisoYRestaurarFoco = () => {
     const disparador = salidaPendiente?.disparador;
