@@ -182,6 +182,9 @@ async function fixture(page: Page, modo: 'igual' | 'consumo') {
       if (path === '/api/agente/estado') {
         await responder(route, { recomendaciones: { enabled: false }, calificaciones: { enabled: false } }); return;
       }
+      // C353 · D1031 · MesaScreen lee el padrón del reparto en una mesa por consumo sin garantía y con los pagos apagados
+      // (§6.5). Acá responde como un dueño sin la ruta: 404, la app pasa a «no aplica» y no la vuelve a pedir.
+      if (path === `/api/mesas/${CODE}/items/share`) { await responder(route, { error: 'not_found' }, 404); return; }
       if (path === `/api/mesas/${CODE}/informative-selection`) {
         propiaGets += 1;
         if (fallarLecturas) { await responder(route, { error: 'unavailable' }, 503); return; }
