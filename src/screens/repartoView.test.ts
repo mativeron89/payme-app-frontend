@@ -123,6 +123,10 @@ describe('C353 · topeDePersonas', () => {
 describe('C353 · criterio 9 · cuerpoDeReparto', () => {
   const base = { itemId: 'item-1', revision: REV, clave: 'clave-0001' };
 
+  it('con N = 1 rechaza incluso una selección de dos ordinales distintos', () => {
+    expect(cuerpoDeReparto({ ...base, ordinales: [0, 1], original: 1 })).toBeNull();
+  });
+
   it('con N conocido: {ordinal, fraction_denominator: k}, ordinales ordenados y sin closure_confirmation', () => {
     const c = cuerpoDeReparto({ ...base, ordinales: [5, 0, 2], original: 6 });
     expect(c).toEqual({

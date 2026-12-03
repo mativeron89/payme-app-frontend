@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type Locator, type TestInfo } from '@playwright/test';
 import type { Api } from '../src/api';
 import type { CuerpoDeReparto } from '../src/api/reparto';
 import type { SelectionClosureConfirmation } from '../src/api/types';
@@ -15,6 +15,11 @@ interface Escenario {
   fallaInicial?: number;
   fallaApertura?: boolean;
   respuestas?: string[];
+  fallasDeLectura?: Record<number, number>;
+  demorarLectura?: number;
+  demorarEnvio?: boolean;
+  atribucionSinParte?: boolean;
+  compartidoConOtro?: boolean;
 }
 
 const codigo = 'PA-0356';
@@ -26,6 +31,23 @@ const intentos = (p: Page): Promise<[CuerpoDeReparto, SelectionClosureConfirmati
   p.locator('body').evaluate(b => JSON.parse(b.dataset.pedidos ?? '[]'));
 const lecturas = (p: Page) => p.locator('body').evaluate(b => Number(b.dataset.lecturas));
 const foto = (p: Page, info: TestInfo, etiqueta: string) => p.screenshot({ path: info.outputPath(etiqueta + '.png'), animations: 'disabled' });
+
+// Alinea lo que se fotografía con la ventana de la lista entre la cabecera y el panel fijo.
+async function encuadrar(objetivo: Locator) {
+  await objetivo.evaluate(el => {
+    const lista = el.closest('.mesa-selection-scroll')!;
+    const panel = document.querySelector('.appbar-block')!;
+    lista.scrollTop += el.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + 3;
+  });
+}
+
+async function visibleEnCaptura(objetivo: Locator) {
+  await expect.poll(() => objetivo.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return [r.top + 2, r.top + r.height / 2, r.bottom - 2].every(y =>
+      el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+  })).toBe(true);
+}
 
 async function preparar(page: Page, opciones: Escenario = {}) {
   await page.addInitScript((pagos) => {
@@ -62,6 +84,9 @@ async function preparar(page: Page, opciones: Escenario = {}) {
         quantity: 1, status: recibido ? 'locked' : 'available', lockedBy: null, lock_expires_at: null,
         claims: recibido ? [{ who: 'user', fraction_bps: 5000, amount_cents: null, status: 'locked', assignedBy: 'AM', assignedFor: state.user.id }] : [] };
     });
+    if (opciones.compartidoConOtro) {
+      mesa.items[0]!.claims.push({ who: 'other', fraction_bps: 2500, amount_cents: null, status: 'locked' });
+    }
     state.mesas.push(mesa);
     const datos = document.body.dataset;
     datos.lecturas = '0';
@@ -76,13 +101,20 @@ async function preparar(page: Page, opciones: Escenario = {}) {
     let revisionNueva = false;
     api.getReparto = async (...args) => {
       datos.lecturas = String(Number(datos.lecturas) + 1);
+      const numero = Number(datos.lecturas);
+      const falla = opciones.fallasDeLectura?.[numero];
+      if (falla) throw new MockApiError(falla, falla === 404 ? 'item_share_not_applicable' : 'service_unavailable');
+      if (numero === opciones.demorarLectura) await new Promise<void>(r => document.addEventListener('seguir-lectura', () => r(), { once: true }));
       if (opciones.fallaInicial === -1) throw new Error('sin respuesta');
       if (opciones.fallaApertura && Number(datos.lecturas) === 2) throw new MockApiError(503, 'service_unavailable');
       if (opciones.fallaInicial) throw new MockApiError(opciones.fallaInicial, 'item_share_not_applicable');
       const r = await leer(...args);
       const members = Array.from({ length: n }, (_, i) =>
         r.members[i] ?? { ordinal: i, initials: 'AM', mine: false });
-      return { ...r, members, rosterRevision: revisionNueva ? 'b'.repeat(64) : r.rosterRevision };
+      const assignments = opciones.atribucionSinParte
+        ? [...r.assignments, { itemId: mesa.items.at(-1)!.id, assignedByInitials: 'ZZ' }]
+        : r.assignments;
+      return { ...r, members, assignments, rosterRevision: revisionNueva ? 'b'.repeat(64) : r.rosterRevision };
     };
     const enviar = api.repartirPlato.bind(api);
     const respuestas = [...opciones.respuestas ?? []];
@@ -90,6 +122,7 @@ async function preparar(page: Page, opciones: Escenario = {}) {
       const pedidos = JSON.parse(datos.pedidos!);
       pedidos.push([cuerpo, cierre ?? null]);
       datos.pedidos = JSON.stringify(pedidos);
+      if (opciones.demorarEnvio) await new Promise<void>(r => document.addEventListener('seguir-envio', () => r(), { once: true }));
       const respuesta = respuestas.shift();
       switch (respuesta) {
         case 'padron':
@@ -260,7 +293,7 @@ for (const width of [320, 390]) {
     await preparar(page, { platos: 1, respuestas: ['neutro'] });
     await marcar(page);
     const entrada = abrir(page);
-    await entrada.scrollIntoViewIfNeeded(); await foto(page, info, width + '-tira');
+    await encuadrar(entrada); await visibleEnCaptura(entrada); await foto(page, info, width + '-tira');
     await entrada.click();
     await expect(hoja(page).getByRole('button', { name: 'Tú' })).toHaveAttribute('aria-pressed', 'true');
     await foto(page, info, width + '-tu');
@@ -276,26 +309,39 @@ for (const width of [320, 390]) {
     await foto(page, info, width + '-error');
     await asignar(page).click();
     await expect(page.getByRole('button', { name: 'Asignar y cerrar' })).toBeVisible();
+    const cierre = page.getByRole('dialog', { name: 'Con esto se cierra la mesa' });
+    await expect(cierre.getByRole('button', { name: 'Revisar' })).toBeFocused();
+    await visibleEnCaptura(cierre.locator('.sheet-manija'));
+    await visibleEnCaptura(cierre.locator('.sheet-title'));
     await foto(page, info, width + '-cierre');
   });
   test('atribución y resumen sólo en las filas recibidas a ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
-    await preparar(page, { recibidos: 1 });
+    await preparar(page, { recibidos: 1, platos: 4 });
+    await marcar(page, 1);
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    const propia = page.locator('.qc-renglon').nth(1).locator('[data-estado="registrado"]');
+    await expect(propia).toBeVisible();
+    await expect(propia).not.toContainText('Te lo asignó');
+    await expect(propia).not.toHaveAccessibleName(/Te lo asignó/);
     const fila = page.getByRole('group', { name: /Pizza de la casa.*Te lo asignó AM/ });
-    await expect(fila).toBeVisible();
-    await expect(fila).not.toContainText(/\$|Matías/i);
-    await fila.scrollIntoViewIfNeeded(); await foto(page, info, width + '-asignacion');
+    const importe = fila.locator('.qc-parte');
+    await expect(importe).toHaveText('$60');
+    await expect(fila).toHaveAccessibleName(/\$60.*Te lo asignó AM/);
+    await expect(fila).not.toContainText(/\$120|Matías/i);
+    await encuadrar(fila);
+    await visibleEnCaptura(fila.getByText('Te lo asignó AM'));
+    await visibleEnCaptura(importe);
+    await foto(page, info, width + '-asignacion');
     const resumen = page.getByText('Te asignaron 1 plato. Puedes soltarlo si no lo pediste.');
-    await resumen.scrollIntoViewIfNeeded(); await foto(page, info, width + '-resumen');
-    await expect(page.locator('.qc-renglon').nth(1)).not.toContainText('Te lo asignó');
+    await encuadrar(resumen); await visibleEnCaptura(resumen);
+    await foto(page, info, width + '-resumen');
     await fila.getByRole('button', { name: 'Soltar Pizza de la casa' }).click();
     await expect(resumen).toHaveCount(0);
   });
 }
 
-test('al cerrarse se releen sólo una vez las atribuciones y se quitan las acciones', async ({ page }) => {
-  await preparar(page, { recibidos: 2 });
-  await expect(page.getByText('Te asignaron 2 platos. Puedes soltar los que no pediste.')).toBeVisible();
+async function cerrarDesdeOtraCuenta(page: Page) {
   await page.evaluate(async code => {
     const path = '/src/api/mock/store.ts';
     const { state } = await import(/* @vite-ignore */ path) as typeof import('../src/api/mock/store');
@@ -304,6 +350,12 @@ test('al cerrarse se releen sólo una vez las atribuciones y se quitan las accio
     mesa.closure_reason = 'all_items_selected';
     window.dispatchEvent(new Event('focus'));
   }, codigo);
+}
+
+test('al cerrarse se releen sólo una vez las atribuciones y se quitan las acciones', async ({ page }) => {
+  await preparar(page, { recibidos: 2 });
+  await expect(page.getByText('Te asignaron 2 platos. Puedes soltar los que no pediste.')).toBeVisible();
+  await cerrarDesdeOtraCuenta(page);
   await expect(page.getByText(/Pizza de la casa · Te lo asignó AM/)).toBeVisible();
   await expect(page.getByText(/Te asignaron/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Soltar|Dividir con/ })).toHaveCount(0);
@@ -325,6 +377,9 @@ for (const ingles of [false, true]) {
       }
       await entrada.focus(); await page.keyboard.press('Enter');
       const dialogo = hoja(page);
+      await expect(dialogo.getByText(ingles
+        ? "Each person will see their share and can release it while the table is open; you won't be able to undo it."
+        : 'Cada persona verá su parte y podrá soltarla mientras la mesa esté abierta; tú no podrás deshacerlo.', { exact: true })).toBeVisible();
       const fichas = dialogo.locator('.reparto-persona');
       await expect(fichas).toHaveCount(personas);
       await expect(dialogo.getByRole('button', { name: ingles ? 'Cancel' : 'Cancelar' })).toBeFocused();
@@ -501,4 +556,115 @@ test('si otro comensal toma el resto mientras hay borrador, el cierre advierte l
     return { estado: mesa.status, dueños: mesa.items[1]!.claims.map(c => c.who) };
   }, codigo);
   expect(resultado).toEqual({ estado: 'expired', dueños: ['other'] });
+});
+
+async function cambiarParteDeFondo(page: Page, bps: number) {
+  await page.evaluate(async ({ code, bps }) => {
+    const path = '/src/api/mock/store.ts';
+    const { state } = await import(/* @vite-ignore */ path) as typeof import('../src/api/mock/store');
+    const otro = state.mesas.find(m => m.code === code)!.items[1]!;
+    otro.claims = [{ who: 'user', fraction_bps: bps, amount_cents: null, status: 'locked' }];
+    window.dispatchEvent(new Event('focus'));
+  }, { code: codigo, bps });
+}
+
+for (const falla of [false, true]) for (const enVuelo of [false, true]) {
+  test('la hoja conserva la selección durante la relectura ' + (falla ? 'fallida' : 'correcta') + (enVuelo ? ' en vuelo' : ' en reposo'), async ({ page }) => {
+    await preparar(page, { fallasDeLectura: falla ? { 3: 503 } : {}, respuestas: ['demorado'] });
+    await elegirDos(page);
+    if (enVuelo) await asignar(page).click();
+    await cambiarParteDeFondo(page, 2500);
+    await expect.poll(() => lecturas(page)).toBe(3);
+    await expect(hoja(page)).toBeVisible();
+    await expect(hoja(page).getByRole('button', { pressed: true })).toHaveCount(2);
+    await cambiarParteDeFondo(page, 5000);
+    await expect.poll(() => lecturas(page)).toBe(4);
+    if (enVuelo) {
+      await page.evaluate(() => document.dispatchEvent(new Event('terminar-reparto')));
+      await expect(page.getByText(/Listo, dividiste Pizza/)).toBeVisible();
+    } else await page.keyboard.press('Escape');
+    await expect(hoja(page)).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('BUTTON');
+    await expect.poll(() => lecturas(page)).toBe(4 + (enVuelo ? 1 : 0));
+  });
+}
+
+test('el 404 de la apertura cierra de forma definitiva y devuelve el foco a la lista', async ({ page }) => {
+  await preparar(page, { fallasDeLectura: { 2: 404 } });
+  await marcar(page); await abrir(page).click();
+  await expect.poll(() => lecturas(page)).toBe(2);
+  await expect(abrir(page)).toHaveCount(0);
+  await expect(hoja(page)).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.closest('.qc-lista') !== null && document.activeElement?.tagName === 'BUTTON')).toBe(true);
+});
+
+for (const respuesta of ['neutro', 'corregido', 'incierto']) {
+  test('teclado conserva el foco durante el envío y tras ' + respuesta, async ({ page }) => {
+    await preparar(page, { respuestas: [respuesta], demorarEnvio: true, demorarLectura: 3 });
+    await elegirDos(page); await asignar(page).focus(); await page.keyboard.press('Enter');
+    const accion = hoja(page).locator('.reparto-asignar');
+    await expect(accion).toHaveAttribute('aria-disabled', 'true');
+    await expect(accion).toBeFocused();
+    await page.evaluate(() => document.dispatchEvent(new Event('seguir-envio')));
+    await expect(hoja(page).getByRole('alert')).toBeVisible();
+    if (respuesta === 'neutro') {
+      await expect.poll(() => lecturas(page)).toBe(3);
+      await expect(hoja(page).getByRole('button', { pressed: true })).toHaveCount(2);
+      await page.evaluate(() => document.dispatchEvent(new Event('seguir-lectura')));
+    }
+    await expect(accion).toBeFocused();
+  });
+}
+
+for (const vence of [false, true]) {
+  test('reintentar un cierre sin acuse requiere reconocer el desafío ' + (vence ? 'vencido' : 'vigente'), async ({ page }) => {
+    await preparar(page, { platos: 1, respuestas: [vence ? 'vence' : '', 'incierto', 'acuse'] });
+    await elegirDos(page); await asignar(page).click();
+    const confirmar = page.getByRole('button', { name: 'Asignar y cerrar' });
+    await confirmar.click();
+    const reintentar = hoja(page).getByRole('button', { name: 'Reintentar' });
+    await expect(reintentar).toBeVisible();
+    await expect(hoja(page).getByRole('alert')).toBeFocused();
+    if (vence) await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 10000)));
+    await reintentar.click();
+    if (vence) await expect(hoja(page).getByRole('alert')).toContainText('La confirmación venció.');
+    else {
+      await expect(confirmar).toBeVisible();
+      expect(await intentos(page)).toHaveLength(2);
+      await confirmar.click();
+      await expect(confirmar).toHaveCount(0);
+    }
+    const pedidos = await intentos(page);
+    expect(pedidos).toHaveLength(vence ? 2 : 3);
+    if (!vence) expect(pedidos[2]).toEqual(pedidos[1]);
+  });
+}
+
+test('una atribución sin parte propia no cuenta en el resumen ni aparece al cerrar', async ({ page }) => {
+  await preparar(page, { recibidos: 1, atribucionSinParte: true });
+  await expect(page.getByText('Te asignaron 1 plato. Puedes soltarlo si no lo pediste.')).toBeVisible();
+  await cerrarDesdeOtraCuenta(page);
+  await expect(page.getByText('Pizza de la casa · Te lo asignó AM')).toBeVisible();
+  await expect(page.getByText(/Te lo asignó ZZ/)).toHaveCount(0);
+});
+
+test('el nombre accesible de lo asignado conserva quién eligió y anuncia sólo mi importe', async ({ page }) => {
+  await preparar(page, { recibidos: 1, compartidoConOtro: true });
+  const fila = page.locator('.qc-renglon').first().getByRole('group');
+  const quienes = fila.locator('.qc-quien .qc-etiqueta');
+  await expect(quienes).toContainText('Lo eligieron');
+  const texto = await quienes.innerText();
+  const nombre = await fila.getAttribute('aria-label');
+  expect(nombre).toContain(texto);
+  expect(nombre).toContain('Te lo asignó AM');
+  expect(nombre?.match(/\$\d+(?:[,.]\d+)*/g)).toEqual(['$60']);
+  await expect(fila.locator('.qc-parte')).toHaveText('$60');
+});
+
+test('el cierre de la mesa desde otra cuenta devuelve el foco al comprobante', async ({ page }) => {
+  await preparar(page); await elegirDos(page);
+  await cerrarDesdeOtraCuenta(page);
+  await expect(hoja(page)).toHaveCount(0);
+  await expect.poll(() => lecturas(page)).toBe(3);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.matches('.screen button'))).toBe(true);
 });

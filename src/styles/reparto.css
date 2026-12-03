@@ -50,3 +50,8 @@
 }
 .hoja-de-decision:has(.reparto-asignar) .btn, .qc-porciones .reparto-abrir { min-width: 44px; min-height: 44px; }
 .reparto-resumen { margin: 0 0 8px; }
+
+@media (max-height: 600px) {
+  .sheet[data-cierre-reparto] { max-height: 94vh; max-height: 94dvh; }
+}
+.reparto-asignar[aria-disabled="true"] { opacity: .55; }

@@ -948,7 +948,7 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
     avisar: texto => toast(texto, { sobreLaBarra: true }),
     actualizar: () => { void reload(); },
     invitacionPendiente: () => setInvitacionPendiente(true),
-    terminado: (id, nombre) => {
+    terminado: async (id, nombre) => {
       editarBorrador();
       const platos = new Map(seleccionRef.current);
       const denominadores = new Map(denominadoresRef.current);
@@ -960,7 +960,7 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
       setSelectedDenominators(denominadores);
       setAvisoGuardado(null);
       toast(t('Listo, dividiste {0}. Cada persona ya ve su parte.', nombre), { sobreLaBarra: true });
-      void reload();
+      await reload();
     },
   };
 

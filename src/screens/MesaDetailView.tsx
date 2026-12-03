@@ -4,7 +4,7 @@ import { ManijaDeLaHoja } from '../components/ManijaDeLaHoja';
 import '../styles/ux-consumos.css';
 import { origenDelRecorteEnMesa } from '../api/recortePorConsumo';
 import { InformacionDelConsumo } from '../components/InformacionDelConsumo';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIdioma } from '../i18n/idioma';
 import { AppBottomBar } from '../components/AppBottomBar';
@@ -422,6 +422,7 @@ export function sePuedeCerrar(mesa: Pick<MesaDetail, 'my_role' | 'guarantee_mode
  * apaga mientras viaja.
  */
 function HojaAntesDeCerrar({
+  esReparto = false,
   titulo,
   sinDueno,
   renglones,
@@ -435,6 +436,7 @@ function HojaAntesDeCerrar({
   onConfirmar,
 }: {
   titulo: string;
+  esReparto?: boolean;
   sinDueno?: { cantidad: number; montoCents: number } | null;
   renglones: readonly string[];
   mios: readonly { key: string; texto: string }[];
@@ -461,6 +463,7 @@ function HojaAntesDeCerrar({
     <div className="sheet-overlay" onClick={onSalir}>
       <div
         ref={hoja}
+        data-cierre-reparto={esReparto || undefined}
         className="sheet"
         role="dialog"
         aria-modal="true"
@@ -1192,16 +1195,27 @@ export function MesaDetailView({
    * La lista de «¿Qué consumiste?» (y la nota de «Ya pagaste»). Quien no es
    * titular la ve como siempre; en «Tu mesa» (D223) va dentro de «Tus consumos».
    */
-  const [platoADividir, setPlatoADividir] = useState<MesaItem | null>(null);
+  const [platoADividir, setPlatoADividir] = useState<{ plato: MesaItem; acciones: AccionesDelReparto } | null>(null);
   const disparadorDividir = useRef<HTMLButtonElement | null>(null);
-  function salirDeReparto() {
-    setPlatoADividir(null);
-    requestAnimationFrame(() => {
-      const foco = disparadorDividir.current?.isConnected ? disparadorDividir.current
-        : itemsRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])') ?? document.querySelector<HTMLButtonElement>('.screen button');
-      foco?.focus();
-    });
-  }
+  const devolverFocoDeReparto = useCallback(() => {
+    const disparador = disparadorDividir.current;
+    if (!disparador) return;
+    disparadorDividir.current = null;
+    const destino = disparador.isConnected ? disparador
+      : itemsRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])')
+        ?? document.querySelector<HTMLButtonElement>('.screen button:not([disabled])');
+    destino?.focus();
+  }, []);
+  const salirDeReparto = useCallback(() => {
+    if (pantallaRef.current) setPlatoADividir(null);
+    else if (disparadorDividir.current) requestAnimationFrame(devolverFocoDeReparto);
+  }, [devolverFocoDeReparto]);
+  // Al desmontarse la hoja, su efecto libera el fondo inerte antes de recuperar el foco.
+  useEffect(() => {
+    if (!platoADividir) devolverFocoDeReparto();
+  }, [platoADividir, devolverFocoDeReparto]);
+  // El sondeo puede reemplazar todo el detalle por el comprobante de mesa cerrada.
+  useEffect(() => salirDeReparto, [salirDeReparto]);
   const totalAsignados = asignacionesPropias?.size ?? 0;
   const listaDeConsumos = (
     <>
@@ -1292,7 +1306,7 @@ export function MesaDetailView({
             );
           })() : null;
           // El nombre accesible con quién: «Pizza, $185, Lo eligieron AM y LP» (el precio de la línea, nunca el de nadie).
-          const ariaQuien = lineaQuien ? `${t(', {0}', formatMXN(fullPrice))}${t(', {0}', textoQuien)}` : '';
+          const ariaQuien = lineaQuien ? `${atribucion ? '' : t(', {0}', formatMXN(fullPrice))}${t(', {0}', textoQuien)}` : '';
 
           if (sel || registrado) {
             const bps = sel ? (selected.get(i.id) ?? 10000) : i.my_bps;
@@ -1361,7 +1375,7 @@ export function MesaDetailView({
                   })}
                 </div>
                 {accionesReparto && platoRepartible(i) && <button type="button" className="btn btn-ghost reparto-abrir"
-                  onClick={evento => { disparadorDividir.current = evento.currentTarget; setPlatoADividir(i); }}>
+                  onClick={evento => { disparadorDividir.current = evento.currentTarget; setPlatoADividir({ plato: i, acciones: accionesReparto }); }}>
                   <Icon name="users" size={16} /> {t('Dividir con…')}
                 </button>}
                 <button
@@ -1380,7 +1394,7 @@ export function MesaDetailView({
                 data-estado={sel ? 'mio' : 'registrado'}
                 role="group"
                 aria-description={t('Elegido')}
-                aria-label={`${registrado ? `${nombreAria}${t(', {0}', etiquetaDeLoMio(i, t))}` : nombreAria}${atribucion ? t(', {0}', atribucion) : ariaQuien}`}
+                aria-label={`${registrado ? `${nombreAria}${t(', {0}', etiquetaDeLoMio(i, t))}` : nombreAria}${ariaQuien}${atribucion && parte !== null ? t(', {0}', formatMXN(parte)) : ''}${atribucion ? t(', {0}', atribucion) : ''}`}
               >
                 {sel && !editBloqueado ? (
                   <button
@@ -1441,7 +1455,7 @@ export function MesaDetailView({
                 ) : (
                   <span className="qc-pildora qc-pildora--fija">{etiqueta}</span>
                 )}
-                {!atribucion && parte !== null && <span className="qc-parte">{formatMXN(parte)}</span>}
+                {parte !== null && <span className="qc-parte">{formatMXN(parte)}</span>}
               </div>
             );
             return tira ? <>{fila}{tira}</> : fila;
@@ -1899,11 +1913,11 @@ export function MesaDetailView({
           }}
         />
       )}
-      {platoADividir && accionesReparto && <HojaDividirPlato code={code} id={platoADividir.id} nombre={nombreDePlato(platoADividir.name)}
-        original={original} acciones={accionesReparto} salir={salirDeReparto}
-        cierre={(lista, confirmar, revisar, enVuelo) => <HojaAntesDeCerrar titulo={t('Con esto se cierra la mesa')}
-          sinGuardar={[...selected.keys()].some(id => id !== platoADividir.id)}
-          mios={[{ key: platoADividir.id, texto: t('{0} · con {1}', nombreDePlato(platoADividir.name), lista) }]}
+      {platoADividir && <HojaDividirPlato code={code} id={platoADividir.plato.id} nombre={nombreDePlato(platoADividir.plato.name)}
+        original={original} acciones={platoADividir.acciones} salir={salirDeReparto}
+        cierre={(lista, confirmar, revisar, enVuelo) => <HojaAntesDeCerrar esReparto titulo={t('Con esto se cierra la mesa')}
+          sinGuardar={[...selected.keys()].some(id => id !== platoADividir.plato.id)}
+          mios={[{ key: platoADividir.plato.id, texto: t('{0} · con {1}', nombreDePlato(platoADividir.plato.name), lista) }]}
           confirmar={t('Asignar y cerrar')} cerrando={enVuelo} onConfirmar={confirmar} onRevisar={revisar} onSalir={revisar}
           renglones={[t('Con este reparto ya se eligió todo lo de la mesa.'), t('Al confirmar, la mesa se cierra para todos.'),
             t('Quienes reciben una parte ya no podrán corregirla.')]} />} />}

@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { newIdempotencyKey } from '../api';
 import type { CuerpoDeReparto, RepartoLeido } from '../api/reparto';
 import type { SelectionClosureChallenge } from '../api/types';
 import { closureDeadlineValid, decodeSelectionClosureRejection } from '../api/selectionClosure';
 import { extractApiError } from '../api/errors';
 import { useIdioma } from '../i18n/idioma';
-import { cuerpoDeReparto, mapaDeErrores, ordenDeLaHoja, textoDeLaParte, topeDePersonas } from '../screens/repartoView';
+import { cuerpoDeReparto, estadoTrasFallaDeLectura, mapaDeErrores, ordenDeLaHoja, textoDeLaParte, topeDePersonas } from '../screens/repartoView';
 import { HojaDeDecision } from './HojaDeDecision';
 import '../styles/reparto.css';
 
@@ -15,7 +16,7 @@ export interface AccionesDelReparto {
   avisar: (texto: string) => void;
   ocultar: () => void;
   invitacionPendiente: () => void;
-  terminado: (id: string, nombre: string) => void;
+  terminado: (id: string, nombre: string) => Promise<void>;
 }
 
 interface Props {
@@ -42,11 +43,20 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
   const [enVuelo, setEnVuelo] = useState(false);
   const [incierto, setIncierto] = useState<Intento | null>(null);
   const [confirmacion, setConfirmacion] = useState<Intento | null>(null);
+  const [leyendo, setLeyendo] = useState(false);
   const ocupado = useRef(false);
   const generacion = useRef(0);
   const primeraLectura = useRef(true);
-  const leer = useRef(acciones.leer);
-  leer.current = acciones.leer;
+  const botonAsignar = useRef<HTMLButtonElement>(null);
+  const textoDelAviso = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!aviso || confirmacion) return;
+    // Al volver del cierre, la hoja modal coloca primero su foco inicial.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== botonAsignar.current) textoDelAviso.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [aviso, confirmacion]);
   const tope = topeDePersonas(original);
   const k = ordinales.length;
   const personas = ordenDeLaHoja(padron?.members ?? []);
@@ -54,18 +64,23 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
 
   async function cargar(marcarPropia: boolean, anterior?: RepartoLeido) {
     const turno = ++generacion.current;
-    setPadron(null);
-    if (!anterior) elegir([]);
+    setLeyendo(true);
+    if (!anterior) { setPadron(null); elegir([]); }
     setErrorLectura(false);
     try {
-      const lectura = await leer.current();
+      const lectura = await acciones.leer();
       if (turno !== generacion.current) return;
       primeraLectura.current = false;
       setPadron(lectura);
       if (anterior && anterior.rosterRevision === lectura.rosterRevision) return;
       elegir(marcarPropia ? lectura.members.filter(m => m.mine).map(m => m.ordinal) : []);
-    } catch {
-      if (turno === generacion.current) setErrorLectura(true);
+    } catch (err) {
+      if (turno !== generacion.current) return;
+      const { code: codigo, status } = extractApiError(err);
+      if (estadoTrasFallaDeLectura(codigo, status) === 'no_aplica') salir();
+      else setErrorLectura(true);
+    } finally {
+      if (turno === generacion.current) setLeyendo(false);
     }
   }
 
@@ -82,13 +97,20 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
     salir();
   }
 
-  async function enviar(intento: Intento) {
-    if (ocupado.current) return;
-    if (intento.desafio && !incierto && !closureDeadlineValid(intento.desafio.valid_until, Date.now())) {
-      setConfirmacion(null);
-      setAviso(t('La confirmación venció. Revisa tu selección y toca «Continuar» de nuevo.'));
-      return;
+  function desafioVigente(desafio?: SelectionClosureChallenge) {
+    if (!desafio || closureDeadlineValid(desafio.valid_until, Date.now())) return true;
+    setConfirmacion(null);
+    if (incierto) {
+      setIncierto(null);
+      acciones.actualizar();
+      void cargar(false);
     }
+    setAviso(t('La confirmación venció. Revisa tu selección y toca «Continuar» de nuevo.'));
+    return false;
+  }
+
+  async function enviar(intento: Intento) {
+    if (ocupado.current || !desafioVigente(intento.desafio)) return;
     ocupado.current = true;
     setEnVuelo(true);
     setAviso('');
@@ -96,7 +118,7 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
     try {
       await acciones.enviar(intento.cuerpo, intento.desafio);
       if (turno !== generacion.current) return;
-      acciones.terminado(id, nombre);
+      await acciones.terminado(id, nombre);
       salir();
     } catch (err) {
       if (turno !== generacion.current) return;
@@ -152,10 +174,15 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
   }
 
   function asignar() {
-    if (ocupado.current || !padron || confirmacion) return;
-    if (incierto) { void enviar(incierto); return; }
+    if (ocupado.current || leyendo || errorLectura || !padron || confirmacion) return;
+    if (incierto) {
+      if (incierto.desafio) {
+        if (desafioVigente(incierto.desafio)) setConfirmacion(incierto);
+      } else void enviar(incierto);
+      return;
+    }
     const cuerpo = cuerpoDeReparto({ itemId: id, revision: padron.rosterRevision,
-      ordinales, original, clave: crypto.randomUUID() });
+      ordinales, original, clave: newIdempotencyKey() });
     if (cuerpo) void enviar({ cuerpo });
   }
 
@@ -169,19 +196,20 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
   return <HojaDeDecision titulo={t('Dividir {0}', nombre)}
     detalle={t('Elige quiénes lo comparten. Cada quien recibe la misma parte.')}
     cancelar={t('Cancelar')} onCancelar={cancelar}>
-    {!padron && (errorLectura ? <div role="alert">
+    {errorLectura ? <div role="alert">
       {t('No pudimos cargar a las personas de la mesa. Intenta de nuevo.')}
-      <button type="button" className="btn btn-ghost" autoFocus onClick={() => void cargar(primeraLectura.current)}>{t('Reintentar')}</button>
-    </div> : <p role="status">{t('Cargando personas…')}</p>)}
+      <button type="button" className="btn btn-ghost" autoFocus onClick={() => void cargar(primeraLectura.current, padron ?? undefined)}>{t('Reintentar')}</button>
+    </div> : !padron && <p role="status">{t('Cargando personas…')}</p>}
     {padron && <SeleccionDelReparto personas={personas} ordinales={ordinales} tope={tope}
-      congelada={enVuelo || !!incierto} alternar={ordinal => {
+      congelada={enVuelo || leyendo || errorLectura || !!incierto} alternar={ordinal => {
         if (ocupado.current) return;
         setAviso('');
         elegir(prev => prev.includes(ordinal) ? prev.filter(o => o !== ordinal) : [...prev, ordinal]);
       }} />}
-    {aviso && <p role="alert">{aviso}</p>}
+    {aviso && <p ref={textoDelAviso} tabIndex={-1} role="alert">{aviso}</p>}
     <p id={avisoId}>{t('Cada persona verá su parte y podrá soltarla mientras la mesa esté abierta; tú no podrás deshacerlo.')}</p>
-    <button type="button" className="btn btn-navy reparto-asignar" disabled={!padron || k < 2 || k > tope || enVuelo}
+    <button type="button" ref={botonAsignar} className="btn btn-navy reparto-asignar" disabled={!padron || k < 2 || k > tope}
+        aria-disabled={enVuelo || leyendo || errorLectura || undefined}
         aria-describedby={avisoId} onClick={asignar}>{enVuelo ? t('Asignando…') : incierto ? t('Reintentar') : t('Asignar')}</button>
   </HojaDeDecision>;
 }
