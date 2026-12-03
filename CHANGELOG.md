@@ -1,3 +1,8 @@
+## 0.294.2 · 2026-12-02
+
+- Al reintentar la lectura de personas, el foco vuelve a la lista. Una vez confirmado el reparto, se puede cerrar la hoja con Cancelar o Escape mientras se actualiza la mesa.
+- El auditor de secretos devuelve un error si el rango carece de commits.
+
 ## 0.294.1 · 2026-12-02
 
 - En «Dividir», los avisos de confirmación indican cuándo volver a tocar «Asignar». Si vence un cierre sin acuse, la hoja conserva las personas elegidas mientras siga vigente la lista de la mesa.

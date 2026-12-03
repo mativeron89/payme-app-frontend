@@ -18,6 +18,7 @@ interface Escenario {
   fallasDeLectura?: Record<number, number>;
   demorarLectura?: number;
   demorarEnvio?: boolean;
+  demorarDetalleTrasAcuse?: boolean;
   atribucionSinParte?: boolean;
   compartidoConOtro?: boolean;
 }
@@ -94,7 +95,13 @@ async function preparar(page: Page, opciones: Escenario = {}) {
     datos.detalles = '0';
     const detalle = api.getMesa.bind(api);
     api.getMesa = async (...args) => {
-      if (args[0] === codigo) datos.detalles = String(Number(datos.detalles) + 1);
+      if (args[0] === codigo) {
+        datos.detalles = String(Number(datos.detalles) + 1);
+        if (opciones.demorarDetalleTrasAcuse && datos.conAcuse === 'si') {
+          datos.detallePendiente = 'si';
+          await new Promise<void>(r => document.addEventListener('seguir-detalle', () => r(), { once: true }));
+        }
+      }
       return detalle(...args);
     };
     const leer = api.getReparto.bind(api);
@@ -109,7 +116,7 @@ async function preparar(page: Page, opciones: Escenario = {}) {
       if (opciones.fallaApertura && Number(datos.lecturas) === 2) throw new MockApiError(503, 'service_unavailable');
       if (opciones.fallaInicial) throw new MockApiError(opciones.fallaInicial, 'item_share_not_applicable');
       const r = await leer(...args);
-      const members = Array.from({ length: n }, (_, i) =>
+      const members = Array.from({ length: revisionNueva ? n - 1 : n }, (_, i) =>
         r.members[i] ?? { ordinal: i, initials: 'AM', mine: false });
       const assignments = opciones.atribucionSinParte
         ? [...r.assignments, { itemId: mesa.items.at(-1)!.id, assignedByInitials: 'ZZ' }]
@@ -128,7 +135,12 @@ async function preparar(page: Page, opciones: Escenario = {}) {
         case 'padron':
           revisionNueva = true;
           throw new MockApiError(409, 'item_share_roster_changed');
-        case 'acuse': return { itemId: cuerpo.item_id, shared: true };
+        case 'incierto-padron-nuevo':
+          revisionNueva = true;
+          throw new MockApiError(503, 'service_unavailable');
+        case 'acuse':
+          datos.conAcuse = 'si';
+          return { itemId: cuerpo.item_id, shared: true };
         case 'incierto': throw new MockApiError(503, 'service_unavailable');
         case 'demorado':
           await new Promise<void>(resolve => document.addEventListener('terminar-reparto', () => resolve(), { once: true }));
@@ -618,8 +630,54 @@ for (const respuesta of ['neutro', 'corregido', 'incierto']) {
       await reintentar.press('Enter');
       await expect(hoja(page).getByRole('button', { name: 'Tú', exact: true })).toBeEnabled();
       await expect(hoja(page).getByRole('button', { pressed: true })).toHaveCount(2);
+      const personas = hoja(page).getByRole('group', { name: 'Personas de la mesa' });
+      expect(await personas.evaluate(lista => lista.contains(document.activeElement)
+        || document.activeElement === lista.closest('[role="dialog"]')?.querySelector('[role="alert"]'))).toBe(true);
       expect(await lecturas(page)).toBe(4);
     } else await expect(accion).toBeFocused();
+  });
+}
+
+test('al vencer un cierre incierto con otro padrón relee las personas, refresca la mesa y vacía las fichas', async ({ page }) => {
+  await preparar(page, { platos: 1, respuestas: ['vence', 'incierto-padron-nuevo'] });
+  await elegirDos(page);
+  await asignar(page).click();
+  await page.getByRole('button', { name: 'Asignar y cerrar' }).click();
+  const reintentar = hoja(page).getByRole('button', { name: 'Reintentar' });
+  await expect(reintentar).toBeVisible();
+  await expect(hoja(page).getByRole('button', { pressed: true })).toHaveCount(2);
+  const fichas = hoja(page).getByRole('group', { name: 'Personas de la mesa' }).getByRole('button');
+  await expect(fichas).toHaveCount(5);
+  expect(await lecturas(page)).toBe(2);
+  const detalles = () => page.locator('body').evaluate(b => Number(b.dataset.detalles));
+  const antes = await detalles();
+  await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 10000)));
+  await reintentar.click();
+  // El sondeo periódico de la mesa tarda 10 s y no cuenta como refresco de la hoja.
+  await expect.poll(detalles, { timeout: 2500 }).toBeGreaterThan(antes);
+  await expect.poll(() => lecturas(page), { timeout: 2500 }).toBe(3);
+  await expect(hoja(page).getByRole('button', { name: 'Tú' })).toBeEnabled();
+  await expect(hoja(page).getByRole('button', { pressed: true })).toHaveCount(0);
+  await expect(fichas).toHaveCount(4);
+  await expect(asignar(page)).toBeDisabled();
+  expect(await intentos(page)).toHaveLength(2);
+});
+
+for (const gesto of ['Cancelar', 'Escape']) {
+  test('después del acuse permite ' + gesto + ' durante la relectura de la mesa', async ({ page }) => {
+    await preparar(page, { respuestas: ['acuse'], demorarDetalleTrasAcuse: true });
+    await elegirDos(page);
+    await asignar(page).click();
+    await expect(page.getByText(/Listo, dividiste Pizza/)).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-detalle-pendiente', 'si');
+    await expect(hoja(page).getByRole('button', { name: 'Asignando…' })).toHaveCount(0);
+    await expect(asignar(page)).toBeDisabled();
+    if (gesto === 'Escape') await page.keyboard.press('Escape');
+    else await hoja(page).getByRole('button', { name: 'Cancelar' }).click();
+    await expect(hoja(page)).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('BUTTON');
+    await page.evaluate(() => document.dispatchEvent(new Event('seguir-detalle')));
+    expect(await intentos(page)).toHaveLength(1);
   });
 }
 

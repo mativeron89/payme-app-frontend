@@ -141,8 +141,8 @@ fi
 # Un mensaje recibe las mismas reglas que el contenido fuera del espejo.
 cat "$mensajes_file" >> "$diff_file" && cat "$mensajes_file" >> "$resto_file" || exit 2
 if [ -z "$commits" ]; then
-  echo "⚠️  el rango no contiene commits: NO se auditó nada."
-  exit 0
+  echo "🔴 Rango vacío: no hay commits ni líneas que auditar." >&2
+  exit 2
 fi
 
 # VALORES con forma de secreto. Cada patrón exige prefijo Y cuerpo, o

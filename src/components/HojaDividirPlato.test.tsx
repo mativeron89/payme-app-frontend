@@ -26,6 +26,7 @@ describe('Dividir un plato en partes iguales', () => {
 
   it('mantiene el padrón entero, incluso con iniciales repetidas, y distingue a quien mira', () => {
     const html = selector([0]);
+    expect(html).toMatch(/<div[^>]*tabindex="-1"[^>]*role="group"[^>]*aria-label="Personas de la mesa"/i);
     expect(html.match(/aria-pressed=/g)).toHaveLength(50);
     expect(html.match(/aria-label="AM"/g)).toHaveLength(49);
     expect(html).toContain('aria-label="Tú" aria-pressed="true"');

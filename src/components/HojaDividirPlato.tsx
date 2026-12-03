@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { newIdempotencyKey } from '../api';
 import type { CuerpoDeReparto, RepartoLeido } from '../api/reparto';
 import type { SelectionClosureChallenge } from '../api/types';
@@ -40,7 +40,8 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
   const [ordinales, elegir] = useState<number[]>([]);
   const [aviso, setAviso] = useState('');
   const [errorLectura, setErrorLectura] = useState(false);
-  const [enVuelo, setEnVuelo] = useState(false);
+  const [envio, setEnvio] = useState<'listo' | 'enVuelo' | 'conAcuse'>('listo');
+  const enVuelo = envio === 'enVuelo';
   const [incierto, setIncierto] = useState<Intento | null>(null);
   const [confirmacion, setConfirmacion] = useState<Intento | null>(null);
   const [leyendo, setLeyendo] = useState(false);
@@ -57,6 +58,16 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
     });
     return () => cancelAnimationFrame(frame);
   }, [aviso, confirmacion]);
+  const lista = useRef<HTMLDivElement>(null);
+  const carga = useRef<HTMLParagraphElement>(null);
+  const enfocarTrasReintento = useRef(false);
+  useLayoutEffect(() => {
+    if (!enfocarTrasReintento.current) return;
+    // Sólo recuperamos el foco perdido al desmontar Reintentar o Cargando.
+    if (document.activeElement === document.body) (lista.current ?? carga.current)?.focus();
+    if (!leyendo) enfocarTrasReintento.current = false;
+  }, [leyendo, padron, errorLectura]);
+
   const tope = topeDePersonas(original);
   const k = ordinales.length;
   const personas = ordenDeLaHoja(padron?.members ?? []);
@@ -92,8 +103,8 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
   }, []);
 
   function cancelar() {
-    if (ocupado.current) return;
-    if (incierto) acciones.actualizar();
+    if (ocupado.current && envio !== 'conAcuse') return;
+    if (incierto && envio !== 'conAcuse') acciones.actualizar();
     salir();
   }
 
@@ -112,14 +123,17 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
   async function enviar(intento: Intento) {
     if (ocupado.current || !desafioVigente(intento.desafio)) return;
     ocupado.current = true;
-    setEnVuelo(true);
+    setEnvio('enVuelo');
     setAviso('');
     const turno = generacion.current;
     try {
       await acciones.enviar(intento.cuerpo, intento.desafio);
       if (turno !== generacion.current) return;
+      setEnvio('conAcuse');
+      setIncierto(null);
+      setConfirmacion(null);
       await acciones.terminado(id, nombre);
-      salir();
+      if (turno === generacion.current) salir();
     } catch (err) {
       if (turno !== generacion.current) return;
       const { code: codigo, status, extra } = extractApiError(err);
@@ -169,7 +183,7 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
       }
     } finally {
       ocupado.current = false;
-      setEnVuelo(false);
+      setEnvio('listo');
     }
   }
 
@@ -198,10 +212,13 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
     cancelar={t('Cancelar')} onCancelar={cancelar}>
     {errorLectura ? <div role="alert">
       {t('No pudimos cargar a las personas de la mesa. Intenta de nuevo.')}
-      <button type="button" className="btn btn-ghost" autoFocus onClick={() => void cargar(primeraLectura.current, padron ?? undefined)}>{t('Reintentar')}</button>
-    </div> : !padron && <p role="status">{t('Cargando personas…')}</p>}
-    {padron && <SeleccionDelReparto personas={personas} ordinales={ordinales} tope={tope}
-      congelada={enVuelo || leyendo || errorLectura || !!incierto} alternar={ordinal => {
+      <button type="button" className="btn btn-ghost" autoFocus onClick={() => {
+        enfocarTrasReintento.current = true;
+        void cargar(primeraLectura.current, padron ?? undefined);
+      }}>{t('Reintentar')}</button>
+    </div> : !padron && <p ref={carga} tabIndex={-1} role="status">{t('Cargando personas…')}</p>}
+    {padron && <SeleccionDelReparto lista={lista} personas={personas} ordinales={ordinales} tope={tope}
+      congelada={envio !== 'listo' || leyendo || errorLectura || !!incierto} alternar={ordinal => {
         if (ocupado.current) return;
         setAviso('');
         elegir(prev => prev.includes(ordinal) ? prev.filter(o => o !== ordinal) : [...prev, ordinal]);
@@ -209,19 +226,20 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
     {aviso && <p ref={textoDelAviso} tabIndex={-1} role="alert">{aviso}</p>}
     <p id={avisoId}>{t('Cada persona verá su parte y podrá soltarla mientras la mesa esté abierta; tú no podrás deshacerlo.')}</p>
     <button type="button" ref={botonAsignar} className="btn btn-navy reparto-asignar" disabled={!padron || k < 2 || k > tope}
-        aria-disabled={enVuelo || leyendo || errorLectura || undefined}
+        aria-disabled={envio !== 'listo' || leyendo || errorLectura || undefined}
         aria-describedby={avisoId} onClick={asignar}>{enVuelo ? t('Asignando…') : incierto ? t('Reintentar') : t('Asignar')}</button>
   </HojaDeDecision>;
 }
 
-export function SeleccionDelReparto({ personas, ordinales, tope, congelada, alternar }: {
+export function SeleccionDelReparto({ lista, personas, ordinales, tope, congelada, alternar }: {
+  lista?: Ref<HTMLDivElement>;
   personas: ReturnType<typeof ordenDeLaHoja>; ordinales: readonly number[]; tope: number;
   congelada: boolean; alternar: (ordinal: number) => void;
 }) {
   const { t } = useIdioma();
   const k = ordinales.length;
   return <>
-    <div className="reparto-personas" role="group" aria-label={t('Personas de la mesa')}>
+    <div ref={lista} tabIndex={-1} className="reparto-personas" role="group" aria-label={t('Personas de la mesa')}>
       {personas.map(p => {
         const marcada = ordinales.includes(p.ordinal);
         const alTope = !marcada && k >= tope;
