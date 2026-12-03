@@ -681,6 +681,45 @@ for (const gesto of ['Cancelar', 'Escape']) {
   });
 }
 
+test('Escape cierra la hoja después del acuse de asignar y cerrar, con la relectura retenida', async ({ page }) => {
+  await preparar(page, { platos: 1, respuestas: ['', 'acuse'], demorarDetalleTrasAcuse: true });
+  await elegirDos(page);
+  await asignar(page).click();
+  const cierre = page.getByRole('dialog', { name: 'Con esto se cierra la mesa' });
+  await cierre.getByRole('button', { name: 'Asignar y cerrar' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-detalle-pendiente', 'si');
+  await expect(page.getByText(/Listo, dividiste Pizza/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await intentos(page)).toHaveLength(2);
+  await page.evaluate(() => document.dispatchEvent(new Event('seguir-detalle')));
+});
+
+test('la relectura de un reparto cancelado después del acuse conserva la hoja del segundo plato', async ({ page }) => {
+  await preparar(page, { respuestas: ['acuse'], demorarDetalleTrasAcuse: true });
+  await elegirDos(page);
+  await asignar(page).click();
+  await expect(page.locator('body')).toHaveAttribute('data-detalle-pendiente', 'si');
+  await hoja(page).getByRole('button', { name: 'Cancelar' }).click();
+  await marcar(page, 1);
+  await abrir(page).click();
+  const segunda = page.getByRole('dialog', { name: 'Dividir Taco 1', exact: true });
+  await expect(segunda.getByRole('button', { name: 'Tú' })).toBeEnabled();
+
+  // El cambio en la fila acredita que la respuesta retenida llegó a la pantalla.
+  await page.evaluate(async code => {
+    const ruta = '/src/api/mock/store.ts';
+    const { state } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/mock/store');
+    state.mesas.find(m => m.code === code)!.items[0]!.name = 'Pizza actualizada';
+    document.dispatchEvent(new Event('seguir-detalle'));
+  }, codigo);
+  await expect(page.locator('.qc-renglon').first()).toContainText('Pizza actualizada');
+  await expect(segunda).toBeVisible();
+  await segunda.getByRole('button', { name: 'AM', exact: true }).click();
+  await expect(segunda.getByRole('button', { pressed: true })).toHaveCount(2);
+  expect(await intentos(page)).toHaveLength(1);
+});
+
 for (const vence of [false, true]) {
   test('reintentar un cierre sin acuse requiere reconocer el desafío ' + (vence ? 'vencido' : 'vigente'), async ({ page }) => {
     await preparar(page, { platos: 1, respuestas: [vence ? 'vence' : '', 'incierto', 'acuse'] });

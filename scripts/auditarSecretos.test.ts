@@ -786,6 +786,22 @@ process.exit(result.status ?? 78);
     expect(result.stderr).toContain('fuera de alcance');
   });
 
+  it('rechaza el rango vacío y audita un cambio limpio desde el SHA base de CI', () => {
+    const { dir, base } = repoConCambio('export const cantidad = 2;');
+    const auditar = (desde: string) => spawnSync('bash', ['scripts/auditar-secretos.sh', desde], {
+      cwd: dir, env: entornoGit, encoding: 'utf8',
+    });
+
+    const vacio = auditar(git(dir, 'rev-parse', 'HEAD'));
+    expect(vacio.status).toBe(2);
+    expect(vacio.stderr).toContain('Rango vacío');
+
+    expect(git(dir, 'rev-list', '--count', base + '..HEAD')).toBe('1');
+    const cambio = auditar(base);
+    expect(cambio.status, cambio.stderr).toBe(0);
+    expect(cambio.stdout).toMatch(/[1-9]\d* líneas del diff y mensajes auditados, cero valores con forma de secreto/);
+  });
+
   it('CI entrega una base alcanzable y no vacía tanto en push como en PR', () => {
     const ci = readFileSync(join(RAIZ, '.github', 'workflows', 'ci.yml'), 'utf8');
     expect(ci).toContain('fetch-depth: 0');
