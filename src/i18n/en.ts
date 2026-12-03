@@ -1653,4 +1653,8 @@ export const EN: Record<string, string> = {
   "Al confirmar, la mesa se cierra para todos.": "When you confirm, the table closes for everyone.",
   "Quienes reciben una parte ya no podrán corregirla.": "People who receive a share will no longer be able to correct it.",
   // C356 · fin
+  // C357 · inicio
+  "La confirmación venció. Revisa tu selección y toca «Asignar» de nuevo.": "The confirmation expired. Review your selection and tap Assign again.",
+  "No pudimos verificar la confirmación de cierre. Revisa tu selección y toca «Asignar» de nuevo.": "We could not verify the closing confirmation. Review your selection and tap Assign again.",
+  // C357 · fin
 };

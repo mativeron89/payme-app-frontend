@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { traducir } from '../i18n/idioma';
 import { ordenDeLaHoja } from '../screens/repartoView';
 import { SeleccionDelReparto } from './HojaDividirPlato';
 
@@ -13,6 +14,16 @@ function selector(ordinales: number[], tope = 20) {
 }
 
 describe('Dividir un plato en partes iguales', () => {
+  it.each([
+    ['La confirmación venció. Revisa tu selección y toca «Asignar» de nuevo.',
+      'The confirmation expired. Review your selection and tap Assign again.'],
+    ['No pudimos verificar la confirmación de cierre. Revisa tu selección y toca «Asignar» de nuevo.',
+      'We could not verify the closing confirmation. Review your selection and tap Assign again.'],
+  ])('nombra el botón de la hoja en ambos idiomas: %s', (es, en) => {
+    expect(traducir(es, 'es')).toBe(es);
+    expect(traducir(es, 'en')).toBe(en);
+  });
+
   it('mantiene el padrón entero, incluso con iniciales repetidas, y distingue a quien mira', () => {
     const html = selector([0]);
     expect(html.match(/aria-pressed=/g)).toHaveLength(50);

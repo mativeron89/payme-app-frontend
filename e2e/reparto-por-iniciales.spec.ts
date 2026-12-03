@@ -103,8 +103,8 @@ async function preparar(page: Page, opciones: Escenario = {}) {
       datos.lecturas = String(Number(datos.lecturas) + 1);
       const numero = Number(datos.lecturas);
       const falla = opciones.fallasDeLectura?.[numero];
-      if (falla) throw new MockApiError(falla, falla === 404 ? 'item_share_not_applicable' : 'service_unavailable');
       if (numero === opciones.demorarLectura) await new Promise<void>(r => document.addEventListener('seguir-lectura', () => r(), { once: true }));
+      if (falla) throw new MockApiError(falla, falla === 404 ? 'item_share_not_applicable' : 'service_unavailable');
       if (opciones.fallaInicial === -1) throw new Error('sin respuesta');
       if (opciones.fallaApertura && Number(datos.lecturas) === 2) throw new MockApiError(503, 'service_unavailable');
       if (opciones.fallaInicial) throw new MockApiError(opciones.fallaInicial, 'item_share_not_applicable');
@@ -260,7 +260,7 @@ test('desafío válido sólo confirma por gesto y el inválido vuelve con el avi
   await preparar(page, { platos: 1, respuestas: ['desafio-invalido'] });
   await elegirDos(page);
   await asignar(page).click();
-  await expect(hoja(page).getByRole('alert')).toContainText('No pudimos verificar la confirmación de cierre.');
+  await expect(hoja(page).getByRole('alert')).toHaveText('No pudimos verificar la confirmación de cierre. Revisa tu selección y toca «Asignar» de nuevo.');
   const cierre = page.getByRole('dialog', { name: 'Con esto se cierra la mesa' });
   await expect(cierre).toHaveCount(0);
   expect(await intentos(page)).toHaveLength(1);
@@ -517,7 +517,7 @@ test('la confirmación vencida evita el segundo pedido', async ({ page }) => {
   await expect(cerrar).toBeVisible();
   await page.clock.fastForward(6000);
   await cerrar.click();
-  await expect(hoja(page).getByRole('alert')).toContainText('La confirmación venció.');
+  await expect(hoja(page).getByRole('alert')).toHaveText('La confirmación venció. Revisa tu selección y toca «Asignar» de nuevo.');
   expect(await intentos(page)).toHaveLength(1);
 });
 
@@ -600,7 +600,8 @@ test('el 404 de la apertura cierra de forma definitiva y devuelve el foco a la l
 
 for (const respuesta of ['neutro', 'corregido', 'incierto']) {
   test('teclado conserva el foco durante el envío y tras ' + respuesta, async ({ page }) => {
-    await preparar(page, { respuestas: [respuesta], demorarEnvio: true, demorarLectura: 3 });
+    await preparar(page, { respuestas: [respuesta], demorarEnvio: true, demorarLectura: 3,
+      fallasDeLectura: respuesta === 'neutro' ? { 3: 503 } : undefined });
     await elegirDos(page); await asignar(page).focus(); await page.keyboard.press('Enter');
     const accion = hoja(page).locator('.reparto-asignar');
     await expect(accion).toHaveAttribute('aria-disabled', 'true');
@@ -610,9 +611,15 @@ for (const respuesta of ['neutro', 'corregido', 'incierto']) {
     if (respuesta === 'neutro') {
       await expect.poll(() => lecturas(page)).toBe(3);
       await expect(hoja(page).getByRole('button', { pressed: true })).toHaveCount(2);
+      await expect(accion).toBeFocused();
       await page.evaluate(() => document.dispatchEvent(new Event('seguir-lectura')));
-    }
-    await expect(accion).toBeFocused();
+      const reintentar = hoja(page).getByRole('button', { name: 'Reintentar', exact: true });
+      await expect(reintentar).toBeFocused();
+      await reintentar.press('Enter');
+      await expect(hoja(page).getByRole('button', { name: 'Tú', exact: true })).toBeEnabled();
+      await expect(hoja(page).getByRole('button', { pressed: true })).toHaveCount(2);
+      expect(await lecturas(page)).toBe(4);
+    } else await expect(accion).toBeFocused();
   });
 }
 
@@ -627,16 +634,31 @@ for (const vence of [false, true]) {
     await expect(hoja(page).getByRole('alert')).toBeFocused();
     if (vence) await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 10000)));
     await reintentar.click();
-    if (vence) await expect(hoja(page).getByRole('alert')).toContainText('La confirmación venció.');
-    else {
+    if (vence) {
+      await expect(hoja(page).getByRole('alert')).toHaveText('La confirmación venció. Revisa tu selección y toca «Asignar» de nuevo.');
+      expect(await intentos(page)).toHaveLength(2);
+      await expect(hoja(page).getByRole('button', { pressed: true })).toHaveCount(2);
+      await expect(asignar(page)).toBeEnabled();
+      await hoja(page).getByRole('button', { name: 'AM', exact: true }).click();
+      await hoja(page).getByRole('button', { name: 'LP', exact: true }).click();
+      await asignar(page).click();
+      await expect(hoja(page)).toHaveCount(0);
+    } else {
       await expect(confirmar).toBeVisible();
       expect(await intentos(page)).toHaveLength(2);
       await confirmar.click();
       await expect(confirmar).toHaveCount(0);
     }
     const pedidos = await intentos(page);
-    expect(pedidos).toHaveLength(vence ? 2 : 3);
-    if (!vence) expect(pedidos[2]).toEqual(pedidos[1]);
+    expect(pedidos).toHaveLength(3);
+    if (vence) {
+      const [nuevo, confirmacion] = pedidos[2]!;
+      expect(nuevo.idempotency_key).toBeTruthy();
+      expect(nuevo.idempotency_key).not.toBe(pedidos[1]![0].idempotency_key);
+      expect(nuevo.portions.map(p => p.ordinal)).toEqual([1, 2]);
+      expect(nuevo).not.toHaveProperty('closure_confirmation');
+      expect(confirmacion).toBeNull();
+    } else expect(pedidos[2]).toEqual(pedidos[1]);
   });
 }
 

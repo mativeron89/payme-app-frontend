@@ -1,3 +1,7 @@
+## 0.294.1 · 2026-12-02
+
+- En «Dividir», los avisos de confirmación indican cuándo volver a tocar «Asignar». Si vence un cierre sin acuse, la hoja conserva las personas elegidas mientras siga vigente la lista de la mesa.
+
 ## 0.294.0 · 2026-12-02
 
 - En una mesa por consumo sin garantía, «Dividir con…» permite asignar partes iguales por iniciales. Cada persona puede soltar su parte mientras la mesa siga abierta. El cierre requiere confirmación.

@@ -103,9 +103,9 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
     if (incierto) {
       setIncierto(null);
       acciones.actualizar();
-      void cargar(false);
+      void cargar(false, padron ?? undefined);
     }
-    setAviso(t('La confirmación venció. Revisa tu selección y toca «Continuar» de nuevo.'));
+    setAviso(t('La confirmación venció. Revisa tu selección y toca «Asignar» de nuevo.'));
     return false;
   }
 
@@ -130,7 +130,7 @@ export function HojaDividirPlato({ acciones, code, id, nombre, original, salir, 
         case 'cierre_requerido': {
           const rechazo = decodeSelectionClosureRejection(codigo, status, extra, { mesaCode: code, mode: 'consumo' });
           if (rechazo?.challenge) setConfirmacion({ cuerpo: intento.cuerpo, desafio: rechazo.challenge });
-          else setAviso(t('No pudimos verificar la confirmación de cierre. Revisa tu selección y toca «Continuar» de nuevo.'));
+          else setAviso(t('No pudimos verificar la confirmación de cierre. Revisa tu selección y toca «Asignar» de nuevo.'));
           break;
         }
         case 'sin_respuesta':
