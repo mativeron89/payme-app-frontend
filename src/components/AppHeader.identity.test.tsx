@@ -16,20 +16,22 @@ const headerCalls = (source: string): string[] => (
 );
 
 describe('cabeceras autenticadas · identidad propia por nombre', () => {
-  it('las tres variantes muestran nombre completo y jamás aceptan un fallback payme_id', () => {
-    const name = 'Sofía Fernández';
-    const html = [
-      renderToStaticMarkup(<AppHeader userName={name} />),
-      renderToStaticMarkup(<AppHeaderBack userName={name} onBack={() => undefined} />),
-      renderToStaticMarkup(<AppHeaderFlow userName={name} onBack={() => undefined} />),
-    ].join('\n');
-
-    expect(html.match(/Sofía Fernández/g)).toHaveLength(3);
-    expect(html.match(/class="hdr-symbol"/g)).toHaveLength(3);
-    expect(html.match(/class="hdr-logo"/g)).toHaveLength(3);
-    expect(html).not.toContain('payme_mx_');
+  it('primer nivel conserva la identidad y nunca acepta un fallback payme_id', () => {
+    const html = renderToStaticMarkup(<AppHeader userName="Sofía Fernández" />);
+    expect(html).toContain('Sofía Fernández');
+    expect(html).toContain('class="hdr-symbol"');
     expect(HEADER_SOURCE).not.toMatch(/\bpaymeId\b/);
     expect(HEADER_SOURCE).not.toContain('hdr-id');
+  });
+
+  it.each([AppHeaderBack, AppHeaderFlow])('D1088 · sólo la palabra PayMe, accesible, y Volver antes de Avisos', (Header) => {
+    const html = renderToStaticMarkup(<Header userName="Sofía Fernández" onBack={() => undefined} />);
+    expect(html).toContain('role="img" aria-label="PayMe"');
+    expect(html).toContain('<span class="hdr-logo">Pay<span class="hdr-logo-me">Me</span></span>');
+    expect(html).not.toMatch(/Sofía|Fernández|hdr-user|hdr-saludo|hdr-symbol|Hola/);
+    expect(html.match(/<button[^>]*>/g)?.map(button => button.match(/class="([^"]+)"/)?.[1]))
+      .toEqual(['hdr-back', 'hdr-bell']);
+    expect(html).toContain('Volver</button>');
   });
 
   it('sin un nombre presentable deja el slot vacío y conserva el logo', () => {

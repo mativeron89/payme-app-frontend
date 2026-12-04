@@ -14,14 +14,8 @@ import './encabezadoInicio.css';
  * SISTEMA_DISENO.md §5 bis · A y · B.
  *
  * Son componentes COMPARTIDOS: ninguna pantalla inventa su propio encabezado.
- * Entran sin call sites; cada pantalla los adopta cuando se implementa
- * (paso 3 de la orden visual).
- *
- * Regla conceptual que separa las variantes, y que no es un detalle:
- * **si una pantalla tiene el logo arriba, es de primer nivel.** No puede tener
- * flecha de volver ni dejar activa otra entrada de la barra. El spec lo llama
- * "un error conceptual, no un detalle" — es el error que Mati detectó y que
- * terminó fusionando `s-account` dentro de las pestañas de Inicio.
+ * En el Inicio la marca acompaña al saludo. Las secundarias comparten la misma
+ * palabra centrada, con «Volver» debajo (D1088).
  */
 
 function PalabraPayMe() {
@@ -53,12 +47,16 @@ function PalabraPayMe() {
  *
  * `Pay` en blanco + `Me` en teal — 7.46:1 sobre la banda navy.
  */
-export function PayMeLogo({ size }: { size?: number }) {
+export function PayMeLogo({ size, soloPalabra = false }: { size?: number; soloPalabra?: boolean }) {
+  const { t } = useIdioma();
   /* El `size` (y el font-size en general) va en `.hdr-mark`, NO en el
      wordmark: el símbolo mide `1.2em` en CSS (regla de composición 283d88d),
      así que escalar el contenedor escala LOS DOS y la proporción no se puede
      romper por ajustar uno solo. El SVG no lleva width/height: los gobierna
      esa misma regla — un atributo acá sería una segunda copia del tamaño. */
+  if (soloPalabra) {
+    return <span className="hdr-mark" role="img" aria-label={t('PayMe')}><PalabraPayMe /></span>;
+  }
   return (
     <span className="hdr-mark" style={size ? { fontSize: size } : undefined}>
       <svg className="hdr-symbol" viewBox="0 0 76 76" aria-hidden="true" focusable="false">
@@ -71,27 +69,6 @@ export function PayMeLogo({ size }: { size?: number }) {
   );
 }
 
-function HeaderIdentity({ userName }: { userName?: string }) {
-  return (
-    <span className="hdr-user-group">
-      <PayMeLogo />
-      {userName && <span className="hdr-user">{userName}</span>}
-    </span>
-  );
-}
-
-/**
- * E173-2 · 5 toques en el logo abren el diagnóstico de pantalla
- * (`DiagnosticoPantalla`). Oculto a propósito: es para medir el iPhone de Mati,
- * no una función de la app. El logo no pasa a ser un botón: no entra en el
- * orden de tabulación ni cambia lo que anuncia el lector.
- *
- * Sólo en las cabeceras de primer nivel y de subpantalla (`AppHeader`,
- * `AppHeaderBack`), NUNCA en la de flujo (`AppHeaderFlow`): ésa es la de la
- * pantalla de pago, y su censo (P36, `censoSuperficiesPago.test.ts`) no admite
- * superficies interactivas sin enumerar. El diagnóstico no tiene nada que hacer
- * en un cobro.
- */
 /**
  * C318 · D1034 · el saludo del Inicio: «Hola, {nombre de pila}» (o «Hola» sin nombre) y la manito. La manito es
  * decorativa (`aria-hidden`): el lector lee «Hola, Sofía» y no «mano saludando».
@@ -108,11 +85,19 @@ function Saludo({ nombreDePila }: { nombreDePila?: string }) {
   );
 }
 
-function HeaderIdentityConDiagnostico({ userName, saludo }: {
-  userName?: string;
-  /** C318 · D1034 · sólo el Inicio: el toque del diagnóstico queda en el saludo. */
-  saludo?: { readonly nombreDePila?: string };
-}) {
+/**
+ * E173-2 · 5 toques en el logo abren el diagnóstico de pantalla
+ * (`DiagnosticoPantalla`). Oculto a propósito: es para medir el iPhone de Mati,
+ * no una función de la app. El logo no pasa a ser un botón: no entra en el
+ * orden de tabulación ni cambia lo que anuncia el lector.
+ *
+ * Sólo en las cabeceras de primer nivel y de subpantalla (`AppHeader`,
+ * `AppHeaderBack`), NUNCA en la de flujo (`AppHeaderFlow`): ésa es la de la
+ * pantalla de pago, y su censo (P36, `censoSuperficiesPago.test.ts`) no admite
+ * superficies interactivas sin enumerar. El diagnóstico no tiene nada que hacer
+ * en un cobro.
+ */
+function ToquesDiagnostico({ children, saludo = false }: { children: ReactNode; saludo?: boolean }) {
   const toques = useRef<number[]>([]);
   const [diagnostico, setDiagnostico] = useState(false);
   const alTocar = () => {
@@ -121,15 +106,12 @@ function HeaderIdentityConDiagnostico({ userName, saludo }: {
     if (r.abrir) setDiagnostico(true);
   };
   return (
-    <span className="hdr-user-group">
-      {/* El toque va en un envoltorio y no en `PayMeLogo`, que sigue sin ser
-          interactivo en la cabecera de flujo. En el Inicio envuelve al saludo (D1034). */}
+    <>
       <span className={`hdr-mark-toques${saludo ? ' hdr-mark-toques--saludo' : ''}`} onClick={alTocar}>
-        {saludo ? <Saludo nombreDePila={saludo.nombreDePila} /> : <PayMeLogo />}
+        {children}
       </span>
-      {!saludo && userName && <span className="hdr-user">{userName}</span>}
       {diagnostico && <DiagnosticoPantalla onCerrar={() => setDiagnostico(false)} />}
-    </span>
+    </>
   );
 }
 
@@ -192,10 +174,15 @@ export function AppHeader({
   return (
     <header className={`hdr ${compact ? 'hdr-compact' : ''} ${tabs ? 'hdr-tabbed' : ''} ${alignChrome ? 'hdr-chrome-aligned' : ''}`}>
       <div className={saludo ? 'hdr-row hdr-inicio' : 'hdr-row'}>
-        <HeaderIdentityConDiagnostico userName={identidad} saludo={saludo ? { nombreDePila } : undefined} />
+        <span className="hdr-user-group">
+          <ToquesDiagnostico saludo={saludo}>
+            {saludo ? <Saludo nombreDePila={nombreDePila} /> : <PayMeLogo />}
+          </ToquesDiagnostico>
+          {!saludo && identidad && <span className="hdr-user">{identidad}</span>}
+        </span>
         {saludo && (
           <span className="hdr-inicio-marca" aria-hidden="true">
-            <span className="hdr-mark"><PalabraPayMe /></span>
+            <PayMeLogo soloPalabra />
           </span>
         )}
         {bellHere ? (
@@ -248,7 +235,6 @@ function CampanaConAvisos({ unread, onClick }: { unread: number; onClick: () => 
 export function AppHeaderBack({
   title,
   onBack,
-  userName,
   unread = 0,
   onBell,
   tabs,
@@ -257,19 +243,27 @@ export function AppHeaderBack({
 }: HeaderBase & {
   title?: string;
   onBack: () => void;
-  /** Nombre COMPLETO editable de la sesión; sin fallback a `payme_id`. */
+  /** Compatible con los llamadores anteriores a D1088. */
   userName?: string;
   unread?: number;
   onBell?: () => void;
   bellHere?: boolean;
 }) {
   const { t } = useIdioma();
-  const identidad = userName?.trim() || undefined;
   const openAvisos = onBell ?? (() => navigate('avisos'));
   return (
     <header className={`hdr ${compact ? 'hdr-compact' : ''} ${tabs ? 'hdr-tabbed hdr-con-volver' : ''}`}>
-      <div className="hdr-row">
-        <HeaderIdentityConDiagnostico userName={identidad} />
+      <div className="hdr-filas-secundarias">
+        <div className="hdr-row hdr-secundaria-marca">
+          <ToquesDiagnostico><PayMeLogo soloPalabra /></ToquesDiagnostico>
+        </div>
+        <div className="hdr-row hdr-row-2">
+          <button type="button" className="hdr-back" onClick={onBack}>
+            <Icon name="arrow-left" size={20} />
+            {t('Volver')}
+          </button>
+          {title && <span className="hdr-title">{title}</span>}
+        </div>
         {bellHere ? (
           <span className="hdr-bell hdr-bell-here" role="img" aria-label={t('Estás en Avisos')}>
             <Icon name="bell" size={22} />
@@ -277,13 +271,6 @@ export function AppHeaderBack({
         ) : (
           <CampanaConAvisos unread={unread} onClick={openAvisos} />
         )}
-      </div>
-      <div className="hdr-row hdr-row-2">
-        <button type="button" className="hdr-back" onClick={onBack}>
-          <Icon name="arrow-left" size={20} />
-          {t('Volver')}
-        </button>
-        {title && <span className="hdr-title">{title}</span>}
       </div>
       {tabs}
     </header>
@@ -294,10 +281,10 @@ export function AppHeaderBack({
  * Variante de FLUJO — la tercera, que introduce SPEC_APP.md §1.3 y que no es
  * ninguna de las dos de §5 bis · A. Dos filas dentro de la misma banda navy:
  *
- *     Pay Me                              Mati Verón
+ *                  PayMe                 Avisos
  *     ← Volver
  *
- * Fila 1: lockup + **nombre completo editable** + campana. La campana navega
+ * Fila 1: palabra PayMe centrada y campana. La campana navega
  * a Avisos por defecto. Sólo cuando el caller acredita un estado monetario inseguro
  * (`bellBlocked`) conserva el toque y responde con feedback accesible sin
  * abandonar el paso.
@@ -316,7 +303,6 @@ export function AppHeaderBack({
  * progreso SIN números. No este prop de vuelta.
  */
 export function AppHeaderFlow({
-  userName,
   onBack,
   backRef,
   backLabel = 'Volver',
@@ -325,7 +311,7 @@ export function AppHeaderFlow({
   compact,
   bellBlocked = false,
 }: HeaderBase & {
-  /** Nombre COMPLETO editable. Si falta, la fila 1 va sólo con el logo. */
+  /** Compatible con los llamadores anteriores a D1088. */
   userName?: string;
   onBack: () => void;
   backRef?: Ref<HTMLButtonElement>;
@@ -356,11 +342,26 @@ export function AppHeaderFlow({
 }) {
   const { t } = useIdioma();
   const toast = useToast();
-  const identidad = userName?.trim() || undefined;
   return (
     <header className={`hdr hdr-flow ${compact ? 'hdr-compact' : ''}`}>
-      <div className="hdr-row">
-        <HeaderIdentity userName={identidad} />
+      <div className="hdr-filas-secundarias">
+        <div className="hdr-row hdr-secundaria-marca">
+          <PayMeLogo soloPalabra />
+        </div>
+        <div className="hdr-row hdr-row-2">
+          <button ref={backRef} type="button" className="hdr-back" onClick={onBack}>
+            <Icon name={backIcon} size={20} />
+            {t(backLabel)}
+          </button>
+          {/* El `margin-left: auto` lo tenía el contador y se fue con él, dejando
+              el lugar de la derecha sin dueño. `action` lo REEMPLAZA (§1.5), así
+              que hereda su posición — si no, cae pegado a «Volver».
+              ⚠️ Ese defecto ya existía ANTES de retirar el contador: Mis ítems
+              nunca pasó `step`, así que su ícono de link vino pegado desde el
+              día uno. Se corrige acá porque es la misma pieza, no porque lo haya
+              roto este cambio. */}
+          {action && <span className="hdr-action">{action}</span>}
+        </div>
         <button
           type="button"
           className="hdr-bell"
@@ -372,20 +373,6 @@ export function AppHeaderFlow({
         >
           <Icon name="bell" size={22} />
         </button>
-      </div>
-      <div className="hdr-row hdr-row-2">
-        <button ref={backRef} type="button" className="hdr-back" onClick={onBack}>
-          <Icon name={backIcon} size={20} />
-          {t(backLabel)}
-        </button>
-        {/* El `margin-left: auto` lo tenía el contador y se fue con él, dejando
-            el lugar de la derecha sin dueño. `action` lo REEMPLAZA (§1.5), así
-            que hereda su posición — si no, cae pegado a «Volver».
-            ⚠️ Ese defecto ya existía ANTES de retirar el contador: Mis ítems
-            nunca pasó `step`, así que su ícono de link vino pegado desde el
-            día uno. Se corrige acá porque es la misma pieza, no porque lo haya
-            roto este cambio. */}
-        {action && <span className="hdr-action">{action}</span>}
       </div>
     </header>
   );

@@ -8,7 +8,7 @@ async function capturar(page: import('@playwright/test').Page, name: string): Pr
   if (dir) await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
 }
 
-test('AF-AJUSTES10 · Asociadas queda mínima y el header alinea marca/nombre sin perder campana', async ({ page }) => {
+test('AF-AJUSTES10 · Asociadas queda mínima y Mesas centra la marca sin perder campana', async ({ page }) => {
   await ingresar(page);
   await page.getByRole('tab', { name: 'Asociadas' }).click();
   await expect(page.getByText('Todavía no está disponible', { exact: true })).toBeVisible();
@@ -23,24 +23,14 @@ test('AF-AJUSTES10 · Asociadas queda mínima y el header alinea marca/nombre si
   expect((saludoBox?.x ?? 0) + (saludoBox?.width ?? 0)).toBeLessThanOrEqual(bellInicioBox?.x ?? 0);
   await capturar(page, 'u03-u07-header-asociadas');
 
-  // El lockup marca/nombre se mide donde sigue: en Mesas.
   await page.goto('/#/mesas');
-  const identity = page.locator('.hdr-user-group');
-  const [identityBox, logoBox, userBox, bellBox] = await Promise.all([
-    identity.boundingBox(),
-    identity.locator('.hdr-mark').boundingBox(),
-    identity.locator('.hdr-user').boundingBox(),
-    page.getByRole('button', { name: 'Avisos' }).boundingBox(),
+  const header = page.getByRole('banner');
+  const marca = header.getByRole('img', { name: 'PayMe' });
+  await expect(header.locator('.hdr-user')).toHaveCount(0);
+  const [banda, logo, bellBox] = await Promise.all([
+    header.boundingBox(), marca.boundingBox(), header.getByRole('button', { name: 'Avisos' }).boundingBox(),
   ]);
-  expect(identityBox?.height).toBe(34);
-  // Decisión de Mati del 22/09 (AF-HEADER-WEBKIT, iteración 2): el nombre va
-  // deliberadamente por debajo del centro del lockup, exactamente la constante
-  // `--hdr-user-nudge` (5.5 px desde AF-HEADER-ITER3). La guarda ya no exige cajas centradas: exige que
-  // lo único que las separe sea esa constante.
-  const nudge = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-user-nudge')));
-  expect(nudge).toBe(5.5);
-  expect(Math.abs((((userBox?.y ?? 0) + (userBox?.height ?? 0) / 2) - ((logoBox?.y ?? 0) + (logoBox?.height ?? 0) / 2)) - nudge))
-    .toBeLessThanOrEqual(1);
+  expect(Math.abs(logo!.x + logo!.width / 2 - banda!.x - banda!.width / 2)).toBeLessThanOrEqual(2);
   expect(bellBox?.width).toBeGreaterThanOrEqual(44);
   await capturar(page, 'u03-u07-header-mesas');
 });

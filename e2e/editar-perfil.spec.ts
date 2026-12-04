@@ -166,8 +166,6 @@ test.describe('AF-LAPIZ-UNICO · un solo lápiz para foto, nombre y @', () => {
     // El error queda EN el @ (su bloque), y es el único.
     await expect(form(page).locator('.arroba-edicion').getByRole('alert')).toHaveText('Ese @ no está disponible.');
     await expect(form(page).getByRole('alert')).toHaveCount(1);
-    // El nombre y la foto se guardaron: la cabecera de la app, detrás del formulario, ya dice el nombre.
-    await expect(page.locator('.hdr-user')).toHaveText('Renata Nueva');
     await expect(nombre(page)).toHaveValue('Renata');
     await expect(arroba(page)).toHaveValue('mariana');
     expect(await llamadas(page)).toEqual({ updateProfileIdentity: 1, putUsername: 1, putProfileAvatar: 1, deleteProfileAvatar: 0 });
@@ -179,6 +177,7 @@ test.describe('AF-LAPIZ-UNICO · un solo lápiz para foto, nombre y @', () => {
     await arroba(page).fill('renata.v');
     await guardar(page).click();
     await expect(form(page)).toHaveCount(0);
+    await expect(encabezado(page).locator('.h2')).toHaveText('Renata Nueva');
     await expect(page.locator('.profile-arroba')).toHaveText('@renata.v');
     expect(await llamadas(page)).toEqual({ updateProfileIdentity: 1, putUsername: 2, putProfileAvatar: 1, deleteProfileAvatar: 0 });
   });
@@ -199,8 +198,9 @@ test.describe('AF-LAPIZ-UNICO · un solo lápiz para foto, nombre y @', () => {
       .toHaveText(/^Puedes volver a cambiar tu @ desde el \d{1,2} de [a-z]+\.$/);
     await expect(form(page).getByRole('alert')).toHaveCount(1);
     await expect(arroba(page)).toHaveCount(0);
-    await expect(page.locator('.hdr-user')).toHaveText('Renata Nueva');
     await expect(nombre(page)).toHaveValue('Renata');
+    await form(page).getByRole('button', { name: 'Cancelar' }).click();
+    await expect(encabezado(page).locator('.h2')).toHaveText('Renata Nueva');
   });
 
   test('«Cancelar» no cambia nada y no deja nada escrito', async ({ page }) => {

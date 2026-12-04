@@ -109,14 +109,15 @@ test('Configuración edita nombre/foto y propaga el nombre a reload y otra pesta
 
   const guardado = page.getByText('Perfil actualizado ✓');
   await expect(guardado).toBeVisible();
-  await expect(page.locator('.hdr-user')).toHaveText('Renata Nueva');
+  await expect(page.locator('.config-profile .h2')).toHaveText('Renata Nueva');
   // AF-USERNAME-D104 · decisión 104: debajo del nombre va el @ propio, no el código.
   await expect(page.locator('.profile-arroba')).toHaveText('@mativeron');
   await expect(page.locator('body')).not.toContainText('payme_mx_mati');
   await expect(sibling.locator('.hdr-saludo')).toHaveText('Hola, Renata 👋');
-  // Y el nombre completo nuevo también llega a la otra pestaña donde se muestra (Mesas).
+  // En Mesas el nombre actualizado también queda fuera de la banda.
   await sibling.goto('/#/mesas');
-  await expect(sibling.locator('.hdr-user')).toHaveText('Renata Nueva');
+  await expect(sibling.getByRole('banner').getByRole('img', { name: 'PayMe' })).toBeVisible();
+  await expect(sibling.getByRole('banner')).not.toContainText('Renata');
 
   const phonePhoto = Buffer.concat([
     readFileSync(resolve('landing/img/mesa-comida.jpg')),
@@ -142,7 +143,7 @@ test('Configuración edita nombre/foto y propaga el nombre a reload y otra pesta
   await page.screenshot({ path: CONFIG_CAPTURE, animations: 'disabled' });
 
   await page.reload();
-  await expect(page.locator('.hdr-user')).toHaveText('Renata Nueva');
+  await expect(page.locator('.config-profile .h2')).toHaveText('Renata Nueva');
   await expect(page.getByRole('button', { name: 'Editar perfil' })).toBeVisible();
   await expect(page.locator('.profile-arroba')).toHaveText('@mativeron');
   await expect(page.locator('body')).not.toContainText('payme_mx_mati');

@@ -36,22 +36,7 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
     const cuentaHeight = await page.locator('.home-tab-panel').evaluate((node) => node.getBoundingClientRect().height);
     await capturar(page, 'v01-v02-cuenta-mobile');
 
-    // C318 · D1034 · el Inicio saluda en lugar de marca y nombre: el lockup marca/nombre se mide en Mesas.
     await page.goto('/#/mesas');
-    const [logoBox, userBox] = await Promise.all([
-      page.locator('.hdr-mark').boundingBox(),
-      page.locator('.hdr-user').boundingBox(),
-    ]);
-    // Decisión de Mati del 22/09 (AF-HEADER-WEBKIT, iteración 2): el nombre va
-    // deliberadamente por debajo del centro del lockup, exactamente la constante
-    // `--hdr-user-nudge` (5.5 px desde AF-HEADER-ITER3). La guarda ya no exige cajas centradas: exige que
-    // lo único que las separe sea esa constante.
-    const nudge = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-user-nudge')));
-    expect(nudge).toBe(5.5);
-    expect(Math.abs(
-      (((userBox?.y ?? 0) + (userBox?.height ?? 0) / 2) - ((logoBox?.y ?? 0) + (logoBox?.height ?? 0) / 2)) - nudge,
-    )).toBeLessThanOrEqual(1);
-
     const primerNombreLargo = 'María-Alejandra-Fernanda';
     const longName = `${primerNombreLargo} Rodríguez Hernández de la Fuente`;
     await page.evaluate((name) => {
@@ -65,16 +50,10 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
       localStorage.setItem(key, JSON.stringify(session));
     }, longName);
     await page.reload();
-    // En Mesas, el nombre completo largo se corta antes de la campana.
-    const longUser = page.locator('.hdr-user');
-    await expect(longUser).toHaveText(longName);
-    const [longUserBox, bellBox, isEllipsized] = await Promise.all([
-      longUser.boundingBox(),
-      page.getByRole('button', { name: 'Avisos' }).boundingBox(),
-      longUser.evaluate((node) => node.scrollWidth > node.clientWidth),
-    ]);
-    expect(isEllipsized).toBe(true);
-    expect((longUserBox?.x ?? 0) + (longUserBox?.width ?? 0)).toBeLessThanOrEqual(bellBox?.x ?? 0);
+    const banda = page.getByRole('banner');
+    await expect(banda.getByRole('img', { name: 'PayMe' })).toBeVisible();
+    await expect(banda).not.toContainText(longName);
+    await expect(banda.locator('.hdr-user')).toHaveCount(0);
     await capturar(page, 'v01-nombre-largo-375');
 
     // Y en el Inicio, el saludo con ese nombre de pila largo también se corta antes de la campana (D1034).
