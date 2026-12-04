@@ -91,13 +91,11 @@ async function medirAlBajar(page: Page) {
  * selector.
  * 390×844 y 430×932 quedan como control.
  *
- * 🔴 D289 (Mati, 2026-10-11, «El diseño tal cual»): con la tarjeta blanca de D285 la tarjeta del ticket mide unos
- * 179 px y a 390×664 y 375×667 la pantalla ya no entra (31 y 48 px de más, medido). Ahí rige la regla «no entra»,
- * como a 320×568: arriba no entra, y al bajar las tres formas y «¿Cuántos son?» quedan enteras, arriba de Continuar.
- * Reemplaza al pedido 127 sólo en eso, y sólo en esta pantalla.
+ * Con la banda en una fila (D1094), las tres formas y el selector entran
+ * también a 390×664 y 375×667. A 320×568 se comprueba D289 al desplazar.
  */
 test.describe('AF-NOMBRE-EN-TICKET · «¿Cómo dividen?» en una sola vista (y D289 donde no entra)', () => {
-  for (const [ancho, alto, entra] of [[390, 664, false], [375, 667, false], [390, 844, true], [430, 932, true]] as const) {
+  for (const [ancho, alto, entra] of [[320, 568, false], [390, 664, true], [375, 667, true], [390, 844, true], [430, 932, true]] as const) {
     const como = entra ? 'sin desplazar' : 'al bajar (D289)';
     test(`🔴 a ${ancho}×${alto}: las tres formas y «¿Cuántos son?» completo, ${como}, en los tres estados`, async ({ page }) => {
       await page.setViewportSize({ width: ancho, height: alto });
@@ -113,6 +111,7 @@ test.describe('AF-NOMBRE-EN-TICKET · «¿Cómo dividen?» en una sola vista (y 
         expect(arriba.entra, `${rotulo} · ${JSON.stringify(arriba)}`).toBe(entra);
         if (entra) return { arriba };
         const abajo = await medirAlBajar(page);
+        expect(abajo.scrollTop).toBeGreaterThan(arriba.scrollTop);
         expect(abajo.entra, `${rotulo} al bajar · ${JSON.stringify(abajo)}`).toBe(true);
         return { arriba, abajo };
       };
