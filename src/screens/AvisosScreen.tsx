@@ -5,7 +5,7 @@ import { useIdioma } from '../i18n/idioma';
 import { api } from '../api';
 import type { AppNotification } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { AppBottomBar } from '../components/AppBottomBar';
 import { AppHeaderBack } from '../components/AppHeader';
 import { Icon, type IconName } from '../components/Icon';
@@ -509,7 +509,7 @@ export function AvisosScreen() {
 
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('home')} bellHere />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('home')} bellHere />
       {/* D285-2 · Mati: «La campana pasa a «Avisos»»; las preferencias (Configuración › Notificaciones) siguen igual. */}
       <div className="title-card avisos-title-card">
         <FilaDeTitulo icono="campana">

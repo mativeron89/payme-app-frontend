@@ -8,7 +8,7 @@ import type {
   NotificationPreferencesResponse,
 } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { AppBottomBar } from '../components/AppBottomBar';
 import { AppHeaderBack } from '../components/AppHeader';
 import { Icon, type IconName } from '../components/Icon';
@@ -49,7 +49,7 @@ const ICONO: Readonly<Record<NotificationPreferenceType, IconName>> = {
 };
 
 export function NotificacionesView({
-  userName,
+  nombreDePila,
   estado,
   prefs,
   busyType,
@@ -57,7 +57,7 @@ export function NotificacionesView({
   onExplicarFijo,
   onReintentar,
 }: {
-  readonly userName: string | undefined;
+  readonly nombreDePila: string | undefined;
   readonly estado: 'cargando' | 'ok' | 'error';
   readonly prefs: NotificationPreferencesResponse | null;
   readonly busyType: NotificationPreferenceType | null;
@@ -102,7 +102,7 @@ export function NotificacionesView({
   };
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={userName} onBack={() => goBack('mas')} />
+      <AppHeaderBack nombreDePila={nombreDePila} onBack={() => goBack('mas')} />
       <div className="title-card">
         <FilaDeTitulo icono="controles">
           <h1 className="title-card-title">{t('Notificaciones')}</h1>
@@ -224,7 +224,7 @@ export function NotificacionesScreen() {
 
   return (
     <NotificacionesView
-      userName={fullName(session) ?? undefined}
+      nombreDePila={primerNombre(session) ?? undefined}
       estado={estado}
       prefs={prefs}
       busyType={busyType}

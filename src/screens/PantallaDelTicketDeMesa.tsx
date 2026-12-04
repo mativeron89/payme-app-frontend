@@ -110,11 +110,11 @@ export function textoSinFilas(m: TuMesa, t: T): string | null {
   return m.itemsCount === 0 ? t('No elegiste ítems') : textoEleccion(m, t);
 }
 
-export function PantallaDelTicketDeMesa({ mesa, zona, userName, unread, onBell, onVolver, foto, onVerFoto, onVerDetalle }: {
+export function PantallaDelTicketDeMesa({ mesa, zona, nombreDePila, unread, onBell, onVolver, foto, onVerFoto, onVerDetalle }: {
   mesa: TuMesa;
   /** La zona de presentación de las fechas (`useRegion`). */
   zona: string | null;
-  userName?: string;
+  nombreDePila?: string;
   unread: number;
   onBell: () => void;
   onVolver: () => void;
@@ -132,7 +132,7 @@ export function PantallaDelTicketDeMesa({ mesa, zona, userName, unread, onBell, 
 
   return (
     <div className="screen pantalla-ticket">
-      <AppHeaderBack userName={userName} onBack={onVolver} unread={unread} onBell={onBell} />
+      <AppHeaderBack nombreDePila={nombreDePila} onBack={onVolver} unread={unread} onBell={onBell} />
       <div className="title-card">
         <FilaDeTitulo icono="recibo">
           <h1 className="title-card-title">{nombre}</h1>

@@ -17,7 +17,7 @@ import { FilaDeslizable } from '../components/FilaDeslizable';
 import { navigate } from '../router';
 import { useWalletRail } from '../api/walletRail';
 import { fold, relTime } from '../utils/format';
-import { fullName } from '../utils/identity';
+import { fullName, primerNombre } from '../utils/identity';
 import { isCurrentSession } from '../api/storage';
 import { publicarSolicitudesPendientes } from '../amigos/solicitudesPendientes';
 import { olvidarLoDeAmigos, ultimoVisto, useEsperaVisible } from '../api/ultimoVisto';
@@ -430,7 +430,7 @@ export function SocialScreen() {
     return (
       <div className="screen has-appbar">
         <AppHeaderBack
-          userName={fullName(session) ?? undefined}
+          nombreDePila={primerNombre(session) ?? undefined}
           title={t('{0} {1}', detail.group.icon, detail.group.name)}
           onBack={() => setDetail(null)}
         />
@@ -482,6 +482,7 @@ export function SocialScreen() {
     <div className="screen has-appbar">
       <AppHeader
         userName={fullName(session) ?? undefined}
+        nombreDePila={primerNombre(session) ?? undefined}
         alignChrome
         tabs={
           <div ref={pestanasRef} className="social-pestanas">

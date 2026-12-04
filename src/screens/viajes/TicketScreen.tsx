@@ -21,7 +21,7 @@ import { useToast } from '../../components/ui';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
 import { formatMXN } from '../../utils/format';
-import { fullName } from '../../utils/identity';
+import { primerNombre } from '../../utils/identity';
 import { bpsLabel } from '../mesaItemsView';
 import { montoDeDescuento } from '../desgloseDelTicket';
 import { etiquetaPorcion } from '../queConsumisteView';
@@ -284,7 +284,7 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
   return (
     <div className={conPie ? 'screen vj-con-pie' : 'screen has-appbar'}>
       <AppHeaderBack
-        userName={fullName(session) ?? undefined}
+        nombreDePila={primerNombre(session) ?? undefined}
         onBack={() => (enCorreccion ? setCorrigiendo(false) : goBack('viaje', viajeId))}
       />
       {enCorreccion ? (

@@ -22,7 +22,12 @@ async function mesaSemilla(page: Page, lang: 'es' | 'en') {
 async function captura(page: Page, nombre: string) {
   const dir = process.env.PAYME_E2E_CAPTURAS;
   if (!dir) return;
-  await page.locator('.hdr-user').evaluateAll((els) => els.forEach(el => { el.textContent = 'Demo'; }));
+  const banda = page.locator('header.hdr:not(.hdr-compact), header.hdr-compact:has(.hdr-inicio)');
+  if (await banda.count()) {
+    const saludo = banda.locator('.hdr-saludo');
+    await expect(saludo).toHaveCount(1);
+    await saludo.evaluate(el => { el.textContent = 'Demo'; });
+  }
   await page.screenshot({ path: `${dir}/${nombre}.png`, animations: 'disabled' });
 }
 

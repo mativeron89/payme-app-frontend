@@ -19,7 +19,7 @@ import { useToast } from '../../components/ui';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
 import { formatMXN } from '../../utils/format';
-import { fullName } from '../../utils/identity';
+import { primerNombre } from '../../utils/identity';
 import {
   avisoDeQuienPago,
   conQuienPago,
@@ -197,7 +197,7 @@ export function TicketNuevoScreen({ viajeId }: { viajeId: string }) {
 
   return (
     <div className={conPie ? 'screen vj-con-pie' : 'screen'}>
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={volverAlViaje} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={volverAlViaje} />
       {fase.tipo === 'nuevo' && ocr && viaje ? (
         <TicketNuevoVista
           viajeNombre={viaje.nombre}

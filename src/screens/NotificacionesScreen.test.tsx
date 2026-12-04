@@ -20,7 +20,7 @@ function render(estado: 'cargando' | 'ok' | 'error', datos: NotificationPreferen
   return renderToStaticMarkup(
     <IdiomaProvider>
       <NotificacionesView
-        userName="Mati"
+        nombreDePila="Mati"
         estado={estado}
         prefs={datos}
         busyType={null}

@@ -22,7 +22,7 @@ import { useToast } from '../../components/ui';
 import { useHojaModal } from '../../components/useHojaModal';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
-import { fullName } from '../../utils/identity';
+import { primerNombre } from '../../utils/identity';
 import { useFotosDeMiembros } from './ViajeScreen';
 import { circuloDelViaje } from './circuloDelViaje';
 import {
@@ -263,7 +263,7 @@ export function NotasScreen({ viajeId, miembroId }: { viajeId: string; miembroId
   return (
     <div className="screen has-appbar">
       <AppHeaderBack
-        userName={fullName(session) ?? undefined}
+        nombreDePila={primerNombre(session) ?? undefined}
         onBack={() => (miembroId ? goBack('viaje-notas', viajeId) : goBack('viaje', viajeId))}
       />
       {otro && !otro.es_yo && pizarron ? (

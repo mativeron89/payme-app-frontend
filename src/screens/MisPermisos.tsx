@@ -1,4 +1,4 @@
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { type StoredSession } from '../api/storage';
@@ -49,7 +49,7 @@ export function MisPermisos({ session, onBack, soloRevocar = false }: {
 
   return <div className="screen config-screen">
     {soloRevocar ? <header className="hdr"><button type="button" className="hdr-back" onClick={onBack}>{t('Volver')}</button></header>
-      : <AppHeaderBack userName={fullName(session) ?? undefined} onBack={onBack} />}
+      : <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={onBack} />}
     <div className="title-card"><FilaDeTitulo icono="engranaje"><h1 className="title-card-title">{t('Mis permisos')}</h1></FilaDeTitulo></div>
     <div className="scroll" style={{ padding: 16 }}>
       <section className="card config-card" aria-label={t('Mis permisos')}>

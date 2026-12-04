@@ -87,6 +87,7 @@ test.describe('D255 · tramo 1', () => {
     const consumos = page.locator('header.hdr').getByRole('tab', { name: 'Consumos', exact: true });
     await expect(consumos).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('heading', { name: 'Balance' })).toHaveCount(0);
+    await expect(page.locator('.hdr-tabbed.hdr-con-volver > .hdr-row:first-child')).toHaveCount(1);
     const tab = await consumos.boundingBox();
     const tarjeta = await caja(page, '.mounted-card');
     expect(Math.abs(tarjeta.y - (tab!.y + tab!.height))).toBeLessThanOrEqual(1);

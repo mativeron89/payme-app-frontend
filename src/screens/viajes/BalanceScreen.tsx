@@ -15,7 +15,7 @@ import { useToast } from '../../components/ui';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate } from '../../router';
 import { formatMXN } from '../../utils/format';
-import { fullName } from '../../utils/identity';
+import { primerNombre } from '../../utils/identity';
 import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { AvatarDeViaje, EstadoSinViaje, useDetalleViaje, useFotosDeMiembros, type CargaDeViaje } from './ViajeScreen';
 import { circuloDelViaje } from './circuloDelViaje';
@@ -198,7 +198,7 @@ export function BalanceScreen({ viajeId }: { viajeId: string }) {
   return (
     <div ref={balance} tabIndex={-1} className="screen has-appbar">
       <AppHeaderBack
-        userName={fullName(session) ?? undefined}
+        nombreDePila={primerNombre(session) ?? undefined}
         onBack={() => goBack('viaje', viajeId)}
         tabs={<PestanasDeBalance opcion={opcion} onOpcion={setOpcion} />}
       />

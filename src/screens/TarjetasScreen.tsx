@@ -4,7 +4,7 @@ import { AppHeaderBack } from '../components/AppHeader';
 import { CardsPanel } from '../components/CardsPanel';
 import { goBack } from '../router';
 import { useAuth } from '../auth/AuthContext';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { FilaDeTitulo } from '../components/TarjetaDeTitulo';
 
 /**
@@ -25,7 +25,7 @@ export function TarjetasScreen() {
   const { session } = useAuth();
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('home')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('home')} />
       <div className="title-card">
         <FilaDeTitulo icono="tarjeta">
           <h1 className="title-card-title">{t('Mis tarjetas')}</h1>

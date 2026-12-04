@@ -52,14 +52,14 @@ test.describe('C318 · D1034 · el saludo del Inicio', () => {
     await capturar(page, 'c318-03-inicio-saludo-320');
   });
 
-  test('🔴 otra pantalla (Mesas) sigue con el logo de PayMe y sin saludo', async ({ page }) => {
+  test('🔴 otra pantalla (Mesas) lleva el mismo saludo y la marca de PayMe', async ({ page }) => {
     await ingresar(page);
     await conNombre(page, 'Sofía', 'Fernández');
     await page.goto('/#/mesas');
     await expect(banda(page).locator('.hdr-mark')).toBeVisible();
     await expect(banda(page)).toContainText('PayMe');
-    await expect(banda(page).locator('.hdr-saludo')).toHaveCount(0);
-    await expect(banda(page)).not.toContainText('Hola');
+    await expect(saludo(page)).toHaveText('Hola, Sofía 👋');
+    await expect(banda(page)).not.toContainText('Fernández');
   });
 
   test('🔴 sin nombre cargado: «Hola 👋»', async ({ page }) => {

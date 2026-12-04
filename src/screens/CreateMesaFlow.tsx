@@ -79,7 +79,7 @@ import { MOCK_RESTAURANTS } from '../api/mock/seedData';
 import { createCardPaymentMethod } from '../api/stripe';
 import type { CreateMesaResponse, OcrMerchant, PaymentMethod, Restaurant, TicketAdjustment, TicketTotals } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { AppBottomBar } from '../components/AppBottomBar';
 import { AppHeaderFlow } from '../components/AppHeader';
 import {
@@ -3177,7 +3177,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
     return (
       <div className={`screen has-appbar af-diseno-flow${ticketVisible ? ' ticket-sheet-open' : ''}`}>
         <AppHeaderFlow
-          userName={fullName(session) ?? undefined}
+          nombreDePila={primerNombre(session) ?? undefined}
           onBack={back}
           bellBlocked={!!frozen || reconciling || frozenRequiresReconciliation}
         />
@@ -3815,7 +3815,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
             **`Paso 3 de 4` y no 4 de 5:** la fusión de §1.3-bis dejó el flujo
             en cuatro pasos, y este número tiene que seguirla. */}
         <AppHeaderFlow
-          userName={fullName(session) ?? undefined}
+          nombreDePila={primerNombre(session) ?? undefined}
           onBack={back}
           bellBlocked={busy || !!frozen || frozenRequiresReconciliation}
         />
@@ -4018,7 +4018,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
             3DS no es un paso más del armado, es una interrupción del banco
             dentro de la garantía. */}
         <AppHeaderFlow
-          userName={fullName(session) ?? undefined}
+          nombreDePila={primerNombre(session) ?? undefined}
           onBack={() => setStep('garantia')}
           bellBlocked
         />
@@ -4180,9 +4180,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
    * clase de corrección que se siente completa y no lo está.
    *
    * ⚠️ **La salida a Inicio se conserva —Mati la quiso— pero deja de ser la
-   * destacada:** baja al encabezado, que además **sí muestra etiqueta visible**
-   * (`AppHeaderFlow` pinta `backLabel`; el círculo del pie es `aria-label` y
-   * nada más, por §1.7). Por eso **el subtítulo nombra lo que sigue**: es el
+   * destacada:** baja al encabezado, cuyo botón conserva el nombre accesible «Ir a Inicio». Por eso **el subtítulo nombra lo que sigue**: es el
    * único lugar donde quien MIRA la pantalla lee que todavía le falta elegir lo
    * suyo. El círculo no puede decirlo sin romper §1.7, que Mati ratificó.
    *
@@ -4222,7 +4220,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
     return (
       <div className="screen has-appbar af-diseno-flow">
         <AppHeaderFlow
-          userName={fullName(session) ?? undefined}
+          nombreDePila={primerNombre(session) ?? undefined}
           onBack={() => navigate('home')}
           backLabel={t('Ir a Inicio')}
           backIcon="home"

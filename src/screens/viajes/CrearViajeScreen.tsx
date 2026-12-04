@@ -6,7 +6,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { AppHeaderBack } from '../../components/AppHeader';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate } from '../../router';
-import { fullName } from '../../utils/identity';
+import { primerNombre } from '../../utils/identity';
 import { CampoDeBusqueda, FilaPersona, ResultadosDeBusqueda, useBuscadorDeMiembros } from './BuscadorDeMiembros';
 import { CampoHoraDeCierre } from './CampoHoraDeCierre';
 import {
@@ -99,7 +99,7 @@ export function CrearViajeScreen() {
 
   return (
     <CrearViajeView
-      userName={fullName(session) ?? undefined}
+      nombreDePila={primerNombre(session) ?? undefined}
       nombre={nombre}
       desde={desde}
       hasta={hasta}
@@ -131,7 +131,7 @@ export function CrearViajeScreen() {
 // ─── La vista (pura: sin red ni estado) ────────────────────────────────────
 
 export interface CrearViajeVistaProps {
-  readonly userName?: string;
+  readonly nombreDePila?: string;
   readonly nombre: string;
   readonly desde: string;
   readonly hasta: string;
@@ -165,7 +165,7 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
 
   return (
     <div className="screen vj-con-pie vjc">
-      <AppHeaderBack userName={p.userName} onBack={p.onVolver} />
+      <AppHeaderBack nombreDePila={p.nombreDePila} onBack={p.onVolver} />
       <div className="title-card">
         <FilaDeTitulo icono="maleta-mas">
           <h1 className="title-card-title">{t('Crear viaje')}</h1>

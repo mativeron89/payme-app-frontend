@@ -10,7 +10,12 @@ const CUENTA_LISTA = 'Tu cuenta ya está lista. Pídele a quien te invitó un li
 const NEUTRO = 'No pudimos sumarte a esta mesa.';
 async function foto(page: Page, nombre: string) {
   if (process.env.PAYME_E2E_CAPTURAS) {
-    await page.locator('.hdr-user').evaluateAll(xs => xs.forEach(x => { x.textContent = 'Demo'; }));
+    const banda = page.locator('header.hdr:not(.hdr-compact), header.hdr-compact:has(.hdr-inicio)');
+    if (await banda.count()) {
+      const saludo = banda.locator('.hdr-saludo');
+      await expect(saludo).toHaveCount(1);
+      await saludo.evaluate(el => { el.textContent = 'Demo'; });
+    }
     await page.screenshot({ path: `${process.env.PAYME_E2E_CAPTURAS}/${nombre}.png`, animations: 'disabled' });
   }
 }

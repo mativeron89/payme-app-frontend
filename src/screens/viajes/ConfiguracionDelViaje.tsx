@@ -93,10 +93,10 @@ export function avisoSinSerCreador(cambios: EditarViajePedido, t: T): string {
 }
 
 export function ConfiguracionDelViaje({
-  viaje, userName, foto, onFotoCambiada, onVolver, onActualizado, onYaSeCerro, onCerrarViaje, onSalirDelViaje,
+  viaje, nombreDePila, foto, onFotoCambiada, onVolver, onActualizado, onYaSeCerro, onCerrarViaje, onSalirDelViaje,
 }: {
   viaje: DetalleViaje;
-  userName?: string;
+  nombreDePila?: string;
   /** La URL de la foto del viaje en memoria, o `null`. */
   foto: string | null;
   /** Después de subir o quitar la foto: que se vuelva a pedir. */
@@ -187,7 +187,7 @@ export function ConfiguracionDelViaje({
   return (
     <ConfiguracionVista
       viaje={viaje}
-      userName={userName}
+      nombreDePila={nombreDePila}
       foto={foto}
       texto={buscador.texto}
       busqueda={buscador.vista}
@@ -216,7 +216,7 @@ export function ConfiguracionDelViaje({
 
 export interface ConfiguracionVistaProps {
   readonly viaje: DetalleViaje;
-  readonly userName?: string;
+  readonly nombreDePila?: string;
   readonly foto: string | null;
   readonly texto: string;
   readonly busqueda: VistaDeBusqueda | null;
@@ -247,7 +247,7 @@ export function ConfiguracionVista(p: ConfiguracionVistaProps) {
   const cierre = lineaDeCierre(v.se_cierra_en, idioma, t);
   return (
     <>
-      <AppHeaderBack userName={p.userName} onBack={p.onVolver} />
+      <AppHeaderBack nombreDePila={p.nombreDePila} onBack={p.onVolver} />
       <div className="title-card">
         {/* Plan OK (01:16:34Z): un solo título, sin el nombre del viaje debajo. */}
         <FilaDeTitulo icono="engranaje">

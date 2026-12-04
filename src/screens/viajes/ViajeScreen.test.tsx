@@ -378,7 +378,7 @@ describe('D245 · Balance: «Consumos» y «Miembros»', () => {
 
   it('🔴 D255-3 · la pantalla lleva las pestañas en la cabecera con «Volver», no en el contenido', () => {
     const fuente = readFileSync(new URL('./BalanceScreen.tsx', import.meta.url), 'utf8');
-    expect(fuente).toMatch(/<AppHeaderBack\s+userName=\{[^}]+\}\s+onBack=\{[^}]+\}\s+tabs=\{<PestanasDeBalance opcion=\{opcion\} onOpcion=\{setOpcion\} \/>\}/);
+    expect(fuente).toMatch(/<AppHeaderBack\s+nombreDePila=\{[^}]+\}\s+onBack=\{[^}]+\}\s+tabs=\{<PestanasDeBalance opcion=\{opcion\} onOpcion=\{setOpcion\} \/>\}/);
   });
 
   it('🔴 Consumos: los tickets del dueño, el más nuevo arriba, con el lugar y el total; nunca qué eligió nadie', () => {

@@ -66,7 +66,8 @@ async function acreditar(
   ]);
   expect(box?.width).toBe(390);
   expect(box?.height).toBe(844);
-  expect(headerBox?.height).toBe(154);
+  if (conSaludo) expect(headerBox?.height).toBe(154);
+  else expect(headerBox!.height).toBeLessThan(154);
   expect(navBox?.height).toBe(64);
   if (fabBox) {
     const camara = await nav.locator('[data-guia=camara]').count();
@@ -97,20 +98,17 @@ async function acreditar(
   await expect(header).toHaveCSS('padding-right', '16px');
   await expect(header).toHaveCSS('padding-bottom', '56px');
   await expect(header).toHaveCSS('padding-left', '16px');
-  const row2 = header.locator('.hdr-row-2');
-  if (await row2.count()) {
-    await expect(row2).toHaveCSS('margin-top', '10px');
-    await expect(row2).toHaveCSS('height', '40px');
-    const back = row2.locator('.hdr-back');
-    await expect(back).toHaveCSS('font-weight', '700');
-    const backBox = await back.boundingBox();
-    expect(backBox?.width).toBeGreaterThanOrEqual(44);
-    expect(backBox?.height).toBeGreaterThanOrEqual(44);
+  const back = header.locator('.hdr-back');
+  if (await back.count()) {
+    const backBox = (await back.boundingBox())!;
+    expect(backBox.width).toBeGreaterThanOrEqual(44);
+    expect(backBox.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(backBox.y + backBox.height / 2 - markBox!.y - markBox!.height / 2)).toBeLessThanOrEqual(1);
   }
   if (titleCard) {
     const title = page.locator('.screen > .title-card').first();
     const titleBox = await title.boundingBox();
-    expect(titleBox?.y).toBe(112);
+    expect(headerBox!.y + headerBox!.height - titleBox!.y).toBe(42);
     expect(titleBox?.height).toBeGreaterThanOrEqual(83);
     await expect(title).toHaveCSS('box-sizing', 'border-box');
     await expect(title).toHaveCSS('padding-top', titlePadding.top);
@@ -319,5 +317,6 @@ test('n226 · «Mis estadísticas»: la tarjeta de título no cambia de tamaño 
   const listo = await medir();
   expect(listo.caja).toEqual(cargando.caja);
   expect(listo.abajo).toBe(cargando.abajo);
-  expect([cargando.caja.x, cargando.caja.y, cargando.caja.w]).toEqual([16, 112, 358]);
+  const banda = (await page.locator('.screen > .hdr').boundingBox())!;
+  expect([cargando.caja.x, banda.y + banda.height - cargando.caja.y, cargando.caja.w]).toEqual([16, 42, 358]);
 });

@@ -8,7 +8,7 @@ import { Icon } from '../../components/Icon';
 import { useIdioma, type Idioma } from '../../i18n/idioma';
 import { goBack, navigate } from '../../router';
 import { formatMXN } from '../../utils/format';
-import { fullName } from '../../utils/identity';
+import { primerNombre } from '../../utils/identity';
 import { agruparPorAnio, etiquetaDelViaje, lineaDelViaje, tonoDeBalance } from './listasView';
 import { textoDeMiBalance, type T } from './viajesView';
 import './viajes.css';
@@ -47,7 +47,7 @@ export function ViajesScreen({ estado }: { estado: 'abiertos' | 'cerrados' }) {
 
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('home')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('home')} />
       <VistaDeViajes
         estado={estado}
         carga={carga}

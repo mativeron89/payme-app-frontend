@@ -19,6 +19,7 @@ import {
 } from '../api/vistaPreviaDelLink';
 import { autoridadDeAlta } from './LoginScreen';
 import { seVeLaAppDesde } from '../splash';
+import { primerNombre } from '../utils/identity';
 import { useAuth } from '../auth/AuthContext';
 import { AppHeader } from '../components/AppHeader';
 import { TarjetaDeLink } from '../components/TarjetaDeLink';
@@ -376,7 +377,7 @@ export function JoinMesaScreen({
     return (
       <>
         <div className="link-screen">
-          <AppHeader compact />
+          <AppHeader compact saludo={Boolean(session)} nombreDePila={primerNombre(session) ?? undefined} />
           <TarjetaDeLink
             key="signup"
             cuadro={{ icono: 'persona-mas' }}
@@ -429,7 +430,7 @@ export function JoinMesaScreen({
   const message = joinLinkMessage(outcome, t);
   return (
     <div className="link-screen">
-      <AppHeader compact />
+      <AppHeader compact saludo={Boolean(session)} nombreDePila={primerNombre(session) ?? undefined} />
       <TarjetaDeLink
         key={outcome}
         cuadro={outcome === 'joining' ? { aro: message.title } : { icono: iconoDelResultado(outcome) }}

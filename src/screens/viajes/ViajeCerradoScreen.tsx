@@ -11,7 +11,7 @@ import { useToast } from '../../components/ui';
 import { useIdioma, type Idioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
 import { formatMXN } from '../../utils/format';
-import { fullName } from '../../utils/identity';
+import { primerNombre } from '../../utils/identity';
 import { etiquetaPorcion } from '../queConsumisteView';
 import { anchoDeBarra, lineaDelViaje } from './listasView';
 import { pedirInicioEnViajes } from './inicioEnViajes';
@@ -138,7 +138,7 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
 
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('viajes', 'cerrados')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('viajes', 'cerrados')} />
       <VistaDelViajeCerrado
         carga={carga}
         t={t}

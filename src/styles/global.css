@@ -336,10 +336,6 @@
      Syne en display; el cuerpo sigue en DM Sans. */
   --font-display: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
   --font-body: 'DM Sans', sans-serif;
-  /* Header · descenso del nombre respecto del centrado de flex. UNA sola
-     constante para iterar con una captura real de Mati; el porqué y las
-     mediciones están en `.hdr-user`. */
-  --hdr-user-nudge: 5.5px;
 }
 
 html,
@@ -3610,46 +3606,6 @@ body::before {
   color: var(--action-2);
 }
 
-/* Nombre COMPLETO del usuario. Trunca con elipsis; nunca empuja la campana. */
-.hdr-user {
-  display: block;
-  align-self: center;
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-body);
-  font-size: var(--fs-sm);
-  /* V01 · centrar la línea real, no una caja de 34px con aire tipográfico. */
-  line-height: 1;
-  /* Decisión de Mati 2026-09-22 («Centrado verticalmente con el logo») y su
-     revisión de la mañana en el iPhone con v0.187.0: «Sigue alto» → «Lo bajo
-     un poco más». Medido con la sonda de tinta (canvas) en DOS motores de
-     Playwright, 390×844, DPR 3, sin desplazamiento:
-       centro de tinta del nombre  36.01 Chromium · 35.77 WebKit 26.5
-       centro del cuadrado azul    36.50 en ambos
-       mayúsculas de «PayMe»       36.19 Chromium · 36.88 WebKit
-     Las tablas `hhea` y `OS/2 typo` son idénticas en las dos fuentes y ambas
-     llevan USE_TYPO_METRICS, así que no hay elección de tabla distinta: WebKit
-     apoya «PayMe» 0.69 px más abajo y el nombre 0.23 px más arriba que
-     Chromium (redondeo de ascenso/descenso), y por eso en el iPhone se ve más
-     alto. Iteraciones con Mati en su iPhone: 1px (v0.187.2, «Sigue un poco
-     alto»), 3px (v0.188.1, «hay que bajarlo un poco más»: en su foto la base
-     del nombre quedaba por encima de la de «PayMe»). Iteración 3 (v0.188.2,
-     AF-HEADER-ITER3): igualar LÍNEAS BASE, que es lo que su ojo compara.
-     Sin desplazamiento, WebKit apoya el nombre en 40.77 y «PayMe» en 46.19
-     (Chromium 41.00 y 45.50): la diferencia en WebKit es 5.42 px, así que
-     5px la dejaba 0.42 px alta; con 5.5px las líneas base quedan en WebKit
-     46.27 vs 46.19 (+0.08) y en Chromium 46.50 vs 45.50 (+1.00). Tinta del
-     nombre con 5.5px: 41.27 WebKit · 41.51 Chromium (cuadrado +4.77 / +5.01).
-     La guarda de Chromium vive en `af-rediseno-12-censo-visual`. Alternativa
-     sin iterar, medida en el CIERRE de AF-HEADER-WEBKIT: `text-box:
-     trim-both`, idéntica en los dos motores. */
-  transform: translateY(var(--hdr-user-nudge));
-  color: var(--on-dark-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .hdr-bell {
   position: relative;
   margin-left: auto;
@@ -3851,18 +3807,10 @@ body::before {
   margin-top: -42px;
 }
 
-/* D255-3 · Balance: «Volver» y las pestañas en la misma banda. La banda crece
-   lo que mide la fila de «Volver» (10 + 40) más los 10 que la primera fila
-   recupera: logo y «Volver» quedan donde están en la pantalla del viaje (sin
-   salto al entrar) y las pestañas, pegadas a la tarjeta como en Inicio. */
+/* Balance reserva la fila, el espacio de las pestañas y el solapamiento de la tarjeta. */
 .hdr-tabbed.hdr-con-volver {
-  height: calc(197px + env(safe-area-inset-top));
+  height: calc(14px + var(--tap-min) + var(--sp-2) + 40px + 42px + env(safe-area-inset-top));
 }
-/* D261 · Mati: «Que no haya tanto espacio entre el volver y las burbujas». La
-   franja salía de `.btabs` (10 de margen + 15 de `top`): 25 px de banda vacía.
-   Bajo «Volver» queda en 8, y la banda baja 17 (214 → 197) para que la tarjeta
-   siga pegada a la pestaña. Las de Inicio no cambian.
-   D262 · la negrita de Balance pasó a `.btab` con D283 (toda la clase). */
 .hdr-con-volver .btabs {
   top: 0;
   margin-top: var(--sp-2);
@@ -4855,44 +4803,9 @@ body::before {
   color: var(--text-muted);
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   FLUJO DE ARMAR MESA · SPEC_APP.md §1.3–§1.6
-   Cabecera de dos filas (tercera variante) y tarjeta de título. La banda lleva
-   MENOS padding abajo que la de primer nivel, para que no quede aire entre
-   "Volver" y la tarjeta montada.
-   ══════════════════════════════════════════════════════════════════════════ */
-
-/* GEOMETRÍA DE SUBPANTALLA — SISTEMA_DISENO.md §5 bis · E (2026-08-21).
-   `padding: 16px 20px 56px` y esquinas inferiores de 26px. El 34px de `.hdr` es
-   el radio de PRIMER NIVEL y no se toca: las dos variantes no comparten radio.
-
-   ⚠️ El `16px` de arriba va envuelto en el `calc(… + env(safe-area-inset-top))`
-   que `.hdr` ya traía. El spec da la geometría de la banda, no el notch; fijar
-   16px pelado le comería la cabecera a un iPhone con isla. El valor del spec se
-   respeta — es el sumando. */
-.hdr-flow {
-  border-radius: 0 0 26px 26px;
-  height: calc(154px + env(safe-area-inset-top));
-  padding: calc(14px + env(safe-area-inset-top)) 16px 56px;
-}
-
-.hdr-flow .hdr-row {
-  min-height: 0;
-}
-
-.hdr-row-2 {
-  margin-top: 10px;
-  height: 40px;
-  min-height: 40px;
-}
-
-/* Hereda el lugar que tenía `.hdr-step` antes de que §5 bis · E retirara los
-   contadores: pegado a la derecha de la fila 2. */
-.hdr-action {
-  margin-left: auto;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
+/* D1094 · una sola fila sobre la tarjeta montada. El inset desplaza también el contenido. */
+.hdr-secundaria {
+  height: calc(14px + var(--tap-min) + 56px + env(safe-area-inset-top));
 }
 
 /* La tarjeta de título, montada sobre la banda. Lo que va debajo de la fila del
@@ -12757,7 +12670,7 @@ h1.pay-title-lbl {
   /* Libera espacio para el aviso y el nombre de dos renglones sin achicar
      los controles de la cabecera ni cambiar el relleno del aviso. */
   .mesa-con-accion-ancha:has(.mesa-guardado) > .hdr {
-    height: calc(146px + env(safe-area-inset-top));
+    height: calc(14px + var(--tap-min) + 48px + env(safe-area-inset-top));
     padding-bottom: 48px;
   }
 

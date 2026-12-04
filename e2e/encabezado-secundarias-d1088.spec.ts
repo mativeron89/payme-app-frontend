@@ -16,9 +16,9 @@ async function comprobar(page: Page, titulo: string | RegExp, captura?: string) 
   await expect(marca(page)).toHaveText('PayMe');
   await expect(marca(page)).toHaveCSS('font-size', '20px');
   await expect(marca(page).locator('svg')).toHaveCount(0);
-  await expect(banda(page).locator('.hdr-user, .hdr-saludo')).toHaveCount(0);
+  await expect(banda(page).locator('.hdr-saludo')).toHaveText('Hola, Mati 👋');
   // Incluye nodos ocultos y atributos de accesibilidad.
-  expect(await banda(page).evaluate(el => el.outerHTML)).not.toMatch(/Mati|Verón|Hola/);
+  expect(await banda(page).evaluate(el => el.outerHTML)).not.toMatch(/Verón|payme_mx_mati/);
   await centrada(page);
   const volver = banda(page).getByRole('button', { name: 'Volver', exact: true });
   await expect(volver).toBeVisible();
@@ -31,7 +31,7 @@ async function comprobar(page: Page, titulo: string | RegExp, captura?: string) 
   await expect(volver).toBeFocused();
 }
 
-test('D1088 · Viajes, Estadísticas, Pagos, Más, Avisos y la mesa', async ({ page }) => {
+test('D1094 · Viajes, Estadísticas, Pagos, Más, Avisos y la mesa', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('payme.app.mock.viajes.v1', 'encendido'));
   await relojFueraDeLasFechasDeLosViajes(page);
   await ingresar(page);
@@ -69,7 +69,7 @@ test('D1088 · Viajes, Estadísticas, Pagos, Más, Avisos y la mesa', async ({ p
 });
 
 for (const ancho of [320, 375, 390]) {
-  test(`D1088 · centro con y sin campana a ${ancho}px y al duplicar la letra`, async ({ page }) => {
+  test(`D1094 · centro con y sin campana a ${ancho}px y al duplicar la letra`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 844 });
     await ingresar(page);
     for (const ruta of ['/mas', '/mesa/PA-2847']) {
@@ -77,7 +77,11 @@ for (const ancho of [320, 375, 390]) {
       const campana = banda(page).getByRole('button', { name: /^Avisos/ });
       await expect(campana).toBeVisible();
       for (const escala of ['100%', '200%']) {
-        await page.evaluate(valor => { document.documentElement.style.fontSize = valor; }, escala);
+        await page.evaluate(valor => {
+          document.documentElement.style.fontSize = valor;
+          document.documentElement.style.setProperty('--fs-body', valor === '200%' ? '32px' : '16px');
+        }, escala);
+        await expect(banda(page).locator('.hdr-saludo')).toHaveCSS('font-size', escala === '200%' ? '32px' : '16px');
         await centrada(page);
         const sinCampana = await page.addStyleTag({ content: '.hdr-bell { display: none; }' });
         await expect(campana).toBeHidden();
@@ -87,3 +91,13 @@ for (const ancho of [320, 375, 390]) {
     }
   });
 }
+
+test('D1094 · cuatro toques en la marca de Más la dejan quieta y el quinto abre el diagnóstico', async ({ page }) => {
+  await ingresar(page);
+  await irEnLaApp(page, '/mas');
+  const panel = page.getByRole('dialog', { name: 'Diagnóstico de pantalla' });
+  for (let i = 0; i < 4; i++) await marca(page).click();
+  await expect(panel).toHaveCount(0);
+  await marca(page).click();
+  await expect(panel).toBeVisible();
+});

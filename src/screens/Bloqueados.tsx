@@ -8,7 +8,7 @@ import { AppBottomBar } from '../components/AppBottomBar';
 import { useToast } from '../components/ui';
 import { FilaConInformacion } from '../components/InformacionDeAmigo';
 import { extractApiError } from '../api/errors';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 
 /** D787: no caché ni almacenamiento; al cerrar se descarta toda la lista. */
 export function Bloqueados({ onBack }: { onBack: () => void }) {
@@ -65,7 +65,7 @@ export function Bloqueados({ onBack }: { onBack: () => void }) {
   }
 
   return <div className="screen has-appbar">
-    <AppHeaderBack userName={fullName(session) ?? undefined} onBack={onBack} />
+    <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={onBack} />
     <div className="scroll" style={{ paddingTop: 16, paddingLeft: 16, paddingRight: 16 }}>
       <h1 ref={title} tabIndex={-1}>{t('Bloqueados')}</h1>
       {error ? <div role="alert" className="card" style={{ padding: 16 }}>

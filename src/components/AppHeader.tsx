@@ -14,8 +14,7 @@ import './encabezadoInicio.css';
  * SISTEMA_DISENO.md §5 bis · A y · B.
  *
  * Son componentes COMPARTIDOS: ninguna pantalla inventa su propio encabezado.
- * En el Inicio la marca acompaña al saludo. Las secundarias comparten la misma
- * palabra centrada, con «Volver» debajo (D1088).
+ * D1093/D1094: la marca queda centrada y la flecha comparte la fila del saludo.
  */
 
 function PalabraPayMe() {
@@ -139,14 +138,13 @@ export function AppHeader({
   tabs,
   compact,
   alignChrome = false,
-  saludo = false,
   nombreDePila,
+  saludo = !compact || Boolean(nombreDePila),
 }: HeaderBase & {
   /** Nombre COMPLETO editable de la sesión. Trunca; nunca empuja la campana. */
   userName?: string;
   /**
-   * D1045 · SÓLO el Inicio: saludo a la izquierda y marca centrada. Las demás
-   * pantallas no lo pasan y siguen con el logo. `userName` se sigue pasando: decide si hay sesión (la campana).
+   * La entrada compacta anónima conserva la marca. El Inicio pide el saludo explícitamente.
    */
   saludo?: boolean;
   /** La primera palabra del nombre de pila (D1046). Sin él, «Hola 👋». */
@@ -178,7 +176,6 @@ export function AppHeader({
           <ToquesDiagnostico saludo={saludo}>
             {saludo ? <Saludo nombreDePila={nombreDePila} /> : <PayMeLogo />}
           </ToquesDiagnostico>
-          {!saludo && identidad && <span className="hdr-user">{identidad}</span>}
         </span>
         {saludo && (
           <span className="hdr-inicio-marca" aria-hidden="true">
@@ -226,154 +223,87 @@ function CampanaConAvisos({ unread, onClick }: { unread: number; onClick: () => 
   );
 }
 
-/**
- * Variante de SUBPANTALLA — pasos de un flujo, detalles.
- * Flecha de volver + título + contador de paso opcional.
- *
- * `Volver` va con flecha Y texto, no solo ícono (SPEC_APP.md §1.3).
- */
+/** D1094 · las dos cabeceras secundarias comparten la fila y el saludo.
+ * El llamador conserva el destino y el foco de su control de salida. */
+function FilaSecundaria({ salida, nombreDePila, marca, derecha }: {
+  salida: ReactNode;
+  nombreDePila?: string;
+  marca: ReactNode;
+  derecha: ReactNode;
+}) {
+  return (
+    <div className="hdr-row hdr-inicio hdr-fila-secundaria">
+      <div className="hdr-izquierda">
+        {salida}
+        <Saludo nombreDePila={nombreDePila} />
+      </div>
+      <span className="hdr-inicio-marca">{marca}</span>
+      {derecha}
+    </div>
+  );
+}
+
 export function AppHeaderBack({
-  title,
-  onBack,
-  unread = 0,
-  onBell,
-  tabs,
-  compact,
-  bellHere = false,
+  title, onBack, nombreDePila, unread = 0, onBell, tabs, compact, bellHere = false,
 }: HeaderBase & {
   title?: string;
   onBack: () => void;
-  /** Compatible con los llamadores anteriores a D1088. */
-  userName?: string;
+  nombreDePila?: string;
   unread?: number;
   onBell?: () => void;
   bellHere?: boolean;
 }) {
   const { t } = useIdioma();
-  const openAvisos = onBell ?? (() => navigate('avisos'));
   return (
-    <header className={`hdr ${compact ? 'hdr-compact' : ''} ${tabs ? 'hdr-tabbed hdr-con-volver' : ''}`}>
-      <div className="hdr-filas-secundarias">
-        <div className="hdr-row hdr-secundaria-marca">
-          <ToquesDiagnostico><PayMeLogo soloPalabra /></ToquesDiagnostico>
-        </div>
-        <div className="hdr-row hdr-row-2">
-          <button type="button" className="hdr-back" onClick={onBack}>
-            <Icon name="arrow-left" size={20} />
-            {t('Volver')}
-          </button>
-          {title && <span className="hdr-title">{title}</span>}
-        </div>
-        {bellHere ? (
+    <header className={`hdr hdr-secundaria ${compact ? 'hdr-compact' : ''} ${tabs ? 'hdr-tabbed hdr-con-volver' : ''}`}>
+      <FilaSecundaria
+        salida={<button type="button" className="hdr-back" aria-label={t('Volver')} onClick={onBack}>
+          <Icon name="chevron-left" size={20} />
+        </button>}
+        nombreDePila={nombreDePila}
+        marca={<ToquesDiagnostico><PayMeLogo soloPalabra /></ToquesDiagnostico>}
+        derecha={bellHere ? (
           <span className="hdr-bell hdr-bell-here" role="img" aria-label={t('Estás en Avisos')}>
             <Icon name="bell" size={22} />
           </span>
-        ) : (
-          <CampanaConAvisos unread={unread} onClick={openAvisos} />
-        )}
-      </div>
+        ) : <CampanaConAvisos unread={unread} onClick={onBell ?? (() => navigate('avisos'))} />}
+      />
+      {title && <span className="hdr-title">{title}</span>}
       {tabs}
     </header>
   );
 }
 
-/**
- * Variante de FLUJO — la tercera, que introduce SPEC_APP.md §1.3 y que no es
- * ninguna de las dos de §5 bis · A. Dos filas dentro de la misma banda navy:
- *
- *                  PayMe                 Avisos
- *     ← Volver
- *
- * Fila 1: palabra PayMe centrada y campana. La campana navega
- * a Avisos por defecto. Sólo cuando el caller acredita un estado monetario inseguro
- * (`bellBlocked`) conserva el toque y responde con feedback accesible sin
- * abandonar el paso.
- * Fila 2: Volver (flecha Y texto, no sólo ícono).
- *
- * El spec la deja pendiente de confirmar como estándar de todos los pasos, y
- * manda aplicar el mismo criterio hasta que se diga lo contrario.
- *
- * 🔴 **EL CONTADOR DE PASO NO EXISTE MÁS, y no es que esta cabecera no lo
- * pase: el prop se RETIRÓ.** SISTEMA_DISENO.md §5 bis · E (2026-08-21) los
- * elimina de toda la app —*"no vale la pena mantenerlo sincronizado a mano
- * cada vez que el flujo se mueve"*, que ya había pasado con la fusión Ticket +
- * División—. Mientras el prop existiera, la próxima pantalla del flujo lo
- * recibía de buena fe y el contador volvía sin que nadie lo decidiera.
- * Si más adelante hace falta señal de avance, §E dice qué es: una barra de
- * progreso SIN números. No este prop de vuelta.
- */
 export function AppHeaderFlow({
-  onBack,
-  backRef,
-  backLabel = 'Volver',
-  backIcon = 'arrow-left',
-  action,
-  compact,
-  bellBlocked = false,
+  onBack, backRef, backLabel = 'Volver', backIcon = 'chevron-left',
+  nombreDePila, compact, bellBlocked = false,
 }: HeaderBase & {
-  /** Compatible con los llamadores anteriores a D1088. */
-  userName?: string;
+  nombreDePila?: string;
   onBack: () => void;
   backRef?: Ref<HTMLButtonElement>;
-  /**
-   * Qué dice y qué ícono lleva el control de la fila 2. Por defecto retrocede.
-   *
-   * Existen porque **§1.7 Compartir no retrocede**: cuando esa pantalla se
-   * muestra la mesa ya existe y la garantía ya está autorizada, así que volver
-   * a División abriría una segunda mesa con un segundo hold (B-06). Su control
-   * va a la mesa, y un control que dice "Volver" y no retrocede **es una
-   * etiqueta que miente**. Por eso el nombre y el glifo son de quien lo usa, y
-   * la flecha de retroceso se puede sacar.
-   *
-   * No se agrega un segundo botón a la pantalla: es el MISMO control, con
-   * destino corregido y nombre honesto.
-   */
+  /** Compartir sale a Inicio cuando la mesa ya existe. */
   backLabel?: string;
   backIcon?: IconName;
-  /**
-   * Lo que va a la derecha de la fila 2. Nació para REEMPLAZAR al contador en
-   * las pantallas que no eran un paso lineal —Mis ítems (§1.5) pone acá el
-   * ícono de link—; ahora que el contador no existe en ninguna, es lo único
-   * que ocupa ese lugar.
-   */
-  action?: ReactNode;
-  /** Bloquea la salida sólo mientras un estado monetario no puede abandonarse. */
   bellBlocked?: boolean;
 }) {
   const { t } = useIdioma();
   const toast = useToast();
   return (
-    <header className={`hdr hdr-flow ${compact ? 'hdr-compact' : ''}`}>
-      <div className="hdr-filas-secundarias">
-        <div className="hdr-row hdr-secundaria-marca">
-          <PayMeLogo soloPalabra />
-        </div>
-        <div className="hdr-row hdr-row-2">
-          <button ref={backRef} type="button" className="hdr-back" onClick={onBack}>
-            <Icon name={backIcon} size={20} />
-            {t(backLabel)}
-          </button>
-          {/* El `margin-left: auto` lo tenía el contador y se fue con él, dejando
-              el lugar de la derecha sin dueño. `action` lo REEMPLAZA (§1.5), así
-              que hereda su posición — si no, cae pegado a «Volver».
-              ⚠️ Ese defecto ya existía ANTES de retirar el contador: Mis ítems
-              nunca pasó `step`, así que su ícono de link vino pegado desde el
-              día uno. Se corrige acá porque es la misma pieza, no porque lo haya
-              roto este cambio. */}
-          {action && <span className="hdr-action">{action}</span>}
-        </div>
-        <button
-          type="button"
-          className="hdr-bell"
+    <header className={`hdr hdr-secundaria hdr-flow ${compact ? 'hdr-compact' : ''}`}>
+      <FilaSecundaria
+        salida={<button ref={backRef} type="button" className="hdr-back" aria-label={t(backLabel)} onClick={onBack}>
+          <Icon name={backIcon} size={20} />
+        </button>}
+        nombreDePila={nombreDePila}
+        marca={<PayMeLogo soloPalabra />}
+        derecha={<button
+          type="button" className="hdr-bell" aria-label={t('Avisos')}
           onClick={() => {
             if (bellBlocked) toast(t('Termina este paso para abrir tus avisos.'));
             else navigate('avisos');
           }}
-          aria-label={t('Avisos')}
-        >
-          <Icon name="bell" size={22} />
-        </button>
-      </div>
+        ><Icon name="bell" size={22} /></button>}
+      />
     </header>
   );
 }

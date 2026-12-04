@@ -104,7 +104,12 @@ for (const width of [320, 340, 360, 375, 390, 414]) {
               });
               await info.attach(`guardado-${numero}`, { body: JSON.stringify(medidas), contentType: 'application/json' });
               if (process.env.PAYME_E2E_CAPTURAS && height === 548 && platos === 6 && (width === 320 || width === 375)) {
-                await page.locator('.hdr-user').evaluateAll(els => els.forEach(el => { el.textContent = 'Demo'; }));
+                const banda = page.locator('header.hdr:not(.hdr-compact), header.hdr-compact:has(.hdr-inicio)');
+                if (await banda.count()) {
+                  const saludo = banda.locator('.hdr-saludo');
+                  await expect(saludo).toHaveCount(1);
+                  await saludo.evaluate(el => { el.textContent = 'Demo'; });
+                }
                 await page.screenshot({
                   path: `${process.env.PAYME_E2E_CAPTURAS}/n0-${width}x${height}-${idioma}-${platos}-${numero}.png`,
                   animations: 'disabled',

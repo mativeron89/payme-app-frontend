@@ -113,7 +113,7 @@ export function reservarDesbordeDelIngreso(contenedor: HTMLElement, aviso: HTMLE
 
 /** Una entrega tardía no puede medir un destino retirado ni modificar el
  * aviso que lo reemplazó. La invalidación ocurre antes de leer el rect. */
-export function crearAnclajeDelIngreso(fila: Element | null, pantalla: Element | null, colocar: (arriba: number) => void, invalidar: () => void) {
+export function crearAnclajeDelIngreso(fila: Element | null, pantalla: Element | null, colocar: (arriba: number) => void, invalidar: () => void, distanciaDelBorde = 12) {
   let vigente = true;
   return {
     medir() {
@@ -123,7 +123,7 @@ export function crearAnclajeDelIngreso(fila: Element | null, pantalla: Element |
         invalidar();
         return false;
       }
-      colocar(fila.getBoundingClientRect().bottom + 12);
+      colocar(fila.getBoundingClientRect().bottom + distanciaDelBorde);
       return true;
     },
     limpiar() { vigente = false; },
@@ -182,7 +182,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (!msg || !ingresoAMesa) return;
     // Tras el commit del detalle: el GET puede haber reemplazado la cabecera
     // de carga. La safe-area ya está en su geometría; no se suma otra vez.
-    const fila = document.querySelector('.hdr-flow .hdr-row-2') ?? document.querySelector('.screen .top-bar');
+    const banda = document.querySelector('.hdr-flow');
+    const fila = banda ?? document.querySelector('.screen .top-bar');
+    // En la base la fila acababa a 108 px y el aviso empezaba a 120, 34 px
+    // antes del borde de la banda (154). Medir el borde incluye el área segura.
+    const distanciaDelBorde = banda ? -34 : 12;
     const pantalla = fila?.closest('.screen');
     const contenedor = pantalla?.querySelector<HTMLElement>('.mesa-selection-scroll');
     const reserva = contenedor && avisoRef.current ? reservarDesbordeDelIngreso(contenedor, avisoRef.current) : null;
@@ -192,7 +196,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, () => {
       reserva?.limpiar();
       invalidarIngreso();
-    });
+    }, distanciaDelBorde);
     const medir = anclaje.medir;
     if (!medir()) return anclaje.limpiar;
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
@@ -200,8 +204,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       // El inset aumenta padding y alto a la vez: el content-box puede ser
       // idéntico mientras Volver se desplaza. Observar la caja exterior.
       observer?.observe(fila, { box: 'border-box' });
-      const cabecera = fila.closest('.hdr-flow');
-      if (cabecera) observer?.observe(cabecera, { box: 'border-box' });
     }
     for (const elemento of [avisoRef.current, contenedor, pantalla?.querySelector('.mesa-selection-title'), contenedor?.querySelector('button')]) {
       if (elemento) observer?.observe(elemento, { box: 'border-box' });

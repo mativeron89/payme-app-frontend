@@ -33,7 +33,7 @@ function regla(selector: string): Record<string, string> {
 describe('D240 punto 5 · la campana con el número', () => {
   const variantes = {
     AppHeader: (unread: number) => renderToStaticMarkup(<AppHeader userName="Mati" unread={unread} />),
-    AppHeaderBack: (unread: number) => renderToStaticMarkup(<AppHeaderBack userName="Mati" unread={unread} onBack={() => undefined} />),
+    AppHeaderBack: (unread: number) => renderToStaticMarkup(<AppHeaderBack nombreDePila="Mati" unread={unread} onBack={() => undefined} />),
   };
 
   for (const [nombre, render] of Object.entries(variantes)) {

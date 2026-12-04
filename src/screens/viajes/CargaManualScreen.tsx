@@ -10,7 +10,7 @@ import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate } from '../../router';
 import { leerMonto } from '../../utils/montoEscrito';
 import { formatMXN } from '../../utils/format';
-import { fullName } from '../../utils/identity';
+import { primerNombre } from '../../utils/identity';
 import {
   avisoDeQuienPago,
   conQuienPago,
@@ -87,7 +87,7 @@ export function CargaManualScreen({ viajeId }: { viajeId: string }) {
 
   return (
     <div className="screen vj-con-pie">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('viaje', viajeId)} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('viaje', viajeId)} />
       {carga.tipo === 'listo' ? (
         <CargaManualVista viaje={carga.viaje} enviando={enviando} onListo={(pedido) => void guardar(pedido)} />
       ) : (

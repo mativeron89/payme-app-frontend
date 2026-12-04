@@ -16,7 +16,7 @@ import { Icon } from '../components/Icon';
 import { goBack, navigate } from '../router';
 import { partesDeFecha } from '../utils/fechaCorta';
 import { formatMXN } from '../utils/format';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { lugaresYVisitas, nombreDeCocina, visitasTexto } from '../utils/textosDeEstadisticas';
 import { usePeriodoEstadisticas, type ClavePeriodo } from '../api/periodoEstadisticas';
 import { SelectorDePeriodo } from './SelectorDePeriodo';
@@ -113,7 +113,7 @@ function RestaurantesDeLaCuenta() {
 
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('estadisticas')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('estadisticas')} />
       <CabeceraDeEstadisticas icono="tienda" titulo={t('Tus restaurantes')}>
         <SelectorDePeriodo
           clave={datos === null ? clave : efectiva}

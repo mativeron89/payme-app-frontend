@@ -1,3 +1,7 @@
+## 0.296.0 · 2026-12-04
+
+Amigos y las pantallas secundarias saludan con el nombre de pila igual que Inicio. La flecha para volver comparte la fila con el saludo y la marca centrada.
+
 ## 0.294.2 · 2026-12-02
 
 - Al reintentar la lectura de personas, el foco vuelve a la lista. Una vez confirmado el reparto, se puede cerrar la hoja con Cancelar o Escape mientras se actualiza la mesa.

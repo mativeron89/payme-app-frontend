@@ -68,7 +68,10 @@ for (const caso of [
     await expect(titulo).toHaveCSS('background-color', 'rgb(255, 255, 255)'); // D285 se conserva.
     await expect(titulo).toHaveCSS('border-color', 'rgb(227, 233, 240)');
     await expect(page.locator('.hdr-back')).toHaveCSS('font-size', '15px');
-    expect((await titulo.boundingBox())!.y).toBe(112 + caso.top);
+    const banda = page.locator('.screen > .hdr');
+    await expect(banda).toHaveCSS('padding-top', `${14 + caso.top}px`);
+    const caja = (await banda.boundingBox())!;
+    expect(caja.y + caja.height - (await titulo.boundingBox())!.y).toBe(42);
 
     // Estrés de presentación aislado: texto sintético largo sobre el DOM de la
     // pantalla existente. No escribe perfil, contratos ni storage del producto.

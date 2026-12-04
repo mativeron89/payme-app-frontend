@@ -16,7 +16,7 @@ import { goBack, navigate, useRoute } from '../router';
 import { useWalletRail } from '../api/walletRail';
 import { accountRailView, corteDePagosView } from '../api/releaseGates';
 import { useMoneyRail } from '../api/moneyRail';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { useProfileIdentityCapability } from '../api/privateFeatures';
 import { useSocialAuthCapability } from '../api/socialAuth';
 import { CuentasConectadas } from './CuentasConectadas';
@@ -99,7 +99,7 @@ export function MasScreen() {
 
   return (
     <div className="screen has-appbar config-screen">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('home')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('home')} />
       <div className="title-card">
         <FilaDeTitulo icono="engranaje">
           <h1 className="title-card-title">{t('Configuración')}</h1>

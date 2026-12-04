@@ -9,7 +9,7 @@ import type { HistoryEntry, MovementDetailResponse } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { goBack, navigate } from '../router';
 import { formatMXN } from '../utils/format';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { AppBottomBar, useAccionDelCentro } from '../components/AppBottomBar';
 import { AppHeaderBack } from '../components/AppHeader';
 import { Icon, type IconName } from '../components/Icon';
@@ -854,7 +854,7 @@ export function MesasScreen() {
         <PantallaDelTicketDeMesa
           mesa={mesaDePantalla}
           zona={presentationZone}
-          userName={fullName(session) ?? undefined}
+          nombreDePila={primerNombre(session) ?? undefined}
           unread={unread}
           onBell={() => navigate('avisos')}
           onVolver={volverDePantalla}
@@ -874,7 +874,7 @@ export function MesasScreen() {
   return (
     <div className="screen has-appbar">
       <AppHeaderBack
-        userName={fullName(session) ?? undefined}
+        nombreDePila={primerNombre(session) ?? undefined}
         onBack={() => goBack('home')}
         unread={unread}
         onBell={() => navigate('avisos')}

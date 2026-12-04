@@ -12,7 +12,7 @@ import { AppHeaderBack } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { goBack } from '../router';
 import { formatMXN } from '../utils/format';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { platosDistintos, platosTexto, sufijoDePeriodo, vecesTexto, visitasTexto } from '../utils/textosDeEstadisticas';
 import { SelectorDePeriodo } from './SelectorDePeriodo';
 import { useTandaVigente } from './useTandaVigente';
@@ -149,7 +149,7 @@ export function QueComesScreen() {
 
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('estadisticas')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('estadisticas')} />
       <CabeceraDeEstadisticas icono="cubiertos" titulo={t('Qué comes')}>
         <SelectorDePeriodo
           clave={hayDatosDeLaVista ? efectiva : clave}

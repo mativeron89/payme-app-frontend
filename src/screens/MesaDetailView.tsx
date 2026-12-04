@@ -122,8 +122,9 @@ export interface MesaDetailViewProps {
   invitacionPendiente?: boolean;
   onVerAvisos?: () => void;
   code: string;
-  /** Nombre completo editable de la sesión, para la fila 1 de la cabecera. */
+  /** Nombre completo para la identidad propia en el detalle. La cabecera usa el nombre de pila. */
   userName?: string;
+  nombreDePila?: string;
   /** Siempre `false` desde el cierre del pago sin cuenta — ver `MesaScreen`. */
   isGuest: boolean;
   guestHeader: ReactNode;
@@ -625,6 +626,7 @@ export function MesaDetailView({
   onVerAvisos,
   code,
   userName,
+  nombreDePila,
   isGuest,
   guestHeader,
   selected,
@@ -1522,7 +1524,7 @@ export function MesaDetailView({
   return (
     <div ref={pantallaRef} className={`screen has-appbar${ejemplo ? '' : ' mesa-con-accion-ancha'}`}>
       <AppHeaderFlow
-        userName={userName}
+        nombreDePila={nombreDePila}
         backRef={volverRef}
         onBack={() => {
           if (tieneBorrador) {

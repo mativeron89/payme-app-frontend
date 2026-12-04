@@ -9,7 +9,7 @@ const SOFIA = { clave: 'u:2', nombre: 'Sofía Ramírez', iniciales: 'SR', arroba
 
 function props(extra: Partial<CrearViajeVistaProps> = {}): CrearViajeVistaProps {
   return {
-    userName: 'Ana López',
+    nombreDePila: 'Ana López',
     nombre: 'Cancún 2026',
     desde: '',
     hasta: '',

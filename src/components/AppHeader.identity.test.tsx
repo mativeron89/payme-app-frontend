@@ -1,103 +1,41 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { Icon } from './Icon';
 import { AppHeader, AppHeaderBack, AppHeaderFlow } from './AppHeader';
 
 const HEADER_SOURCE = readFileSync(new URL('./AppHeader.tsx', import.meta.url), 'utf8');
-const GLOBAL_CSS = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
-const SCREEN_SOURCES = import.meta.glob('/src/screens/*.tsx', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-}) as Record<string, string>;
+const SCREEN_SOURCES = import.meta.glob('/src/screens/**/*.tsx', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+const headerCalls = (source: string) => source.match(/<AppHeader(?:Back|Flow)?\b[\s\S]*?(?=\/>)/g) ?? [];
 
-const headerCalls = (source: string): string[] => (
-  source.match(/<AppHeader(?:Back|Flow)?\b[\s\S]*?\/>/g) ?? []
-);
+describe('D1093/D1094 · identidad y salida de las cabeceras', () => {
+  it.each([AppHeader, AppHeaderBack, AppHeaderFlow])('saluda por el nombre propio y nunca muestra otra identidad', Header => {
+    for (const nombreDePila of ['Sofía', undefined, '', '   ']) {
+      const html = renderToStaticMarkup(<Header nombreDePila={nombreDePila} userName="Sofía Fernández" onBack={() => undefined} />);
+      expect(html).toContain(nombreDePila?.trim() ? '>Hola, Sofía<' : '>Hola<');
+      expect(html).not.toMatch(/Fernández|payme_id|hdr-symbol/);
+      expect(html).toContain('class="hdr-saludo"');
+      expect(html).toContain('class="hdr-logo"');
+    }
+  });
 
-describe('cabeceras autenticadas · identidad propia por nombre', () => {
-  it('primer nivel conserva la identidad y nunca acepta un fallback payme_id', () => {
-    const html = renderToStaticMarkup(<AppHeader userName="Sofía Fernández" />);
-    expect(html).toContain('Sofía Fernández');
-    expect(html).toContain('class="hdr-symbol"');
+  it.each([AppHeaderBack, AppHeaderFlow])('la única flecha es la primera acción y va en la fila del saludo', Header => {
+    const html = renderToStaticMarkup(<Header nombreDePila="Sofía" onBack={() => undefined} />);
+    expect(html).toMatch(/<button[^>]*class="hdr-back"[^>]*aria-label="Volver"/);
+    expect(html).toContain(renderToStaticMarkup(<Icon name="chevron-left" size={20} />));
+    expect(html.indexOf('<button')).toBeLessThan(html.indexOf('hdr-saludo'));
+    expect(html.match(/class="hdr-row /g)).toHaveLength(1);
+    expect(html).not.toContain('Volver</button>');
+  });
+
+  it('los montajes de pantalla pasan el nombre de pila, incluido el ingreso compacto', () => {
+    const llamadas = Object.entries(SCREEN_SOURCES).filter(([path]) => !path.includes('.test.')).flatMap(([,src]) => headerCalls(src));
+    expect(llamadas.length).toBeGreaterThan(30);
+    for (const llamada of llamadas) {
+      expect(llamada).toContain('nombreDePila=');
+      expect(llamada).not.toMatch(/nombreDePila=\{(?:fullName|.*payme_id)/);
+    }
     expect(HEADER_SOURCE).not.toMatch(/\bpaymeId\b/);
-    expect(HEADER_SOURCE).not.toContain('hdr-id');
-  });
-
-  it.each([AppHeaderBack, AppHeaderFlow])('D1088 · sólo la palabra PayMe, accesible, y Volver antes de Avisos', (Header) => {
-    const html = renderToStaticMarkup(<Header userName="Sofía Fernández" onBack={() => undefined} />);
-    expect(html).toContain('role="img" aria-label="PayMe"');
-    expect(html).toContain('<span class="hdr-logo">Pay<span class="hdr-logo-me">Me</span></span>');
-    expect(html).not.toMatch(/Sofía|Fernández|hdr-user|hdr-saludo|hdr-symbol|Hola/);
-    expect(html.match(/<button[^>]*>/g)?.map(button => button.match(/class="([^"]+)"/)?.[1]))
-      .toEqual(['hdr-back', 'hdr-bell']);
-    expect(html).toContain('Volver</button>');
-  });
-
-  it('sin un nombre presentable deja el slot vacío y conserva el logo', () => {
-    const html = [
-      renderToStaticMarkup(<AppHeader />),
-      renderToStaticMarkup(<AppHeaderBack onBack={() => undefined} />),
-      renderToStaticMarkup(<AppHeaderFlow onBack={() => undefined} />),
-    ].join('\n');
-
-    expect(html.match(/class="hdr-mark"/g)).toHaveLength(3);
-    expect(html).not.toContain('class="hdr-user"');
-  });
-
-  it('M04 · mantiene una sola caja óptica para marca y nombre', () => {
-    expect(GLOBAL_CSS).toMatch(/\.hdr-user-group\s*\{[\s\S]*?align-items:\s*center;[\s\S]*?height:\s*34px;/);
-  });
-
-  /**
-   * Decisión de Mati 2026-09-22 («Centrado verticalmente con el logo»: el centro
-   * del nombre a la altura del centro del cuadrado azul y de «PayMe»). El
-   * `translateY(-1px)` de M04 subía la tinta del nombre 1,5 px por encima del
-   * cuadrado; sin desplazamientos el centrado de flex ya la deja a 0,5 px del
-   * cuadrado y a 0,2 px de las mayúsculas de «PayMe» (medido con canvas; la
-   * guarda en píxeles vive en `af-rediseno-12-censo-visual`). Cualquier
-   * `transform`/`margin` vertical nuevo sobre `.hdr-user` vuelve a mover eso.
-   */
-  /**
-   * Revisión de Mati del 22/09 en su iPhone («Sigue alto» → «Lo bajo un poco
-   * más»): el descenso vive en UNA constante, `--hdr-user-nudge`, medida en
-   * Chromium y WebKit (ver el comentario de `.hdr-user`). Ningún otro
-   * desplazamiento vertical puede sumarse por fuera de esa constante.
-   */
-  it('el descenso del nombre es una sola constante medida en los dos motores', () => {
-    // Iteración 3 (AF-HEADER-ITER3): 5.5px iguala las líneas base en WebKit.
-    expect(GLOBAL_CSS).toMatch(/--hdr-user-nudge:\s*5\.5px;/);
-    const regla = GLOBAL_CSS.match(/\.hdr-user\s*\{[^}]*\}/)?.[0] ?? '';
-    expect(regla).toContain('align-self: center;');
-    expect(regla).toContain('transform: translateY(var(--hdr-user-nudge));');
-    expect(regla).not.toMatch(/margin-(top|bottom)\s*:/);
-    expect(regla).not.toMatch(/(top|bottom)\s*:\s*-?\d/);
-    // Una sola DEFINICIÓN (línea que empieza con la propiedad); las menciones
-    // en comentarios no cuentan.
-    expect((GLOBAL_CSS.match(/^\s*--hdr-user-nudge:/gm) ?? []).length).toBe(1);
-  });
-
-  // AF-29 (2026-09-19): 17 → 18 por `TusRestaurantesScreen` (2b), y AF-31:
-  // 18 → 20 por `QueComesScreen` (2c) y `EvolucionScreen` (2f). Montan
-  // `AppHeaderBack` con `userName`.
-  // AF2 (2026-09-25): 20 → 21 por `NotificacionesScreen` (Configuración › Notificaciones).
-  // D177 (2026-10-05): 21 → 20. El paso 1 de `CreateMesaFlow` dejó de montar
-  // `AppHeaderFlow`: es la cámara a pantalla completa, sin cabecera.
-  // D387: Join conserva dos cabeceras anónimas; el éxito intermedio y su
-  // AppHeader compact se retiraron al abrir directamente los consumos.
-  // D481 (2026-10-25): 20 → 21 por `PantallaDelTicketDeMesa` (3b), la pantalla
-  // del ticket de una mesa en Mesas.
-  it('los 23 montajes autenticados pasan userName y los dos pre-sesión siguen anónimos', () => {
-    const authenticated = Object.entries(SCREEN_SOURCES)
-      .filter(([path]) => !path.endsWith('/JoinMesaScreen.tsx'))
-      .flatMap(([, source]) => headerCalls(source));
-    const preSession = headerCalls(SCREEN_SOURCES['/src/screens/JoinMesaScreen.tsx']);
-
-    expect(authenticated).toHaveLength(23);
-    expect(authenticated.every((call) => /\buserName=/.test(call))).toBe(true);
-    expect(authenticated.some((call) => /\bpaymeId=/.test(call))).toBe(false);
-    expect(preSession).toHaveLength(2);
-    expect(preSession.every((call) => !/\b(?:userName|paymeId)=/.test(call))).toBe(true);
   });
 });
 
@@ -122,19 +60,9 @@ describe('D1045 · encabezado del Inicio', () => {
     }
   });
 
-  it('🔴 sin `saludo` la cabecera sigue con el logo (las otras pantallas)', () => {
-    const html = renderToStaticMarkup(<AppHeader nombreDePila="Sofía" userName="Sofía Fernández" />);
-    expect(html).toContain('class="hdr-mark"');
+  it('conserva la marca compacta anónima en el ingreso sin sesión', () => {
+    const html = renderToStaticMarkup(<AppHeader compact />);
+    expect(html).toContain('class="hdr-symbol"');
     expect(html).not.toContain('Hola');
-    expect(html).not.toContain('👋');
-  });
-
-  it('🔴 sólo el Inicio pide el saludo, y con el nombre de pila (`primerNombre`), nunca el completo', () => {
-    const conSaludo = Object.entries(SCREEN_SOURCES)
-      .filter(([, source]) => headerCalls(source).some((call) => /\bsaludo\b/.test(call)))
-      .map(([path]) => path);
-    expect(conSaludo).toEqual(['/src/screens/HomeScreen.tsx']);
-    const llamada = headerCalls(SCREEN_SOURCES['/src/screens/HomeScreen.tsx']).find((call) => /\bsaludo\b/.test(call))!;
-    expect(llamada).toMatch(/nombreDePila=\{primerNombre\(session\) \?\? undefined\}/);
   });
 });

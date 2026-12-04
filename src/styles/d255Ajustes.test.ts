@@ -48,7 +48,7 @@ describe('🔴 D255 · los ajustes de CSS', () => {
 
   it('3 · Balance: con «Volver» y pestañas, la banda crece y la primera fila no se achica', () => {
     // D261 · 214 → 197: las pestañas suben 17 px (franja de 25 a 8) y la tarjeta sube con ellas.
-    expect(efectivo(regla(GLOBAL, '.hdr-tabbed.hdr-con-volver'), 'height')).toBe('calc(197px + env(safe-area-inset-top))');
+    expect(efectivo(regla(GLOBAL, '.hdr-tabbed.hdr-con-volver'), 'height')).toBe('calc(14px + var(--tap-min) + var(--sp-2) + 40px + 42px + env(safe-area-inset-top))');
     expect(efectivo(regla(GLOBAL, '.hdr-tabbed.hdr-con-volver > .hdr-row:first-child'), 'min-height')).toBe('var(--tap-min)');
     expect(efectivo(regla(GLOBAL, '.btabs.btabs-2'), 'grid-template-columns')).toBe('repeat(2, minmax(0, 1fr))');
   });

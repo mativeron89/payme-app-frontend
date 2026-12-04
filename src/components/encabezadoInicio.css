@@ -14,33 +14,18 @@
   align-items: center;
 }
 
-.hdr-inicio-marca .hdr-mark,
-.hdr-secundaria-marca .hdr-mark {
+.hdr-inicio-marca .hdr-mark {
   font-size: 20px;
 }
 
-/* D1088 · el logo ocupa toda la primera fila. La campana comparte esa celda,
-   después de «Volver» en el DOM para respetar el orden de teclado. */
-.hdr-filas-secundarias {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+.hdr-fila-secundaria .hdr-izquierda {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-left: -12px;
 }
 
-.hdr-filas-secundarias > .hdr-secundaria-marca,
-.hdr-filas-secundarias > .hdr-bell {
-  grid-area: 1 / 1;
-}
-
-.hdr-filas-secundarias > .hdr-secundaria-marca {
+.hdr-fila-secundaria .hdr-back {
+  flex: 0 0 var(--tap-min);
   justify-content: center;
-  min-height: var(--tap-min);
-}
-
-.hdr-filas-secundarias > .hdr-bell {
-  justify-self: end;
-  align-self: center;
-}
-
-.hdr-filas-secundarias > .hdr-row-2 {
-  grid-area: 2 / 1;
 }

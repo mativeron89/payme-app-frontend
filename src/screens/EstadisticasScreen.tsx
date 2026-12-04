@@ -11,7 +11,7 @@ import { AppHeaderBack } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { goBack, navigate } from '../router';
 import { formatMXN } from '../utils/format';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { decodeConsumoDelMes, type ConsumoDelMes } from '../api/consumoDelMes';
 import { extractApiError } from '../api/errors';
 import { visitasDelMes, type TusRestaurantes } from '../api/tusRestaurantes';
@@ -210,7 +210,7 @@ export function EstadisticasScreen() {
 
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('home')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('home')} />
       {/* D479/D482 · AF-1 · la misma tarjeta en cargando, error, vacío y lista.
           Hasta que el dueño confirme el período, el período elegido quieto. */}
       <CabeceraDeEstadisticas icono="barras" titulo={t('Mis estadísticas')}>

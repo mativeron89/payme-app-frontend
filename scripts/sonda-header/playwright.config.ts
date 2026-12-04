@@ -3,12 +3,12 @@
  * Playwright). No es parte de la suite: vive fuera de `e2e/` a propósito.
  *
  *   npx playwright install webkit            (una vez)
- *   CAP=/ruta/captura.png SONDA_CSS='.hdr-user{transform:translateY(2px) !important}' \
+ *   CAP=/ruta/captura.png SONDA_CSS='.hdr-saludo-texto{transform:translateY(2px) !important}' \
  *     npx playwright test -c scripts/sonda-header/playwright.config.ts
  *
  * Imprime `TINTA[motor] {...}` con el centro de tinta del nombre, el centro
  * del cuadrado azul y el de las mayúsculas de «PayMe» (canvas + línea base),
- * y deja una captura 3x por motor. Sirve para iterar `--hdr-user-nudge` con
+ * y deja una captura 3x por motor. Sirve para medir el saludo con
  * una captura real de Mati (orden AF-HEADER-WEBKIT-CLAUDE-20260922).
  */
 import { fileURLToPath } from 'node:url';

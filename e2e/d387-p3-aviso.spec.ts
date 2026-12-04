@@ -69,7 +69,7 @@ test('D387 · ToastProvider real: 3000/120, defaults 2400, timer/variante/gesto 
     const { ToastProvider, useToast } = await import(/* @vite-ignore */ uiPath) as typeof import('../src/components/ui');
     function Probe() {
       (window as unknown as { __p3Toast: ReturnType<typeof useToast> }).__p3Toast = useToast();
-      return React.createElement('div', { className: 'screen' }, React.createElement('div', { className: 'hdr-flow', style: { position: 'fixed', top: 0, left: 0, right: 0 } }, React.createElement('div', { className: 'hdr-row-2' }, 'Volver')));
+      return React.createElement('div', { className: 'screen' }, React.createElement('div', { className: 'hdr hdr-secundaria hdr-flow', style: { position: 'fixed', top: 0, left: 0, right: 0 } }, React.createElement('button', { 'aria-label': 'Volver' }, '‹')));
     }
     const host = document.createElement('div');
     host.id = 'p3-probe';
@@ -268,7 +268,7 @@ test('D387 · navegar con aviso activo retira posición, reserva y timers; callb
   await alLink(page, mesa);
   await expect(aviso(page)).toContainText('You joined ');
   const visibleDesde = await page.evaluate(() => Date.now());
-  await page.addStyleTag({ content: '.toast-ingreso-contenido { font-size:24px; line-height:1.4 } .hdr-flow { padding-top:39px; height:179px }' });
+  await page.addStyleTag({ content: '.toast-ingreso-contenido { font-size:24px; line-height:1.4 } .hdr-flow { padding-top:39px; height:139px }' });
   await expect.poll(() => page.locator('.toast-ingreso-reserva').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(0);
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
   await expect(aviso(page)).toBeVisible();
@@ -334,14 +334,14 @@ for (const [idioma, width, height] of [['es', 390, 844], ['en', 375, 667]] as co
     await page.emulateMedia({ reducedMotion: idioma === 'en' ? 'reduce' : 'no-preference' });
     await alLink(page, mesa);
     await expect(aviso(page)).toContainText(idioma === 'en' ? 'You joined ' : 'Te sumaste a ');
-    if (idioma === 'en') await page.addStyleTag({ content: '.toast-ingreso-contenido { font-size:24px; line-height:1.4 } .hdr-flow { padding-top:39px; height:179px }' });
+    if (idioma === 'en') await page.addStyleTag({ content: '.toast-ingreso-contenido { font-size:24px; line-height:1.4 } .hdr-flow { padding-top:39px; height:139px }' });
     // ResizeObserver entrega tras el layout. Esperar la relación visible,
     // también cuando una regla cambia sólo la posición de la fila observada.
     await expect.poll(() => page.evaluate(() => {
       const toast = document.querySelector('.toast')!.getBoundingClientRect();
-      const volver = document.querySelector('.hdr-row-2')!.getBoundingClientRect();
-      return Math.round(toast.top - volver.bottom);
-    })).toBe(12);
+      const banda = document.querySelector('.hdr-flow')!.getBoundingClientRect();
+      return Math.round(toast.top - banda.bottom);
+    })).toBe(-34);
     await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
     const geometria = await page.evaluate(() => {
       const rect = (selector: string) => {
@@ -357,7 +357,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['en', 375, 667]] as co
         { x: r.x + r.width / 2, y: r.y + r.height / 2 },
         { x: r.right - 3, y: r.y + r.height / 2 },
       ].map((p) => ({ ...p, alcanzaBoton: boton.contains(document.elementFromPoint(p.x, p.y)) }));
-      return { aviso: rect('.toast'), volver: rect('.hdr-row-2'), logo: rect('.hdr-row'), barra: rect('.appbar'), listo: rect('.appbar-continuar'), primeraFila: rect('.qc-lista .qc-fila'), circulo: rect('.qc-lista .qc-fila .qc-circulo'), primeraEsBoton: boton.tagName === 'BUTTON', puntos, reserva: rect('.toast-ingreso-reserva').height, viewport: innerWidth, animation: getComputedStyle(document.querySelector('.toast')!).animationName };
+      return { aviso: rect('.toast'), banda: rect('.hdr-flow'), logo: rect('.hdr-row'), barra: rect('.appbar'), listo: rect('.appbar-continuar'), primeraFila: rect('.qc-lista .qc-fila'), circulo: rect('.qc-lista .qc-fila .qc-circulo'), primeraEsBoton: boton.tagName === 'BUTTON', puntos, reserva: rect('.toast-ingreso-reserva').height, viewport: innerWidth, animation: getComputedStyle(document.querySelector('.toast')!).animationName };
     });
     await testInfo.attach('geometria', { body: JSON.stringify(geometria, null, 2), contentType: 'application/json' });
     // El workflow conserva logs, pero no sube el HTML/JSON de Playwright.
@@ -365,7 +365,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['en', 375, 667]] as co
     console.log('P3_GEOMETRIA_JSON ' + JSON.stringify({ idioma, ...geometria }));
     expect(geometria.aviso.x).toBe(16);
     expect(geometria.aviso.right).toBe(width - 16);
-    expect(geometria.aviso.y - geometria.volver.bottom).toBeCloseTo(12, 0);
+    expect(geometria.aviso.y - geometria.banda.bottom).toBeCloseTo(-34, 0);
     expect(geometria.aviso.y).toBeGreaterThan(geometria.logo.bottom);
     expect(geometria.aviso.bottom).toBeLessThan(geometria.barra.y);
     expect(geometria.aviso.bottom).toBeLessThan(geometria.listo.y);

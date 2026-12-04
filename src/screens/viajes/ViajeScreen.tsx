@@ -22,7 +22,7 @@ import { useHojaModal } from '../../components/useHojaModal';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
 import { formatMXN } from '../../utils/format';
-import { fullName } from '../../utils/identity';
+import { primerNombre } from '../../utils/identity';
 import {
   avisosDeCierre,
   estadoDeTransferencia,
@@ -508,7 +508,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       <div className="screen has-appbar">
         <ConfiguracionDelViaje
           viaje={viaje}
-          userName={fullName(session) ?? undefined}
+          nombreDePila={primerNombre(session) ?? undefined}
           foto={viaje.has_photo ? fotoDelViaje.fotoDe(viaje.id) : null}
           onFotoCambiada={() => fotoDelViaje.recargar(viaje.id)}
           onVolver={() => setConfiguracion(false)}
@@ -528,7 +528,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
 
   return (
     <div ref={pantalla} className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('viajes', 'abiertos')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('viajes', 'abiertos')} />
       <ViajeVista
         carga={carga}
         marcando={marcando}

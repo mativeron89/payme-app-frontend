@@ -9,7 +9,7 @@ import { Icon } from '../components/Icon';
 import { goBack } from '../router';
 import { porcentajesEnteros } from '../utils/anillo';
 import { formatMXN } from '../utils/format';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { mesCorto, pesosCortos } from '../utils/meses';
 import { mesConMayuscula, mesYAnio, nombreDeCocina, rangoDeEvolucion } from '../utils/textosDeEstadisticas';
 import { colorDeCocina } from '../utils/coloresDeEstadisticas';
@@ -64,7 +64,7 @@ export function EvolucionScreen() {
 
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('estadisticas')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('estadisticas')} />
       <CabeceraDeEstadisticas icono="tendencia" titulo={t('Evolución')}>
         <p className="est-rango">
           <IconoDeEstadisticas nombre="calendario" />

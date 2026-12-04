@@ -11,7 +11,7 @@ import { Icon } from '../components/Icon';
 import { goBack } from '../router';
 import { formatMXN } from '../utils/format';
 import { agruparPorMes } from './pagosView';
-import { fullName } from '../utils/identity';
+import { primerNombre } from '../utils/identity';
 import { FilaDeTitulo } from '../components/TarjetaDeTitulo';
 import { ultimoVisto } from '../api/ultimoVisto';
 
@@ -123,7 +123,7 @@ export function PagosScreen() {
 
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack userName={fullName(session) ?? undefined} onBack={() => goBack('home')} />
+      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('home')} />
       <div className="title-card">
         <FilaDeTitulo icono="recibo-de-pagos">
           <h1 className="title-card-title">{t('Mis pagos')}</h1>

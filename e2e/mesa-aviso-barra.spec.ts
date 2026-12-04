@@ -63,7 +63,12 @@ for (const { nombre, ruta } of destinos) {
     await control(page, nombre).click();
     await expect(aviso(page)).toBeVisible();
     if (nombre === 'Mesas' && process.env.PAYME_E2E_CAPTURAS) {
-      await page.locator('.hdr-user').evaluateAll((els) => els.forEach(el => { el.textContent = 'Demo'; }));
+      const banda = page.locator('header.hdr:not(.hdr-compact), header.hdr-compact:has(.hdr-inicio)');
+      if (await banda.count()) {
+        const saludo = banda.locator('.hdr-saludo');
+        await expect(saludo).toHaveCount(1);
+        await saludo.evaluate(el => { el.textContent = 'Demo'; });
+      }
       await page.screenshot({ path: `${process.env.PAYME_E2E_CAPTURAS}/mesa-aviso-barra.png` });
     }
     await aviso(page).getByRole('button', { name: 'Guardar', exact: true }).click();
