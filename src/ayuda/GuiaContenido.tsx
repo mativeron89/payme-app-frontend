@@ -4,7 +4,7 @@ import { useIdioma } from '../i18n/idioma';
 import type { PageId } from '../router';
 import { BurbujaGuia } from './BurbujaGuia';
 import { ejemploLocal, useEjemplo } from './ejemplo/estadoEjemplo';
-import { posicionGuia, SEPARACION_CON_FLECHA, SEPARACION_CON_PUNTA, type Caja, type Posicion } from './posicionGuia';
+import { desplazamientoGuia, posicionGuia, SEPARACION_CON_FLECHA, SEPARACION_CON_PUNTA, type Caja, type Posicion } from './posicionGuia';
 import { pasoDeLaGuia, type IdDePaso } from './recorridoGuia';
 import './guiaInteractiva.css';
 
@@ -99,7 +99,7 @@ export function GuiaContenido({ pagina, param, empezado, onSalir, onTerminar, on
     if (!paso) { setMedida(inicial); setDestino(null); return undefined; }
     let raf = 0;
     let desplazado = false;
-    let volvioAlInicioDelContenido = false;
+    let ajustoElHueco = false;
     const observados = new Set<HTMLElement>();
     // Antes de empezar a observar: la sonda entra y sale del `body` sin despertar al observador.
     const areaSegura = areaSeguraArriba();
@@ -112,6 +112,9 @@ export function GuiaContenido({ pagina, param, empezado, onSalir, onTerminar, on
       const superficies = pagina === 'home'
         ? Array.from(document.querySelectorAll<HTMLElement>('.home-mesa:not(.home-mesa-ejemplo), .aviso-sin-mesas')).filter(visible)
         : [];
+      if (paso.mantenerLibres) {
+        superficies.push(...Array.from(document.querySelectorAll<HTMLElement>(paso.mantenerLibres)).filter(visible));
+      }
       const nuevosObservados = new Set([control, burbuja.current, ...superficies].filter((e) => e !== null));
       for (const e of observados) {
         if (!nuevosObservados.has(e)) { resize.unobserve(e); observados.delete(e); }
@@ -146,33 +149,37 @@ export function GuiaContenido({ pagina, param, empezado, onSalir, onTerminar, on
       const aLaVista = rect !== null && (contraLaBarra || (paso.lado === 'arriba'
         ? rect.top >= espacio.top - 8 && rect.top <= espacio.bottom
         : rect.bottom >= espacio.top && rect.bottom <= espacio.bottom + 8));
-      // Ficha, «Colocación» 4: si el control no está en pantalla, primero el scroll (280 ms) y después la burbuja.
-      if (control && rect && !aLaVista && !desplazado && !modal) {
-        desplazado = true;
-        const alto = rect.bottom - rect.top;
-        control.scrollIntoView({ block: alto > altoVentana / 2 ? 'nearest' : 'center', inline: 'nearest', behavior: sinMovimiento() ? 'auto' : 'smooth' });
-      }
       const ancho = espacio.right - espacio.left;
       const alto = burbuja.current
-        ? burbuja.current.scrollHeight + burbuja.current.offsetHeight - burbuja.current.clientHeight
+        ? (burbuja.current.scrollHeight + burbuja.current.offsetHeight - burbuja.current.clientHeight) * zoom
         : 160;
       const separacion = paso.senal === 'flecha' ? SEPARACION_CON_FLECHA : SEPARACION_CON_PUNTA;
       // 2b · la leyenda se ubica a 12 arriba de la galería; la flecha va al costado del disparador.
       const referencia = paso.referencia ? buscar(paso.referencia)?.getBoundingClientRect() : null;
+      const cajas = superficies.map((e) => e.getBoundingClientRect()).filter((caja) => caja.height > 0);
       const posicion = rect && aLaVista
-        ? referencia
-          ? posicionGuia({ left: referencia.left, top: referencia.top, right: referencia.right, bottom: referencia.bottom }, espacio, ancho, alto, paso.lado, 12)
-          : posicionGuia(rect, espacio, ancho, alto, paso.lado, separacion,
-            superficies.map((e) => e.getBoundingClientRect()).filter((caja) => caja.height > 0))
+        ? posicionGuia(referencia ?? rect, espacio, ancho, alto, paso.lado,
+          referencia ? 12 : separacion, referencia ? [...cajas, rect] : cajas)
         : null;
-      // Al cerrar un aviso la pantalla puede quedar desplazada, sin hueco
-      // entre el ejemplo y las mesas. Recupera el espacio de arriba una vez.
-      if ((!posicion || posicion.compacta) && !modal && pagina === 'home' && !volvioAlInicioDelContenido) {
-        const contenido = control?.closest('.scroll');
-        if (contenido && contenido.scrollTop > 0) {
-          volvioAlInicioDelContenido = true;
-          contenido.scrollTo({ top: 0, behavior: 'instant' });
-          pedir();
+      if (control && rect && !modal) {
+        const contenido = control.closest<HTMLElement>('.scroll');
+        if (contenido && !ajustoElHueco && burbuja.current && (!posicion || posicion.maxAlto < alto)) {
+          const dy = desplazamientoGuia(rect, espacio, alto, paso.lado, separacion, cajas, {
+            min: -contenido.scrollTop * zoom,
+            max: (contenido.scrollHeight - contenido.clientHeight - contenido.scrollTop) * zoom,
+            techoVisible: contenido.getBoundingClientRect().top,
+          });
+          if (Math.abs(dy) >= 0.5) {
+            ajustoElHueco = true;
+            contenido.scrollBy({ top: dy / zoom, behavior: 'instant' });
+            pedir();
+            return;
+          }
+        }
+        if (!aLaVista && !desplazado) {
+          desplazado = true;
+          control.scrollIntoView({ block: rect.bottom - rect.top > altoVentana / 2 ? 'nearest' : 'center',
+            inline: 'nearest', behavior: sinMovimiento() ? 'auto' : 'smooth' });
         }
       }
       const next: Medida = {

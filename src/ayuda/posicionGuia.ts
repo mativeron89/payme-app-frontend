@@ -7,7 +7,7 @@ export interface Posicion {
   maxAlto: number;
   /** Dónde cae el centro del control, medido desde el borde izquierdo de la burbuja (la punta y la flecha). */
   centro: number;
-  /** En Inicio, el contenido se desplaza dentro del hueco libre. */
+  /** El contenido se desplaza dentro del hueco libre. */
   compacta?: boolean;
 }
 
@@ -46,11 +46,12 @@ export function posicionGuia(
     top: lado === 'arriba' ? objetivo.top - separacion - Math.min(alto, maxAlto) : objetivo.bottom + separacion,
     lado,
     maxAlto,
+    ...(maxAlto < alto && { compacta: true }),
     centro,
   });
   const otro: Posicion['lado'] = preferido === 'arriba' ? 'abajo' : 'arriba';
   const lugar = { arriba, abajo };
-  // En Inicio, conservamos libres las tarjetas aunque la burbuja tenga que
+  // Conservamos libres las otras superficies aunque la burbuja tenga que
   // alejarse del control. La flecha sigue señalando el control original.
   const aire = 12;
   const ocupadas = superficies
@@ -87,4 +88,38 @@ export function posicionGuia(
   // Si no entra del lado del diseño, va del lado con más lugar: si el otro entra entero, es ése.
   const mejor = lugar[preferido] >= lugar[otro] ? preferido : otro;
   return lugar[mejor] >= ALTO_MINIMO ? en(mejor, lugar[mejor]) : null;
+}
+
+/** Si falta espacio, busca un desplazamiento del contenido que deje el objetivo
+ * visible y amplíe el hueco. Las superficies de este contenedor se mueven con él. */
+export function desplazamientoGuia(
+  objetivo: Caja, espacio: Caja, alto: number, preferido: Posicion['lado'], separacion: number,
+  superficies: readonly Caja[], recorrido: { min: number; max: number; techoVisible: number },
+): number {
+  // Dentro del scroll el objetivo puede quedar recortado por el encabezado.
+  // Si es más alto que la ventana, conservamos visible el borde señalado.
+  const techo = Math.max(espacio.top, recorrido.techoVisible);
+  const borde = preferido === 'arriba' ? objetivo.top : objetivo.bottom;
+  const cabe = objetivo.bottom - objetivo.top <= espacio.bottom - techo;
+  const min = Math.max(recorrido.min, (cabe ? objetivo.bottom : borde) - espacio.bottom);
+  const max = Math.min(recorrido.max, (cabe ? objetivo.top : borde) - techo);
+  if (min > max) return 0;
+
+  const mover = (caja: Caja, dy: number) => ({ ...caja, top: caja.top - dy, bottom: caja.bottom - dy });
+  const candidatos = [
+    0,
+    objetivo.top - separacion - alto - espacio.top,
+    objetivo.bottom + separacion + alto - espacio.bottom,
+    min, max,
+  ].map((dy) => limitar(dy, min, max)).sort((a, b) => Math.abs(a) - Math.abs(b));
+  let mejor = candidatos[0]!;
+  let disponible = -1;
+  for (const dy of candidatos) {
+    const p = posicionGuia(mover(objetivo, dy), espacio, espacio.right - espacio.left, alto,
+      preferido, separacion, superficies.map((caja) => mover(caja, dy)));
+    const hueco = p?.maxAlto ?? 0;
+    if (hueco >= alto) return dy;
+    if (hueco > disponible) { disponible = hueco; mejor = dy; }
+  }
+  return mejor;
 }

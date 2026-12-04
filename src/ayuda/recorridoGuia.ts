@@ -33,6 +33,8 @@ export interface Paso {
    * disparador: así no tapa la galería. `null` = la burbuja se ubica respecto del control señalado.
    */
   readonly referencia: string | null;
+  /** Otros controles que siguen disponibles mientras se explica este paso. */
+  readonly mantenerLibres?: string;
   /** El anillo: oscuro sobre fondos claros y el naranja; claro sobre la cámara. */
   readonly anillo: 'oscuro' | 'claro';
   /** Párrafos: el primero en 700 si `negrita`. */
@@ -84,11 +86,12 @@ export function pasoDeLaGuia(d: DondeEsta, t: T): Paso | null {
             ? t('En tu mesa, WhatsApp abre la invitación para que elijas a quién mandarla. Aquí no se abre ni se envía nada.')
             : t('En tu mesa, Invitar manda una invitación a ese amigo de PayMe. Aquí los amigos son de ejemplo y no se invita a nadie.')] };
     }
+    const mantenerLibres = 'button[data-guia^="ejemplo-"]';
     return d.subpaso === 0
       // D429 · arriba del bloque: debajo tapaba los botones de los amigos de ejemplo.
-      ? { ...base, id: 'invitar', ancla: 'compartir', lado: 'arriba', pie: 'siguiente', contador: [1, 2],
+      ? { ...base, id: 'invitar', mantenerLibres, ancla: 'compartir', lado: 'arriba', pie: 'siguiente', contador: [1, 2],
         textos: [t('Aquí invitarás a tus amigos a sumarse a la mesa.')] }
-      : { ...base, id: 'continuar', ancla: 'continuar', lado: 'arriba', senal: 'flecha', pie: 'contador', contador: [2, 2],
+      : { ...base, id: 'continuar', mantenerLibres, ancla: 'continuar', lado: 'arriba', senal: 'flecha', pie: 'contador', contador: [2, 2],
         textos: [t('Toca Continuar para elegir lo tuyo.')] };
   }
   if (d.fase === 'mesa' && d.pagina === 'mesa') {

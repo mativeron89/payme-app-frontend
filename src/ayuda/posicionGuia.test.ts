@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { posicionGuia, SEPARACION_CON_FLECHA, SEPARACION_CON_PUNTA } from './posicionGuia';
+import { desplazamientoGuia, posicionGuia, SEPARACION_CON_FLECHA, SEPARACION_CON_PUNTA } from './posicionGuia';
 
 const ESPACIO = { left: 16, right: 374, top: 120, bottom: 760 };
 const ANCHO = 358;
@@ -63,5 +63,46 @@ describe('D363 · la burbuja va arriba o abajo del control, nunca al costado ni 
       expect(p.top + alto).toBeLessThanOrEqual(espacio.bottom);
       expect(p.top + alto <= r.top - SEPARACION_CON_FLECHA || p.top >= r.bottom + SEPARACION_CON_FLECHA).toBe(true);
     }
+  });
+});
+
+describe.each([114, 154])('Controles de la guía con banda de %i px', (banda) => {
+  const espacio = { left: 16, right: 374, top: 12, bottom: 660 };
+  const caja = (top: number, bottom: number) => ({ left: 20, right: 360, top, bottom });
+  const alto = 150;
+
+  it('si no cabe debajo del objetivo va encima, y si no cabe encima va debajo', () => {
+    const bajo = caja(banda + 320, banda + 400);
+    const arriba = posicionGuia(bajo, espacio, ANCHO, alto, 'abajo', 22)!;
+    expect(arriba.lado).toBe('arriba');
+    expect(arriba.top + alto).toBeLessThanOrEqual(bajo.top);
+    const altoEnPantalla = caja(banda, banda + 46);
+    const abajo = posicionGuia(altoEnPantalla, espacio, ANCHO, alto, 'arriba', 22)!;
+    expect(abajo.lado).toBe('abajo');
+    expect(abajo.top).toBeGreaterThanOrEqual(altoEnPantalla.bottom);
+  });
+
+  it('respeta también los botones fuera del ancla principal', () => {
+    const tarjeta = caja(banda + 53, banda + 164);
+    const amiga = caja(tarjeta.bottom + 74, tarjeta.bottom + 116);
+    const p = posicionGuia(tarjeta, espacio, ANCHO, alto, 'arriba', 22, [amiga])!;
+    expect(p.top + alto <= tarjeta.top || p.top >= tarjeta.bottom).toBe(true);
+    expect(p.top + alto <= amiga.top || p.top >= amiga.bottom).toBe(true);
+  });
+
+  it('sin espacio a ningún lado desplaza el contenido y conserva el objetivo visible', () => {
+    const objetivo = caja(banda + 160, banda + 212);
+    const altoGrande = 370;
+    const antes = posicionGuia(objetivo, espacio, ANCHO, altoGrande, 'abajo', 22)!;
+    expect(antes.maxAlto).toBeLessThan(altoGrande);
+    const dy = desplazamientoGuia(objetivo, espacio, altoGrande, 'abajo', 22, [], {
+      min: 0, max: 250, techoVisible: banda,
+    });
+    expect(dy).toBeGreaterThan(0);
+    const movido = caja(objetivo.top - dy, objetivo.bottom - dy);
+    const despues = posicionGuia(movido, espacio, ANCHO, altoGrande, 'abajo', 22)!;
+    expect(movido.top).toBeGreaterThanOrEqual(banda);
+    expect(despues.top).toBeGreaterThanOrEqual(movido.bottom);
+    expect(despues.top + altoGrande).toBeLessThanOrEqual(espacio.bottom);
   });
 });
