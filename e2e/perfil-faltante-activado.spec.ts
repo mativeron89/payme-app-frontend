@@ -114,10 +114,12 @@ test('Configuración edita nombre/foto y propaga el nombre a reload y otra pesta
   await expect(page.locator('.profile-arroba')).toHaveText('@mativeron');
   await expect(page.locator('body')).not.toContainText('payme_mx_mati');
   await expect(sibling.locator('.hdr-saludo')).toHaveText('Hola, Renata 👋');
-  // En Mesas el nombre actualizado también queda fuera de la banda.
+  // D1093 · Mesas también saluda con el nombre de pila actualizado en la otra pestaña.
   await sibling.goto('/#/mesas');
-  await expect(sibling.getByRole('banner').getByRole('img', { name: 'PayMe' })).toBeVisible();
-  await expect(sibling.getByRole('banner')).not.toContainText('Renata');
+  const bandaMesas = sibling.getByRole('banner');
+  await expect(bandaMesas.locator('.hdr-saludo')).toHaveText('Hola, Renata 👋');
+  await expect(bandaMesas.getByRole('img', { name: 'PayMe' })).toBeVisible();
+  await expect(bandaMesas).not.toContainText('Nueva');
 
   const phonePhoto = Buffer.concat([
     readFileSync(resolve('landing/img/mesa-comida.jpg')),
