@@ -1,12 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
+import * as ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { Icon } from './Icon';
 import { AppHeader, AppHeaderBack, AppHeaderFlow } from './AppHeader';
 
 const HEADER_SOURCE = readFileSync(new URL('./AppHeader.tsx', import.meta.url), 'utf8');
-const SCREEN_SOURCES = import.meta.glob('/src/screens/**/*.tsx', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
-const headerCalls = (source: string) => source.match(/<AppHeader(?:Back|Flow)?\b[\s\S]*?(?=\/>)/g) ?? [];
+const SCREEN_SOURCES = import.meta.glob<string>([
+  '/src/screens/**/*.{jsx,tsx}',
+  '!**/*.{test,spec}.{jsx,tsx}',
+  '!**/__tests__/**',
+], { eager: true, query: '?raw', import: 'default' });
+const NOMBRE_DE_SESION = 'primerNombre(session) ?? undefined';
+const NOMBRES_PERMITIDOS = new Set([NOMBRE_DE_SESION, 'nombreDePila', 'p.nombreDePila']);
 
 describe('D1093/D1094 · identidad y salida de las cabeceras', () => {
   it.each([AppHeader, AppHeaderBack, AppHeaderFlow])('saluda por el nombre propio y nunca muestra otra identidad', Header => {
@@ -28,13 +34,45 @@ describe('D1093/D1094 · identidad y salida de las cabeceras', () => {
     expect(html).not.toContain('Volver</button>');
   });
 
-  it('los montajes de pantalla pasan el nombre de pila, incluido el ingreso compacto', () => {
-    const llamadas = Object.entries(SCREEN_SOURCES).filter(([path]) => !path.includes('.test.')).flatMap(([,src]) => headerCalls(src));
-    expect(llamadas.length).toBeGreaterThan(30);
-    for (const llamada of llamadas) {
-      expect(llamada).toContain('nombreDePila=');
-      expect(llamada).not.toMatch(/nombreDePila=\{(?:fullName|.*payme_id)/);
+  it('cada pantalla pasa sólo el nombre de pila, también a través de componentes intermedios', () => {
+    const expresiones = new Set<string>();
+    let sitios = 0;
+    let cabeceras = 0;
+    let cabecerasDeInicio = 0;
+    for (const [ruta, contenido] of Object.entries(SCREEN_SOURCES)) {
+      const archivo = ts.createSourceFile(ruta, contenido, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
+      function visitar(nodo: ts.Node) {
+        if (ts.isJsxOpeningElement(nodo) || ts.isJsxSelfClosingElement(nodo)) {
+          const componente = nodo.tagName.getText(archivo);
+          const atributos = nodo.attributes.properties.filter(ts.isJsxAttribute);
+          const nombres = atributos.filter(atributo => atributo.name.getText(archivo) === 'nombreDePila');
+          const ubicacion = (n: ts.Node) =>
+            `${ruta}:${archivo.getLineAndCharacterOfPosition(n.getStart(archivo)).line + 1}`;
+          if (['AppHeader', 'AppHeaderBack', 'AppHeaderFlow'].includes(componente)) {
+            cabeceras++;
+            expect(nombres, ubicacion(nodo)).toHaveLength(1);
+          }
+          const esInicio = ruta === '/src/screens/HomeScreen.tsx' && componente === 'AppHeader';
+          if (esInicio) cabecerasDeInicio++;
+          for (const atributo of nombres) {
+            const valor = atributo.initializer;
+            const expresion = (valor && ts.isJsxExpression(valor) ? valor.expression : valor)?.getText(archivo) ?? '';
+            expect(NOMBRES_PERMITIDOS, ubicacion(atributo)).toContain(expresion);
+            if (esInicio) {
+              expect(atributo.getText(archivo), ubicacion(atributo)).toBe(`nombreDePila={${NOMBRE_DE_SESION}}`);
+            }
+            expresiones.add(expresion);
+            sitios++;
+          }
+        }
+        ts.forEachChild(nodo, visitar);
+      }
+      visitar(archivo);
     }
+    expect(cabecerasDeInicio).toBeGreaterThan(0);
+    expect(cabeceras).toBeGreaterThan(30);
+    expect(sitios).toBeGreaterThan(40);
+    expect(expresiones).toEqual(NOMBRES_PERMITIDOS);
     expect(HEADER_SOURCE).not.toMatch(/\bpaymeId\b/);
   });
 });
