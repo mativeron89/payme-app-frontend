@@ -104,9 +104,11 @@ test.describe('en la app de inicio de iOS (simulada)', () => {
     await expect(buscador(page)).toBeFocused();
     // El panel guarda lo que dejó «iOS», antes de corregir.
     expect(await ultimo(page)).toMatchObject({ scrollY: 58, appTop: -58, campo: 'Buscar entre tus amigos', reajustes: 1 });
-    // Y lo muestra: con el teclado cerrado, 5 toques en el logo.
+    // Y lo muestra: con el teclado cerrado, 5 toques en el saludo.
     await buscador(page).blur();
-    for (let i = 0; i < 5; i += 1) await page.locator('.hdr-mark-toques .hdr-mark').first().click();
+    const control = page.locator('.hdr-mark-toques');
+    await expect(control).toBeVisible();
+    for (let i = 0; i < 5; i += 1) await control.click();
     const panel = page.getByRole('dialog', { name: 'Diagnóstico de pantalla' });
     await expect(panel).toBeVisible();
     const fila = (clave: string) => panel.locator('.diag-fila').filter({ has: page.getByText(clave, { exact: true }) }).locator('dd');
