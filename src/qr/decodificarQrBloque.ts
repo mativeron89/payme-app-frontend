@@ -1,6 +1,5 @@
-import { EXP, LOG, multiplicar } from './codificarQr';
-
-const dividir = (a: number, b: number) => a === 0 ? 0 : EXP[255 + LOG[a] - LOG[b]];
+import { EXP, multiplicar } from './codificarQr';
+import { dividir, resolverMagnitudes } from './decodificarQrMagnitudes';
 
 /** Coeficientes desde el grado mayor al menor. */
 function evaluar(p: number[], x: number): number {
@@ -45,22 +44,9 @@ export function corregirBloque(recibido: number[], ec: number): number[] | null 
     }
   }
   if (posiciones.length !== grado) return null;
-  // S_j = suma de magnitud_i * alfa^(j * potencia_i).
-  const filas = Array.from({ length: grado }, (_, j) =>
-    [...potencias.map(p => EXP[(p * j) % 255]), sindromes[j]]);
-  for (let i = 0; i < grado; i++) {
-    const pivote = filas.findIndex((fila, j) => j >= i && fila[i] !== 0);
-    if (pivote < 0) return null;
-    [filas[i], filas[pivote]] = [filas[pivote], filas[i]];
-    const escala = filas[i][i];
-    for (let k = i; k <= grado; k++) filas[i][k] = dividir(filas[i][k], escala);
-    for (let j = 0; j < grado; j++) {
-      if (j === i) continue;
-      const coef = filas[j][i];
-      for (let k = i; k <= grado; k++) filas[j][k] ^= multiplicar(coef, filas[i][k]);
-    }
-  }
+  const magnitudes = resolverMagnitudes(potencias, sindromes);
+  if (!magnitudes) return null;
   const corregido = [...recibido];
-  posiciones.forEach((p, i) => { corregido[p] ^= filas[i][grado]; });
+  posiciones.forEach((p, i) => { corregido[p] ^= magnitudes[i]; });
   return sindromes.every((_, i) => evaluar(corregido, EXP[i]) === 0) ? corregido : null;
 }

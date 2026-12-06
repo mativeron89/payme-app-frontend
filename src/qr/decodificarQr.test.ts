@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as magnitudes from './decodificarQrMagnitudes';
 import { corregirBloque } from './decodificarQrBloque';
-import { correccionReedSolomon, codificarQr, lienzoConFunciones, posicionesDeDatos } from './codificarQr';
+import { bitsDeFormato, bitsDeVersion, EXP, MASCARAS, multiplicar, correccionReedSolomon, codificarQr, lienzoConFunciones, posicionesDeDatos } from './codificarQr';
 import { SEGMENTOS_POR_NIVEL, ANEXO_I, ANEXO_I_POR_MASCARA, LINKS_DE_REFERENCIA, MASCARAS_AUTOMATICAS, MASCARAS_DEL_LINK_125 } from './qrFixtures';
 import { leerPixeles } from './decodificarQrImagen';
 import { leerSimbolo } from './decodificarQrSimbolo';
@@ -54,15 +55,84 @@ it('lee las matrices independientes con cada máscara y el segmento numérico', 
   }
 });
 
-it('repara cinco codewords de un bloque 1-M y rechaza esta corrupción de seis', () => {
-  const qr = codificarQr('mesa')!;
-  const modulos = qr.modulos.map(f => [...f]);
-  const sitios = [...posicionesDeDatos(qr.tamano,lienzoConFunciones(1).funcion)];
-  for (let i=0;i<6;i++) {
-    const [f,c] = sitios[8*i];
-    modulos[f][c] = !modulos[f][c];
-    expect(foto(modulos,5,0)).toBe(i<5 ? 'mesa' : null);
+function matrizConErrores(errores: number[]) {
+  const qr = codificarQr('mesa', { mascara: 0 })!;
+  const matriz = qr.modulos.map(fila => [...fila]);
+  const sitios = [...posicionesDeDatos(qr.tamano, lienzoConFunciones(1).funcion)];
+  const originales: number[] = [];
+  const recibidos: number[] = [];
+  for (const [bit, [fila, col]] of sitios.entries()) {
+    const i = bit >> 3;
+    const peso = 128 >> (bit % 8);
+    if ((errores[i] ?? 0) & peso) matriz[fila][col] = !matriz[fila][col];
+    const mascara = MASCARAS[0](fila, col);
+    originales[i] = (originales[i] ?? 0) | (qr.modulos[fila][col] !== mascara ? peso : 0);
+    recibidos[i] = (recibidos[i] ?? 0) | (matriz[fila][col] !== mascara ? peso : 0);
   }
+  return { matriz, originales, recibidos };
+}
+
+it('repara cinco codewords de un bloque 1-M hasta el radio inclusive', () => {
+  for (let cantidad = 0; cantidad <= 5; cantidad++) {
+    const { matriz } = matrizConErrores(Array(cantidad).fill(128));
+    expect(foto(matriz, 5, 0)).toBe('mesa');
+  }
+});
+
+it('rechaza una foto a distancia mínima seis de los bloques válidos 1-M', () => {
+  const errores = [1, ...correccionReedSolomon([1], 5)];
+  const { matriz, originales, recibidos } = matrizConErrores(errores);
+  expect(originales).toHaveLength(26);
+  expect(recibidos.filter((v, i) => v !== originales[i])).toHaveLength(6);
+  const sindromes = (bloque: number[]) => Array.from({ length: 10 }, (_, j) =>
+    bloque.reduce((valor, v) => multiplicar(valor, EXP[j]) ^ v, 0));
+  expect(sindromes(originales)).toEqual(Array(10).fill(0));
+  const observados = sindromes(recibidos);
+  // El recibido pertenece al código con sólo cinco raíces, de distancia mínima
+  // seis. Cada bloque 1-M pertenece también a ese código. El sexto síndrome
+  // distinto de cero excluye distancia cero, y el original atestigua la cota seis.
+  expect(observados.slice(0, 5)).toEqual(Array(5).fill(0));
+  expect(observados[5]).not.toBe(0);
+  expect(corregirBloque(recibidos, 10)).toBeNull();
+  expect(leerSimbolo(matriz)).toBeNull();
+  expect(foto(matriz, 5, 0)).toBeNull();
+});
+
+it('rechaza el texto si la corrección propuesta deja un síndrome final distinto de cero', () => {
+  // El error está en la última palabra de paridad: los bytes de texto siguen intactos.
+  const errores = Array(26).fill(0);
+  errores[25] = 19;
+  const { matriz } = matrizConErrores(errores);
+  expect(leerSimbolo(matriz)).toBe('mesa');
+  const fallo = vi.spyOn(magnitudes, 'resolverMagnitudes').mockReturnValueOnce([18]);
+  try {
+    expect(leerSimbolo(matriz)).toBeNull();
+    expect(fallo).toHaveBeenCalledTimes(1);
+  } finally {
+    fallo.mockRestore();
+  }
+});
+
+it('rechaza dos formatos discordantes o una versión incompatible aunque el bloque sea válido', () => {
+  const referencia = LINKS_DE_REFERENCIA.find(r => r.version >= 7)!;
+  const limpia = referencia.filas.map(fila => Array.from(fila, bit => bit === '1'));
+  expect(leerSimbolo(limpia)).toBe(referencia.texto);
+  const n = limpia.length;
+  const formatoAjeno = bitsDeFormato((referencia.mascara + 1) % 8);
+  const formato = limpia.map(fila => [...fila]);
+  for (let i = 0; i < 15; i++) {
+    const bit = Boolean(formatoAjeno & (1 << i));
+    if (i < 8) formato[8][n - 1 - i] = bit;
+    else formato[n - 15 + i][8] = bit;
+  }
+  expect(leerSimbolo(formato)).toBeNull();
+  const version = limpia.map(fila => [...fila]);
+  const versionAjena = bitsDeVersion(referencia.version === 7 ? 8 : 7);
+  for (let i = 0; i < 18; i++) {
+    const fila = Math.floor(i / 3), col = n - 11 + i % 3;
+    version[fila][col] = version[col][fila] = Boolean(versionAjena & (1 << i));
+  }
+  expect(leerSimbolo(version)).toBeNull();
 });
 
 it.each(SEGMENTOS_POR_NIVEL)('lee segmentos numéricos y alfanuméricos v%i-%s hasta el límite', (v, _nivel, b64) => {

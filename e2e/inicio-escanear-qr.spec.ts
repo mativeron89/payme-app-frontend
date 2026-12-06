@@ -20,6 +20,43 @@ async function png(page: Page, texto: string | null) {
 for (const ancho of [320,375,390]) {
   test.describe(`lector de Inicio a ${ancho} px`, () => {
     test.use({ viewport:{width:ancho,height:844} });
+    test('el QR lleva al ingreso sin sesión y después retoma la mesa invitada', async ({ page, baseURL }) => {
+      await ingresar(page);
+      await page.addStyleTag({ content: 'html { font-size: 125%; -webkit-text-size-adjust: 125%; }' });
+      const mesa = 'PA-2847';
+      const link = await page.evaluate(async code => {
+        const ruta = '/src/api/mock/mockApi.ts';
+        const { mockCreateInvitation } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/mock/mockApi');
+        const invitacion = await mockCreateInvitation(code, crypto.randomUUID());
+        if (!invitacion.link) throw new Error('El mock no emitió el link');
+        return invitacion.link;
+      }, mesa);
+      const archivo = await png(page, link);
+      await page.getByRole('button', { name: 'Escanear QR de la mesa', exact: true }).click();
+      // Inicio requiere cuenta. Simular la pérdida de sesión con la cámara abierta
+      // y la reapertura en frío de la ruta que efectivamente entrega el lector.
+      await page.evaluate(() => {
+        localStorage.removeItem('payme_app_session__mock');
+        const reabrir = (evento: Event) => {
+          if (!location.hash.startsWith('#/mesa/')) return;
+          evento.stopImmediatePropagation();
+          location.reload();
+        };
+        window.addEventListener('popstate', reabrir, { capture: true });
+        window.addEventListener('hashchange', reabrir, { capture: true });
+      });
+      await page.locator('input[data-camara]').setInputFiles(archivo);
+      await expect(page.getByText('Te invitaron a una mesa', { exact: true })).toBeVisible();
+      await expect(page.locator('.mesa-selection-title')).toHaveCount(0);
+      expect(await page.evaluate(() => localStorage.getItem('payme_app_session__mock') === null)).toBe(true);
+      await page.getByRole('button', { name: 'Ya tengo cuenta · Entrar', exact: true }).click();
+      await page.getByLabel('Email', { exact: true }).fill('invitado-qr@example.test');
+      await page.getByLabel('Contraseña', { exact: true }).fill('demo-e2e');
+      await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+      await expect(page).toHaveURL(new URL('/mesa/' + mesa, baseURL).href);
+      await expect(page.locator('.mesa-selection-title')).toBeVisible();
+    });
+
     test('código, lectura, rechazo, reintento y mesa del mock con sesión', async ({page}) => {
       await ingresar(page);
       await page.addStyleTag({content:'html { font-size: 125%; -webkit-text-size-adjust: 125%; }'});
