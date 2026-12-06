@@ -42,3 +42,23 @@ it('D812/D815 conservan los textos aprobados en español y en idioma EN', () => 
   expect(EN['¿Desbloquear a {0}? No se va a sumar a tus amigos, pero va a poder mandarte solicitudes de nuevo.'])
     .toBe("Unblock {0}? They won't be added back to your friends, but they'll be able to send you requests again.");
 });
+
+describe('D1128 · presentación de Bloqueados', () => {
+  const pantalla = readFileSync(new URL('./Bloqueados.tsx', import.meta.url), 'utf8');
+  const estilos = readFileSync(new URL('./bloqueados.css', import.meta.url), 'utf8');
+
+  it('usa la tarjeta con escudo y el avatar genérico de iniciales', () => {
+    expect(pantalla).toMatch(/className="title-card">\s*<FilaDeTitulo icono="escudo">\s*<h1\b/);
+    expect(pantalla).toContain('<Avatar name={person.full_name} variant="marca"');
+    expect(pantalla).not.toMatch(/FriendAvatar|\b(?:photo|foto)\b|style=\{\{\s*listStyle/);
+  });
+
+  it('usa la fila local y los colores del sistema', () => {
+    expect(pantalla).toContain('className="bloqueados-fila"');
+    expect(pantalla).not.toContain('bloqueado-fila');
+    expect(pantalla + estilos).not.toMatch(/#[\da-f]{3,8}\b/i);
+    for (const regla of estilos.matchAll(/(?:background|color|border|outline):\s*([^;]+);/g)) {
+      expect(regla[1]).toContain('var(--');
+    }
+  });
+});
