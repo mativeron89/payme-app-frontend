@@ -85,9 +85,22 @@ for (const ancho of [320,375,390]) {
       await page.locator('input[data-camara]').setInputFiles(archivo);
       try {
         await expect(page.getByRole('button',{name:'Leyendo el QR…'})).toBeDisabled();
+        await expect(page.getByText('Leyendo el QR…', { exact: true })).toHaveAttribute('aria-live', 'polite');
         await capturar('leyendo');
       } finally { seguir(); }
-      await expect(page.getByText('Ese QR no es de una mesa de PayMe.')).toBeVisible();
+      const aviso = page.locator('.escanear-qr').getByRole('alert');
+      await expect(aviso).toHaveText('Ese QR no es de una mesa de PayMe.');
+      const medidas = await aviso.evaluate(el => {
+        const css = getComputedStyle(el);
+        const boton = el.nextElementSibling!;
+        return {
+          fuente: css.fontSize, margen: css.marginBottom,
+          hueco: boton.getBoundingClientRect().top - el.getBoundingClientRect().bottom,
+          ajusteTexto: getComputedStyle(document.documentElement).getPropertyValue('-webkit-text-size-adjust'),
+        };
+      });
+      expect(medidas).toEqual({ fuente: '17.5px', margen: '8px', hueco: 8, ajusteTexto: '125%' });
+      test.info().annotations.push({ type: 'estilo del aviso', description: JSON.stringify(medidas) });
       expect(page.url()).toBe(inicio);
       await capturar('otro-origen');
       const reintento = page.getByRole('button',{name:'Probar de nuevo'});

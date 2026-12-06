@@ -6,14 +6,14 @@ import { tokenForMesa } from '../api/invitationLink';
 import { decodificarQr } from '../qr/decodificarQr';
 
 const doble = vi.hoisted(() => ({
-  abrir: vi.fn(), retirar: vi.fn(), cambio: vi.fn(), desmontar: () => {},
+  estado: 'listo', abrir: vi.fn(), retirar: vi.fn(), cambio: vi.fn(), desmontar: () => {},
   recibir: undefined as undefined | ((f: File) => Promise<void>),
   cancelar: undefined as undefined | (() => void),
   leer: vi.fn<typeof decodificarQr>(),
 }));
 vi.mock('react', async original => ({
   ...await original<typeof import('react')>(),
-  useState: () => ['listo', doble.cambio],
+  useState: () => [doble.estado, doble.cambio],
   useRef: () => ({ current: undefined }),
   useEffect: (efecto: () => () => void) => { doble.desmontar = efecto(); },
 }));
@@ -35,10 +35,12 @@ function tocar() {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  doble.estado = 'listo';
+  doble.cambio.mockImplementation((estado: string) => { doble.estado = estado; });
   vi.stubGlobal('window', { location: { origin: origen, hash: '#/home' } });
   doble.recibir = doble.cancelar = undefined;
 });
-afterEach(() => { doble.desmontar(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { doble.desmontar(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 it('abre dentro del toque y retira el receptor al cancelar, al recibir y al desmontar', async () => {
   tocar();
@@ -56,7 +58,8 @@ it('abre dentro del toque y retira el receptor al cancelar, al recibir y al desm
   expect(doble.retirar).toHaveBeenCalledTimes(3);
 });
 
-it.each(['https://otro.test/#/mesa/ABC', origen+'/#/pagos', 'javascript:void(0)', 'texto',
+it.each(['https://otro.test/#/mesa/ABC', origen+'/#/pagos',
+  origen+'/#/pagos/ABC', origen+'/#/viaje/ABC', 'javascript:void(0)', 'texto',
   origen+'/#/mesa/ABC/extra', origen+'/#/mesa/ABC?x=1', 'blob:'+origen+'/#/mesa/ABC'])(
   'rechaza el texto sintético %s', async texto => {
     tocar();
@@ -106,4 +109,71 @@ it('lee el archivo sintético con canvas y worker sin pedir red ni almacenamient
   expect(revocar).toHaveBeenCalledWith('blob:sintetico');
   expect([canvas.width,canvas.height]).toEqual([0,0]);
   for (const espia of [red,xhr,escribir,abrirBase]) expect(espia).not.toHaveBeenCalled();
+});
+
+it('aborta al desmontar y descarta el resultado de una lectura en vuelo', async () => {
+  let resolver!: (texto: string) => void;
+  doble.leer.mockReturnValueOnce(new Promise(r => { resolver = r; }));
+  tocar();
+  const pendiente = doble.recibir!(archivo());
+  const signal = doble.leer.mock.lastCall![1];
+  expect(signal.aborted).toBe(false);
+  doble.desmontar();
+  expect(signal.aborted).toBe(true);
+  resolver(origen + '/#/mesa/ABC');
+  await pendiente;
+  expect(doble.cambio.mock.calls).toEqual([['leyendo']]);
+  expect(window.location.hash).toBe('#/home');
+});
+
+it.each(['error de imagen', 'aborto', 'worker sin respuesta'])('libera la URL de foto ante %s', async cierre => {
+  const real = await vi.importActual<typeof import('../qr/decodificarQr')>('../qr/decodificarQr');
+  vi.useFakeTimers();
+  const revocar = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:foto-local');
+  const terminar = vi.fn();
+  const enviar = vi.fn();
+  vi.stubGlobal('Worker', class { terminate = terminar; postMessage = enviar; });
+  const imagen = { naturalWidth: 24, naturalHeight: 24, onload: () => {}, onerror: () => {}, removeAttribute: vi.fn() };
+  vi.stubGlobal('Image', class { constructor() { return imagen; } });
+  const ctx = { drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray(24 * 24 * 4) }) };
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
+  doble.leer.mockImplementationOnce(real.decodificarQr);
+  tocar();
+  const pendiente = doble.recibir!(archivo());
+  if (cierre === 'worker sin respuesta') {
+    imagen.onload();
+    expect(enviar).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(3999);
+    expect(doble.cambio.mock.calls).toEqual([['leyendo']]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(terminar).toHaveBeenCalledOnce();
+  } else if (cierre === 'aborto') {
+    doble.desmontar();
+  } else {
+    imagen.onerror();
+  }
+  await pendiente;
+  expect(revocar.mock.calls).toEqual([['blob:foto-local']]);
+  if (cierre === 'aborto') expect(doble.cambio.mock.calls).toEqual([['leyendo']]);
+  else {
+    expect(doble.cambio).toHaveBeenLastCalledWith('ilegible');
+    const aviso = EscanearQrDeMesa().props.children[1].props.children[0];
+    expect(aviso.props.role).toBe('alert');
+    expect(aviso.props.children).toBe('No pudimos leer el QR. Saca otra foto con el QR entero y buena luz.');
+  }
+});
+
+it('anuncia la lectura en curso con aria-live polite', async () => {
+  let resolver!: (texto: null) => void;
+  doble.leer.mockReturnValueOnce(new Promise(r => { resolver = r; }));
+  tocar();
+  const lectura = doble.recibir!(archivo());
+  const cabecera = EscanearQrDeMesa().props.children[0];
+  const etiqueta = cabecera.props.children[1];
+  expect(cabecera.props.disabled).toBe(true);
+  expect(etiqueta.props.children).toBe('Leyendo el QR…');
+  expect(etiqueta.props['aria-live']).toBe('polite');
+  resolver(null);
+  await lectura;
 });

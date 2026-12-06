@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { crearCamaraNativa, type DocumentoParaCamara } from './camaraNativa';
 
 /** Un `<input>` y un `document` falsos: vitest corre sin DOM. */
@@ -12,17 +12,18 @@ class EntradaFalsa {
   isConnected = false;
   clics = 0;
   readonly atributos = new Map<string, string>();
-  private oyente: (() => void) | null = null;
+  private oyentes = new Map<string, () => void>();
   setAttribute(nombre: string, valor: string) { this.atributos.set(nombre, valor); }
   removeAttribute(nombre: string) { this.atributos.delete(nombre); }
-  addEventListener(evento: string, oyente: () => void) { if (evento === 'change') this.oyente = oyente; }
+  addEventListener(evento: string, oyente: () => void) { this.oyentes.set(evento, oyente); }
+  cancelar() { this.oyentes.get('cancel')?.(); }
   remove() { this.isConnected = false; }
   click() { this.clics += 1; }
   /** Lo que hace el navegador cuando la persona toca «Usar foto». */
   elegir(foto: File | null) {
     this.files = foto ? [foto] : [];
     this.value = foto ? 'C:\\fakepath\\foto.jpg' : '';
-    this.oyente?.();
+    this.oyentes.get('change')?.();
   }
 }
 
@@ -187,4 +188,19 @@ it('cada toque conserva su destino aun si la foto sintética de la entrada anter
   expect(ticket).toEqual([paraTicket]);
   expect(qr).toEqual([paraQr]);
   expect(creadas.filter(e => e.isConnected)).toHaveLength(1);
+});
+
+it.each(['cancel', 'change vacío'])('cierra el turno QR con %s y descarta una entrega tardía', evento => {
+  const { doc, creadas } = documentoFalso();
+  const camara = crearCamaraNativa(doc);
+  const recibir = vi.fn();
+  const cancelar = vi.fn(() => retirar());
+  const retirar = camara.alRecibirFoto(recibir, cancelar);
+  camara.abrir('qr');
+  const entrada = creadas[0]!;
+  if (evento === 'cancel') entrada.cancelar();
+  else entrada.elegir(null);
+  expect(cancelar).toHaveBeenCalledOnce();
+  entrada.elegir(foto());
+  expect(recibir).not.toHaveBeenCalled();
 });

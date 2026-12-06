@@ -4,6 +4,7 @@ import { useIdioma } from '../i18n/idioma';
 import { decodificarQr } from '../qr/decodificarQr';
 import { parseHash } from '../router';
 import { Icon } from './Icon';
+import './escanearQrDeMesa.css';
 
 type Estado = 'listo' | 'leyendo' | 'ajeno' | 'ilegible';
 
@@ -62,7 +63,7 @@ export function EscanearQrDeMesa() {
         <span className="launch-label" aria-live="polite">{estado === 'leyendo' ? t('Leyendo el QR…') : t('Escanear QR de la mesa')}</span>
       </button>
       {error && <div className="unirse-cuerpo">
-        <p role="status">{estado === 'ajeno' ? t('Ese QR no es de una mesa de PayMe.') : t('No pudimos leer el QR. Saca otra foto con el QR entero y buena luz.')}</p>
+        <p className="unirse-aviso escanear-qr-aviso" role="alert">{estado === 'ajeno' ? t('Ese QR no es de una mesa de PayMe.') : t('No pudimos leer el QR. Saca otra foto con el QR entero y buena luz.')}</p>
         <button type="button" className="btn btn-secondary" onClick={abrir}>{t('Probar de nuevo')}</button>
       </div>}
     </section>

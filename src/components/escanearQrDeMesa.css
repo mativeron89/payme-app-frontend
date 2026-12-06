@@ -1,0 +1,4 @@
+/* El aviso comparte la tipografía y los colores de Unirme con código. */
+.escanear-qr .escanear-qr-aviso {
+  margin: 0 0 var(--sp-2);
+}

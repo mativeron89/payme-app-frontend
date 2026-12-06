@@ -89,32 +89,40 @@ for (const ancho of [375, 390]) {
       { nombre: 'sin viajes (lo último es Escanear QR)', viajes: false, ultimo: 'escanear-qr' },
       { nombre: 'con viajes (lo último es el último viaje)', viajes: true, ultimo: 'home-viajes' },
     ] as const) {
-      test(`🔴 ${caso.nombre}: el texto, en el medio del espacio libre hasta el círculo de Nueva`, async ({ page }) => {
-        // D1113 agrega una fila de 100 px. Este caso mide el centrado cuando sobra espacio.
-        await page.setViewportSize({ width: ancho, height: 912 });
-        await entrar(page, { viajes: caso.viajes });
-        await sinMesas(page, { viajes: caso.viajes });
-        // Lo que la semilla trae y el prototipo no (la invitación y el aviso de la foto), oculto con CSS: con eso a la
-        // vista, a 812 de alto ya no queda espacio libre (es el caso de abajo).
-        await expect(page.locator('section[aria-label="Te invitaron"]')).toBeVisible();
-        await expect(page.locator('.friend-avatar-notice')).toHaveCount(0);
-        await page.addStyleTag({ content: 'section[aria-label="Te invitaron"], .friend-avatar-notice { display: none !important; }' });
-        if (caso.viajes) await expect(page.locator('button.viaje-burbuja').first()).toBeVisible();
-        const m = await medir(page);
-        // La premisa de la cuenta: el círculo sobresale 26 px de la barra (`.appbar-fab`).
-        expect(Math.round(m.barra - m.circulo)).toBe(32);
-        expect(m.ultimo, 'hay algo arriba del aviso').not.toBeNull();
-        expect(m.ultimo!.clase).toContain(caso.ultimo);
-        const libreArriba = m.texto.arriba - m.ultimo!.abajo;
-        const libreAbajo = m.circulo - m.texto.abajo;
-        test.info().annotations.push({ type: 'espacio', description: `${Math.round(libreArriba)} px arriba y ${Math.round(libreAbajo)} px abajo del texto` });
-        // Centrado de arriba a abajo (1 px de redondeo), con espacio de verdad (no el mínimo).
-        expect(Math.abs(libreArriba - libreAbajo)).toBeLessThanOrEqual(1);
-        expect(libreArriba).toBeGreaterThan(AIRE);
-        // Y de izquierda a derecha.
-        expect(Math.abs(m.texto.centro - m.ancho / 2)).toBeLessThanOrEqual(1);
-        await capturar(page, caso.viajes ? 'con-viajes' : 'sin-viajes');
-      });
+      for (const alto of [912, 812]) {
+        test(`🔴 ${caso.nombre} a ${alto} px: ${alto === 912 ? 'texto centrado' : 'sin superposición con el contenido y Nueva'}`, async ({ page }) => {
+          await page.setViewportSize({ width: ancho, height: alto });
+          await entrar(page, { viajes: caso.viajes });
+          await sinMesas(page, { viajes: caso.viajes });
+          // Lo que la semilla trae y el prototipo no (la invitación y el aviso de la foto), oculto con CSS: con eso a la
+          // vista, a 812 de alto ya no queda espacio libre (es el caso de abajo).
+          await expect(page.locator('section[aria-label="Te invitaron"]')).toBeVisible();
+          await expect(page.locator('.friend-avatar-notice')).toHaveCount(0);
+          await page.addStyleTag({ content: 'section[aria-label="Te invitaron"], .friend-avatar-notice { display: none !important; }' });
+          if (caso.viajes) await expect(page.locator('button.viaje-burbuja').first()).toBeVisible();
+          const m = await medir(page);
+          // La premisa de la cuenta: el círculo sobresale 32 px de la barra (`.appbar-fab`).
+          expect(Math.round(m.barra - m.circulo)).toBe(32);
+          expect(m.ultimo, 'hay algo arriba del aviso').not.toBeNull();
+          expect(m.ultimo!.clase).toContain(caso.ultimo);
+          const libreArriba = m.texto.arriba - m.ultimo!.abajo;
+          const libreAbajo = m.circulo - m.texto.abajo;
+          test.info().annotations.push({
+            type: 'espacio',
+            description: JSON.stringify({ alto, libreArriba, libreAbajo, diferencia: Math.abs(libreArriba - libreAbajo) }),
+          });
+          if (alto === 912) {
+            expect(Math.abs(libreArriba - libreAbajo)).toBeLessThanOrEqual(1);
+            expect(libreArriba).toBeGreaterThan(AIRE);
+          } else {
+            expect(m.aviso.arriba).toBeGreaterThanOrEqual(m.ultimo!.abajo - 0.5);
+            expect(libreArriba).toBeGreaterThanOrEqual(0);
+            expect(libreAbajo).toBeGreaterThanOrEqual(0);
+          }
+          expect(Math.abs(m.texto.centro - m.ancho / 2)).toBeLessThanOrEqual(1);
+          await capturar(page, `${caso.viajes ? 'con-viajes' : 'sin-viajes'}-${alto}`);
+        });
+      }
     }
 
     for (const [viajes, inset] of [[true, 0], [true, 34], [false, 0]] as const) test(`🔴 sin espacio (${viajes ? 'con viajes, sin pendientes' : 'sin viajes, con la semilla'}, inset de abajo ${inset}): debajo del contenido, con el aire mínimo, y nada queda tapado`, async ({ page, browserName }) => {
