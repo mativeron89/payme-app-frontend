@@ -90,7 +90,7 @@ for (const ancho of [375, 390]) {
       { nombre: 'con viajes (lo último es el último viaje)', viajes: true, ultimo: 'home-viajes' },
     ] as const) {
       for (const alto of [912, 812]) {
-        test(`🔴 ${caso.nombre} a ${alto} px: ${alto === 912 ? 'texto centrado' : 'sin superposición con el contenido y Nueva'}`, async ({ page }) => {
+        test(`🔴 ${caso.nombre} a ${alto} px: ${alto === 912 ? 'texto centrado' : caso.viajes ? 'aire mínimo sobre el aviso' : 'sin superposición con el contenido y Nueva'}`, async ({ page }) => {
           await page.setViewportSize({ width: ancho, height: alto });
           await entrar(page, { viajes: caso.viajes });
           await sinMesas(page, { viajes: caso.viajes });
@@ -114,6 +114,9 @@ for (const ancho of [375, 390]) {
           if (alto === 912) {
             expect(Math.abs(libreArriba - libreAbajo)).toBeLessThanOrEqual(1);
             expect(libreArriba).toBeGreaterThan(AIRE);
+          } else if (caso.viajes) {
+            // C373 corrige la superposición con Nueva a 812 px de alto con viajes.
+            expect(libreArriba).toBeGreaterThanOrEqual(AIRE);
           } else {
             expect(m.aviso.arriba).toBeGreaterThanOrEqual(m.ultimo!.abajo - 0.5);
             expect(libreArriba).toBeGreaterThanOrEqual(0);
