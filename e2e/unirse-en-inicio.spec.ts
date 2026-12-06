@@ -15,7 +15,7 @@ async function sinDesborde(page: Page) {
   const medidas = await page.evaluate(() => ({
     pagina: document.documentElement.scrollWidth,
     ancho: innerWidth,
-    borde: document.querySelector('.unirse-burbuja')!.getBoundingClientRect().right,
+    borde: document.querySelector('.unirse-burbuja.unirse')!.getBoundingClientRect().right,
     ultimaCelda: document.querySelector('.unirse-celda:last-of-type')?.getBoundingClientRect().right ?? 0,
   }));
   expect(medidas.pagina).toBeLessThanOrEqual(medidas.ancho);
@@ -71,7 +71,7 @@ for (const ancho of [375, 390]) {
           await expect(boton.locator('.launch-label')).toHaveText(textos.unirme);
           await expect(boton.locator('.launch-ico svg path')).toHaveCount(4);
           await expect(page.locator('section[aria-label="Te invitaron"], section[aria-label="You\'ve been invited"]')).toBeVisible();
-          await medirFormato(page.locator('.unirse-burbuja'));
+          await medirFormato(page.locator('.unirse-burbuja.unirse'));
           await sinDesborde(page);
           await captura(page, `${ancho}-${idioma}-inicio-${i}-cerrada`);
           await boton.click();
@@ -113,7 +113,7 @@ for (const ancho of [375, 390]) {
           await lista.click();
           await expect(page.locator('.vj-inicio-lista')).toBeVisible();
           expect(await page.locator('.vj-inicio-lista').evaluate(el =>
-            el.getBoundingClientRect().bottom <= document.querySelector('.unirse-burbuja')!.getBoundingClientRect().top,
+            el.getBoundingClientRect().bottom <= document.querySelector('.unirse-burbuja.unirse')!.getBoundingClientRect().top,
           )).toBe(true);
         }
       });
@@ -192,7 +192,7 @@ test('meses con teclado, recuerdo al volver, reinicio al recargar y movimiento r
   await expect(panel).toBeHidden();
   await segundo.press('Space');
   await irEnLaApp(page, '/home');
-  await expect(page.locator('.unirse-burbuja')).toBeVisible();
+  await expect(page.locator('.unirse-burbuja.unirse')).toBeVisible();
   await irEnLaApp(page, '/mesas');
   await expect(primero).toHaveAttribute('aria-expanded', 'false');
   await expect(segundo).toHaveAttribute('aria-expanded', 'true');
@@ -247,7 +247,7 @@ test('vaciar la cuenta reinicia sólo al mes más reciente, en Mesas y al volver
   });
   await expect.poll(estados).toEqual(iniciales);
   await irEnLaApp(page, '/home');
-  await expect(page.locator('.unirse-burbuja')).toBeVisible();
+  await expect(page.locator('.unirse-burbuja.unirse')).toBeVisible();
   await irEnLaApp(page, '/mesas');
   await expect.poll(estados).toEqual(iniciales);
 });

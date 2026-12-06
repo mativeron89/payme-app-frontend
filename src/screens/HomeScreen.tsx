@@ -26,6 +26,7 @@ import {
   AppHeader, BubbleTabs, Launcher, MountedCard, type BubbleTab,
 } from '../components/AppHeader';
 import { FriendAvatarNotice } from '../components/FriendAvatarNotice';
+import { EscanearQrDeMesa } from '../components/EscanearQrDeMesa';
 import { UnirmeConCodigo } from '../components/UnirmeConCodigo';
 import { InvitacionEnInicio, useInvitacionesDeInicio } from './InvitacionEnInicio';
 import { AvisoAgregarAInicio } from '../instalar/GuiaAgregarAInicio';
@@ -457,6 +458,7 @@ export function HomeScreen() {
         {/* D302 · los próximos, debajo de la tarjeta, al tocar «Próximos». */}
         {tab === 'viajes' && listaDeProximosAbierta && <ListaDeProximos viajes={proximos} />}
         <UnirmeConCodigo />
+        <EscanearQrDeMesa />
         <InvitacionEnInicio lista={invitaciones.lista} cargar={invitaciones.cargar} />
         {/* D363 · 2f · la tarjeta Tutorial va debajo de la invitación pendiente (Q5), y en 4a la mesa de ejemplo
             ocupa su lugar; una mesa abierta real queda debajo, donde siempre. */}

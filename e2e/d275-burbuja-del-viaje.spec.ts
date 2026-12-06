@@ -99,7 +99,7 @@ for (const ancho of [375, 390]) {
       await expect(page).toHaveURL(new RegExp(`/viaje/${CANCUN}$`));
     });
 
-    test('las medidas: 28 debajo de Unirme con código, 20 entre viajes, «+ Gasto» unido a la derecha, el pendiente 8 abajo y 24 adentro (también con el aviso)', async ({ page }) => {
+    test('las medidas: 28 debajo de Escanear QR, 20 entre viajes, «+ Gasto» unido a la derecha, el pendiente 8 abajo y 24 adentro (también con el aviso)', async ({ page }) => {
       await conViajes(page);
       await sinMesas(page);
       // Lo de arriba que la semilla trae y el prototipo no (la invitación y el aviso de la foto) se oculta, para medir
@@ -108,7 +108,7 @@ for (const ancho of [375, 390]) {
       await expect(page.locator('.friend-avatar-notice')).toHaveCount(0);
       await page.addStyleTag({ content: 'section[aria-label="Te invitaron"], .friend-avatar-notice { display: none !important; }' });
       await expect(burbuja(page, 'Cancún 2026')).toBeVisible();
-      const unirme = await caja(page, '.unirse-burbuja');
+      const unirme = await caja(page, '.escanear-qr');
       const g0 = await caja(page, '.viaje-grupo', 0);
       const g1 = await caja(page, '.viaje-grupo', 1);
       const t0 = await caja(page, '.viaje-tarjeta', 0);
@@ -124,7 +124,7 @@ for (const ancho of [375, 390]) {
         }
         return out;
       });
-      expect(enIntermedios, 'sólo Unirme con código entre las pestañas y los viajes').toEqual(['unirse-burbuja unirse']);
+      expect(enIntermedios, 'los dos accesos entre las pestañas y los viajes').toEqual(['unirse-burbuja unirse', 'unirse-burbuja escanear-qr']);
       expect(Math.round(g0.top - unirme.bottom)).toBe(28);
       expect(Math.round(g1.top - g0.bottom)).toBe(20);
       // D291 (2a) · «+ Gasto» unido a la tarjeta, a la derecha y a todo su alto (adentro del borde de 1 px); el pendiente,
@@ -146,7 +146,7 @@ for (const ancho of [375, 390]) {
       await editarViajes(page, 'eligieron-todos');
       await page.addStyleTag({ content: 'section[aria-label="Te invitaron"], .friend-avatar-notice { display: none !important; }' });
       await expect(aviso(page)).toBeVisible();
-      const unirme2 = await caja(page, '.unirse-burbuja');
+      const unirme2 = await caja(page, '.escanear-qr');
       const g0b = await caja(page, '.viaje-grupo', 0);
       const g1b = await caja(page, '.viaje-grupo', 1);
       const t0b = await caja(page, '.viaje-tarjeta', 0);

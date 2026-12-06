@@ -1,3 +1,7 @@
+## 0.297.0 · 2026-12-06
+
+Inicio permite escanear el QR de una mesa con la cámara del teléfono. La foto se lee en el dispositivo. «Unirme con código» sigue disponible arriba.
+
 ## 0.296.0 · 2026-12-04
 
 Amigos y las pantallas secundarias saludan con el nombre de pila igual que Inicio. La flecha para volver comparte la fila con el saludo y la marca centrada.

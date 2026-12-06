@@ -80,8 +80,8 @@ export function capacidadEnBytes(version: number): number {
 
 // ─── GF(256), polinomio primitivo x⁸ + x⁴ + x³ + x² + 1 (0x11D) ─────────────
 
-const EXP = new Uint8Array(512);
-const LOG = new Uint8Array(256);
+export const EXP = new Uint8Array(512);
+export const LOG = new Uint8Array(256);
 {
   let x = 1;
   for (let i = 0; i < 255; i++) {
@@ -93,7 +93,7 @@ const LOG = new Uint8Array(256);
   for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
 }
 
-const multiplicar = (a: number, b: number): number => (a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]]);
+export const multiplicar = (a: number, b: number): number => (a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]]);
 
 /** El polinomio generador de grado n, ∏(x − αⁱ) para i = 0…n−1, coeficientes de mayor a menor grado. */
 function generador(n: number): number[] {
@@ -151,7 +151,7 @@ interface Lienzo {
   readonly funcion: boolean[][];
 }
 
-function lienzoConFunciones(version: number): Lienzo {
+export function lienzoConFunciones(version: number): Lienzo {
   const n = 17 + 4 * version;
   const modulos = Array.from({ length: n }, () => new Array<boolean>(n).fill(false));
   const funcion = Array.from({ length: n }, () => new Array<boolean>(n).fill(false));
@@ -227,7 +227,7 @@ function escribirFormato({ n, modulos, funcion }: Lienzo, mascara: number): void
   poner(n - 8, 8, true);
 }
 
-const MASCARAS: ReadonlyArray<(f: number, c: number) => boolean> = [
+export const MASCARAS: ReadonlyArray<(f: number, c: number) => boolean> = [
   (f, c) => (f + c) % 2 === 0,
   (f) => f % 2 === 0,
   (_f, c) => c % 3 === 0,
@@ -239,21 +239,25 @@ const MASCARAS: ReadonlyArray<(f: number, c: number) => boolean> = [
 ];
 
 /** El recorrido en zigzag de dos columnas, de abajo a la derecha, salteando la columna 6 y los módulos de función. */
-function colocarCodewords({ n, modulos, funcion }: Lienzo, codewords: readonly number[]): void {
-  const totalBits = codewords.length * 8;
-  let i = 0;
+export function* posicionesDeDatos(n: number, funcion: boolean[][]): Generator<[number, number]> {
   for (let derecha = n - 1; derecha >= 1; derecha -= 2) {
     if (derecha === 6) derecha = 5;
     const subiendo = ((derecha + 1) & 2) === 0;
     for (let k = 0; k < n; k++) {
       const fila = subiendo ? n - 1 - k : k;
-      for (let j = 0; j < 2; j++) {
-        const col = derecha - j;
-        if (funcion[fila][col] || i >= totalBits) continue;
-        modulos[fila][col] = ((codewords[i >>> 3] >>> (7 - (i & 7))) & 1) === 1;
-        i++;
+      for (let col = derecha; col >= derecha - 1; col--) {
+        if (!funcion[fila][col]) yield [fila, col];
       }
     }
+  }
+}
+
+function colocarCodewords({ n, modulos, funcion }: Lienzo, codewords: readonly number[]): void {
+  let i = 0;
+  for (const [fila, col] of posicionesDeDatos(n, funcion)) {
+    if (i === codewords.length * 8) break;
+    modulos[fila][col] = ((codewords[i >>> 3] >>> (7 - (i & 7))) & 1) === 1;
+    i++;
   }
   // Los bits de resto (7 en las versiones 2 a 6) quedan claros, como manda la norma.
 }

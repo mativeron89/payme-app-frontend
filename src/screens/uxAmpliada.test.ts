@@ -78,6 +78,7 @@ describe('UX ampliada', () => {
     expect(joinLinkMessage(settleInvitationFailure(null)).retryable).toBe(true);
     expect(traducir(m.title, 'en')).toBe('This table has a lot of pending requests.');
     expect(traducir(m.body, 'en')).toBe('Ask whoever opened it to accept the ones they have.');
+    expect(traducir('Escanear QR de la mesa', 'en')).toBe('Scan the table QR');
     const code = source('../components/UnirmeConCodigo.tsx');
     expect(code).toContain("code === 'join_requests_full'");
     expect(code).toContain(`${m.title} ${m.body}`);

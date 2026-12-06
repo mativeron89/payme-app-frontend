@@ -86,10 +86,12 @@ for (const ancho of [375, 390]) {
     test.use({ viewport: { width: ancho, height: 812 } });
 
     for (const caso of [
-      { nombre: 'sin viajes (lo último es Unirme con código)', viajes: false, ultimo: 'unirse-burbuja' },
+      { nombre: 'sin viajes (lo último es Escanear QR)', viajes: false, ultimo: 'escanear-qr' },
       { nombre: 'con viajes (lo último es el último viaje)', viajes: true, ultimo: 'home-viajes' },
     ] as const) {
       test(`🔴 ${caso.nombre}: el texto, en el medio del espacio libre hasta el círculo de Nueva`, async ({ page }) => {
+        // D1113 agrega una fila de 100 px. Este caso mide el centrado cuando sobra espacio.
+        await page.setViewportSize({ width: ancho, height: 912 });
         await entrar(page, { viajes: caso.viajes });
         await sinMesas(page, { viajes: caso.viajes });
         // Lo que la semilla trae y el prototipo no (la invitación y el aviso de la foto), oculto con CSS: con eso a la

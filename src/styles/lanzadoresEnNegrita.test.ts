@@ -54,7 +54,7 @@ describe('🔴 D299 · «Ver pagos», «Ver perfil» y toda la tarjeta de botone
       .filter(([ruta, src]) => !/\.test\.tsx$/.test(ruta) && src.includes('className="launch-label"'))
       .map(([ruta]) => ruta).sort();
     // `Launcher` (Inicio › Cuenta, Inicio › Estadísticas y Amigos) y el lanzador de Inicio › Viajes.
-    expect(conLaClase).toEqual(['/src/components/AppHeader.tsx', '/src/components/UnirmeConCodigo.tsx', '/src/screens/viajes/PestanaViajes.tsx']);
+    expect(conLaClase).toEqual(['/src/components/AppHeader.tsx', '/src/components/EscanearQrDeMesa.tsx', '/src/components/UnirmeConCodigo.tsx', '/src/screens/viajes/PestanaViajes.tsx']);
     const usanLauncher = Object.entries(FUENTES)
       .filter(([ruta, src]) => !/\.test\.tsx$/.test(ruta) && /<Launcher\b/.test(src))
       .map(([ruta]) => ruta).sort();

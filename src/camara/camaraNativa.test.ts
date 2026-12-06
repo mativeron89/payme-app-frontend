@@ -16,6 +16,7 @@ class EntradaFalsa {
   setAttribute(nombre: string, valor: string) { this.atributos.set(nombre, valor); }
   removeAttribute(nombre: string) { this.atributos.delete(nombre); }
   addEventListener(evento: string, oyente: () => void) { if (evento === 'change') this.oyente = oyente; }
+  remove() { this.isConnected = false; }
   click() { this.clics += 1; }
   /** Lo que hace el navegador cuando la persona toca «Usar foto». */
   elegir(foto: File | null) {
@@ -164,4 +165,26 @@ describe('D368 · el menú del teléfono (`abrirMenu` de la fábrica; desde D536
     creadas[0]!.elegir(foto());
     expect(origenes).toEqual(['menu', 'camara']);
   });
+});
+
+it('cada toque conserva su destino aun si la foto sintética de la entrada anterior llega tarde', () => {
+  const { doc, creadas } = documentoFalso();
+  const camara = crearCamaraNativa(doc);
+  const ticket: File[] = [], qr: File[] = [];
+  camara.alRecibirFoto(f => ticket.push(f));
+  camara.abrir();
+  const retirar = camara.alRecibirFoto(f => qr.push(f), () => retirar());
+  camara.abrir('qr');
+  const paraQr = foto();
+  creadas[0].elegir(foto());
+  creadas[1].elegir(paraQr);
+  expect(qr).toEqual([paraQr]);
+  expect(ticket).toEqual([]);
+  camara.abrir();
+  creadas[1].elegir(foto());
+  const paraTicket = foto();
+  creadas[2].elegir(paraTicket);
+  expect(ticket).toEqual([paraTicket]);
+  expect(qr).toEqual([paraQr]);
+  expect(creadas.filter(e => e.isConnected)).toHaveLength(1);
 });

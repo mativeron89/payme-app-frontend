@@ -41,13 +41,16 @@ export type OrigenDeLaFoto = 'camara' | 'menu';
 /** Lo que la cámara directo acepta: cualquier foto, la cámara manda JPEG o HEIC. */
 const ACCEPT_DE_LA_CAMARA = 'image/*';
 
+type Receptor = (foto: File, origen: OrigenDeLaFoto) => void;
+type TurnoQr = { id: symbol; recibir: Receptor; cancelar: () => void };
+
 export interface CamaraNativa {
   /** Abre la cámara directo. Sólo dentro de un toque. */
-  abrir(): void;
+  abrir(destino?: 'qr'): void;
   /** D368 · abre el menú del teléfono (sin `capture`), con ese `accept`. Sólo dentro de un toque. */
   abrirMenu(accept: string): void;
   /** Quién recibe la próxima foto. Devuelve cómo dejar de escuchar. */
-  alRecibirFoto(receptor: (foto: File, origen: OrigenDeLaFoto) => void): () => void;
+  alRecibirFoto(receptor: Receptor, alCancelarQr?: () => void): () => void;
 }
 
 /** Lo mínimo del `document` que hace falta: los tests pasan uno falso. */
@@ -55,12 +58,18 @@ export type DocumentoParaCamara = Pick<Document, 'createElement' | 'body'>;
 
 export function crearCamaraNativa(doc: DocumentoParaCamara): CamaraNativa {
   let entrada: HTMLInputElement | null = null;
-  let receptor: ((foto: File, origen: OrigenDeLaFoto) => void) | null = null;
+  let receptor: Receptor | null = null;
+  let turnoQr: TurnoQr | undefined;
+  let entradaParaQr = false;
   /** Cómo se abrió la última vez: con eso llega la foto. */
   let origen: OrigenDeLaFoto = 'camara';
 
-  const laEntrada = (): HTMLInputElement => {
-    if (entrada?.isConnected) return entrada;
+  const laEntrada = (idQr?: symbol): HTMLInputElement => {
+    // Una entrega tardía conserva el destino del toque que la pidió. Al cambiar
+    // de destino se retira el input anterior antes de montar el único activo.
+    if (entrada?.isConnected && !idQr && !entradaParaQr) return entrada;
+    if (entrada?.isConnected) entrada.remove();
+    entradaParaQr = Boolean(idQr);
     const nueva = doc.createElement('input');
     nueva.type = 'file';
     nueva.accept = ACCEPT_DE_LA_CAMARA;
@@ -69,11 +78,19 @@ export function crearCamaraNativa(doc: DocumentoParaCamara): CamaraNativa {
     nueva.hidden = true;
     nueva.setAttribute('aria-hidden', 'true');
     nueva.tabIndex = -1;
+    const cancelar = () => {
+      if (turnoQr && turnoQr.id === idQr) turnoQr.cancelar();
+    };
+    nueva.addEventListener('cancel', cancelar);
     nueva.addEventListener('change', () => {
       const foto = nueva.files?.[0] ?? null;
       // Sin limpiar, la misma foto no dispararía `change` otra vez.
       nueva.value = '';
-      if (foto && receptor) receptor(foto, origen);
+      if (nueva !== entrada) return;
+      if (!foto) return cancelar();
+      if (idQr) {
+        if (turnoQr?.id === idQr) turnoQr.recibir(foto, 'camara');
+      } else receptor?.(foto, origen);
     });
     doc.body.append(nueva);
     entrada = nueva;
@@ -81,21 +98,30 @@ export function crearCamaraNativa(doc: DocumentoParaCamara): CamaraNativa {
   };
 
   return {
-    abrir() {
-      const e = laEntrada();
+    abrir(destino) {
+      if (destino === 'qr' && !turnoQr) return;
+      if (!destino) turnoQr?.cancelar();
+      const e = laEntrada(destino === 'qr' ? turnoQr?.id : undefined);
       e.accept = ACCEPT_DE_LA_CAMARA;
       e.setAttribute('capture', 'environment');
       origen = 'camara';
       e.click();
     },
     abrirMenu(accept) {
+      turnoQr?.cancelar();
       const e = laEntrada();
       e.accept = accept;
       e.removeAttribute('capture');
       origen = 'menu';
       e.click();
     },
-    alRecibirFoto(nuevo) {
+    alRecibirFoto(nuevo, alCancelarQr) {
+      if (alCancelarQr) {
+        turnoQr?.cancelar();
+        const turno = { id: Symbol(), recibir: nuevo, cancelar: alCancelarQr };
+        turnoQr = turno;
+        return () => { if (turnoQr === turno) turnoQr = undefined; };
+      }
       receptor = nuevo;
       return () => {
         if (receptor === nuevo) receptor = null;
@@ -112,11 +138,11 @@ function laCamara(): CamaraNativa {
 }
 
 /** Abre la cámara nativa directo. Sólo dentro de un toque (ver arriba). */
-export function abrirCamaraNativa(): void {
-  laCamara().abrir();
+export function abrirCamaraNativa(destino?: 'qr'): void {
+  laCamara().abrir(destino);
 }
 
 /** Recibe la foto de la cámara nativa mientras la pantalla escucha, con cómo se abrió. */
-export function alRecibirFotoDeLaCamara(receptor: (foto: File, origen: OrigenDeLaFoto) => void): () => void {
-  return laCamara().alRecibirFoto(receptor);
+export function alRecibirFotoDeLaCamara(receptor: Receptor, alCancelarQr?: () => void): () => void {
+  return laCamara().alRecibirFoto(receptor, alCancelarQr);
 }
