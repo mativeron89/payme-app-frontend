@@ -1,6 +1,14 @@
-## 0.297.0 · 2026-12-06
+## 0.301.0 · 2026-12-06
 
 Inicio permite escanear el QR de una mesa con la cámara del teléfono. La foto se lee en el dispositivo. «Unirme con código» sigue disponible arriba. El lector anuncia el error y deja espacio entre el aviso y «Probar de nuevo».
+
+## 0.300.0 · 2026-12-06
+
+«Escanear» tiene el mismo peso que «Mesas» en la barra inferior. Entre pantallas, la franja de la hora usa el azul marino de PayMe.
+
+## 0.299.0 · 2026-12-06
+
+Bloqueados incorpora la tarjeta de título, iniciales sin foto y un botón «Desbloquear» accesible con teclado. La carga, el error y la lista vacía tienen estados propios.
 
 ## 0.296.0 · 2026-12-04
 

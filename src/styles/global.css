@@ -415,7 +415,7 @@ html.app-de-inicio-ios .app {
 /* D935 · el fondo del documento, los píxeles bajo la hora y el theme-color
    comparten el color de la superficie superior, también durante el arranque. */
 :root {
-  --franja-superior: var(--gray-l);
+  --franja-superior: var(--navy);
   background-color: var(--franja-superior);
 }
 :root:has(.hdr, .ingreso-hero, .login-screen, .pub-top) { --franja-superior: var(--action); }
@@ -426,8 +426,7 @@ html.app-de-inicio-ios .app {
 :root:has(.cartel-version) { --franja-superior: var(--info-tint); }
 :root:has(.visor-ticket, #splash) { --franja-superior: var(--navy); }
 
-body::before {
-  content: "";
+#franja-superior {
   position: fixed;
   inset: 0 0 auto;
   height: env(safe-area-inset-top, 0px);
@@ -3286,8 +3285,6 @@ body::before {
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--text-muted); /* ítem inactivo */
-  font-weight: 400;
 }
 
 /* Las etiquetas van a 11px. Es la ÚNICA excepción al mínimo de 12px del
@@ -3381,7 +3378,7 @@ body::before {
   opacity: 0.55;
   box-shadow: none;
 }
-.appbar-center .appbar-label {
+.appbar-center[data-guia="continuar"] .appbar-label {
   color: var(--text-muted);
 }
 .appbar-center:disabled .appbar-label {
@@ -12694,7 +12691,11 @@ h1.pay-title-lbl {
   background: linear-gradient(135deg, var(--escanear-inicio) 0%, #cf4f17 100%);
 }
 .appbar-label { font-size: var(--fs-xs); }
-.appbar-item { font-weight: 600; }
+.appbar-item,
+.appbar-center[data-guia="camara"] {
+  color: var(--text-muted);
+  font-weight: 600;
+}
 .tip-block-title { font-size: var(--fs-h2); text-transform: none; color: var(--text); }
 .tip-ayuda { color: var(--warning); font-size: var(--fs-sm); }
 .pay-total-card { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); }
