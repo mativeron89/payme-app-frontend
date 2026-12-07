@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { ingresar, relojFueraDeLasFechasDeLosViajes } from './_app';
-import { simularAreaSegura } from './franja-d935';
+import { sacarFoto } from './_camara';
+import { configurarTicketSinQr } from './fixtures/ticket-sin-qr';
 
 test('Escanear comparte el formato de Mesas inactiva', async ({ page }) => {
   await relojFueraDeLasFechasDeLosViajes(page);
@@ -21,19 +22,33 @@ test('Escanear comparte el formato de Mesas inactiva', async ({ page }) => {
   await expect(etiqueta).toHaveCSS('opacity', '0.7');
 });
 
+test('Continuar conserva el color de su etiqueta', async ({ page }) => {
+  await configurarTicketSinQr(page);
+  await ingresar(page);
+  await page.getByRole('button', { name: 'Escanear', exact: true }).click();
+  await sacarFoto(page);
+  const etiqueta = page.locator('.appbar-center[data-guia="continuar"] .appbar-label');
+  await expect(etiqueta).toHaveText('Continuar');
+  await expect(etiqueta).toHaveCSS('color', 'rgb(81, 97, 122)');
+});
+
 test('La franja respeta el área segura y los colores de cada superficie', async ({ page }) => {
-  await simularAreaSegura(page);
+  const sesion = await page.context().newCDPSession(page);
   await page.goto('/');
   await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
   await expect(page.locator('#splash')).toHaveCount(0);
   const franja = page.locator('body > #franja-superior');
   await expect(franja).toHaveAttribute('aria-hidden', 'true');
   await expect(franja).toHaveCSS('position', 'fixed');
-  await expect(franja).toHaveCSS('height', '47px');
+  await expect(franja).toHaveCSS('z-index', '9999');
+  for (const top of [47, 59]) {
+    await sesion.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } });
+    await expect(franja).toHaveCSS('height', `${top}px`);
+    expect(await franja.boundingBox()).toEqual({ x: 0, y: 0, width: page.viewportSize()!.width, height: top });
+  }
   await expect(franja).toHaveCSS('pointer-events', 'none');
   await expect(franja).toHaveCSS('backdrop-filter', 'none');
   await expect(franja).toHaveCSS('opacity', '1');
-  expect(await franja.boundingBox()).toEqual({ x: 0, y: 0, width: page.viewportSize()!.width, height: 47 });
   expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content)).toBe('none');
 
   // Aislamos la transición sin cabecera y después montamos cada superficie en
@@ -53,6 +68,7 @@ test('La franja respeta el área segura y los colores de cada superficie', async
       else pantalla.className = selector.slice(1).replaceAll('.', ' ');
       root.replaceChildren(pantalla);
     }, selector);
+    await expect(page.locator('html'), selector || 'sin pantalla').toHaveCSS('background-color', color);
     await expect(franja, selector || 'sin pantalla').toHaveCSS('background-color', color);
   }
 });

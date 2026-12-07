@@ -55,7 +55,9 @@ describe('D1128 · presentación de Bloqueados', () => {
 
   it('usa la fila local y los colores del sistema', () => {
     expect(pantalla).toContain('className="bloqueados-fila"');
+    const estilosGlobales = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8');
     expect(pantalla).not.toContain('bloqueado-fila');
+    expect(estilosGlobales).not.toContain('bloqueado-fila');
     expect(pantalla + estilos).not.toMatch(/#[\da-f]{3,8}\b/i);
     for (const regla of estilos.matchAll(/(?:background|color|border|outline):\s*([^;]+);/g)) {
       expect(regla[1]).toContain('var(--');

@@ -1,3 +1,7 @@
+## 0.303.0 · 2026-12-06
+
+Se prueban el área segura y el fondo de la franja superior, el color de «Continuar» y la privacidad del HTML de Bloqueados. Se retira el estilo de la fila anterior.
+
 ## 0.300.0 · 2026-12-06
 
 «Escanear» tiene el mismo peso que «Mesas» en la barra inferior. Entre pantallas, la franja de la hora usa el azul marino de PayMe.

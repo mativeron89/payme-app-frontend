@@ -55,15 +55,15 @@ async function captura(page: Page, nombre: string) {
 
 for (const idioma of ['es', 'en'] as const) {
   const t = textos[idioma];
-  test(`A1 lista mock con nombre y @ · ${idioma}`, async ({ page }) => {
+  test(`A1 privacidad del HTML de la lista · ${idioma}`, async ({ page }) => {
     await preparar(page, idioma);
     await captura(page, `${idioma}-configuracion`);
     await page.getByRole('button', { name: t.title, exact: true }).click();
     await expect(page.getByRole('heading', { name: t.title, exact: true })).toBeFocused();
     await expect(page.getByText('Juan López', { exact: true })).toBeVisible();
     await expect(page.getByText('Sofía Fernández', { exact: true })).toBeVisible();
-    await expect(page.locator('li .fr-name')).not.toContainText([/@/, /@/]);
-    await expect(page.locator('ul.bloqueados-lista')).not.toContainText(/@|marca\.inerte|payme_mx_|11111111-1111/);
+    const html = await page.locator('ul.bloqueados-lista').evaluate(lista => lista.outerHTML);
+    expect(html).not.toMatch(/@|marca\.inerte|payme_mx_|11111111-1111/);
     await captura(page, `${idioma}-lista`);
     await page.getByRole('button', { name: t.back, exact: true }).click();
     await expect(page.getByRole('button', { name: t.title, exact: true })).toBeFocused();
