@@ -13,7 +13,7 @@ async function preparar(page: Page, idioma: 'es' | 'en', modo: 'lista' | 'persis
   await page.getByLabel('Contraseña', { exact: true }).fill('fixture-c189');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
-  await page.evaluate(async ({ modo }) => {
+  const personasDeLaLista = await page.evaluate(async ({ modo }) => {
     const ruta = '/src/api/index.ts';
     const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
     const personas = [
@@ -25,7 +25,7 @@ async function preparar(page: Page, idioma: 'es' | 'en', modo: 'lista' | 'persis
       const { state } = await import(/* @vite-ignore */ store);
       state.friends = personas.map(p => ({ ...p, email: 'fixture@example.invalid' }));
       for (const persona of personas) await api.blockUser(persona.id);
-      return;
+      return [];
     }
     const errores = '/src/api/mock/mockApi.ts';
     const { MockApiError } = await import(/* @vite-ignore */ errores) as typeof import('../src/api/mock/mockApi');
@@ -40,13 +40,15 @@ async function preparar(page: Page, idioma: 'es' | 'en', modo: 'lista' | 'persis
       if (!bloqueados.some(p => p.id === id)) throw new MockApiError(404, 'block_not_found');
       bloqueados = bloqueados.filter(p => p.id !== id);
     };
-  }, { idioma, modo });
+    return bloqueados;
+  }, { modo });
   // El cambio usa el control del proveedor, sin recargar el mock en memoria.
   if (idioma === 'en') {
     await irEnLaApp(page, '/mas');
     await page.getByRole('button', { name: 'EN', exact: true }).click();
   }
   await irEnLaApp(page, '/mas');
+  return personasDeLaLista;
 }
 
 async function captura(page: Page, nombre: string) {
@@ -56,14 +58,22 @@ async function captura(page: Page, nombre: string) {
 for (const idioma of ['es', 'en'] as const) {
   const t = textos[idioma];
   test(`A1 privacidad del HTML de la lista · ${idioma}`, async ({ page }) => {
-    await preparar(page, idioma);
+    const personas = await preparar(page, idioma);
     await captura(page, `${idioma}-configuracion`);
     await page.getByRole('button', { name: t.title, exact: true }).click();
     await expect(page.getByRole('heading', { name: t.title, exact: true })).toBeFocused();
-    await expect(page.getByText('Juan López', { exact: true })).toBeVisible();
-    await expect(page.getByText('Sofía Fernández', { exact: true })).toBeVisible();
-    const html = await page.locator('ul.bloqueados-lista').evaluate(lista => lista.outerHTML);
-    expect(html).not.toMatch(/@|marca\.inerte|payme_mx_|11111111-1111/);
+    const lista = page.locator('ul.bloqueados-lista');
+    expect(personas).toHaveLength(2);
+    for (const persona of personas) {
+      await expect(lista.getByText(persona.full_name, { exact: true })).toBeVisible();
+    }
+    const html = await lista.evaluate(el => el.outerHTML.toLowerCase());
+    expect(html).not.toContain('@');
+    for (const { id, payme_id, username, blocked_at } of personas) {
+      for (const valor of [id, payme_id, username, blocked_at]) {
+        expect(html).not.toContain(valor.toLowerCase());
+      }
+    }
     await captura(page, `${idioma}-lista`);
     await page.getByRole('button', { name: t.back, exact: true }).click();
     await expect(page.getByRole('button', { name: t.title, exact: true })).toBeFocused();

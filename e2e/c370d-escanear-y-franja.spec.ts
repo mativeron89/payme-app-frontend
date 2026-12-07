@@ -41,7 +41,7 @@ test('La franja respeta el área segura y los colores de cada superficie', async
   await expect(franja).toHaveAttribute('aria-hidden', 'true');
   await expect(franja).toHaveCSS('position', 'fixed');
   await expect(franja).toHaveCSS('z-index', '9999');
-  for (const top of [47, 59]) {
+  for (const top of [0, 47, 59]) {
     await sesion.send('Emulation.setSafeAreaInsetsOverride', { insets: { top } });
     await expect(franja).toHaveCSS('height', `${top}px`);
     expect(await franja.boundingBox()).toEqual({ x: 0, y: 0, width: page.viewportSize()!.width, height: top });
