@@ -69,6 +69,7 @@ for (const idioma of ['es', 'en'] as const) {
     }
     const html = await lista.evaluate(el => el.outerHTML.toLowerCase());
     expect(html).not.toContain('@');
+    expect(html).not.toMatch(/marca\.inerte|payme_mx_|11111111-1111|22222222-2222/);
     for (const { id, payme_id, username, blocked_at } of personas) {
       for (const valor of [id, payme_id, username, blocked_at]) {
         expect(html).not.toContain(valor.toLowerCase());
