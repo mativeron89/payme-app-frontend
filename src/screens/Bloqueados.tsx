@@ -5,7 +5,10 @@ import { useAuth } from '../auth/AuthContext';
 import { useIdioma } from '../i18n/idioma';
 import { AppHeaderBack } from '../components/AppHeader';
 import { AppBottomBar } from '../components/AppBottomBar';
-import { useToast } from '../components/ui';
+import { Avatar, useToast } from '../components/ui';
+import { FilaDeTitulo } from '../components/TarjetaDeTitulo';
+import { Icon } from '../components/Icon';
+import './bloqueados.css';
 import { FilaConInformacion } from '../components/InformacionDeAmigo';
 import { extractApiError } from '../api/errors';
 import { primerNombre } from '../utils/identity';
@@ -66,28 +69,42 @@ export function Bloqueados({ onBack }: { onBack: () => void }) {
 
   return <div className="screen has-appbar">
     <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={onBack} />
-    <div className="scroll" style={{ paddingTop: 16, paddingLeft: 16, paddingRight: 16 }}>
-      <h1 ref={title} tabIndex={-1}>{t('Bloqueados')}</h1>
-      {error ? <div role="alert" className="card" style={{ padding: 16 }}>
-        <p>{t('No pudimos cargar tus bloqueados')}</p>
-        <button className="btn btn-ghost" type="button" onClick={() => void load()}>{t('Reintentar')}</button>
-      </div> : people === null ? <p role="status">{t('Cargando…')}</p>
-        : people.length === 0 ? <p className="empty" role="status">{t('No bloqueaste a nadie')}</p>
-          : <ul className="card" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-            {people.map(person => (
-              <li key={person.id}>
-                <FilaConInformacion persona={person}>
-                  <div className="bloqueado-fila">
-                    <div className="fr-name"><div className="n">{person.full_name}</div></div>
-                    <button className="btn btn-ghost btn-fit" type="button" disabled={busy}
-                      aria-label={t('Desbloquear a {0}', person.full_name)} onClick={() => void unblock(person)}>
-                      {t('Desbloquear')}
-                    </button>
-                  </div>
-                </FilaConInformacion>
-              </li>
-            ))}
-          </ul>}
+    <div className="title-card">
+      <FilaDeTitulo icono="escudo">
+        <h1 ref={title} tabIndex={-1} className="title-card-title">{t('Bloqueados')}</h1>
+      </FilaDeTitulo>
+    </div>
+    <div className="scroll bloqueados-cuerpo">
+      {error ? (
+        <div role="alert" className="aviso-empty bloqueados-estado">
+          <span className="aviso-empty-icono bloqueados-icono--aviso" aria-hidden="true"><Icon name="warning" size={28} /></span>
+          <div className="aviso-empty-titulo">{t('No pudimos cargar tus bloqueados')}</div>
+          <button className="btn btn-navy btn-fit btn-tactil" type="button" onClick={() => void load()}>{t('Reintentar')}</button>
+        </div>
+      ) : people === null ? <div className="loading" role="status">{t('Cargando…')}</div>
+      : people.length === 0 ? (
+        <div className="aviso-empty bloqueados-estado" role="status">
+          <span className="aviso-empty-icono" aria-hidden="true"><Icon name="users" size={28} /></span>
+          <div className="aviso-empty-titulo">{t('No bloqueaste a nadie')}</div>
+        </div>
+      ) : (
+        <ul className="card bloqueados-lista">
+          {people.map(person => (
+            <li key={person.id}>
+              <FilaConInformacion persona={person}>
+                <div className="bloqueados-fila">
+                  <Avatar name={person.full_name} variant="marca" />
+                  <div className="fr-name"><div className="n">{person.full_name}</div></div>
+                  <button className="btn btn-ghost btn-fit btn-tactil" type="button" disabled={busy}
+                    aria-label={t('Desbloquear a {0}', person.full_name)} onClick={() => void unblock(person)}>
+                    {t('Desbloquear')}
+                  </button>
+                </div>
+              </FilaConInformacion>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
     <AppBottomBar active="mas" />
   </div>;

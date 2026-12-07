@@ -147,6 +147,6 @@ for (const idioma of ['es', 'en'] as const) {
     await medir(page, page.locator('.inv-row'), 'invitar', idioma, ejemplos);
     await irEnLaApp(page, '/mas');
     await page.getByRole('button', { name: /^(Bloqueados|Blocked people)$/ }).click();
-    await medir(page, page.locator('.bloqueado-fila'), 'bloqueados', idioma, ejemplos);
+    await medir(page, page.locator('.bloqueados-fila'), 'bloqueados', idioma, ejemplos);
   });
 }

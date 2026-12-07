@@ -2,6 +2,10 @@
 
 «Escanear» tiene el mismo peso que «Mesas» en la barra inferior. Entre pantallas, la franja de la hora usa el azul marino de PayMe.
 
+## 0.299.0 · 2026-12-06
+
+Bloqueados incorpora la tarjeta de título, iniciales sin foto y un botón «Desbloquear» accesible con teclado. La carga, el error y la lista vacía tienen estados propios.
+
 ## 0.296.0 · 2026-12-04
 
 Amigos y las pantallas secundarias saludan con el nombre de pila igual que Inicio. La flecha para volver comparte la fila con el saludo y la marca centrada.
