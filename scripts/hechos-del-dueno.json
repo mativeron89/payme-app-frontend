@@ -1,7 +1,7 @@
 {
   "_comentario": "GENERADO por scripts/generar-hechos-del-dueno.mjs, SÓLO EN LOCAL, con el repo del dueño en el commit del inventario. No se edita a mano. D268.",
   "version": 1,
-  "commit": "2ba0d8242d38426c94ad89ba148d17ae0a35e35c",
+  "commit": "111dd1228e50a838776d86ee912f4c05732ce00a",
   "fuentes": {
     "routes/account.js": "74e87dc71d9422d000ec7d6fe111fa87f5af9e7c5ac6c38bc943aac82a7f5b54",
     "routes/config.js": "52cea2001a9b908aa3d07b1938ff5e2ce2cb1ba79262a03b622d0174b7c67570",

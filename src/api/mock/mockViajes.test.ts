@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GastoManualPedido } from '../viajes';
+import type { EstadoViajesMock, TicketMock, ViajeMock } from './viajes';
 
 /**
  * AF-VIAJES · el mock de Viajes responde como App Backend 2.171.0: las claves,
@@ -1212,7 +1213,7 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
     const detalle12 = await m.mockDetalleViaje(id, { version: 12 });
     const detalle13 = await m.mockDetalleViaje(id, { version: 13 });
     expect(detalle13.viaje.miembros.map(({ puedo_quitar }) => puedo_quitar)).toEqual(
-      detalle13.viaje.miembros.map((m) => !m.es_yo && !m.eliminada),
+      detalle13.viaje.miembros.map(() => false),
     );
     expect({ ...detalle13.viaje, miembros: detalle13.viaje.miembros.map(({ puedo_quitar: _permiso, ...m }) => m) })
       .toEqual(detalle12.viaje);
@@ -1273,17 +1274,98 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
     await expect(m.mockDetalleViaje(id, { version: 13 })).rejects.toMatchObject({ status: 404 });
   });
 
-  it('en cerrado conserva la fila histórica y en espera respeta las transferencias pendientes', async () => {
+  async function ejemplo(idLocal: 'cancun' | 'monterrey' | 'oaxaca') {
     const { m } = await subject();
-    const cerrado = m.VIAJES_SEMILLA.oaxaca;
-    const espera = m.VIAJES_SEMILLA.monterrey;
-    const pendientes = (await m.mockDetalleViaje(espera, { version: 13 })).viaje;
-    const deudor = pendientes.transferencias[0]!.de!;
-    await expect(m.mockQuitarMiembro(espera, deudor)).rejects.toMatchObject({ status: 409, message: 'viaje_member_transfers_pending' });
-    const detalle = (await m.mockDetalleViaje(cerrado, { version: 13 })).viaje;
-    const otra = detalle.miembros.find((p) => p.puedo_quitar)!;
-    await m.mockQuitarMiembro(cerrado, otra.id);
-    expect((await m.mockDetalleViaje(cerrado, { version: 13 })).viaje.miembros.find((p) => p.id === otra.id))
-      .toMatchObject({ puedo_quitar: false });
+    const id = m.VIAJES_SEMILLA[idLocal];
+    await m.mockDetalleViaje(id, { version: 13 });
+    const clave = 'payme.app.mock.viajes.estado.v1';
+    const leer = (): EstadoViajesMock => JSON.parse(localStorage.getItem(clave)!);
+    const estado = leer();
+    const viaje = estado.viajes.find(v => v.id === id)!;
+    const persona = { ...viaje.miembros[1]!, id: 'f4000000-0000-4000-8000-000000000001',
+      user_id: 'f1000000-0000-4000-8000-000000000001', first_name: 'Luna', last_name: 'Prado' };
+    viaje.miembros.push(persona);
+    function guardar() {
+      localStorage.setItem(clave, JSON.stringify(estado));
+      m.olvidarViajesMockParaTests();
+    }
+    return { m, viaje, persona, guardar, leer };
+  }
+
+  it.each(['cancun', 'monterrey', 'oaxaca'] as const)('el ticket personal se conserva y queda fuera de las vistas del creador en %s', async (semilla) => {
+    const { m, viaje, persona, guardar, leer } = await ejemplo(semilla);
+    const personal: TicketMock = { ...viaje.tickets[0]!, id: 'f2000000-0000-4000-8000-000000000001',
+      lugar: 'Gasto individual de ejemplo', pagado_por: persona.user_id, cargado_por: persona.user_id,
+      forma: 'total', pagadores: undefined, selecciones: [],
+      personas: [{ user_id: persona.user_id, presente: true, listo_en: null, consumo_final_cents: 120, asignado_cierre_cents: 0 }] };
+    viaje.tickets.push(personal);
+    if (semilla === 'cancun') {
+      // Diecinueve activos además de Luna. Después de quitarla queda un lugar para invitar.
+      while (viaje.miembros.length < 20) {
+        const n = viaje.miembros.length.toString().padStart(12, '0');
+        viaje.miembros.push({ ...persona, id: 'f4000001-0000-4000-8000-' + n,
+          user_id: 'f1000001-0000-4000-8000-' + n });
+      }
+    }
+    guardar();
+    const detalle = async () => (await m.mockDetalleViaje(viaje.id, { version: 13 })).viaje;
+    const antes = await detalle();
+    expect(antes.miembros.find(f => f.id === persona.id)?.puedo_quitar).toBe(true);
+    expect(antes.tickets.some(t => t.id === personal.id)).toBe(false);
+    await expect(m.mockQuitarMiembro(viaje.id, persona.id)).resolves.toMatchObject({ estado: 'salio' });
+    const despues = await detalle();
+    expect(despues.miembros.some(f => f.id === persona.id)).toBe(false);
+    expect(despues.tickets.some(t => t.id === personal.id)).toBe(false);
+    expect(leer().viajes.find(v => v.id === viaje.id)!.tickets.find(t => t.id === personal.id)).toEqual(personal);
+    const lista = await m.mockListarViajes(semilla === 'oaxaca' ? 'cerrados' : 'abiertos', { version: 12 });
+    expect(lista.viajes.find(v => v.id === viaje.id)?.personas).toBe(antes.miembros.length - 1);
+    if (semilla === 'cancun') {
+      const { state } = await subject();
+      const invitado = state.friends[0]!;
+      await expect(m.mockInvitarAlViaje(viaje.id, { miembros: [{ user_id: invitado.id }] })).resolves.toBeDefined();
+    }
+    if (semilla === 'oaxaca') {
+      expect((await m.mockResumenDeViaje(viaje.id)).resumen.personas).toBe(antes.miembros.length - 1);
+    }
+  });
+
+  it('Salir en abierto cuenta el ticket personal de la misma sesión', async () => {
+    const { m, viaje, guardar } = await ejemplo('cancun');
+    const u = viaje.creado_por;
+    const t = viaje.tickets[0]!;
+    viaje.tickets = [{ ...t, pagado_por: u, cargado_por: u, forma: 'total', selecciones: [],
+      personas: t.personas.filter(p => p.user_id === u) }];
+    guardar();
+    await expect(m.mockSalirDeViaje(viaje.id)).rejects.toMatchObject({
+      status: 409, message: 'viaje_member_cannot_leave', extra: { reason: 'paid_ticket' },
+    });
+  });
+
+  it.each(['cancun', 'monterrey', 'oaxaca'] as const)('tabla de obligaciones compartidas y prioridad del motivo en %s', async (semilla) => {
+    const { m, viaje, persona, guardar } = await ejemplo(semilla);
+    const u = persona.user_id;
+    const ticket = viaje.tickets[0]!;
+    const seleccion = { item_id: ticket.items[0]!.id, user_id: u, fraction_bps: 10000, created_at: ticket.created_at };
+    const pagos = [{ user_id: ticket.pagado_por, monto_cents: ticket.monto_cents - 50 }, { user_id: u, monto_cents: 50 }];
+    const presente = { ...ticket.personas[0]!, user_id: u, presente: true, consumo_final_cents: 0, asignado_cierre_cents: 0 };
+    const casos: [Partial<TicketMock>, string | undefined][] = [
+      [{}, undefined], [{ selecciones: [seleccion] }, 'selection'],
+      [{ pagado_por: u }, 'paid_ticket'], [{ pagadores: pagos }, 'paid_ticket'],
+      [{ forma: 'iguales', personas: [...ticket.personas, presente] }, 'present_in_equal_split'],
+      [{ pagadores: pagos, selecciones: [seleccion] }, 'selection'],
+    ];
+    for (const [cambios, esperado] of casos) {
+      viaje.tickets = [{ ...ticket, ...cambios }];
+      guardar();
+      expect(m.impedimentosParaQuitar(viaje).get(u)?.extra.reason).toBe(esperado);
+      const detalle = (await m.mockDetalleViaje(viaje.id, { version: 13 })).viaje;
+      expect(detalle.miembros.find(p => p.id === persona.id)?.puedo_quitar).toBe(esperado === undefined);
+    }
+    const ambas: ViajeMock = { ...viaje, tickets: [{ ...ticket, selecciones: [seleccion] }],
+      transferencias: [{ id: 'transferencia-ejemplo', de_user: u, a_user: viaje.creado_por,
+        orden: 1, monto_cents: 100, estado: 'pendiente' }] };
+    expect(m.impedimentosParaQuitar(ambas).get(u)).toMatchObject(viaje.estado === 'abierto'
+      ? { error: 'viaje_member_cannot_be_removed', extra: { reason: 'selection' } }
+      : { error: 'viaje_member_transfers_pending', extra: { pendientes: 1 } });
   });
 });

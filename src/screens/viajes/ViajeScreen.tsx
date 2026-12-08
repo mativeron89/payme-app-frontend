@@ -900,7 +900,8 @@ export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false,
       onRefrescar?.();
     } catch (err) {
       setError(mensajeAlQuitarMiembro(err, nombreDeMiembro(miembro, t), t));
-      if (extractApiError(err).status === 404) onRefrescar?.();
+      const { status } = extractApiError(err);
+      if (status === 404 || status === 409) onRefrescar?.();
     } finally {
       enCurso.current = false;
       setEnviando(false);

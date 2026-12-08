@@ -1,5 +1,9 @@
 ## Viajes · AF 0.304.0
 
+AB 2.225.0 publicó el inventario `111dd1228e50a838776d86ee912f4c05732ce00a` en `b8abce7d99ee48d96d0befac5661d1909128a4ed`. El SHA-256 del inventario es `41d9e04f9f103a4d2979b0850e5877a9bd32cbcbdbe56a7e142d5bc05e4b778a`. Incluye 26 contratos copiados y 157 fuentes por huella. Se regeneraron los 43 hechos del dueño.
+
+### Refresh anterior · Viajes · AF 0.304.0
+
 AB 2.224.0 publicó el inventario `2ba0d8242d38426c94ad89ba148d17ae0a35e35c` en `e5ca7f547a3d92357ff994fe5a8940d9c1612ac6`. Huella del inventario: sha256 `bf910f13a389bbc2e7fbbc35eb67132fcf75fd4c3c313b7edaca90d4c81ae041`. Se adoptaron 183 entradas (26 contratos copiados y 157 fuentes por huella) y se regeneraron los 43 hechos de 14 fuentes.
 
 ### Refresh anterior · Reparto de un plato por iniciales · AF 0.293.0

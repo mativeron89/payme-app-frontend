@@ -329,6 +329,11 @@ function viajeDe(id: unknown): ViajeMock | null {
 
 const miembrosEnOrden = (v: ViajeMock) => porOrden(v.miembros, (m) => m.user_id);
 const esActivo = (v: ViajeMock, u: string) => v.miembros.some((m) => m.user_id === u && m.estado === 'activo');
+function usuariosConHistoriaCompartida(v: ViajeMock): string[] {
+  return v.tickets.filter((t) => !esPersonalMock(v, t))
+    .flatMap((t) => [t.pagado_por, ...t.personas.map((p) => p.user_id)]);
+}
+
 /**
  * v2.172.1 · H02 (\`miembrosVisibles\` del dueño): abierto, los activos; en
  * esperando pagos o cerrado, también quien salió después de pagar y tiene montos
@@ -338,7 +343,7 @@ function miembrosVisibles(v: ViajeMock): MiembroMock[] {
   const activos = v.miembros.filter((m) => m.estado === 'activo');
   if (v.estado === 'abierto') return activos;
   const conMontos = new Set([
-    ...v.tickets.flatMap((t) => [t.pagado_por, ...t.personas.map((p) => p.user_id)]),
+    ...usuariosConHistoriaCompartida(v),
     ...v.transferencias.flatMap((t) => [t.de_user, t.a_user]),
   ]);
   return v.miembros.filter((m) => m.estado === 'activo' || (m.estado === 'salio' && conMontos.has(m.user_id)));
@@ -521,6 +526,7 @@ function vistaViaje(v: ViajeMock, u: string, version = 1) {
   }).reverse();
   // D245: lo que pagó cada uno de su bolsillo, la suma de los tickets y gastos que cargó.
   // D276: sin los personales, que no son del viaje.
+  const impedimentos = version === 13 && v.creado_por === u && esActivo(v, u) ? impedimentosParaQuitar(v) : null;
   const pagadoDe = (x: string) => v.tickets.filter((t) => !esPersonalMock(v, t)).flatMap((t) => pagadoresDe(t))
     .filter((p) => p.user_id === x).reduce((s, p) => s + p.monto_cents, 0);
   const sinRepartir = b.congelado ? [] : ticketsEnOrden(v).filter((t) => b.porTicket.get(t.id)!.sinRepartir > 0).map((t) => ({
@@ -533,7 +539,8 @@ function vistaViaje(v: ViajeMock, u: string, version = 1) {
     creado_en: v.created_at, mi_miembro_id: ids.get(u),
     miembros: porOrden(miembrosVisibles(v), (m) => m.user_id).map((m) => ({
       id: m.id, ...persona(m), es_yo: m.user_id === u,
-      ...(version === 13 && { puedo_quitar: v.creado_por === u && m.estado === 'activo' && !m.eliminada && m.user_id !== u }),
+      ...(version === 13 && { puedo_quitar: impedimentos !== null && m.estado === 'activo' && !m.eliminada
+        && m.user_id !== u && !impedimentos.has(m.user_id) }),
       balance_cents: cerrado && m.user_id !== u ? null : b.balance.get(m.user_id) ?? 0,
       falta_elegir: faltaElegir.get(m.user_id) ?? 0,
       ...(version >= 2 && {
@@ -814,8 +821,11 @@ export function mockInvitarAlViaje(id: string, body: unknown, opciones: Opciones
     const u = yo();
     const porUsuario = new Map(v.miembros.map((m) => [m.user_id, m]));
     const nuevos = resueltos.filter((p) => !['activo', 'invitado'].includes(porUsuario.get(p.user_id)?.estado ?? ''));
-    const ocupados = v.miembros.filter((m) => ['activo', 'invitado'].includes(m.estado) && !m.eliminada).length;
-    if (ocupados + nuevos.length > MAX_MIEMBROS) throw conflicto('viaje_members_limit', { limit: MAX_MIEMBROS });
+    const cupo = new Set([
+      ...v.miembros.filter((m) => ['activo', 'invitado'].includes(m.estado) && !m.eliminada).map((m) => m.user_id),
+      ...usuariosConHistoriaCompartida(v), ...nuevos.map((p) => p.user_id),
+    ]);
+    if (cupo.size > MAX_MIEMBROS) throw conflicto('viaje_members_limit', { limit: MAX_MIEMBROS });
     const t0 = Date.now();
     nuevos.forEach((p, i) => {
       const en = new Date(t0 + i).toISOString();
@@ -975,20 +985,43 @@ export function mockActualizarAnticipacion(id: string, dias: number) {
   });
 }
 
-/** La salida voluntaria y la pedida por el creador comprueban las mismas obligaciones. */
-function registrarSalida(v: ViajeMock, miembro: MiembroMock, errorConsumos: string): void {
-  const u = miembro.user_id;
+function motivoDeConsumos(tickets: readonly TicketMock[], u: string) {
+  if (tickets.some((t) => t.selecciones.some((s) => s.user_id === u))) return 'selection';
+  if (tickets.some((t) => esPagador(t, u))) return 'paid_ticket';
+  if (tickets.some((t) => t.forma === 'iguales' && t.personas.some((p) => p.user_id === u && p.presente))) {
+    return 'present_in_equal_split';
+  }
+  return null;
+}
+
+function impedimentoDeTransferencias(v: ViajeMock, u: string) {
+  const cantidad = pendientes(v).filter((tr) => tr.de_user === u || tr.a_user === u).length;
+  return cantidad ? conflicto('viaje_member_transfers_pending', { pendientes: cantidad }) : null;
+}
+
+/** El detalle y el POST consultan la misma regla de AB. Los errores sólo describen obligaciones compartidas. */
+export function impedimentosParaQuitar(v: ViajeMock) {
+  const compartidos = v.tickets.filter((t) => !esPersonalMock(v, t));
+  const impedimentos = new Map<string, Respuesta>();
+  for (const miembro of v.miembros) {
+    const u = miembro.user_id;
+    const transferencia = v.estado === 'abierto' ? null : impedimentoDeTransferencias(v, u);
+    if (transferencia) {
+      impedimentos.set(u, transferencia);
+      continue;
+    }
+    const reason = motivoDeConsumos(compartidos, u);
+    if (reason) impedimentos.set(u, conflicto('viaje_member_cannot_be_removed', { reason }));
+  }
+  return impedimentos;
+}
+
+function registrarSalida(v: ViajeMock, miembro: MiembroMock, conservarPersonales: boolean): void {
   if (v.estado === 'abierto') {
-    const eligio = v.tickets.some((t) => t.selecciones.some((s) => s.user_id === u));
-    const pago = v.tickets.some((t) => esPagador(t, u));
-    const presente = v.tickets.some((t) => t.forma === 'iguales' && t.personas.some((p) => p.user_id === u && p.presente));
-    const motivo = eligio ? 'selection' : pago ? 'paid_ticket' : presente ? 'present_in_equal_split' : null;
-    if (motivo) throw conflicto(errorConsumos, { reason: motivo });
-    for (const t of v.tickets) t.personas = t.personas.filter((p) => p.user_id !== u);
-  } else {
-    const pendientesMias = v.transferencias.filter((tr) => (tr.de_user === u || tr.a_user === u)
-      && tr.estado !== 'pagada' && vivoUser(v, tr.de_user) && vivoUser(v, tr.a_user)).length;
-    if (pendientesMias > 0) throw conflicto('viaje_member_transfers_pending', { pendientes: pendientesMias });
+    for (const t of v.tickets) {
+      if (conservarPersonales && cargadoPor(t) === miembro.user_id && esPersonalMock(v, t)) continue;
+      t.personas = t.personas.filter((p) => p.user_id !== miembro.user_id);
+    }
   }
   miembro.estado = 'salio';
   miembro.dias_antes_en_inicio = 30;
@@ -998,7 +1031,14 @@ export function mockSalirDeViaje(id: string) {
   return ruta(() => {
     const v = miViaje(id);
     const actual = v.miembros.find((m) => m.user_id === yo())!;
-    registrarSalida(v, actual, 'viaje_member_cannot_leave');
+    if (v.estado === 'abierto') {
+      const reason = motivoDeConsumos(v.tickets, actual.user_id);
+      if (reason) throw conflicto('viaje_member_cannot_leave', { reason });
+    } else {
+      const impedimento = impedimentoDeTransferencias(v, actual.user_id);
+      if (impedimento) throw impedimento;
+    }
+    registrarSalida(v, actual, false);
     return { contract: CONTRATO, viaje_id: v.id, estado: 'salio' };
   });
 }
@@ -1010,7 +1050,9 @@ export function mockQuitarMiembro(id: string, miembroId: string) {
     const miembro = v.miembros.find((m) => m.id === miembroId && m.estado === 'activo');
     if (!miembro || miembro.eliminada) throw new Respuesta(404, 'viaje_member_not_found');
     if (miembro.user_id === yo()) throw conflicto('viaje_cannot_remove_self');
-    registrarSalida(v, miembro, 'viaje_member_cannot_be_removed');
+    const impedimento = impedimentosParaQuitar(v).get(miembro.user_id);
+    if (impedimento) throw impedimento;
+    registrarSalida(v, miembro, true);
     const nombre = [store.user.first_name, store.user.last_name].filter(Boolean).join(' ');
     avisar({ type: 'viaje_member_removed', body: `${nombre} te quitó del viaje ${v.nombre}`,
       payload: { viaje_id: v.id } }, miembro.user_id);

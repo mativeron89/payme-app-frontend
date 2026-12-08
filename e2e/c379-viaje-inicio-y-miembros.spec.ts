@@ -51,11 +51,11 @@ async function observar(page: Page): Promise<void> {
   });
 }
 
-async function agregarMiembroDeEjemplo(page: Page): Promise<void> {
+async function agregarMiembroDeEjemplo(page: Page, viajeId = CANCUN, conPersonal = false): Promise<void> {
   // El mock persiste al resolver cada pedido. La página pública permite editar la fixture sin una petición en vuelo.
   await page.goto('/privacy');
   await expect(page.getByRole('heading', { name: 'Aviso de privacidad' })).toBeVisible();
-  await page.evaluate(({ key, viajeId, miembroId }) => {
+  await page.evaluate(({ key, viajeId, miembroId, conPersonal }) => {
     const estado: EstadoViajesMock = JSON.parse(localStorage.getItem(key)!);
     const viaje = estado.viajes.find(v => v.id === viajeId)!;
     viaje.miembros.push({
@@ -64,8 +64,15 @@ async function agregarMiembroDeEjemplo(page: Page): Promise<void> {
       created_at: '2026-09-01T12:00:00.000Z', invitado_por: null, invitado_en: null,
       eliminada: false, dias_antes_en_inicio: 90,
     });
+    if (conPersonal) {
+      const user = viaje.miembros.at(-1)!.user_id;
+      viaje.tickets.push({ ...viaje.tickets[0]!, id: 'f2000000-0000-4000-8000-000000000301',
+        pagado_por: user, cargado_por: user, pagadores: undefined, forma: 'total', lugar: 'Gasto individual de Luna',
+        personas: [{ user_id: user, presente: true, listo_en: null, consumo_final_cents: null, asignado_cierre_cents: null }],
+        selecciones: [] });
+    }
     localStorage.setItem(key, JSON.stringify(estado));
-  }, { key: ESTADO, viajeId: CANCUN, miembroId: MEMBRESIA_LUNA });
+  }, { key: ESTADO, viajeId, miembroId: MEMBRESIA_LUNA, conPersonal });
   await page.goto('/home');
   await expect(page.locator('button.viaje-burbuja').filter({ hasText: 'Cancún 2026' })).toBeVisible();
 }
@@ -163,28 +170,55 @@ test('quitar en abierto respeta la fila propia y refresca la lista tras confirma
     .toEqual([['quitar', CANCUN, MEMBRESIA_LUNA], ['detalle', CANCUN]]);
 });
 
-test('en cerrado la persona con montos queda en el detalle como fila histórica', async ({ page }) => {
-  await miembros(page, '/viaje-cerrado/' + OAXACA);
-  await expect(page.getByRole('combobox', { name: 'Mostrar en Inicio' })).toHaveCount(0);
-  await confirmar(page, 'Luis Pérez');
-  const historica = fila(page, 'Luis Pérez');
-  await expect(historica).toBeVisible();
-  await expect(historica.getByRole('button', { name: /Quitar/ })).toHaveCount(0);
-  await expect(historica.locator('.deslizable')).toHaveCount(0);
-});
+for (const [id, ruta] of [[CANCUN, '/viaje/'], [MONTERREY, '/viaje/'], [OAXACA, '/viaje-cerrado/']] as const) {
+  for (const conPersonal of [false, true]) {
+    test(`quitar a Luna en ${id} con ticket personal ${conPersonal}`, async ({ page }) => {
+      await agregarMiembroDeEjemplo(page, id, conPersonal);
+      await miembros(page, ruta + id);
+      if (id === OAXACA) await expect(page.getByRole('combobox', { name: 'Mostrar en Inicio' })).toHaveCount(0);
+      const conConsumos = fila(page, 'Luis Pérez');
+      await expect(conConsumos).toBeVisible();
+      await expect(conConsumos.locator('.deslizable')).toHaveCount(0);
+      await expect(page.locator('body')).not.toContainText('Gasto individual de Luna');
+      await confirmar(page, nombreLuna);
+      await expect(fila(page, nombreLuna)).toHaveCount(0);
+      await expect(page.locator('body')).not.toContainText('Gasto individual de Luna');
+    });
+  }
+}
 
-for (const [viaje, mensaje, nombreCaptura] of [
-  [CANCUN, 'No puedes quitar a Luis Pérez porque ya tiene consumos o pagos en este viaje.', '04-error-consumos'],
-  [MONTERREY, 'No puedes quitar a Luis Pérez hasta que se resuelvan sus transferencias.', '05-error-transferencias'],
+for (const [viaje, codigo, detalle, nombreCaptura] of [
+  [CANCUN, 'viaje_member_cannot_be_removed', 'porque ya tiene consumos o pagos en este viaje.', '04-error-consumos'],
+  [MONTERREY, 'viaje_member_transfers_pending', 'hasta que se resuelvan sus transferencias.', '05-error-transferencias'],
 ] as const) {
-  test('el viaje conserva la fila y explica el rechazo ' + nombreCaptura, async ({ page }, info) => {
+  test('el viaje relee el detalle y conserva el error ' + nombreCaptura, async ({ page }, info) => {
+    await agregarMiembroDeEjemplo(page, viaje);
+    await page.evaluate(async ({ id, miembroId, codigo }) => {
+      const rutaApi = '/src/api/index.ts';
+      const rutaMock = '/src/api/mock/mockApi.ts';
+      const { api } = await import(/* @vite-ignore */ rutaApi) as typeof import('../src/api');
+      const { MockApiError } = await import(/* @vite-ignore */ rutaMock) as typeof import('../src/api/mock/mockApi');
+      const leer = api.getViaje;
+      let conflicto = false;
+      api.quitarMiembro = async (v, m) => {
+        if (v !== id || m !== miembroId) throw Error('La respuesta corresponde sólo a la fila de ejemplo');
+        conflicto = true;
+        throw new MockApiError(409, codigo, codigo === 'viaje_member_transfers_pending' ? { pendientes: 1 } : { reason: 'selection' });
+      };
+      api.getViaje = async v => {
+        const d = await leer(v);
+        if (v !== id || !conflicto) return d;
+        return { ...d, miembros: d.miembros.map(m => m.id === miembroId ? { ...m, puedo_quitar: false } : m) };
+      };
+    }, { id: viaje, miembroId: MEMBRESIA_LUNA, codigo });
     await miembros(page, '/viaje/' + viaje);
-    await confirmar(page, 'Luis Pérez');
-    const aviso = page.getByRole('alert').filter({ hasText: mensaje });
+    await confirmar(page, nombreLuna);
+    const aviso = page.getByRole('alert').filter({ hasText: 'No puedes quitar a ' + nombreLuna + ' ' + detalle });
     await expect(aviso).toBeVisible();
     await aviso.scrollIntoViewIfNeeded();
     await captura(page, info, nombreCaptura);
-    await expect(fila(page, 'Luis Pérez')).toBeVisible();
+    await expect(fila(page, nombreLuna)).toBeVisible();
+    await expect(fila(page, nombreLuna).locator('.deslizable')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('viaje_member_');
   });
 }
