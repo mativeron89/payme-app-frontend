@@ -3380,6 +3380,7 @@ html.app-de-inicio-ios .app {
 }
 .appbar-center[data-guia="continuar"] .appbar-label {
   color: var(--text-muted);
+  font-weight: 600;
 }
 .appbar-center:disabled .appbar-label {
   opacity: 0.7;

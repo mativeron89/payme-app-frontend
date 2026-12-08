@@ -22,7 +22,7 @@ test('Escanear comparte el formato de Mesas inactiva', async ({ page }) => {
   await expect(etiqueta).toHaveCSS('opacity', '0.7');
 });
 
-test('Continuar conserva el color de su etiqueta', async ({ page }) => {
+test('Continuar conserva el color y lleva el peso de las demás etiquetas', async ({ page }) => {
   await configurarTicketSinQr(page);
   await ingresar(page);
   await page.getByRole('button', { name: 'Escanear', exact: true }).click();
@@ -30,6 +30,10 @@ test('Continuar conserva el color de su etiqueta', async ({ page }) => {
   const etiqueta = page.locator('.appbar-center[data-guia="continuar"] .appbar-label');
   await expect(etiqueta).toHaveText('Continuar');
   await expect(etiqueta).toHaveCSS('color', 'rgb(81, 97, 122)');
+  const barra = page.getByRole('navigation', { name: 'Navegación principal' });
+  const mesas = barra.getByRole('button', { name: 'Mesas', exact: true }).locator('.appbar-label');
+  const pesoDeMesas = await mesas.evaluate(el => getComputedStyle(el).fontWeight);
+  await expect(etiqueta).toHaveCSS('font-weight', pesoDeMesas);
 });
 
 test('La franja respeta el área segura y los colores de cada superficie', async ({ page }) => {

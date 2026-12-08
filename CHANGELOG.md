@@ -1,6 +1,6 @@
 ## 0.303.0 · 2026-12-06
 
-Se prueban el área segura y el fondo de la franja superior, el color de «Continuar» y la privacidad del HTML de Bloqueados. Se retira el estilo de la fila anterior.
+Se prueban el área segura y el fondo de la franja superior, el color de «Continuar» y la privacidad del HTML de Bloqueados. Se retira el estilo de la fila anterior. "Continuar" va en negrita como las demás etiquetas de la barra.
 
 ## 0.300.0 · 2026-12-06
 
