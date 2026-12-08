@@ -20,6 +20,7 @@ import { nombreCompleto, parametroDeTicket, rangoDeFechas, type T } from './viaj
 export const TIPOS_AVISO_VIAJE = [
   'viaje_invitation_received',
   'viaje_invitation_rejected',
+  'viaje_member_removed',
   'viaje_ticket_added',
   // D256 · App Backend 2.175.0: alguien eliminó un ticket o un gasto. Lleva al viaje.
   'viaje_ticket_removed',

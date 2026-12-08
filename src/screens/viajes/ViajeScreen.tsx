@@ -2,6 +2,9 @@ import { ManijaDeLaHoja } from '../../components/ManijaDeLaHoja';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../../api';
+import { extractApiError } from '../../api/errors';
+import { FilaDeslizable } from '../../components/FilaDeslizable';
+import { HojaDeDecision } from '../../components/HojaDeDecision';
 import {
   errorDeViaje,
   type AccionTransferencia,
@@ -273,6 +276,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       // D279 · se cierra desde Configuración: se vuelve a la pantalla del viaje, que ya espera pagos.
       setConfiguracion(false);
       mostrar(v);
+      if (v.estado !== 'cerrado') void refrescar();
     } catch (err) {
       const e = errorDeViaje(err);
       if (e.tipo === 'no_abierto') yaSeCerro();
@@ -532,6 +536,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
         carga={carga}
         marcando={marcando}
         onReintentar={cargar}
+        onRefrescarMiembros={refrescar}
         onVerViajes={() => navigate('viajes', 'abiertos')}
         onVerBalance={() => navigate('viaje-balance', viajeId)}
         onAbrirTicket={(ticketId) => navigate('viaje-ticket', parametroDeTicket(viajeId, ticketId))}
@@ -688,6 +693,7 @@ export interface ViajeVistaProps {
   /** D290 · la fila «Notas»: el pizarrón del viaje. */
   readonly onNotas: () => void;
   /** D245 · la foto de un miembro, si la hay (si no, iniciales). */
+  readonly onRefrescarMiembros?: () => void;
   readonly fotoDe?: (miembroId: string) => string | null;
   /** D255 · la foto del viaje, si la hay, para su burbuja. */
   readonly fotoDelViaje?: string | null;
@@ -721,7 +727,12 @@ export function ViajeVista(props: ViajeVistaProps) {
       {/* La clave por estado: al cerrarse el viaje la pantalla es otra y
           arranca arriba, no donde estaba el botón «Cerrar viaje». */}
       <div key={v.estado} className={`scroll vj-scroll ${v.estado === 'abierto' ? 'vjv-scroll-abierto' : ''}`}>
-        {v.estado === 'abierto' ? <ViajeAbierto viaje={v} {...props} /> : <EsperandoPagos viaje={v} {...props} />}
+        {v.estado === 'abierto' ? <ViajeAbierto viaje={v} {...props} /> : (
+          <>
+            <DesplegableMiembros viajeId={v.id} miembros={v.miembros} fotoDe={props.fotoDe} onRefrescar={props.onRefrescarMiembros} />
+            <EsperandoPagos viaje={v} {...props} />
+          </>
+        )}
       </div>
     </>
   );
@@ -782,12 +793,12 @@ function TarjetaDeTitulo({ viaje: v, foto, onConfiguracion }: {
  * D279 · «Cerrar viaje» y «Salir del viaje» pasaron a Configuración; en su lugar,
  * «Toca el [cámara] para cargar un ticket», en el medio del espacio libre (D277).
  */
-function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onNotas, fotoDe }: ViajeVistaProps & { viaje: DetalleViaje }) {
+function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onNotas, fotoDe, onRefrescarMiembros }: ViajeVistaProps & { viaje: DetalleViaje }) {
   const { t } = useIdioma();
   return (
     <>
       <MontoDeBalance cents={v.mi_balance_cents} />
-      <DesplegableMiembros miembros={v.miembros} fotoDe={fotoDe} />
+      <DesplegableMiembros miembros={v.miembros} fotoDe={fotoDe} viajeId={v.id} onRefrescar={onRefrescarMiembros} />
       {/* D250 · escanear es el círculo de la cámara de la barra; «Carga manual» queda sola, a todo el ancho. */}
       <div className="vjv-acciones vjv-acciones-una">
         <button type="button" data-guia="agregar-gasto" className="btn btn-primary" onClick={onCargaManual}>
@@ -841,17 +852,69 @@ export function MontoDeBalance({ cents }: { cents: number }) {
  * con su foto si la tiene (`has_avatar`, App Backend 2.172.0; un menor nunca) y
  * si no, sus iniciales.
  */
-export function DesplegableMiembros({ miembros, abiertoInicial = false, fotoDe }: {
+export function mensajeAlQuitarMiembro(err: unknown, nombre: string, t: T): string {
+  const { status, code } = extractApiError(err);
+  if (status === 409 && code === 'viaje_member_cannot_be_removed') {
+    return t('No puedes quitar a {0} porque ya tiene consumos o pagos en este viaje.', nombre);
+  }
+  if (status === 409 && code === 'viaje_member_transfers_pending') {
+    return t('No puedes quitar a {0} hasta que se resuelvan sus transferencias.', nombre);
+  }
+  return t('No pudimos guardarlo. Prueba de nuevo.');
+}
+
+export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false, fotoDe, onRefrescar }: {
+  viajeId?: string;
+  onRefrescar?: () => void;
   miembros: readonly MiembroViaje[];
   abiertoInicial?: boolean;
   fotoDe?: (miembroId: string) => string | null;
 }) {
   const { t } = useIdioma();
   const [abierto, setAbierto] = useState(abiertoInicial);
+  const [fila, setFila] = useState<string | null>(null);
+  const [objetivo, setObjetivo] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const enCurso = useRef(false);
+  const disparador = useRef<HTMLButtonElement | null>(null);
+  const cabecera = useRef<HTMLButtonElement | null>(null);
+  const miembro = miembros.find((m) => m.id === objetivo && m.puedo_quitar === true);
+
+  function cerrarConfirmacion() {
+    if (enCurso.current) return;
+    setObjetivo(null);
+    requestAnimationFrame(() => {
+      if (disparador.current?.isConnected) disparador.current.focus();
+      else cabecera.current?.focus();
+    });
+  }
+
+  async function confirmar() {
+    if (!miembro || !viajeId || enCurso.current) return;
+    enCurso.current = true;
+    setEnviando(true);
+    try {
+      await api.quitarMiembro(viajeId, miembro.id);
+      olvidarLoDeViajes();
+      onRefrescar?.();
+    } catch (err) {
+      setError(mensajeAlQuitarMiembro(err, nombreDeMiembro(miembro, t), t));
+      const { status } = extractApiError(err);
+      if (status === 404 || status === 409) onRefrescar?.();
+    } finally {
+      enCurso.current = false;
+      setEnviando(false);
+      setObjetivo(null);
+      setFila(null);
+      requestAnimationFrame(() => cabecera.current?.focus({ preventScroll: true }));
+    }
+  }
   return (
     <section className="vj-card vjv-miembros">
       <button
         type="button"
+        ref={cabecera}
         className="vjv-miembros-cabeza"
         aria-expanded={abierto}
         onClick={() => setAbierto((a) => !a)}
@@ -862,16 +925,44 @@ export function DesplegableMiembros({ miembros, abiertoInicial = false, fotoDe }
       </button>
       {abierto && (
         <ul className="vjv-miembros-lista">
-          {miembros.map((m) => (
-            <li key={m.id} className="vjv-miembro">
-              <AvatarDeViaje persona={m} foto={fotoDe?.(m.id) ?? null} />
-              <span className="vjv-miembro-quien">
-                <span className="vjv-miembro-nombre">{nombreDeMiembro(m, t)}</span>
-                {m.username && <span className="vjv-miembro-arroba">@{m.username}</span>}
-              </span>
-            </li>
-          ))}
+          {miembros.map((m) => {
+            const nombre = nombreDeMiembro(m, t);
+            const contenido = (
+              <div className="vjv-miembro-contenido">
+                <AvatarDeViaje persona={m} foto={fotoDe?.(m.id) ?? null} />
+                <span className="vjv-miembro-quien">
+                  <span className="vjv-miembro-nombre">{nombre}</span>
+                  {m.username && <span className="vjv-miembro-arroba">@{m.username}</span>}
+                </span>
+              </div>
+            );
+            return (
+              <li key={m.id} className="vjv-miembro">
+                {m.puedo_quitar === true ? (
+                  <FilaDeslizable nombre={nombre} etiquetaEliminar={t('Quitar')} nombreEliminar={t('Quitar {0}', nombre)}
+                    abierta={fila === m.id} onAbrir={() => setFila(m.id)} onCerrar={() => setFila(null)}
+                    onEliminar={(boton) => {
+                      disparador.current = boton;
+                      setError('');
+                      setObjetivo(m.id);
+                    }}>
+                    {contenido}
+                  </FilaDeslizable>
+                ) : contenido}
+              </li>
+            );
+          })}
         </ul>
+      )}
+      {error && <p className="vjc-error vjv-error-quitar" role="alert">{error}</p>}
+      {miembro && (
+        <HojaDeDecision titulo={t('¿Quitar a {0} del viaje?', nombreDeMiembro(miembro, t))}
+          detalle={t('Ya no verá el viaje. Puedes volver a invitarlo cuando quieras.')}
+          cancelar={t('Cancelar')} onCancelar={cerrarConfirmacion}>
+          <button className="btn btn-danger" type="button" disabled={enviando} onClick={() => void confirmar()}>
+            {t('Quitar')}
+          </button>
+        </HojaDeDecision>
       )}
     </section>
   );

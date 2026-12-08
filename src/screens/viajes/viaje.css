@@ -643,13 +643,15 @@
   list-style: none;
   border-top: 1px solid var(--border);
 }
-.vjv-miembro {
+.vjv-miembro-contenido {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
   min-height: 52px;
 }
 .vjv-miembro + .vjv-miembro { border-top: 1px solid var(--border); }
+.vjv-error-quitar { margin: var(--sp-3) var(--sp-4); }
+.vjcfg-anticipacion { min-height: 44px; padding: 0 var(--sp-2); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font: inherit; }
 .vjv-miembro-quien { display: flex; flex-direction: column; min-width: 0; }
 .vjv-miembro-nombre { font-family: var(--font-body); font-size: var(--fs-body); font-weight: 600; color: var(--text); }
 .vjv-miembro-arroba { font-family: var(--font-body); font-size: var(--fs-sm); color: var(--text-muted); }

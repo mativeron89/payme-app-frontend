@@ -97,6 +97,9 @@ import {
   aplicarConfigViajes,
   assertViajesHabilitado,
   decodeDetalleViaje,
+  decodeLecturaViaje,
+  decodeAnticipacion,
+  decodeMiembroQuitado,
   decodeFotoDeViaje,
   decodeGastoCargado,
   decodeInvitacionesAViajes,
@@ -803,6 +806,8 @@ export interface Api {
   getViaje(id: string): Promise<DetalleViaje>;
   aceptarViaje(id: string): Promise<DetalleViaje>;
   rechazarViaje(id: string): Promise<void>;
+  actualizarAnticipacion(id: string, dias: number): Promise<number>;
+  quitarMiembro(id: string, miembroId: string): Promise<void>;
   salirDeViaje(id: string): Promise<void>;
   /** ¿Este escaneo ya está en el viaje? (1k) `null` si no. */
   revisarTicketDeViaje(id: string, recibo: string): Promise<Duplicado | null>;
@@ -1603,7 +1608,7 @@ const realApi: Api = {
     assertViajesHabilitado();
     // D276-1 · la cuenta se fija al pedir: lo que llega de otra no queda para la cámara de Nueva.
     const turno = ultimoVisto.turno();
-    const l = decodeListaDeViajes(await httpRequest<unknown>('GET', `/viajes?estado=${encodeURIComponent(estado)}&viaje_version=11`), estado);
+    const l = decodeListaDeViajes(await httpRequest<unknown>('GET', `/viajes?estado=${encodeURIComponent(estado)}&viaje_version=12`), estado);
     if (estado === 'abiertos') recordarViajesAbiertos(turno, l.viajes);
     return l;
   },
@@ -1659,10 +1664,10 @@ const realApi: Api = {
     // D481 · la foto de cada ticket (`viaje.tickets[].ticket_image`), sólo con la capacidad encendida (strings fijos,
     // sin interpolar, como el ticket del viaje).
     const foto = negociacionDeFoto();
-    return decodeDetalleViaje(await httpRequest<unknown>(
-      'GET', `/viajes/${encodeURIComponent(id)}?viaje_version=11`
+    return decodeLecturaViaje(await httpRequest<unknown>(
+      'GET', `/viajes/${encodeURIComponent(id)}?viaje_version=13`
         + (foto === 2 ? '&ticket_image_version=2' : foto ? '&ticket_image_version=1' : ''),
-    ), 'viajes.detalle', foto);
+    ), foto);
   },
   aceptarViaje: async (id) => {
     assertViajesHabilitado();
@@ -1673,6 +1678,16 @@ const realApi: Api = {
   rechazarViaje: async (id) => {
     assertViajesHabilitado();
     decodeRespuestaDeSalida(await httpRequest<unknown>('POST', `/viajes/${encodeURIComponent(id)}/rechazar`), id, 'rechazado');
+  },
+  actualizarAnticipacion: async (id, dias) => {
+    assertViajesHabilitado();
+    return decodeAnticipacion(await httpRequest<unknown>('PUT', `/viajes/${encodeURIComponent(id)}/mi-anticipacion`,
+      { dias_antes_en_inicio: dias }), dias);
+  },
+  quitarMiembro: async (id, miembroId) => {
+    assertViajesHabilitado();
+    decodeMiembroQuitado(await httpRequest<unknown>('POST',
+      `/viajes/${encodeURIComponent(id)}/miembros/${encodeURIComponent(miembroId)}/quitar`), id, miembroId);
   },
   salirDeViaje: async (id) => {
     assertViajesHabilitado();
@@ -2128,7 +2143,7 @@ const mockApi: Api = {
   getViajes: async (estado) => {
     assertViajesHabilitado();
     const turno = ultimoVisto.turno();
-    const l = decodeListaDeViajes(await mockViajes.mockListarViajes(estado, { version: 11 }), estado);
+    const l = decodeListaDeViajes(await mockViajes.mockListarViajes(estado, { version: 12 }), estado);
     if (estado === 'abiertos') recordarViajesAbiertos(turno, l.viajes);
     return l;
   },
@@ -2172,8 +2187,8 @@ const mockApi: Api = {
   getViaje: async (id) => {
     assertViajesHabilitado();
     const foto = negociacionDeFoto();
-    const raw = await mockViajes.mockDetalleViaje(id, { version: 11 });
-    return decodeDetalleViaje(foto ? conFotoEnLosTicketsDelViajeMock(raw, foto === 2) : raw, 'viajes.detalle', foto);
+    const raw = await mockViajes.mockDetalleViaje(id, { version: 13 });
+    return decodeLecturaViaje(foto ? conFotoEnLosTicketsDelViajeMock(raw, foto === 2) : raw, foto);
   },
   aceptarViaje: async (id) => {
     assertViajesHabilitado();
@@ -2182,6 +2197,14 @@ const mockApi: Api = {
   rechazarViaje: async (id) => {
     assertViajesHabilitado();
     decodeRespuestaDeSalida(await mockViajes.mockRechazarViaje(id), id, 'rechazado');
+  },
+  actualizarAnticipacion: async (id, dias) => {
+    assertViajesHabilitado();
+    return decodeAnticipacion(await mockViajes.mockActualizarAnticipacion(id, dias), dias);
+  },
+  quitarMiembro: async (id, miembroId) => {
+    assertViajesHabilitado();
+    decodeMiembroQuitado(await mockViajes.mockQuitarMiembro(id, miembroId), id, miembroId);
   },
   salirDeViaje: async (id) => {
     assertViajesHabilitado();

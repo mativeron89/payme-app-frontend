@@ -1,9 +1,11 @@
 import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { useRef, useState, type ReactNode } from 'react';
 import { api } from '../../api';
+import { olvidarLoDeViajes } from '../../api/ultimoVisto';
 import { PROFILE_AVATAR_INPUT_MIMES } from '../../api/profileIdentity';
 import {
   CLAVES_COLOR_VIAJE,
+  DIAS_DE_ANTICIPACION,
   COLORES_VIAJE,
   MAX_MIEMBROS_VIAJE,
   errorDeViaje,
@@ -136,9 +138,9 @@ export function ConfiguracionDelViaje({
     if (!c) return;
     setOcupado(clave);
     try {
-      const v = await api.invitarAlViaje(viaje.id, miembrosDelPedido([c]));
+      await api.invitarAlViaje(viaje.id, miembrosDelPedido([c]));
       setInvitadosAhora((prev) => [...prev, c]);
-      onActualizado(v);
+      onActualizado(await api.getViaje(viaje.id));
       toast(t('Le mandamos la invitación a {0}.', filaDe(c, buscador.arrobaHabilitada).nombre));
     } catch (err) {
       const e = errorDeViaje(err);
@@ -153,7 +155,8 @@ export function ConfiguracionDelViaje({
     if (guardando) return;
     setGuardando(true);
     try {
-      onActualizado(await api.editarViaje(viaje.id, cambios));
+      await api.editarViaje(viaje.id, cambios);
+      onActualizado(await api.getViaje(viaje.id));
       setEditor(null);
       toast(t('Guardamos los cambios.'));
     } catch (err) {
@@ -162,6 +165,20 @@ export function ConfiguracionDelViaje({
         toast(avisoSinSerCreador(cambios, t));
         api.getViaje(viaje.id).then(onActualizado, () => undefined);
       } else errorAlGuardar(err);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function cambiarAnticipacion(dias: number) {
+    if (guardando) return;
+    setGuardando(true);
+    try {
+      const guardados = await api.actualizarAnticipacion(viaje.id, dias);
+      olvidarLoDeViajes();
+      onActualizado({ ...viaje, dias_antes_en_inicio: guardados });
+    } catch (err) {
+      errorAlGuardar(err);
     } finally {
       setGuardando(false);
     }
@@ -206,6 +223,7 @@ export function ConfiguracionDelViaje({
       onAgregar={(clave) => void agregar(clave)}
       onEditor={(e) => setEditor((actual) => (actual === e ? null : e))}
       onGuardarNombre={(cambios) => void editar(cambios)}
+      onAnticipacion={(dias) => void cambiarAnticipacion(dias)}
       onColor={(color) => void editar({ color })}
       onFoto={(archivo) => void cambiarFoto(archivo)}
       onCerrarViaje={onCerrarViaje}
@@ -232,6 +250,7 @@ export interface ConfiguracionVistaProps {
   readonly onAgregar: (clave: string) => void;
   readonly onEditor: (editor: Exclude<EditorDelViaje, null>) => void;
   readonly onGuardarNombre: (cambios: EditarViajePedido) => void;
+  readonly onAnticipacion: (dias: number) => void;
   readonly onColor: (color: ColorViaje | null) => void;
   /** Un archivo para subir, o `null` para quitar la foto. */
   readonly onFoto: (archivo: File | null) => void;
@@ -303,6 +322,19 @@ export function ConfiguracionVista(p: ConfiguracionVistaProps) {
               </FilaDeEditor>
               {p.editor === 'foto' && <EditorDeFoto tieneFoto={v.has_photo} guardando={p.guardando} onFoto={p.onFoto} />}
             </li>
+            {v.estado === 'abierto' && (
+              <li>
+                <label className="vjcfg-fila">
+                  <span className="vjcfg-fila-rotulo">{t('Mostrar en Inicio')}</span>
+                  <select className="vjcfg-anticipacion" value={v.dias_antes_en_inicio ?? 30} disabled={p.guardando}
+                    onChange={(e) => p.onAnticipacion(Number(e.currentTarget.value))}>
+                    {DIAS_DE_ANTICIPACION.map((dias) => (
+                      <option key={dias} value={dias}>{t('{0} días antes', dias)}</option>
+                    ))}
+                  </select>
+                </label>
+              </li>
+            )}
           </ul>
         </section>
 

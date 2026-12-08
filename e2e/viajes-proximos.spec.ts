@@ -1,17 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * 🔴 D302 · los viajes que todavía no empezaron. En Inicio, la burbuja de un viaje aparece desde el día de su «desde»
- * en hora de México: un viaje futuro no se ve, ni sus restaurantes pendientes, ni su «+ Gasto», y el aviso de mesas se
- * calcula sin él. En la pestaña Viajes, «Próximos» (entre «Crear viaje» y «Cerrados») los lista, del más cercano al más
- * lejano, y tocar uno entra al viaje. Abiertos sin «desde» y esperando pagos, en Inicio como hoy.
- *
- * La semilla del mock: «Cancún 2026» abierto, del 5 al 11 de octubre de 2026, con «Mariscos El Faro» pendiente (Diego
- * no eligió); «Monterrey fin de semana» esperando pagos (19 al 21 de septiembre). Con el reloj el 4 de octubre, Cancún
- * es un viaje que empieza mañana.
- *
- * El reloj va FIJO, y el huso del teléfono a propósito NO es el de México en los bordes: si la app mirara la fecha del
- * teléfono, los casos de medianoche fallarían.
+ * D1115–D1117 · la cuenta ve el viaje en Inicio desde el día de su anticipación personal.
+ * Hasta su inicio permanece también en Próximos. Las fechas se comparan en México.
  */
 const CANCUN = 'd1000000-0000-4000-8000-000000000001';
 const MONTERREY = 'd1000000-0000-4000-8000-000000000002';
@@ -71,7 +62,7 @@ async function editarViajes(page: Page, cambio: 'tres-proximos' | 'monterrey-fut
       // abierto sin fechas, que no es próximo.
       const nuevo = (id: string, nombre: string, desde: string | null, hasta: string | null): V =>
         ({ ...structuredClone(cancun), id, nombre, fecha_desde: desde, fecha_hasta: hasta, tickets: [], transferencias: [] });
-      e.viajes.push(nuevo('d1000000-0000-4000-8000-000000000097', 'Oaxaca de noviembre', '2026-11-02', '2026-11-05'));
+      e.viajes.push(nuevo('d1000000-0000-4000-8000-000000000097', 'Oaxaca de noviembre', '2026-11-05', '2026-11-09'));
       e.viajes.push(nuevo('d1000000-0000-4000-8000-000000000098', 'Puebla', '2026-10-07', '2026-10-09'));
       e.viajes.push(nuevo('d1000000-0000-4000-8000-000000000099', 'Sin fechas', null, null));
     } else {
@@ -95,12 +86,12 @@ for (const ancho of [375, 390] as const) {
   test.describe(`🔴 D302 · a ${ancho}`, () => {
     test.use({ viewport: { width: ancho, height: ancho === 375 ? 667 : 844 }, timezoneId: 'America/Mexico_City' });
 
-    test('🔴 un viaje que empieza mañana no está en Inicio (ni su «+ Gasto», ni su pendiente) y sí en «Próximos»', async ({ page }) => {
+    test('🔴 un viaje que empieza mañana está en Inicio con su gasto y su pendiente, y sigue en «Próximos»', async ({ page }) => {
       await page.clock.setFixedTime(VISPERA);
       await entrar(page);
-      await expect(burbuja(page, 'Cancún 2026')).toHaveCount(0);
-      await expect(gasto(page, 'Cancún 2026')).toHaveCount(0);
-      await expect(pendientes(page)).toHaveCount(0);
+      await expect(burbuja(page, 'Cancún 2026')).toBeVisible();
+      await expect(gasto(page, 'Cancún 2026')).toBeVisible();
+      await expect(pendientes(page)).toHaveText(['Mariscos El FaroFalta 1 por elegir']);
       // Monterrey, esperando pagos, como hoy: sin «+ Gasto».
       await expect(gasto(page, 'Monterrey fin de semana')).toHaveCount(0);
       await capturar(page, 'inicio');
@@ -117,15 +108,15 @@ for (const ancho of [375, 390] as const) {
       await expect(page).toHaveURL(new RegExp(`/viaje/${CANCUN}$`));
     });
 
-    test('🔴 sin mesas: el aviso aparece, aunque el viaje que no empezó tenga un restaurante pendiente', async ({ page }) => {
-      await page.clock.setFixedTime(VISPERA);
+    test('🔴 sin mesas: el aviso aparece si el viaje con restaurante pendiente está fuera de la anticipación', async ({ page }) => {
+      await page.clock.setFixedTime(mx('2026-09-04T12:00:00'));
       await entrar(page);
       await sinMesas(page);
       await expect(aviso(page)).toBeVisible();
       await expect(pendientes(page)).toHaveCount(0);
     });
 
-    test('🔴 en su día pasa a Inicio, con su pendiente y su «+ Gasto»; «Próximos» queda vacío', async ({ page }) => {
+    test('🔴 en su día sigue en Inicio, con su pendiente y su «+ Gasto»; «Próximos» queda vacío', async ({ page }) => {
       await page.clock.setFixedTime(mx('2026-10-05T00:00:00'));
       await entrar(page);
       await expect(burbuja(page, 'Cancún 2026')).toBeVisible();
@@ -142,7 +133,8 @@ for (const ancho of [375, 390] as const) {
       await entrar(page);
       await editarViajes(page, 'tres-proximos');
       await expect(burbuja(page, 'Sin fechas')).toBeVisible();
-      for (const futuro of ['Cancún 2026', 'Puebla', 'Oaxaca de noviembre']) await expect(burbuja(page, futuro)).toHaveCount(0);
+      for (const cercano of ['Cancún 2026', 'Puebla']) await expect(burbuja(page, cercano)).toBeVisible();
+      await expect(burbuja(page, 'Oaxaca de noviembre')).toHaveCount(0);
       await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
       await lanzador(page, 'Próximos').click();
       await expect(listaDeProximos(page).getByRole('button')).toHaveText(['CCancún 2026', 'PPuebla', 'OOaxaca de noviembre']);
@@ -214,8 +206,8 @@ test.describe('🔴 D302 · la medianoche de México, no la del teléfono', () =
   test.describe('con el teléfono en Buenos Aires (3 h adelante de México)', () => {
     test.use({ timezoneId: 'America/Argentina/Buenos_Aires' });
 
-    test('a las 23:00 del 4 en México (ya el 5 en Buenos Aires): Cancún todavía no está en Inicio', async ({ page }) => {
-      await page.clock.setFixedTime(mx('2026-10-04T23:00:00'));
+    test('cuando faltan 31 días en México (30 en Buenos Aires), Cancún todavía no está en Inicio', async ({ page }) => {
+      await page.clock.setFixedTime(mx('2026-09-04T23:00:00'));
       await entrar(page);
       await expect(burbuja(page, 'Cancún 2026')).toHaveCount(0);
     });
@@ -224,8 +216,8 @@ test.describe('🔴 D302 · la medianoche de México, no la del teléfono', () =
   test.describe('con el teléfono en Los Ángeles (1 h atrás de México)', () => {
     test.use({ timezoneId: 'America/Los_Angeles' });
 
-    test('a las 00:30 del 5 en México (todavía el 4 en Los Ángeles): Cancún ya está en Inicio', async ({ page }) => {
-      await page.clock.setFixedTime(mx('2026-10-05T00:30:00'));
+    test('cuando faltan 30 días en México (31 en Los Ángeles), Cancún ya está en Inicio', async ({ page }) => {
+      await page.clock.setFixedTime(mx('2026-09-05T00:30:00'));
       await entrar(page);
       await expect(burbuja(page, 'Cancún 2026')).toBeVisible();
     });
@@ -234,8 +226,8 @@ test.describe('🔴 D302 · la medianoche de México, no la del teléfono', () =
   test.describe('con la app abierta', () => {
     test.use({ timezoneId: 'America/Mexico_City' });
 
-    test('🔴 al cruzar la medianoche de México, Cancún entra a Inicio y sale de «Próximos» sin recargar', async ({ page }) => {
-      await page.clock.install({ time: mx('2026-10-04T23:58:00') });
+    test('🔴 al cruzar la medianoche de México, Cancún entra a Inicio y sigue en «Próximos» sin recargar', async ({ page }) => {
+      await page.clock.install({ time: mx('2026-09-04T23:58:00') });
       await entrar(page);
       await expect(burbuja(page, 'Cancún 2026')).toHaveCount(0);
       await page.clock.fastForward('03:00');
@@ -243,7 +235,7 @@ test.describe('🔴 D302 · la medianoche de México, no la del teléfono', () =
       await expect(pendientes(page)).toHaveText(['Mariscos El FaroFalta 1 por elegir']);
       await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
       await lanzador(page, 'Próximos').click();
-      await expect(page.locator('.vj-inicio-lista-vacia')).toHaveText('No tienes viajes próximos');
+      await expect(listaDeProximos(page).getByText('Cancún 2026', { exact: true })).toBeVisible();
     });
   });
 });

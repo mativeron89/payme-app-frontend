@@ -282,7 +282,7 @@ describe('1p · lo mío ya está', () => {
   });
 
   it('«Faltan 2 de 3 transferencias» con la barra partida y sin chip repetido en el título', () => {
-    expect(leido).toContain('Cancún 2026 Gasto del grupo $6,660 Faltan 2 de 3 transferencias');
+    expect(leido).toContain('Cancún 2026 Gasto del grupo $6,660 Miembros 4 Faltan 2 de 3 transferencias');
     expect(leido).not.toContain('Esperando pagos · faltan');
     expect(html.match(/class="vjv-parte vjv-parte-llena"/g)).toHaveLength(1);
     expect(html.match(/class="vjv-parte"/g)).toHaveLength(2);

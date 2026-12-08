@@ -29,6 +29,7 @@ describe('M04 · Avisos', () => {
   it('🔴 D278-3 · cada tipo de aviso de un viaje tiene su ícono (sin él, cae en la campana genérica)', () => {
     const bloque = SOURCE.match(/const NOTIF_ICON[\s\S]*?\n};/)?.[0] ?? '';
     expect(bloque).not.toBe('');
+    expect(bloque).toContain("viaje_member_removed: 'x-circle'");
     for (const type of TIPOS_AVISO_VIAJE) expect(bloque, type).toMatch(new RegExp(`\\n  ${type}: '[a-z-]+',`));
   });
 

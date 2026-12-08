@@ -27,7 +27,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: a
 
 const { saveSession } = await import('./storage');
 const { api, IS_MOCK } = await import('./index');
-const { aplicarConfigViajes, decodeDetalleViaje, CONTRATO_VIAJES } = await import('./viajes');
+const { aplicarConfigViajes, decodeLecturaViaje, CONTRATO_VIAJES } = await import('./viajes');
 const { decodeVisitasDeViajes } = await import('./viajesVisitas');
 const { aplicarConfigFotoDelTicket, reiniciarFotoDelTicketParaTests } = await import('./fotoDelTicket');
 const mockViajes = await import('./mock/viajes');
@@ -43,8 +43,8 @@ const ENCENDIDA = {
   },
 };
 
-/** Un viaje con la forma exacta del dueño (`viaje_version=11`): el del mock, que pasa por el mismo decodificador. */
-const viajeCrudo = async () => mockViajes.mockDetalleViaje(mockViajes.VIAJES_SEMILLA.cancun, { version: 11 }) as Promise<{
+/** Un viaje con la forma exacta del dueño (`viaje_version=13`): el del mock, que pasa por el mismo decodificador. */
+const viajeCrudo = async () => mockViajes.mockDetalleViaje(mockViajes.VIAJES_SEMILLA.cancun, { version: 13 }) as Promise<{
   contract: string;
   viaje: { tickets: Array<Record<string, unknown>> } & Record<string, unknown>;
 }>;
@@ -98,7 +98,7 @@ describe('🔴 D481 · sin la capacidad (el backend de hoy): los listados de sie
     const raw = await viajeCrudo();
     respuesta = () => json(raw);
     const v = await api.getViaje(mockViajes.VIAJES_SEMILLA.cancun);
-    expect(pedidos[0]!.search).toBe('?viaje_version=11');
+    expect(pedidos[0]!.search).toBe('?viaje_version=13');
     expect(v.tickets.length).toBeGreaterThan(0);
     expect(v.tickets.every((tk) => !('ticket_image' in tk))).toBe(true);
     respuesta = () => json(conFotoEnCadaTicket(raw, { thumb: true, full: true }));
@@ -125,7 +125,7 @@ describe('D481 · con la capacidad encendida', () => {
     const raw = await viajeCrudo();
     respuesta = () => json(conFotoEnCadaTicket(raw, { thumb: true, full: false }));
     const v = await api.getViaje(mockViajes.VIAJES_SEMILLA.cancun);
-    expect(pedidos[0]!.search).toBe('?viaje_version=11&ticket_image_version=1');
+    expect(pedidos[0]!.search).toBe('?viaje_version=13&ticket_image_version=1');
     expect(v.tickets.every((tk) => tk.ticket_image?.thumb === true && tk.ticket_image.full === false)).toBe(true);
   });
 
@@ -152,8 +152,8 @@ describe('D481 · con la capacidad encendida', () => {
 describe('D481 · los decodificadores, directo', () => {
   it('el detalle: sólo con `conFoto` se admite la clave', async () => {
     const raw = conFotoEnCadaTicket(await viajeCrudo(), { thumb: false, full: false });
-    expect(() => decodeDetalleViaje(raw)).toThrow();
-    expect(decodeDetalleViaje(raw, 'viajes.detalle', true).tickets[0]!.ticket_image).toEqual({ thumb: false, full: false });
+    expect(() => decodeLecturaViaje(raw)).toThrow();
+    expect(decodeLecturaViaje(raw, true).tickets[0]!.ticket_image).toEqual({ thumb: false, full: false });
   });
 
   it('las visitas: sólo con `conFoto` se admite la clave', () => {
@@ -174,7 +174,7 @@ describe('D481 · el mock, como el dueño con el modo encendido', () => {
       expect(tk.ticket_image, String(tk.id)).toEqual({ thumb: tiene, full: tiene });
     }
     // Pasa por el decodificador negociado.
-    expect(decodeDetalleViaje(con, 'viajes.detalle', true).tickets.length).toBe(raw.viaje.tickets.length);
+    expect(decodeLecturaViaje(con, true).tickets.length).toBe(raw.viaje.tickets.length);
   });
 
   it('las visitas del mock suman la foto con la regla del detalle del ticket, y pasan por el decodificador', async () => {

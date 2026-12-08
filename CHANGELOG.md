@@ -1,6 +1,10 @@
 ## 0.305.0 · 2026-12-08
 
-En Inicio, «Unirme con código» y «Unirme con QR» tienen relieve y responden visualmente al tocarlos.
+En Inicio, «Escanear QR» pasa a llamarse «Unirme con QR». Las dos opciones, «Unirme con código» y «Unirme con QR», tienen relieve y responden visualmente al tocarlas.
+
+## 0.304.0 · 2026-12-08
+
+Cada persona elige con cuánta anticipación aparece el viaje en Inicio. Quien creó el viaje puede quitar a otro miembro cuando corresponde. La persona quitada recibe un aviso.
 
 ## 0.303.0 · 2026-12-06
 

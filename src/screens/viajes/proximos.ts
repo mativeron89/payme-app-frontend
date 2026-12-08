@@ -1,19 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { EstadoViaje } from '../../api/viajes';
 
-/**
- * 🔴 D302 · los viajes que todavía no empezaron.
- *
- * - En Inicio, la burbuja de un viaje aparece desde el día de su «desde» en hora de México. Un viaje futuro no se ve en
- *   Inicio, ni sus restaurantes pendientes, ni su «+ Gasto», y el aviso de mesas se calcula sin él.
- * - En la pestaña Viajes, «Próximos» los lista, del más cercano al más lejano.
- * - Un viaje futuro sigue siendo un viaje abierto: sólo cambia dónde se ve.
- *
- * Adenda del Bibliotecario (2026-10-13T00:35:00Z):
- * - un viaje abierto sin `fecha_desde` no tiene día de inicio, así que queda en Inicio, como hoy, y no va a «Próximos»;
- * - uno esperando pagos queda en Inicio aunque su `fecha_desde` sea futura (D275).
- */
-
 /** México es UTC−6 fijo, como el contrato (`viajes-v1.json`, `cierre_automatico.momento`): sin horario de verano. */
 const MEXICO_MS = 6 * 60 * 60 * 1000;
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -29,16 +16,18 @@ export function msHastaLaMedianocheDeMexico(ahoraMs: number): number {
   return DIA_MS - delDia;
 }
 
-type ConFechaDeInicio = { readonly estado: EstadoViaje; readonly fecha_desde: string | null };
+type ConFechaDeInicio = { readonly estado: EstadoViaje; readonly fecha_desde: string | null; readonly dias_antes_en_inicio: number };
 
 /** Un viaje abierto cuyo «desde» es posterior a hoy en México. */
 export function esProximo(v: ConFechaDeInicio, hoy: string): boolean {
   return v.estado === 'abierto' && v.fecha_desde !== null && v.fecha_desde > hoy;
 }
 
-/** Los viajes de Inicio: todos menos los próximos, en el orden de la lista. */
+/** Un viaje futuro también está en Inicio dentro de la anticipación personal. */
 export function viajesDeInicio<V extends ConFechaDeInicio>(viajes: readonly V[], hoy: string): readonly V[] {
-  return viajes.filter((v) => !esProximo(v, hoy));
+  const hoyMs = Date.parse(hoy);
+  return viajes.filter((v) => !esProximo(v, hoy)
+    || Date.parse(v.fecha_desde!) - hoyMs <= v.dias_antes_en_inicio * DIA_MS);
 }
 
 /** Los próximos, del más cercano al más lejano; con el mismo «desde», en el orden de la lista. */

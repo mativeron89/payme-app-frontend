@@ -1,4 +1,12 @@
-## Reparto de un plato por iniciales · AF 0.293.0
+## Viajes · AF 0.304.0
+
+AB 2.225.0 publicó el inventario `111dd1228e50a838776d86ee912f4c05732ce00a` en `b8abce7d99ee48d96d0befac5661d1909128a4ed`. Huella del inventario: sha256 `41d9e04f9f103a4d2979b0850e5877a9bd32cbcbdbe56a7e142d5bc05e4b778a`. Incluye 26 contratos copiados y 157 fuentes por huella. Se regeneraron los 43 hechos del dueño.
+
+### Refresh anterior · Viajes · AF 0.304.0
+
+AB 2.224.0 publicó el inventario `2ba0d8242d38426c94ad89ba148d17ae0a35e35c` en `e5ca7f547a3d92357ff994fe5a8940d9c1612ac6`. Huella del inventario: sha256 `bf910f13a389bbc2e7fbbc35eb67132fcf75fd4c3c313b7edaca90d4c81ae041`. Se adoptaron 183 entradas (26 contratos copiados y 157 fuentes por huella) y se regeneraron los 43 hechos de 14 fuentes.
+
+### Refresh anterior · Reparto de un plato por iniciales · AF 0.293.0
 
 El inventario de contenido `8cf9f9400b7e4f9e5195ac395d2aa13ff830a88d` fue publicado por AB 2.221.8 en `4e3d286c301ce4b90d16dbe8573660149b19da7e`, sha256 `0107306bdfa164482add595756da458c9fc98b94a9d9be14b61fe524feb40a5c`, adoptado con `--adoptar-inventario` sin editarlo. Entra el contrato nuevo `mesa-reparto-v1.json` (sha256 `4e34b4b28e2ab6b2069fb31359e561a4860d454ba4fa0928850d6d17b4ebc3c2`, 4920 bytes) y cambian `mesa-acceso-v1.json` y `selection-closure-v1.schema.json`, que suman `items/share` a sus rutas. Los 43 hechos se regeneraron desde el commit de contenido, a partir de 14 fuentes.
 

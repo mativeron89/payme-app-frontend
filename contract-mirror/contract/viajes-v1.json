@@ -5,6 +5,7 @@
     "Contrato OWNER (App Backend) de Viajes, v2.171.0: los gastos compartidos de un viaje. Decisión 242 de Mati, D240 punto 17, Roadmap n338.",
     "PayMe NO mueve dinero en Viajes: calcula quién le debe a quién; cada uno transfiere desde su banco y lo marca. Nunca la palabra «saldo».",
     "El front espeja: no calcula balances ni transferencias; las muestra. Claves EXACTAS en cada respuesta; todo importe en centavos enteros.",
+    "2.225.0 · D276, D1137 y D1138: el historial personal se conserva al quitar. En todas las versiones, el detalle, la lista, el resumen y el cupo sólo consideran historia compartida.",
     "La API nunca publica el id interno de una cuenta: cada miembro tiene un id propio del viaje (`miembros[].id`, `mi_miembro_id`)."
   ],
   "capacidad": {
@@ -96,6 +97,22 @@
     "privacidad": "Las ven sólo los miembros activos del viaje. El texto nunca va a un log, al outbox, a OPS, a Estadísticas ni a un aviso (no hay aviso en la campana: el «nuevo» es el punto de la fila). Desde v2.183.0, un JSON mal formado en cualquier ruta se registra como «json_invalido», sin su texto (server.js)."
   },
   "negociaciones": {
+    "viaje_version_13": {
+      "since": "2.224.0",
+      "parametro": "viaje_version=13",
+      "rutas": ["GET /api/viajes/:id"],
+      "regla": "La cadena exacta, una sola vez. El detalle de la versión 12 suma un booleano en cada fila de miembros. En cualquier estado del viaje, vale true sólo para el creador con membresía activa cuando la fila corresponde a otra membresía activa cuya cuenta conserva el alta y a quien se puede quitar según las obligaciones del POST.",
+      "detalle_suma": ["puedo_quitar"]
+    },
+    "viaje_version_12": {
+      "since": "2.222.0",
+      "parametro": "viaje_version=12",
+      "rutas": ["GET /api/viajes", "GET /api/viajes/:id"],
+      "regla": "En estas dos lecturas, la versión 11 más la anticipación de la membresía activa de la sesión, incluso sin fecha_desde. AF decide cuándo aparece en Inicio.",
+      "lista_suma": ["dias_antes_en_inicio"],
+      "detalle_suma": ["dias_antes_en_inicio"],
+      "dias_antes_en_inicio": { "tipo": "entero", "opciones": [7, 15, 30, 60, 90], "default": 30 }
+    },
     "viaje_version_11": {
       "since": "2.183.0",
       "decision": "290 (el pizarrón de notas); plan OK del Bibliotecario 2026-10-12T03:10:41Z",
@@ -204,11 +221,12 @@
     "en_tickets": "En `tickets[]` de GET /api/viajes/:id llega como cualquier ticket: `lugar` = la descripción, `tipo_lugar` = «otro», `forma` = «iguales», `fecha_ticket` y `hora_ticket` en null (la fecha es `cargado_en`), `pagado_por` = quien lo pagó (quien lo cargó, salvo que eligiera a otro: D255-6). Con `viaje_version=2` suma `monto_cents` (el total) y `origen` = «manual». Sin el parámetro, sus claves son las de siempre.",
     "abre_como_ticket": "Sí: GET /api/viajes/:id/tickets/:tid lo abre como un ticket «En partes iguales», con un renglón (la descripción y el monto), `personas` con `presente` en las elegidas, `monto_cents`, `te_toca_cents`, `puedo_elegir` = false y `puedo_marcar_presentes` = true sólo para quien lo pagó o lo cargó (D255-6; PUT /:id/tickets/:tid/presentes cambia entre quiénes se reparte). La respuesta de POST /:id/gastos es esa misma forma."
   },
+  "miembros_historicos": "En abierto se muestran los activos. En esperando pagos y cerrado también figura quien salió si pagó un ticket compartido, está en su foto de miembros o figura en una transferencia. Esta regla rige para miembros del detalle y personas de la lista y el resumen, también para salidas anteriores.",
   "estados_del_viaje": ["abierto", "esperando_pagos", "cerrado"],
   "tipos_de_lugar": ["restaurante", "bar", "cafe", "super", "otro"],
   "formas": ["consumo", "iguales", "total"],
   "limites": { "miembros": 20, "tickets": 200, "renglones": 100, "lista": 100, "monto_ticket_cents": 100000000, "total_viaje_cents": 20000000000,
-    "miembros_cuentan": "v2.173.2 (T-04): al invitar, el tope de 20 cuenta a los activos e invitados con cuenta viva y a todo el que tiene historia en el viaje (pagó un ticket o está en la foto de alguno), aunque haya salido o dado de baja su cuenta: así el cierre nunca ve más de 20 saldos.",
+    "miembros_cuentan": "v2.173.2 (T-04): al invitar, el tope de 20 cuenta a los activos e invitados con cuenta viva y a todo el que tiene historia en el viaje (pagó un ticket compartido o está en la foto de uno compartido), aunque haya salido o dado de baja su cuenta: así el cierre nunca ve más de 20 saldos.",
     "montos": "v2.173.2 (T-03): un ticket escaneado o un gasto a mano, hasta $1,000,000; el total del viaje, hasta 200 de esos. Los totales (gasto del grupo, pagado y consumido) son enteros seguros.",
     "notas": { "entradas_por_miembro": 20, "caracteres_nota": 500, "items_por_lista": 30, "caracteres_item": 80, "caracteres_titulo": 80 } },
   "privacidad": {
@@ -224,7 +242,7 @@
   "colores_nota": "v2.174.0 · D255: la paleta fija del color del viaje. Todos con contraste ≥ 4.5:1 contra texto blanco. Se guarda la clave; el front pinta con el hex.",
   "rutas": {
     "GET /api/viajes": {
-      "query": { "estado": "abiertos (por defecto) | cerrados", "viaje_version": "opcional; sólo '3' negocia (v2.174.0)" },
+      "query": { "estado": "abiertos (por defecto) | cerrados", "viaje_version": "opcional; ver negociaciones.viaje_version_3 a viaje_version_12" },
       "respuestas": {
         "200": {
           "claves": ["contract", "viajes", "counts"],
@@ -302,6 +320,17 @@
         "409": { "error": "viaje_invitation_not_pending" }
       }
     },
+    "POST /api/viajes/:id/miembros/:miembroId/quitar": {
+      "puedo_quitar": "En la versión 13 el indicador anticipa las mismas obligaciones que comprueba el POST bajo el lock. En cualquier estado cuentan las selecciones, los pagos (también como copagador) y la presencia en partes iguales de tickets compartidos. En no abierto tienen prioridad las transferencias sin resolver entre cuentas no eliminadas. Los tickets personales quedan intactos al quitar.",
+      "request": "Sin cuerpo. miembroId es el id público de una membresía del viaje.",
+      "respuestas": {
+        "200": { "claves": ["contract", "viaje_id", "miembro_id", "estado"], "estado": "salio" },
+        "400": { "error": "validation_error" },
+        "403": { "errores": ["viaje_not_creator", "user_suspended"] },
+        "404": { "errores": ["viaje_not_found", "viaje_member_not_found"] },
+        "409": { "errores": ["viaje_cannot_remove_self", "viaje_member_cannot_be_removed", "viaje_member_transfers_pending"], "regla": "Fuera de abierto se responde primero por transferencias pendientes. Si no las hay, o en abierto, se devuelve el primer motivo aplicable de un ticket compartido, en el orden de reason.", "reason": ["selection", "paid_ticket", "present_in_equal_split"], "viaje_member_transfers_pending": ["error", "pendientes"] }
+      }
+    },
     "POST /api/viajes/:id/salir": {
       "respuestas": {
         "200": { "claves": ["contract", "viaje_id", "estado"], "estado": "salio" },
@@ -368,6 +397,17 @@
           "viaje_total_limit": ["error", "limit"] },
         "422": { "errores": ["viaje_ticket_persona_unknown", "viaje_ticket_payer_unknown", "viaje_ticket_payers_total_mismatch"], "claves": ["error", "miembro_id"],
           "viaje_ticket_payers_total_mismatch": ["error", "monto_cents"] }
+      }
+    },
+    "PUT /api/viajes/:id/mi-anticipacion": {
+      "since": "2.222.0",
+      "request": { "dias_antes_en_inicio": "entero requerido: 7 | 15 | 30 | 60 | 90. Objeto estricto." },
+      "regla": "La sesión identifica al miembro. Asigna el valor sólo a su membresía activa con el viaje abierto. Repetirlo devuelve el mismo 200.",
+      "respuestas": {
+        "200": { "claves": ["contract", "dias_antes_en_inicio"] },
+        "400": { "error": "validation_error", "claves": ["error", "issues"] },
+        "404": { "cuerpo": { "error": "viaje_not_found" } },
+        "409": { "error": "viaje_not_open", "claves": ["error", "estado"] }
       }
     },
     "PATCH /api/viajes/:id": {
@@ -671,7 +711,7 @@
   },
   "avisos": {
     "canal": "Sólo en la bandeja de avisos de la app; sin correo ni grupo nuevo de preferencias.",
-    "related_entity": "Un aviso que nombra a alguien va con `related_entity_type` = `user` y el id de quien actúa (si se da de baja, la anonimización lo vacía); los demás, con `viaje`. El viaje siempre va en `payload.viaje_id`.",
+    "related_entity": "Un aviso que nombra a alguien guarda la relación `user` con quien actúa para vaciar el texto tras su baja. GET /api/notifications publica la relación `viaje` con `payload.viaje_id`. Si falta ese id, ambos campos de relación son null. Los avisos del viaje sin relación personal conservan su relación `viaje`. El id interno de la cuenta nunca se publica.",
     "tipos": {
       "viaje_invitation_received": "«{Nombre} te invitó al viaje {viaje}.»",
       "viaje_invitation_rejected": "«{Nombre} rechazó tu invitación al viaje {viaje}.»",
@@ -681,6 +721,7 @@
       "viaje_closed": "«Se cerró {viaje}. Debes {monto}.» / «… Te deben {monto}.» / «… Estás a mano.»",
       "viaje_transfer_marked": "«{Nombre} marcó que te pagó {monto} en {viaje}.» payload: viaje_id, transferencia_id.",
       "viaje_transfer_not_received": "«{Nombre} dice que no le llegó tu pago de {monto} en {viaje}.» payload: viaje_id, transferencia_id.",
+      "viaje_member_removed": "«{nombre} te quitó del viaje {viaje}». En GET /api/notifications, si payload.viaje_id está presente, la relación pública es viaje con ese id. Si falta, ambos campos de relación son null. La misma regla se aplica después de la anonimización.",
       "viaje_finished": "«{viaje} quedó cerrado. Todos pagaron y ya está en Cerrados.»"
     }
   },

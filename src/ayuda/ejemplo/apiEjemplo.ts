@@ -221,6 +221,8 @@ export const CLASIFICACION_DEL_EJEMPLO = {
   getViaje: 'pasa',
   aceptarViaje: 'pasa',
   rechazarViaje: 'pasa',
+  actualizarAnticipacion: 'pasa',
+  quitarMiembro: 'pasa',
   salirDeViaje: 'pasa',
   revisarTicketDeViaje: 'pasa',
   cargarTicketDeViaje: 'pasa',

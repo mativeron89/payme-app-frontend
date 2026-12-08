@@ -6,12 +6,9 @@ import {
   alCambiarElDiaEnMexico, esProximo, hoyEnMexico, msHastaLaMedianocheDeMexico, viajesDeInicio, viajesProximos, type Reloj,
 } from './proximos';
 
-/**
- * 🔴 D302 · los viajes que todavía no empezaron: fuera de Inicio, en «Próximos». «Desde el día de su desde, en hora de
- * México» (UTC−6 fijo, como el contrato). La adenda del Bibliotecario: abierto sin `fecha_desde` y esperando pagos, en
- * Inicio como hoy.
- */
-const viaje = (id: string, estado: EstadoViaje, fecha_desde: string | null) => ({ id, nombre: id, estado, fecha_desde });
+/** Un viaje abierto puede figurar en Inicio y en «Próximos» hasta el día en que empieza en México. */
+const viaje = (id: string, estado: EstadoViaje, fecha_desde: string | null, dias_antes_en_inicio = 30) =>
+  ({ id, nombre: id, estado, fecha_desde, dias_antes_en_inicio });
 
 describe('🔴 D302 · hoy, en hora de México', () => {
   it('el borde de la medianoche de México (06:00 UTC): un milisegundo antes es el día anterior', () => {
@@ -114,9 +111,9 @@ describe('🔴 D302 · qué es un viaje próximo', () => {
     expect(esProximo(viaje('a', 'cerrado', '2026-10-25'), hoy)).toBe(false);
   });
 
-  it('Inicio: todos menos los próximos, en el orden de la lista', () => {
+  it('Inicio respeta la anticipación de la sesión y el orden de la lista', () => {
     const lista = [
-      viaje('futuro', 'abierto', '2026-10-25'),
+      viaje('futuro', 'abierto', '2026-12-25'),
       viaje('en-curso', 'abierto', '2026-10-15'),
       viaje('sin-fecha', 'abierto', null),
       viaje('esperando', 'esperando_pagos', '2026-10-30'),
@@ -139,25 +136,33 @@ describe('🔴 D302 · qué es un viaje próximo', () => {
     expect(lista.map((v) => v.id)[0]).toBe('noviembre');
   });
 
-  it('al llegar su día, pasa de «Próximos» a Inicio', () => {
+  it.each([[7, '2026-10-26', '2026-10-27'], [30, '2026-11-18', '2026-11-19']] as const)(
+    'el límite de %i días es inclusivo y los dos viajes siguen en Próximos', (dias, borde, fuera) => {
+      const v = [viaje('borde', 'abierto', borde, dias), viaje('fuera', 'abierto', fuera, dias)];
+      expect(viajesDeInicio(v, hoy)).toEqual([v[0]]);
+      expect(viajesProximos(v, hoy)).toEqual(v);
+    },
+  );
+
+  it('al empezar el viaje queda sólo en Inicio', () => {
     const lista = [viaje('puebla', 'abierto', '2026-10-20')];
-    expect([viajesDeInicio(lista, '2026-10-19').length, viajesProximos(lista, '2026-10-19').length]).toEqual([0, 1]);
+    expect([viajesDeInicio(lista, '2026-10-19').length, viajesProximos(lista, '2026-10-19').length]).toEqual([1, 1]);
     expect([viajesDeInicio(lista, '2026-10-20').length, viajesProximos(lista, '2026-10-20').length]).toEqual([1, 0]);
   });
 });
 
-describe('🔴 D302 · el aviso de mesas, sin los próximos', () => {
+describe('🔴 D302 · el aviso de mesas usa la anticipación personal', () => {
   const pendiente: RestaurantePendiente = { ticket_id: 't-1', lugar: 'La Parolaccia', tipo_lugar: 'restaurante', faltan: 2 };
 
-  it('un pendiente de un viaje que no empezó no tapa «No tienes mesas abiertas»', () => {
+  it('el pendiente de un viaje cuenta desde el primer día de su anticipación', () => {
     const lista = [viaje('futuro', 'abierto', '2026-10-25'), viaje('en-curso', 'abierto', '2026-10-15')];
     const pendientes = { futuro: [pendiente], 'en-curso': [] };
-    expect(hayRestaurantesPendientes(viajesDeInicio(lista, '2026-10-19'), pendientes, false)).toBe(false);
-    // El día que empieza, sí cuenta.
-    expect(hayRestaurantesPendientes(viajesDeInicio(lista, '2026-10-25'), pendientes, false)).toBe(true);
+    expect(hayRestaurantesPendientes(viajesDeInicio(lista, '2026-09-24'), pendientes, false)).toBe(false);
+    // Al entrar en el intervalo ya cuenta.
+    expect(hayRestaurantesPendientes(viajesDeInicio(lista, '2026-09-25'), pendientes, false)).toBe(true);
   });
 
-  it('🔴 Inicio le pasa la lista sin los próximos, al aviso y a las burbujas', () => {
+  it('🔴 Inicio le pasa la misma lista al aviso y a las burbujas', () => {
     const home = readFileSync(new URL('../HomeScreen.tsx', import.meta.url), 'utf8');
     expect(home).toContain('const hoy = useHoyEnMexico();');
     expect(home).toContain('hayRestaurantesPendientes(viajesEnInicio, pendientesDeViajes, viajesFallaron)');

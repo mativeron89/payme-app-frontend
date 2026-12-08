@@ -66,9 +66,12 @@ interface OpcionesDeVersion {
    *     2.181.0);
    *  10: la 9 más `puedo_corregir` en el detalle de un ticket; fuera de él, como la 9 (D278-3, 2.182.0);
    *  11: la 10 más `notas` en el detalle del viaje; en la lista y en el detalle de un ticket, como la 10 (D290, 2.183.0). */
-  readonly version?: Version;
+  readonly version?: number;
 }
-type Version = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+/** Las rutas de escritura y de ticket sólo negocian las versiones 2 a 11. */
+function versionComun(version = 1): number {
+  return Number.isInteger(version) && version >= 2 && version <= 11 ? version : 1;
+}
 
 /** D255 · la paleta del contrato (`colores`): se guarda la clave. */
 const COLORES = ['azul', 'verde', 'violeta', 'rojo', 'naranja', 'turquesa'] as const;
@@ -87,6 +90,7 @@ export interface MiembroMock {
   id: string;
   user_id: string;
   estado: 'activo' | 'invitado' | 'rechazado' | 'salio';
+  dias_antes_en_inicio?: number;
   invitado_por: string | null;
   invitado_en: string | null;
   created_at: string;
@@ -325,6 +329,11 @@ function viajeDe(id: unknown): ViajeMock | null {
 
 const miembrosEnOrden = (v: ViajeMock) => porOrden(v.miembros, (m) => m.user_id);
 const esActivo = (v: ViajeMock, u: string) => v.miembros.some((m) => m.user_id === u && m.estado === 'activo');
+function usuariosConHistoriaCompartida(v: ViajeMock): string[] {
+  return v.tickets.filter((t) => !esPersonalMock(v, t))
+    .flatMap((t) => [t.pagado_por, ...t.personas.map((p) => p.user_id)]);
+}
+
 /**
  * v2.172.1 · H02 (\`miembrosVisibles\` del dueño): abierto, los activos; en
  * esperando pagos o cerrado, también quien salió después de pagar y tiene montos
@@ -334,7 +343,7 @@ function miembrosVisibles(v: ViajeMock): MiembroMock[] {
   const activos = v.miembros.filter((m) => m.estado === 'activo');
   if (v.estado === 'abierto') return activos;
   const conMontos = new Set([
-    ...v.tickets.flatMap((t) => [t.pagado_por, ...(t.pagadores ?? []).map((p) => p.user_id), ...t.personas.map((p) => p.user_id)]),
+    ...usuariosConHistoriaCompartida(v),
     ...v.transferencias.flatMap((t) => [t.de_user, t.a_user]),
   ]);
   return v.miembros.filter((m) => m.estado === 'activo' || (m.estado === 'salio' && conMontos.has(m.user_id)));
@@ -479,7 +488,11 @@ function vistaTransferencia(v: ViajeMock, tr: TransferenciaMock, u: string) {
   };
 }
 
-function vistaViaje(v: ViajeMock, u: string, version: Version = 1) {
+function anticipacionDe(v: ViajeMock, usuario: string): number {
+  return v.miembros.find((m) => m.user_id === usuario && m.estado === 'activo')?.dias_antes_en_inicio ?? 30;
+}
+
+function vistaViaje(v: ViajeMock, u: string, version = 1) {
   const est = estadoEfectivo(v);
   const cerrado = est === 'cerrado';
   const b = balance(v);
@@ -513,6 +526,7 @@ function vistaViaje(v: ViajeMock, u: string, version: Version = 1) {
   }).reverse();
   // D245: lo que pagó cada uno de su bolsillo, la suma de los tickets y gastos que cargó.
   // D276: sin los personales, que no son del viaje.
+  const impedimentos = version === 13 && v.creado_por === u && esActivo(v, u) ? impedimentosParaQuitar(v) : null;
   const pagadoDe = (x: string) => v.tickets.filter((t) => !esPersonalMock(v, t)).flatMap((t) => pagadoresDe(t))
     .filter((p) => p.user_id === x).reduce((s, p) => s + p.monto_cents, 0);
   const sinRepartir = b.congelado ? [] : ticketsEnOrden(v).filter((t) => b.porTicket.get(t.id)!.sinRepartir > 0).map((t) => ({
@@ -525,6 +539,8 @@ function vistaViaje(v: ViajeMock, u: string, version: Version = 1) {
     creado_en: v.created_at, mi_miembro_id: ids.get(u),
     miembros: porOrden(miembrosVisibles(v), (m) => m.user_id).map((m) => ({
       id: m.id, ...persona(m), es_yo: m.user_id === u,
+      ...(version === 13 && { puedo_quitar: impedimentos !== null && m.estado === 'activo' && !m.eliminada
+        && m.user_id !== u && !impedimentos.has(m.user_id) }),
       balance_cents: cerrado && m.user_id !== u ? null : b.balance.get(m.user_id) ?? 0,
       falta_elegir: faltaElegir.get(m.user_id) ?? 0,
       ...(version >= 2 && {
@@ -551,10 +567,11 @@ function vistaViaje(v: ViajeMock, u: string, version: Version = 1) {
     }),
     // D290 · con la 11: el resumen del pizarrón de notas, al final.
     ...(version >= 11 && { notas: resumenDeNotas(v, u) }),
+    ...((version === 12 || version === 13) && { dias_antes_en_inicio: anticipacionDe(v, u) }),
   };
 }
 
-function vistaTicket(v: ViajeMock, t: TicketMock, u: string, version: Version = 1) {
+function vistaTicket(v: ViajeMock, t: TicketMock, u: string, version = 1) {
   const b = balance(v);
   const r = b.porTicket.get(t.id)!;
   const ids = idPublico(v);
@@ -592,7 +609,7 @@ function vistaTicket(v: ViajeMock, t: TicketMock, u: string, version: Version = 
   };
 }
 
-function vistaEnLista(v: ViajeMock, u: string, version: 1 | 3 | 8 = 1) {
+function vistaEnLista(v: ViajeMock, u: string, version: number) {
   const est = estadoEfectivo(v);
   const b = balance(v);
   return {
@@ -604,6 +621,7 @@ function vistaEnLista(v: ViajeMock, u: string, version: 1 | 3 | 8 = 1) {
     terminado_en: v.terminado_en,
     ...(version >= 3 && { color: v.color ?? null, has_photo: !!v.foto }),
     ...(version >= 8 && { hora_cierre: horaDeCierre(v) }),
+    ...(version === 12 && { dias_antes_en_inicio: anticipacionDe(v, u) }),
   };
 }
 
@@ -618,6 +636,7 @@ function miViaje(id: unknown): ViajeMock {
 
 const TITULOS: Record<string, string> = {
   viaje_invitation_received: 'Te invitaron a un viaje',
+  viaje_member_removed: 'Te quitaron del viaje',
   viaje_invitation_rejected: 'Rechazaron tu invitación',
   viaje_ticket_added: 'Ticket nuevo en tu viaje',
   viaje_ticket_removed: 'Se eliminó un ticket de tu viaje',
@@ -627,19 +646,21 @@ const TITULOS: Record<string, string> = {
   viaje_finished: 'Viaje cerrado',
 };
 
-/** Un aviso en MI bandeja (los demás miembros no tienen bandeja en el mock). */
-function avisarme(a: { type: string; body: string; payload: Record<string, unknown>; porPersona?: string | null; viajeId: string; en?: string }): void {
+/** El destinatario queda en el store sintético, fuera de la forma pública del aviso. */
+function avisar(a: { type: string; body: string; payload: Record<string, unknown>; en?: string }, destinatario = yo()): void {
+  const viajeId = typeof a.payload.viaje_id === 'string' ? a.payload.viaje_id : null;
   const n: AppNotification = {
     id: nuevoId(),
     type: a.type,
     title: TITULOS[a.type] ?? null,
     body: a.body,
     payload: a.payload,
-    related_entity_type: a.porPersona ? 'user' : 'viaje',
-    related_entity_id: a.porPersona ?? a.viajeId,
+    related_entity_type: viajeId ? 'viaje' : null,
+    related_entity_id: viajeId,
     read_at: null,
     created_at: a.en ?? ahora(),
   };
+  (store.destinatarioDeAviso ??= {})[n.id] = destinatario;
   store.notifications.unshift(n);
   persistirStore();
 }
@@ -691,7 +712,7 @@ function resolverMiembros(pedidos: ReadonlyArray<{ user_id: string } | { usernam
 
 // ─── Rutas: viajes y miembros ─────────────────────────────────────────────
 
-export function mockListarViajes(estadoPedido: 'abiertos' | 'cerrados', { version = 1 }: { readonly version?: 1 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 } = {}) {
+export function mockListarViajes(estadoPedido: 'abiertos' | 'cerrados', { version = 1 }: OpcionesDeVersion = {}) {
   return ruta(() => {
     const u = yo();
     const mios = cargar().viajes.filter((v) => esActivo(v, u))
@@ -701,7 +722,7 @@ export function mockListarViajes(estadoPedido: 'abiertos' | 'cerrados', { versio
     for (const v of mios) {
       // D256 · en la lista la 4 sale como la 3 (como el dueño); D279 · la 8 suma `hora_cierre`; la 9, la 10 y la 11 salen
       // como la 8.
-      const item = vistaEnLista(v, u, version >= 8 ? 8 : version >= 3 ? 3 : 1);
+      const item = vistaEnLista(v, u, version === 12 ? 12 : versionComun(version));
       (item.estado === 'cerrado' ? cerrados : abiertos).push(item);
     }
     cerrados.sort((a, b) => (b.fecha_desde || b.terminado_en || '').localeCompare(a.fecha_desde || a.terminado_en || ''));
@@ -735,7 +756,8 @@ export function mockInvitacionesAViajes() {
   });
 }
 
-export function mockCrearViaje(body: unknown, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockCrearViaje(body: unknown, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     if (!objeto(body) || !soloClaves(body, ['nombre', 'fecha_desde', 'fecha_hasta', 'miembros', 'idempotency_key', 'hora_cierre'])) throw invalido();
     const nombre = textoNormal(body.nombre, 80);
@@ -787,7 +809,8 @@ export function mockCrearViaje(body: unknown, { version = 1 }: OpcionesDeVersion
  * al crear; quien ya es miembro o está invitado se ignora y a quien rechazó o
  * salió se lo vuelve a invitar. Sólo con el viaje abierto.
  */
-export function mockInvitarAlViaje(id: string, body: unknown, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockInvitarAlViaje(id: string, body: unknown, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     if (!objeto(body) || !soloClaves(body, ['miembros'])) throw invalido();
     const pedidos = miembrosPedidos(body.miembros);
@@ -798,8 +821,11 @@ export function mockInvitarAlViaje(id: string, body: unknown, { version = 1 }: O
     const u = yo();
     const porUsuario = new Map(v.miembros.map((m) => [m.user_id, m]));
     const nuevos = resueltos.filter((p) => !['activo', 'invitado'].includes(porUsuario.get(p.user_id)?.estado ?? ''));
-    const ocupados = v.miembros.filter((m) => ['activo', 'invitado'].includes(m.estado) && !m.eliminada).length;
-    if (ocupados + nuevos.length > MAX_MIEMBROS) throw conflicto('viaje_members_limit', { limit: MAX_MIEMBROS });
+    const cupo = new Set([
+      ...v.miembros.filter((m) => ['activo', 'invitado'].includes(m.estado) && !m.eliminada).map((m) => m.user_id),
+      ...usuariosConHistoriaCompartida(v), ...nuevos.map((p) => p.user_id),
+    ]);
+    if (cupo.size > MAX_MIEMBROS) throw conflicto('viaje_members_limit', { limit: MAX_MIEMBROS });
     const t0 = Date.now();
     nuevos.forEach((p, i) => {
       const en = new Date(t0 + i).toISOString();
@@ -824,7 +850,8 @@ export function mockInvitarAlViaje(id: string, body: unknown, { version = 1 }: O
  * activo con el viaje abierto. Al menos un campo; `null` borra una fecha o el
  * color. Contra la fecha guardada, `fecha_desde <= fecha_hasta`.
  */
-export function mockEditarViaje(id: string, body: unknown, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockEditarViaje(id: string, body: unknown, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     const claves = ['nombre', 'fecha_desde', 'fecha_hasta', 'color', 'hora_cierre'];
     if (!objeto(body) || !soloClaves(body, claves) || Object.keys(body).length === 0) throw invalido();
@@ -911,7 +938,8 @@ export async function mockFotoDeViaje(id: string): Promise<{ blob: Blob }> {
   return { blob: fotosDeViajes.get(v.id) ?? await jpegDeIniciales(v.nombre.charAt(0) || '?') };
 }
 
-export function mockDetalleViaje(id: string, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockDetalleViaje(id: string, { version: pedida }: OpcionesDeVersion = {}) {
+  const version = pedida === 12 || pedida === 13 ? pedida : versionComun(pedida);
   return ruta(() => {
     const v = miViaje(id);
     if (v.estado === 'esperando_pagos' && estadoEfectivo(v) === 'cerrado') terminarSiCorresponde(v);
@@ -919,7 +947,8 @@ export function mockDetalleViaje(id: string, { version = 1 }: OpcionesDeVersion 
   });
 }
 
-export function mockAceptarViaje(id: string, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockAceptarViaje(id: string, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     const v = viajeDe(id);
     if (!v) throw noEncontrado();
@@ -946,28 +975,88 @@ export function mockRechazarViaje(id: string) {
   });
 }
 
+export function mockActualizarAnticipacion(id: string, dias: number) {
+  return ruta(() => {
+    if (![7, 15, 30, 60, 90].includes(dias)) throw invalido();
+    const v = miViaje(id);
+    if (v.estado !== 'abierto') throw conflicto('viaje_not_open', { estado: v.estado });
+    v.miembros.find((m) => m.user_id === yo())!.dias_antes_en_inicio = dias;
+    return { contract: CONTRATO, dias_antes_en_inicio: dias };
+  });
+}
+
+function motivoDeConsumos(tickets: readonly TicketMock[], u: string) {
+  if (tickets.some((t) => t.selecciones.some((s) => s.user_id === u))) return 'selection';
+  if (tickets.some((t) => esPagador(t, u))) return 'paid_ticket';
+  if (tickets.some((t) => t.forma === 'iguales' && t.personas.some((p) => p.user_id === u && p.presente))) {
+    return 'present_in_equal_split';
+  }
+  return null;
+}
+
+function impedimentoDeTransferencias(v: ViajeMock, u: string) {
+  const cantidad = pendientes(v).filter((tr) => tr.de_user === u || tr.a_user === u).length;
+  return cantidad ? conflicto('viaje_member_transfers_pending', { pendientes: cantidad }) : null;
+}
+
+/** El detalle y el POST consultan la misma regla de AB. Los errores sólo describen obligaciones compartidas. */
+export function impedimentosParaQuitar(v: ViajeMock) {
+  const compartidos = v.tickets.filter((t) => !esPersonalMock(v, t));
+  const impedimentos = new Map<string, Respuesta>();
+  for (const miembro of v.miembros) {
+    const u = miembro.user_id;
+    const transferencia = v.estado === 'abierto' ? null : impedimentoDeTransferencias(v, u);
+    if (transferencia) {
+      impedimentos.set(u, transferencia);
+      continue;
+    }
+    const reason = motivoDeConsumos(compartidos, u);
+    if (reason) impedimentos.set(u, conflicto('viaje_member_cannot_be_removed', { reason }));
+  }
+  return impedimentos;
+}
+
+function registrarSalida(v: ViajeMock, miembro: MiembroMock, conservarPersonales: boolean): void {
+  if (v.estado === 'abierto') {
+    for (const t of v.tickets) {
+      if (conservarPersonales && cargadoPor(t) === miembro.user_id && esPersonalMock(v, t)) continue;
+      t.personas = t.personas.filter((p) => p.user_id !== miembro.user_id);
+    }
+  }
+  miembro.estado = 'salio';
+  miembro.dias_antes_en_inicio = 30;
+}
+
 export function mockSalirDeViaje(id: string) {
   return ruta(() => {
     const v = miViaje(id);
-    const u = yo();
-    if (v.estado !== 'abierto') {
-      // v2.172.1 · H02 · D242-2: esperando pagos o cerrado, sale quien no tiene transferencias propias sin resolver
-      // (como deudor o acreedor). Resuelta es «pagada» (confirmada con «Recibí», D242-1) o anulada por una baja.
-      // Salir no borra nada: su miembro pasa a `salio` y sus montos y transferencias quedan.
-      const pendientesMias = v.transferencias.filter((tr) => (tr.de_user === u || tr.a_user === u)
-        && tr.estado !== 'pagada' && vivoUser(v, tr.de_user) && vivoUser(v, tr.a_user)).length;
-      if (pendientesMias > 0) throw conflicto('viaje_member_transfers_pending', { pendientes: pendientesMias });
-      v.miembros.find((x) => x.user_id === u)!.estado = 'salio';
-      return { contract: CONTRATO, viaje_id: v.id, estado: 'salio' };
+    const actual = v.miembros.find((m) => m.user_id === yo())!;
+    if (v.estado === 'abierto') {
+      const reason = motivoDeConsumos(v.tickets, actual.user_id);
+      if (reason) throw conflicto('viaje_member_cannot_leave', { reason });
+    } else {
+      const impedimento = impedimentoDeTransferencias(v, actual.user_id);
+      if (impedimento) throw impedimento;
     }
-    const eligio = v.tickets.some((t) => t.selecciones.some((s) => s.user_id === u));
-    const pago = v.tickets.some((t) => esPagador(t, u));
-    const presente = v.tickets.some((t) => t.forma === 'iguales' && t.personas.some((p) => p.user_id === u && p.presente));
-    const motivo = eligio ? 'selection' : pago ? 'paid_ticket' : presente ? 'present_in_equal_split' : null;
-    if (motivo) throw conflicto('viaje_member_cannot_leave', { reason: motivo });
-    for (const t of v.tickets) t.personas = t.personas.filter((p) => p.user_id !== u);
-    v.miembros.find((x) => x.user_id === u)!.estado = 'salio';
+    registrarSalida(v, actual, false);
     return { contract: CONTRATO, viaje_id: v.id, estado: 'salio' };
+  });
+}
+
+export function mockQuitarMiembro(id: string, miembroId: string) {
+  return ruta(() => {
+    const v = miViaje(id);
+    if (v.creado_por !== yo()) throw new Respuesta(403, 'viaje_not_creator');
+    const miembro = v.miembros.find((m) => m.id === miembroId && m.estado === 'activo');
+    if (!miembro || miembro.eliminada) throw new Respuesta(404, 'viaje_member_not_found');
+    if (miembro.user_id === yo()) throw conflicto('viaje_cannot_remove_self');
+    const impedimento = impedimentosParaQuitar(v).get(miembro.user_id);
+    if (impedimento) throw impedimento;
+    registrarSalida(v, miembro, true);
+    const nombre = [store.user.first_name, store.user.last_name].filter(Boolean).join(' ');
+    avisar({ type: 'viaje_member_removed', body: `${nombre} te quitó del viaje ${v.nombre}`,
+      payload: { viaje_id: v.id } }, miembro.user_id);
+    return { contract: CONTRATO, viaje_id: v.id, miembro_id: miembro.id, estado: 'salio' };
   });
 }
 
@@ -1116,7 +1205,8 @@ function pagadoresResueltos(v: ViajeMock, pagadoPor: string | undefined, pedidos
   return { pagado_por: users[0]!, pagadores: users.map((x, i) => ({ user_id: x, monto_cents: montos[i]! })) };
 }
 
-export function mockCargarTicket(id: string, body: unknown, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockCargarTicket(id: string, body: unknown, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     const b = cuerpoTicket(body);
     const recibo = (() => { try { return { ok: verificarRecibo(b.ocr_receipt) } as const; } catch (e) { return { error: e } as const; } })();
@@ -1191,7 +1281,8 @@ function pagadorDe(v: ViajeMock, pagadoPor: string | undefined, u: string): stri
   return m.user_id;
 }
 
-export function mockCargarGasto(id: string, body: unknown, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockCargarGasto(id: string, body: unknown, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     const claves = ['descripcion', 'monto_cents', 'presentes', 'idempotency_key'];
     if (!objeto(body) || !soloClaves(body, [...claves, 'pagado_por', 'pagadores'])
@@ -1294,7 +1385,8 @@ export function ticketDeViajeTieneFotoMock(id: string, tid: string): boolean {
   }
 }
 
-export function mockVerTicket(id: string, tid: string, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockVerTicket(id: string, tid: string, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     const v = miViaje(id);
     const t = ticketDe(v, tid);
@@ -1305,7 +1397,8 @@ export function mockVerTicket(id: string, tid: string, { version = 1 }: Opciones
   });
 }
 
-export function mockElegirEnTicket(id: string, tid: string, body: unknown, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockElegirEnTicket(id: string, tid: string, body: unknown, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     if (!objeto(body) || !soloClaves(body, ['items', 'listo']) || typeof body.listo !== 'boolean'
         || !Array.isArray(body.items) || body.items.length > 100) throw invalido();
@@ -1352,7 +1445,8 @@ export function mockElegirEnTicket(id: string, tid: string, body: unknown, { ver
   });
 }
 
-export function mockMarcarPresentes(id: string, tid: string, body: unknown, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockMarcarPresentes(id: string, tid: string, body: unknown, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     if (!objeto(body) || !soloClaves(body, ['presentes']) || !Array.isArray(body.presentes)
         || body.presentes.length < 1 || body.presentes.length > MAX_MIEMBROS
@@ -1419,7 +1513,7 @@ function terminarSiCorresponde(v: ViajeMock): boolean {
   v.estado = 'cerrado';
   v.terminado_en = ahora();
   if (esActivo(v, yo())) {
-    avisarme({ type: 'viaje_finished', viajeId: v.id, body: `${v.nombre} quedó cerrado. Todos pagaron y ya está en Cerrados.`,
+    avisar({ type: 'viaje_finished', body: `${v.nombre} quedó cerrado. Todos pagaron y ya está en Cerrados.`,
       payload: { viaje_id: v.id } });
   }
   return true;
@@ -1446,7 +1540,8 @@ function cerrarInterno(v: ViajeMock): void {
  * viaje no está abierto → 409; no lo cargó ni lo pagó → 403. Se elimina aunque otros hayan elegido, y la cuenta se
  * recalcula al leer. El aviso `viaje_ticket_removed` va a los demás, que en el mock no tienen bandeja.
  */
-export function mockEliminarTicket(id: string, ticketId: string, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockEliminarTicket(id: string, ticketId: string, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     const v = miViaje(id);
     if (seamDeEliminarMock('sin_viaje')) throw noEncontrado();
@@ -1539,7 +1634,8 @@ function cuerpoCorregir(body: unknown, manual: boolean) {
  *   de verlo, el 404.
  * El aviso `viaje_ticket_corregido` va a los demás, que en el mock no tienen bandeja.
  */
-export function mockCorregirTicket(id: string, tid: string, body: unknown, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockCorregirTicket(id: string, tid: string, body: unknown, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     const v = miViaje(id);
     const u = yo();
@@ -1669,7 +1765,8 @@ export function mockCorregirTicket(id: string, tid: string, body: unknown, { ver
   });
 }
 
-export function mockCerrarViaje(id: string, { version = 1 }: OpcionesDeVersion = {}) {
+export function mockCerrarViaje(id: string, opciones: OpcionesDeVersion = {}) {
+  const version = versionComun(opciones.version);
   return ruta(() => {
     const v = miViaje(id);
     // D279 · cierra sólo quien lo creó, en todas las versiones: después del 404 y antes del 409.
@@ -2377,27 +2474,27 @@ export function sembrarViajesMock(): void {
   e.avisos_sembrados = true;
   const t = Date.now();
   const hace = (min: number) => new Date(t - min * 60_000).toISOString();
-  const { luis, sofia } = PERSONAS;
+  const { luis } = PERSONAS;
   const monterrey = e.viajes.find((v) => v.id === VIAJES_SEMILLA.monterrey);
   const marcada = monterrey?.transferencias.find((x) => x.de_user === luis.user_id);
   const avisos = [
-    { type: 'viaje_finished', viajeId: VIAJES_SEMILLA.oaxaca, en: hace(3 * 24 * 60),
+    { type: 'viaje_finished', en: hace(3 * 24 * 60),
       body: 'Oaxaca puente quedó cerrado. Todos pagaron y ya está en Cerrados.', payload: { viaje_id: VIAJES_SEMILLA.oaxaca } },
-    { type: 'viaje_ticket_added', viajeId: VIAJES_SEMILLA.cancun, porPersona: luis.user_id, en: hace(6 * 60),
+    { type: 'viaje_ticket_added', en: hace(6 * 60),
       body: 'Luis Pérez cargó un ticket nuevo en Cancún 2026: Mariscos El Faro. Elige lo que consumiste.',
       payload: { viaje_id: VIAJES_SEMILLA.cancun, ticket_id: VIAJES_SEMILLA.cancunMariscos } },
-    { type: 'viaje_closed', viajeId: VIAJES_SEMILLA.monterrey, en: hace(2 * 60),
+    { type: 'viaje_closed', en: hace(2 * 60),
       body: `Se cerró Monterrey fin de semana. Te deben ${formatMXN(105000)}.`, payload: { viaje_id: VIAJES_SEMILLA.monterrey } },
-    ...(marcada ? [{ type: 'viaje_transfer_marked', viajeId: VIAJES_SEMILLA.monterrey, porPersona: luis.user_id, en: hace(60),
+    ...(marcada ? [{ type: 'viaje_transfer_marked', en: hace(60),
       body: `Luis Pérez marcó que te pagó ${formatMXN(marcada.monto_cents)} en Monterrey fin de semana.`,
       payload: { viaje_id: VIAJES_SEMILLA.monterrey, transferencia_id: marcada.id } }] : []),
-    { type: 'viaje_invitation_received', viajeId: VIAJES_SEMILLA.mazatlan, porPersona: sofia.user_id, en: hace(5),
+    { type: 'viaje_invitation_received', en: hace(5),
       body: 'Sofía Ramírez te invitó al viaje Mazatlán diciembre.', payload: { viaje_id: VIAJES_SEMILLA.mazatlan } },
     // D256 · sólo con su seam (no cambia la bandeja de las demás pruebas).
-    ...(avisoEliminadoMock() ? [{ type: 'viaje_ticket_removed', viajeId: VIAJES_SEMILLA.cancun, porPersona: luis.user_id,
+    ...(avisoEliminadoMock() ? [{ type: 'viaje_ticket_removed',
       en: hace(30), body: 'Luis Pérez eliminó un gasto de Cancún 2026: Taxi al aeropuerto.',
       payload: { viaje_id: VIAJES_SEMILLA.cancun } }] : []),
   ];
-  for (const a of avisos) avisarme(a);
+  for (const a of avisos) avisar(a);
   guardar();
 }

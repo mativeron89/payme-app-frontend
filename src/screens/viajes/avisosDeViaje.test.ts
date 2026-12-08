@@ -44,6 +44,8 @@ describe('AF-VIAJES · avisos de viaje · destino', () => {
     expect(d('viaje_closed')).toEqual({ page: 'viaje', param: V });
     expect(d('viaje_transfer_marked', { viaje_id: V, transferencia_id: 'tr-1' })).toEqual({ page: 'viaje', param: V });
     expect(d('viaje_transfer_not_received', { viaje_id: V, transferencia_id: 'tr-1' })).toEqual({ page: 'viaje', param: V });
+    expect(TIPOS_AVISO_VIAJE).toContain('viaje_member_removed');
+    expect(d('viaje_member_removed')).toBeNull();
     expect(d('viaje_finished')).toEqual({ page: 'viaje-cerrado', param: V });
   });
 
