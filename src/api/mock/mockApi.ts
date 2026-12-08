@@ -2500,8 +2500,14 @@ export async function mockMostrarPago(id: string): Promise<unknown> {
   return delay({ id, hidden: false });
 }
 
+function avisoPropioMock(n: { id: string; type: string }): boolean {
+  const destinatario = state.destinatarioDeAviso?.[n.id];
+  return destinatario === undefined ? n.type !== 'viaje_member_removed' : destinatario === state.user.id;
+}
+
 /** El aviso sigue a la vista: su mesa no está oculta (M o MH). Réplica de `avisoVisibleSql`. */
-function avisoVisibleMock(n: { related_entity_type?: string | null; related_entity_id?: string | null }): boolean {
+function avisoVisibleMock(n: NotificationsResponse['notifications'][number]): boolean {
+  if (!avisoPropioMock(n)) return false;
   const o = ocultasDelUsuario();
   if (Object.keys(o.mesas).length === 0) return true;
   let code: string | undefined;
@@ -5180,7 +5186,7 @@ export async function mockUnreadCount(): Promise<{ unread_count: number }> {
 /** PATCH /notifications/:id/read: una fila propia, sólo si seguía sin leer. */
 export async function mockMarkNotificationRead(id: string): Promise<void> {
   const index = state.notifications.findIndex((notification) => (
-    notification.id === id && notification.read_at === null
+    notification.id === id && avisoPropioMock(notification) && notification.read_at === null
   ));
   if (index >= 0) {
     const notification = state.notifications[index];
@@ -5198,7 +5204,8 @@ export async function mockMarkNotificationRead(id: string): Promise<void> {
 
 export async function mockMarkAllNotificationsRead(): Promise<void> {
   const now = new Date().toISOString();
-  state.notifications = state.notifications.map((n) => ({ ...n, read_at: n.read_at ?? now }));
+  state.notifications = state.notifications.map((n) => avisoPropioMock(n) ? { ...n, read_at: n.read_at ?? now } : n);
+  persist();
   return delay(undefined);
 }
 
@@ -5208,9 +5215,10 @@ const avisosDeCosturaBorrados = new Set<string>();
 
 /** DELETE /notifications/:id (dueño v2.148.0): sólo una fila propia; si no, 404. */
 export async function mockDeleteNotification(id: string): Promise<void> {
-  const index = state.notifications.findIndex((notification) => notification.id === id);
+  const index = state.notifications.findIndex((notification) => notification.id === id && avisoPropioMock(notification));
   if (index >= 0) {
     state.notifications = state.notifications.filter((_, i) => i !== index);
+    if (state.destinatarioDeAviso) delete state.destinatarioDeAviso[id];
     persist();
   } else if (avisosDeMesaVencidaMock().some((notification) => notification.id === id)) {
     avisosDeCosturaBorrados.add(id);
@@ -5223,9 +5231,13 @@ export async function mockDeleteNotification(id: string): Promise<void> {
 /** DELETE /notifications (dueño v2.148.0): todas las propias, `{ deleted_count }`. */
 export async function mockDeleteAllNotifications(): Promise<Record<string, unknown>> {
   const sinteticos = avisosDeMesaVencidaMock();
-  const count = state.notifications.length + sinteticos.length;
+  const propias = state.notifications.filter(avisoPropioMock);
+  const count = propias.length + sinteticos.length;
   for (const notification of sinteticos) avisosDeCosturaBorrados.add(notification.id);
-  state.notifications = [];
+  state.notifications = state.notifications.filter((n) => !avisoPropioMock(n));
+  if (state.destinatarioDeAviso) {
+    for (const n of propias) delete state.destinatarioDeAviso[n.id];
+  }
   persist();
   return delay({ deleted_count: count });
 }
@@ -5259,7 +5271,7 @@ export async function mockInviterAvatar(
   expectedSession: StoredSession,
 ): Promise<PrivateAvatarBlob> {
   requireCurrentMockSession(expectedSession);
-  const notification = state.notifications.find((candidate) => candidate.id === notificationId);
+  const notification = state.notifications.find((candidate) => candidate.id === notificationId && avisoPropioMock(candidate));
   const inviter = notification?.type === 'invitation_received' ? notification.payload?.inviter_payme_id : null;
   if (typeof inviter !== 'string' || !MOCK_FRIENDS_WITH_VISIBLE_AVATAR.has(inviter)) {
     throw new MockApiError(404, 'avatar_not_found');

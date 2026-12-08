@@ -39,7 +39,7 @@ const render = (extra: Partial<Parameters<typeof ConfiguracionVista>[0]> = {}) =
   <ConfiguracionVista
     viaje={VIAJE} foto={null} texto="" busqueda={null} invitados={[LEO]} lleno={false} ocupado={null}
     editor={null} guardando={false}
-    onVolver={nada} onTexto={nada} onAgregar={nada} onEditor={nada} onGuardarNombre={nada} onColor={nada} onFoto={nada}
+    onVolver={nada} onTexto={nada} onAgregar={nada} onEditor={nada} onGuardarNombre={nada} onAnticipacion={nada} onColor={nada} onFoto={nada}
     onCerrarViaje={nada} onSalirDelViaje={nada}
     {...extra}
   />,
@@ -157,8 +157,8 @@ describe('D255-8 · el cableado', () => {
   const viaje = readFileSync(new URL('./ViajeScreen.tsx', import.meta.url), 'utf8');
 
   it('cada «Agregar» manda UNA persona a la ruta existente, y con la respuesta se actualiza el viaje y se avisa', () => {
-    expect(config).toMatch(/const v = await api\.invitarAlViaje\(viaje\.id, miembrosDelPedido\(\[c\]\)\);/);
-    expect(config).toMatch(/onActualizado\(v\);\s*toast\(t\('Le mandamos la invitación a \{0\}\.', /);
+    expect(config).toMatch(/await api\.invitarAlViaje\(viaje\.id, miembrosDelPedido\(\[c\]\)\);/);
+    expect(config).toMatch(/onActualizado\(await api\.getViaje\(viaje\.id\)\);\s*toast\(t\('Le mandamos la invitación a \{0\}\.', /);
     expect(config).toMatch(/const buscador = useBuscadorDeMiembros\(invitadosAhora, enElViaje\);/);
   });
 
@@ -195,7 +195,7 @@ describe('D255 · el cableado de nombre y fechas, color y foto', () => {
   const config = readFileSync(new URL('./ConfiguracionDelViaje.tsx', import.meta.url), 'utf8');
 
   it('editar va por `PATCH` y actualiza el viaje; el color, apenas se elige', () => {
-    expect(config).toMatch(/onActualizado\(await api\.editarViaje\(viaje\.id, cambios\)\);/);
+    expect(config).toMatch(/await api\.editarViaje\(viaje\.id, cambios\);\s*onActualizado\(await api\.getViaje\(viaje\.id\)\);/);
     expect(config).toMatch(/onColor=\{\(color\) => void editar\(\{ color \}\)\}/);
   });
 
@@ -274,4 +274,13 @@ describe('🔴 D279 · Configuración con `viaje_version=8`: el botón para quie
     const fuente = readFileSync(new URL('./ViajeScreen.tsx', import.meta.url), 'utf8');
     expect(fuente).toMatch(/e\.tipo === 'no_creador'\) \{[^}]*setHoja\(null\);[^}]*toast\(t\('Sólo quien creó el viaje puede cerrarlo\.'\)\);[^}]*void refrescar\(\);/);
   });
+});
+
+it('Mostrar en Inicio sólo expone la anticipación de la sesión y sólo con un viaje abierto', () => {
+  const html = render({ viaje: { ...VIAJE, dias_antes_en_inicio: 15 } });
+  expect(html).toContain('Mostrar en Inicio');
+  expect([...html.matchAll(/<option value="(\d+)"( selected="")?>/g)].map(m => [m[1], !!m[2]]))
+    .toEqual([['7', false], ['15', true], ['30', false], ['60', false], ['90', false]]);
+  expect(render({ viaje: { ...VIAJE, estado: 'cerrado' } })).not.toContain('Mostrar en Inicio');
+  expect(render({ viaje: { ...VIAJE, estado: 'esperando_pagos' } })).not.toContain('Mostrar en Inicio');
 });

@@ -45,7 +45,7 @@ const pizarron = { viaje_id: VIAJE, nombre: 'Cancún', estado: 'abierto', cerrad
   escribieron: 1, limites, apartados: [miApartado] };
 const enLista = { id: VIAJE, nombre: 'Cancún', fecha_desde: null, fecha_hasta: null, estado: 'abierto', personas: 1,
   mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null, terminado_en: null, color: null, has_photo: false,
-  hora_cierre: '23:59' };
+  hora_cierre: '23:59', dias_antes_en_inicio: 30 };
 const foto = { revision: 2, width: 512, height: 512, updated_at: '2026-10-10T03:00:00.000Z' };
 const ticket = {
   id: 't', lugar: 'Taxi', tipo_lugar: 'otro', fecha_ticket: null, hora_ticket: null, cargado_en: null, forma: 'iguales',
@@ -96,6 +96,12 @@ beforeEach(() => {
     if (url.pathname === '/api/viajes' && (init?.method ?? 'GET') === 'GET') {
       return json({ contract: CONTRATO_VIAJES, viajes: [enLista], counts: { abiertos: 1, cerrados: 0 } });
     }
+    if (url.pathname === `/api/viajes/${VIAJE}` && init?.method === 'GET') {
+      return json({ contract: CONTRATO_VIAJES, viaje: { ...viaje, dias_antes_en_inicio: 15,
+        miembros: viaje.miembros.map((m) => ({ ...m, puedo_quitar: false })) } });
+    }
+    if (url.pathname.endsWith('/mi-anticipacion')) return json({ contract: CONTRATO_VIAJES, dias_antes_en_inicio: 7 });
+    if (url.pathname.endsWith('/quitar')) return json({ contract: CONTRATO_VIAJES, viaje_id: VIAJE, miembro_id: 'm/2', estado: 'salio' });
     return json({ contract: CONTRATO_VIAJES, viaje });
   }));
 });
@@ -106,8 +112,8 @@ afterEach(() => {
   reiniciarViajesParaTests();
 });
 
-describe('fachada real · Viajes con App Backend 2.183.0 (`viaje_version=11`, D290)', () => {
-  it('🔴 D256 · las rutas que devuelven `viaje`, y la lista, piden `viaje_version=11`, una sola vez y exacta', async () => {
+describe('fachada real · Viajes con App Backend 2.224.0', () => {
+  it('🔴 D256 · la lista, el detalle y las escrituras negocian su versión exacta', async () => {
     const v = await api.getViaje(VIAJE);
     expect(v).toMatchObject({ color: 'azul', has_photo: true });
     await api.crearViaje({ nombre: 'Cancún', fecha_desde: null, fecha_hasta: null, miembros: [], idempotency_key: 'clave-de-prueba-1' });
@@ -120,8 +126,18 @@ describe('fachada real · Viajes con App Backend 2.183.0 (`viaje_version=11`, D2
       `GET /api/viajes/${VIAJE}`, 'POST /api/viajes', `POST /api/viajes/${VIAJE}/aceptar`, `POST /api/viajes/${VIAJE}/cerrar`,
       `PATCH /api/viajes/${VIAJE}`, 'GET /api/viajes',
     ]);
-    for (const p of pedidos) expect(p.url.searchParams.getAll('viaje_version'), p.url.pathname).toEqual(['11']);
+    expect(pedidos.map((p) => p.url.searchParams.getAll('viaje_version')))
+      .toEqual([['13'], ['11'], ['11'], ['11'], ['11'], ['12']]);
     expect(pedidos.at(-1)!.url.searchParams.getAll('estado')).toEqual(['abiertos']);
+  });
+
+  it('la anticipación es de la sesión y quitar usa el id público de la fila, sin versión ni cuerpo', async () => {
+    expect(await api.actualizarAnticipacion(VIAJE, 7)).toBe(7);
+    await api.quitarMiembro(VIAJE, 'm/2');
+    expect(pedidos.map(({ method, url, body }) => [method, url.pathname + url.search, body])).toEqual([
+      ['PUT', `/api/viajes/${VIAJE}/mi-anticipacion`, { dias_antes_en_inicio: 7 }],
+      ['POST', `/api/viajes/${VIAJE}/miembros/m%2F2/quitar`, undefined],
+    ]);
   });
 
   it('🔴 D255 · editar manda sólo lo que cambia, con `null` para borrar', async () => {

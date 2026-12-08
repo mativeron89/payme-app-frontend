@@ -1,8 +1,8 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "8cf9f9400b7e4f9e5195ac395d2aa13ff830a88d",
-  "total": 182,
+  "commit": "2ba0d8242d38426c94ad89ba148d17ae0a35e35c",
+  "total": 183,
   "archivos": [
     {
       "origen": "contract/account-consents-v1.schema.json",
@@ -49,8 +49,8 @@
     {
       "origen": "contract/invitacion-personal-v1.json",
       "destino": "contract/invitacion-personal-v1.json",
-      "sha256": "344464b456daa999e4286e6b19ae3c58dd3243e3812f22ea3a84f96559125606",
-      "bytes": 5436
+      "sha256": "bcdda273a3c3c2b7079d9aa9ffb241cfd4c1025c0c2152b6ecdd2584abffea5d",
+      "bytes": 5500
     },
     {
       "origen": "contract/invitacion-preview-v1.json",
@@ -157,8 +157,8 @@
     {
       "origen": "contract/viajes-v1.json",
       "destino": "contract/viajes-v1.json",
-      "sha256": "49b3f3d9c9aa5e1c00476c4fe09443286063760eb7369ecc2e5759e4bc0a2470",
-      "bytes": 78484
+      "sha256": "83c3e86a2e564e66d6392942930baeb48c5ba670ceab087858893dbeee927055",
+      "bytes": 81539
     },
     {
       "origen": "db/migrate_abono_spei_v2.8.sql",
@@ -455,6 +455,12 @@
       "bytes": 3197
     },
     {
+      "origen": "db/migrate_viajes_dias_en_inicio_v2.222.0.sql",
+      "destino": "db/migrate_viajes_dias_en_inicio_v2.222.0.sql",
+      "sha256": "cbaec53bf4e37392676dea96909a06eed0d5601a1c761e616631e3490567e947",
+      "bytes": 207
+    },
+    {
       "origen": "db/migrate_viajes_notas_v2.183.0.sql",
       "destino": "db/migrate_viajes_notas_v2.183.0.sql",
       "sha256": "eacdbcdd429d37d0f5e1cad38cf4195bd50bd15ef49bb07f6d5ea420de879983",
@@ -481,8 +487,8 @@
     {
       "origen": "db/schema.sql",
       "destino": "db/schema.sql",
-      "sha256": "c1d3520a0dc3999bd6184923994911db13b61d8b1580cec404f27aebeaa9150f",
-      "bytes": 74749
+      "sha256": "dd22be52e388bda6b031b4a4a7cc7248d961fd92b924f570ab9f5d64cc7b097e",
+      "bytes": 74859
     },
     {
       "origen": "docs/history/CHANGELOG_v2.11.md",
@@ -661,8 +667,8 @@
     {
       "origen": "routes/notifications.js",
       "destino": "routes/notifications.js",
-      "sha256": "2d12aab67653b767c2869914db68fc74ce060fcbb8d1145ce6aaae464f460bd7",
-      "bytes": 5645
+      "sha256": "bce596d2cf8c9eb242bceea2ce49202c2d493f7c5d2fd760486a7be071248961",
+      "bytes": 6178
     },
     {
       "origen": "routes/ocr.js",
@@ -715,8 +721,8 @@
     {
       "origen": "routes/viajes.js",
       "destino": "routes/viajes.js",
-      "sha256": "8590dd564077203d150468893719212600418662d30b3379caa903b4410816a7",
-      "bytes": 16756
+      "sha256": "65671db0ae3b3bbfa2d8ae2e5bcc373609fa3d651efb6efce670fa1952294e5f",
+      "bytes": 17155
     },
     {
       "origen": "routes/webhooks.js",
@@ -907,8 +913,8 @@
     {
       "origen": "services/notifications.js",
       "destino": "services/notifications.js",
-      "sha256": "5e8da03cb4b8778794b84ac8108b1da91fab766fa34c89bb045b5c9f015c5a31",
-      "bytes": 13994
+      "sha256": "17fca2f2fd519f9d11a149c20e992f9759e4fd33a1bcbf6919aa6d4c637493f3",
+      "bytes": 14054
     },
     {
       "origen": "services/ocrRail.js",
@@ -1039,8 +1045,8 @@
     {
       "origen": "services/viajes.js",
       "destino": "services/viajes.js",
-      "sha256": "bec44a77884b3950a6f8e2591e399ce2f0bfcdc8d21e83db7653cea2b4071674",
-      "bytes": 156384
+      "sha256": "fff53b64d7025d73c6257332f88bb6caee43d01c38e6923c14e1ff568eaffaf4",
+      "bytes": 159943
     },
     {
       "origen": "services/viajesCalculo.js",

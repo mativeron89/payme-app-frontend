@@ -252,6 +252,8 @@ export interface MockState {
   linkedProvidersByUser: Record<string, string[]>;
   transfers: TransferListItem[];
   notifications: AppNotification[];
+  /** Sólo en el store de ejemplo: la cuenta destinataria, por id de aviso. */
+  destinatarioDeAviso?: Record<string, string>;
   pendingInvitations: PendingInvitation[];
   /**
    * CIERRE DEL PAGO SIN CUENTA · tokens de link emitidos → código de su mesa.
@@ -1406,6 +1408,12 @@ function loadPersisted(): MockState | null {
     // nadie que ya hubiera abierto la demo — los avisos de saldo viven en SU
     // localStorage, no en el seed, y seguirían visibles en `#/avisos`.
     if (Array.isArray(parsed.notifications)) {
+      // Los avisos de viaje de seeds anteriores relacionaban a quien actuó.
+      parsed.notifications = parsed.notifications.map((n) => {
+        if (!n.type.startsWith('viaje_') || n.related_entity_type !== 'user') return n;
+        const viaje = typeof n.payload?.viaje_id === 'string' ? n.payload.viaje_id : null;
+        return { ...n, related_entity_type: viaje ? 'viaje' : null, related_entity_id: viaje };
+      });
       const durmientes: readonly string[] = WALLET_NOTIFICATION_TYPES;
       parsed.notifications = parsed.notifications.filter((n) => !durmientes.includes(n.type));
       // v0.143.1 · el seed mostraba la misma invitación dos veces: como

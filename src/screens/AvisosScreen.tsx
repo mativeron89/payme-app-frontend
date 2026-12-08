@@ -152,6 +152,7 @@ const NOTIF_ICON: Record<string, IconName> = {
   // AF-VIAJES · D242 · v2.171.0 · los siete avisos de un viaje.
   viaje_invitation_received: 'users',
   viaje_invitation_rejected: 'x-circle',
+  viaje_member_removed: 'x-circle',
   viaje_ticket_added: 'receipt',
   // D256 · v2.175.0 · se eliminó un ticket o un gasto del viaje. No la papelera: ésa es «borrar el aviso», en la misma fila.
   viaje_ticket_removed: 'receipt',
@@ -165,19 +166,17 @@ const NOTIF_ICON: Record<string, IconName> = {
   [AVISO_ES_TU_HORA]: 'pin',
 };
 
-/** La fila principal de un aviso: un botón si lleva a algún lado (una mesa o un viaje), un div si no. */
+/** La fila principal de un aviso: un botón cuando permite actuar, incluso si sólo marca la lectura. */
 function AvisoPrincipal({
-  destino,
   onOpen,
   disabled = false,
   children,
 }: {
-  destino: DestinoDeAviso | null;
   onOpen?: () => void;
   disabled?: boolean;
   children: ReactNode;
 }) {
-  if (destino === null) return <div className="aviso-row-main">{children}</div>;
+  if (!onOpen) return <div className="aviso-row-main">{children}</div>;
   return (
     <button type="button" className="aviso-row-main aviso-row-link" onClick={onOpen} disabled={disabled}>
       {children}
@@ -458,9 +457,9 @@ export function AvisosScreen() {
     return destinoDeMesa(n);
   }
 
-  async function openNotification(notification: AppNotification, destino: DestinoDeAviso) {
+  async function openNotification(notification: AppNotification, destino: DestinoDeAviso | null) {
     if (notification.read_at) {
-      navigate(destino.page, destino.param);
+      if (destino) navigate(destino.page, destino.param);
       return;
     }
     if (openingNotificationId !== null) return;
@@ -475,7 +474,7 @@ export function AvisosScreen() {
       setNotifs((current) => current?.map((item) => (
         item.id === notification.id ? { ...item, read_at: readAt } : item
       )) ?? current);
-      navigate(destino.page, destino.param);
+      if (destino) navigate(destino.page, destino.param);
     } catch (err) {
       const { status } = extractApiError(err);
       if (status === 404) {
@@ -483,13 +482,14 @@ export function AvisosScreen() {
           const refreshed = await api.getNotifications();
           olvidarLoDeAvisos();
           setNotifs(refreshed.notifications);
+          if (!destino && refreshed.notifications.some(fila => fila.id === notification.id && fila.read_at)) return;
           const reconciled = reconciledReadDestination(
             refreshed.notifications,
             notification.id,
             claveDeDestino(destino) ?? '',
             (fila) => claveDeDestino(destinoDelAviso(fila)),
           );
-          if (reconciled !== null) {
+          if (destino && reconciled !== null) {
             navigate(destino.page, destino.param);
             return;
           }
@@ -682,8 +682,8 @@ export function AvisosScreen() {
                       muestra su cierre. Sin código, la fila queda quieta. El texto
                       es el `body` del dueño tal cual, como el resto de los avisos. */}
                   <AvisoPrincipal
-                    destino={destino}
-                    onOpen={destino === null ? undefined : () => openNotification(n, destino)}
+                    onOpen={destino || (sinLeer && n.type === 'viaje_member_removed')
+                      ? () => openNotification(n, destino) : undefined}
                     disabled={openingNotificationId !== null}
                   >
                     {/* D178 · el ícono (o la foto de quien invita) en un círculo de

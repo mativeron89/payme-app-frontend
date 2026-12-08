@@ -217,9 +217,8 @@ export function HomeScreen() {
   );
   const [viajesFallaron, setViajesFallaron] = useState(false);
   /**
-   * 🔴 D302 · un viaje que todavía no empezó (abierto, con su «desde» después de hoy en México) no va en Inicio: ni su
-   * burbuja, ni su «+ Gasto», ni sus restaurantes pendientes, y el aviso de mesas se calcula sin él. Va en «Próximos», en
-   * la pestaña Viajes. Es la misma lista de abiertos: ninguna llamada nueva. `hoy` cambia solo a la medianoche de México.
+   * D1115–D1117 · la burbuja, «+ Gasto», los pendientes y el aviso usan la anticipación personal.
+   * Hasta que empiece, el viaje también figura en «Próximos». Ambas listas cambian a la medianoche de México.
    */
   const hoy = useHoyEnMexico();
   const viajesEnInicio = useMemo(() => (viajesAbiertos ? viajesDeInicio(viajesAbiertos.viajes, hoy) : null), [viajesAbiertos, hoy]);
@@ -560,7 +559,7 @@ export function HomeScreen() {
         </section>
 
         {/* D265 · D275 · cada viaje abierto: foto o inicial, nombre y monto; debajo, sus restaurantes pendientes (D271).
-            D302 · sin los que todavía no empezaron (van en «Próximos»). */}
+            D1115 · se incluyen desde el primer día de la anticipación personal. */}
         {conViajes && (
           <ViajesAbiertosEnInicio
             viajes={viajesEnInicio}

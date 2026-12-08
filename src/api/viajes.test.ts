@@ -6,6 +6,7 @@ import {
   COLORES_VIAJE,
   decodeCapacidadViajes,
   decodeDetalleViaje,
+  decodeLecturaViaje,
   decodeFotoDeViaje,
   decodeGastoCargado,
   decodeListaDeViajes,
@@ -31,6 +32,8 @@ const CONTRATO = JSON.parse(readFileSync(new URL('../../contract-mirror/contract
   capacidad: { path: string; valor: Record<string, unknown> };
   rutas: Record<string, { respuestas: Record<string, Record<string, unknown>> }>;
   negociaciones: {
+    viaje_version_12: { lista_suma: string[]; dias_antes_en_inicio: { opciones: number[] } };
+    viaje_version_13: { detalle_suma: string[] };
     viaje_version_2: { parametro: string; miembro: string[]; ticket: string[] };
     viaje_version_3: { parametro: string; detalle_suma: string[]; lista_suma: string[] };
     viaje_version_4: { parametro: string; ticket_suma: string[] };
@@ -123,6 +126,25 @@ const detalle = (cambios: Record<string, unknown> = {}) => ({
   ...cambios,
 });
 
+describe('C379 · detalle de lectura y respuestas de escritura', () => {
+  const anterior = detalle();
+  const miembros = anterior.miembros.map((m) => ({ ...m, puedo_quitar: !m.es_yo }));
+  const nuevo = { ...anterior, miembros, dias_antes_en_inicio: 7 };
+  const envolver = (viaje: unknown) => ({ contract: CONTRATO.id, viaje });
+
+  it('el detalle v13 exige el indicador por fila, la anticipación y sólo sus claves', () => {
+    expect(CONTRATO.negociaciones.viaje_version_13.detalle_suma).toEqual(['puedo_quitar']);
+    expect(decodeLecturaViaje(envolver(nuevo))).toMatchObject({ dias_antes_en_inicio: 7, miembros });
+    expect(() => decodeLecturaViaje(envolver({ ...nuevo, miembros: anterior.miembros }))).toThrow();
+    expect(() => decodeLecturaViaje(envolver({ ...nuevo, miembros: miembros.map((m) => ({ ...m, extra: true })) }))).toThrow();
+    expect(() => decodeLecturaViaje(envolver({ ...nuevo, dias_antes_en_inicio: 8 }))).toThrow();
+    expect(() => decodeLecturaViaje(envolver(anterior))).toThrow();
+    expect(() => decodeDetalleViaje(envolver(nuevo))).toThrow();
+    expect(() => decodeDetalleViaje(envolver({ ...anterior, miembros }))).toThrow();
+    expect(decodeDetalleViaje(envolver(anterior))).toEqual(anterior);
+  });
+});
+
 describe('decodificadores · claves exactas, `contract` exacto, falla cerrado', () => {
   it('el detalle de un viaje: las claves del contrato con `viaje_version=11`, ni una más', () => {
     const claves = CONTRATO.rutas['GET /api/viajes/:id']!.respuestas['200']!.viaje as string[];
@@ -178,9 +200,9 @@ describe('decodificadores · claves exactas, `contract` exacto, falla cerrado', 
   it('la lista: Abiertos no trae cerrados y lo que no aplica llega en null', () => {
     const item = { id: 'v', nombre: 'A', fecha_desde: null, fecha_hasta: null, estado: 'abierto', personas: 2,
       mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null, terminado_en: null,
-      color: null, has_photo: false, hora_cierre: '23:59' };
+      color: null, has_photo: false, hora_cierre: '23:59', dias_antes_en_inicio: 30 };
     const claves = CONTRATO.rutas['GET /api/viajes']!.respuestas['200']!.viaje as string[];
-    expect(Object.keys(item).sort()).toEqual([...claves, ...V3.lista_suma, ...V8.lista_suma].sort());
+    expect(Object.keys(item).sort()).toEqual([...claves, ...V3.lista_suma, ...V8.lista_suma, ...CONTRATO.negociaciones.viaje_version_12.lista_suma].sort());
     const r = decodeListaDeViajes({ contract: CONTRATO.id, viajes: [item], counts: { abiertos: 1, cerrados: 0 } }, 'abiertos');
     expect(r.counts).toEqual({ abiertos: 1, cerrados: 0 });
     expect(() => decodeListaDeViajes({ contract: CONTRATO.id, viajes: [item], counts: { abiertos: 1, cerrados: 0 } }, 'cerrados')).toThrow();
@@ -363,7 +385,7 @@ describe('🔴 D255 · `viaje_version=3`: color y foto del viaje (App Backend 2.
   const sinClave = (o: Record<string, unknown>, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
   const item = (cambios: Record<string, unknown> = {}) => ({ id: 'v', nombre: 'A', fecha_desde: null, fecha_hasta: null,
     estado: 'abierto', personas: 2, mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null,
-    terminado_en: null, color: null, has_photo: false, hora_cierre: '23:59', ...cambios });
+    terminado_en: null, color: null, has_photo: false, hora_cierre: '23:59', dias_antes_en_inicio: 30, ...cambios });
   const lista = (i: Record<string, unknown>) => ({ contract: CONTRATO.id, viajes: [i], counts: { abiertos: 1, cerrados: 0 } });
 
   it('la paleta es la del contrato, con sus hex', () => {
@@ -614,7 +636,7 @@ describe('🔴 D279 · `viaje_version=8`: la hora de cierre, quién cierra y cu�
   const sinClave = (o: Record<string, unknown>, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
   const item = (cambios: Record<string, unknown> = {}) => ({ id: 'v', nombre: 'A', fecha_desde: null, fecha_hasta: null,
     estado: 'abierto', personas: 2, mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null,
-    terminado_en: null, color: null, has_photo: false, hora_cierre: '23:59', ...cambios });
+    terminado_en: null, color: null, has_photo: false, hora_cierre: '23:59', dias_antes_en_inicio: 30, ...cambios });
   const lista = (i: Record<string, unknown>) => ({ contract: CONTRATO.id, viajes: [i], counts: { abiertos: 1, cerrados: 0 } });
   const viaje = (cambios: Record<string, unknown>) => decodeDetalleViaje({ contract: CONTRATO.id, viaje: detalle(cambios) });
 

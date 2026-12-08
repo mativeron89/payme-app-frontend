@@ -5,6 +5,13 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Sí, no me llegó': "Yes, I didn't get it",
   'Listo, quedó guardado': "Done, it's saved",
 
+  'Mostrar en Inicio': 'Show on Home',
+  '{0} días antes': '{0} days before',
+  '¿Quitar a {0} del viaje?': 'Remove {0} from the trip?',
+  'Ya no verá el viaje. Puedes volver a invitarlo cuando quieras.': 'They will no longer see the trip. You can invite them again at any time.',
+  'No puedes quitar a {0} porque ya tiene consumos o pagos en este viaje.': 'You cannot remove {0} because they already have expenses or payments on this trip.',
+  'No puedes quitar a {0} hasta que se resuelvan sus transferencias.': 'You cannot remove {0} until their transfers are settled.',
+
   // 1g · el viaje abierto. «Escanear ticket», «Pagó {0}» y «Te toca» los usa también el ticket (1i, 1k):
   // viven acá. «Pagaste tú» es de otro archivo de Viajes y «Esperando pagos · faltan {0}» de `listas.ts`.
   'Escanear ticket': 'Scan ticket',

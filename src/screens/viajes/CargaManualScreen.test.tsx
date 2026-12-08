@@ -2,7 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { DetalleViaje, MiembroViaje } from '../../api/viajes';
 import { CargaManualVista, montoTipeado } from './CargaManualScreen';
-import { DesplegableMiembros } from './ViajeScreen';
+import { MockApiError } from '../../api/mock/mockApi';
+import { traducir } from '../../i18n/idioma';
+import { DesplegableMiembros, mensajeAlQuitarMiembro } from './ViajeScreen';
 
 /** D244 · D245 · la carga manual de un gasto del viaje y el desplegable «Miembros». */
 function miembro(id: string, first: string, last: string, extra: Partial<MiembroViaje> = {}): MiembroViaje {
@@ -118,5 +120,34 @@ describe('🔴 D276-3 · el gasto a mano personal', () => {
 
   it('control · con todos marcados (más de uno), sin la línea', () => {
     expect(renderToStaticMarkup(<CargaManualVista viaje={VIAJE} />)).not.toContain(PERSONAL);
+  });
+});
+
+describe('C379 · quitar miembros del viaje', () => {
+  it('sólo las filas habilitadas ofrecen Quitar; la propia y la histórica son filas comunes', () => {
+    const miembros = [
+      miembro('propia', 'Ana', 'López', { es_yo: true, puedo_quitar: false }),
+      miembro('activa', 'Luis', 'Pérez', { puedo_quitar: true }),
+      miembro('historica', 'Sol', 'Gil', { puedo_quitar: false }),
+    ];
+    const html = renderToStaticMarkup(<DesplegableMiembros viajeId="viaje" miembros={miembros} abiertoInicial />);
+    const filas = html.match(/<li class="vjv-miembro">[\s\S]*?<\/li>/g) ?? [];
+    expect(filas).toHaveLength(3);
+    expect(filas[0]).not.toMatch(/deslizable|Quitar/);
+    expect(filas[1]).toContain('aria-label="Quitar Luis Pérez"');
+    expect(filas[2]).toContain('Sol Gil');
+    expect(filas[2]).not.toMatch(/deslizable|Quitar/);
+    expect(html).not.toMatch(/dias_antes_en_inicio|balance_cents|pagado_cents/);
+  });
+
+  it.each([
+    [409, 'viaje_member_cannot_be_removed', 'No puedes quitar a Sol porque ya tiene consumos o pagos en este viaje.'],
+    [409, 'viaje_member_transfers_pending', 'No puedes quitar a Sol hasta que se resuelvan sus transferencias.'],
+    [409, 'viaje_cannot_remove_self', 'No pudimos guardarlo. Prueba de nuevo.'],
+    [404, 'viaje_member_not_found', 'No pudimos guardarlo. Prueba de nuevo.'],
+    [403, 'viaje_not_creator', 'No pudimos guardarlo. Prueba de nuevo.'],
+  ] as const)('muestra el texto de la respuesta %i %s', (status, code, textoEsperado) => {
+    expect(mensajeAlQuitarMiembro(new MockApiError(status, code), 'Sol',
+      (s, ...args) => traducir(s, 'es', ...args))).toBe(textoEsperado);
   });
 });

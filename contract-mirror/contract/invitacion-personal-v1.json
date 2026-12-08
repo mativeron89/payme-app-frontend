@@ -69,7 +69,7 @@
     "texto": "{nombre} se sumó a PayMe con tu invitación. Ya son amigos.",
     "nombre": "El nombre de la cuenta nueva.",
     "correo": "No: `friend_added` no tiene canal de correo (services/notificationPreferences.js).",
-    "relacion": "related_entity_type `user`, related_entity_id = la cuenta nueva: si esa cuenta se da de baja, la anonimización vacía el texto."
+    "relacion": "La fila guarda related_entity_type `user` y related_entity_id de la cuenta nueva para vaciar el texto tras su baja. En GET /api/notifications, related_entity_type y related_entity_id son null."
   },
   "puntos": "No existen todavía. Este contrato no publica ni promete beneficios: queda anotado quién invitó a quién para cuando Mati los diseñe con los pagos.",
   "privacidad": "El registro de quién invitó a quién y la amistad que nace del link no están descritos en el Aviso 3.0.0. Quedan bajo el riesgo aceptado de D243, extendido por la orden AB-LINK-DE-INVITACION, y anotados para el Aviso 3.1. La baja de cuenta no se toca: la fila de referido queda (dos ids y una fecha) y el código deja de valer."

@@ -148,7 +148,7 @@ test.describe('🔴 D276-1 · la cámara de Nueva por las fechas del viaje', () 
   ] as const) {
     test(`🔴 bordes con la fecha LOCAL: ${caso}`, async ({ page }) => {
       await entrar(page, instante);
-      // La lista de abiertos llegó. D302 · Monterrey (esperando pagos) está siempre en Inicio; Cancún, sólo desde el 5.
+      // Monterrey (esperando pagos) confirma que la lista de Inicio ya llegó.
       await expect(burbuja(page, 'Monterrey fin de semana')).toBeVisible();
       if (adentro) {
         await expect(alViaje(page)).toBeVisible();
@@ -173,9 +173,9 @@ test.describe('🔴 D276-1 · la cámara de Nueva por las fechas del viaje', () 
   test('🔴 esperando pagos no cuenta, aunque sus fechas cubran hoy', async ({ page }) => {
     // Solo: «Monterrey fin de semana» (19 al 21 de septiembre) espera pagos. La cámara de siempre.
     await entrar(page, mx('2026-09-20T12:00:00'));
-    // D302 · el 20 de septiembre Cancún todavía no empezó: no está en Inicio. Monterrey sí.
+    // D1115 · a 15 días del inicio, Cancún ya está en Inicio. El destino de la cámara sigue dependiendo del día del viaje.
     await expect(burbuja(page, 'Monterrey fin de semana')).toBeVisible();
-    await expect(burbuja(page, 'Cancún 2026')).toHaveCount(0);
+    await expect(burbuja(page, 'Cancún 2026')).toBeVisible();
     await expect(circulo(page)).toHaveAccessibleName('Escanear');
     await circulo(page).click();
     await expect(page).toHaveURL(/\/scan$/);

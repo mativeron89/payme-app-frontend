@@ -147,7 +147,14 @@ export interface PersonaViaje {
   readonly eliminada: boolean;
 }
 
+export const DIAS_DE_ANTICIPACION = [7, 15, 30, 60, 90] as const;
+
+function anticipacionValida(valor: unknown): valor is number {
+  return DIAS_DE_ANTICIPACION.some((dias) => dias === valor);
+}
+
 export interface ViajeEnLista {
+  readonly dias_antes_en_inicio: number;
   readonly id: string;
   readonly nombre: string;
   readonly fecha_desde: string | null;
@@ -185,6 +192,7 @@ export interface InvitacionAViaje {
 }
 
 export interface MiembroViaje extends PersonaViaje {
+  readonly puedo_quitar?: boolean;
   readonly id: string;
   readonly es_yo: boolean;
   /** `null` para los demás cuando el viaje está cerrado (D240-17). */
@@ -281,6 +289,8 @@ export interface ResumenDeNotas {
 }
 
 export interface DetalleViaje {
+  /** Sólo en la lectura v13. Las escrituras devuelven la v11. */
+  readonly dias_antes_en_inicio?: number;
   readonly id: string;
   readonly nombre: string;
   readonly fecha_desde: string | null;
@@ -641,7 +651,8 @@ export function persona(o: Record<string, unknown>, endpoint: string): PersonaVi
 function viajeEnLista(raw: unknown): ViajeEnLista {
   const e = 'viajes.lista';
   const o = objeto(raw, ['id', 'nombre', 'fecha_desde', 'fecha_hasta', 'estado', 'personas', 'mi_balance_cents',
-    'transferencias_pendientes', 'consumiste_cents', 'terminado_en', 'color', 'has_photo', 'hora_cierre'], e);
+    'transferencias_pendientes', 'consumiste_cents', 'terminado_en', 'color', 'has_photo', 'hora_cierre', 'dias_antes_en_inicio'], e);
+  exigir(anticipacionValida(o.dias_antes_en_inicio), e);
   exigir(texto(o.id) && texto(o.nombre) && fechaONull(o.fecha_desde) && fechaONull(o.fecha_hasta)
     && esEstado(o.estado) && noNegativo(o.personas) && enteroONull(o.mi_balance_cents)
     && noNegativoONull(o.transferencias_pendientes) && noNegativoONull(o.consumiste_cents)
@@ -655,7 +666,7 @@ function viajeEnLista(raw: unknown): ViajeEnLista {
 }
 
 /**
- * `GET /api/viajes?estado=…&viaje_version=8` → `{ contract, viajes, counts }`; cada viaje con `color` y `has_photo` (D255)
+ * `GET /api/viajes?estado=…&viaje_version=12` → `{ contract, viajes, counts }`; cada viaje con `color` y `has_photo` (D255)
  * y `hora_cierre` (D279).
  */
 export function decodeListaDeViajes(raw: unknown, estado: 'abiertos' | 'cerrados'): ListaDeViajes {
@@ -702,12 +713,13 @@ function decodeResumenDeNotas(raw: unknown, e: string): ResumenDeNotas {
   return { escribieron: o.escribieron as number, total: o.total as number, nuevo: o.nuevo as boolean };
 }
 
-function viajeDetalle(raw: unknown, e: string, conFoto: NegociacionDeFoto = false): DetalleViaje {
+function viajeDetalle(raw: unknown, e: string, conFoto: NegociacionDeFoto = false, version: 11 | 13 = 11): DetalleViaje {
   const versionFoto = versionDeLaNegociacion(conFoto);
   const o = objeto(raw, ['id', 'nombre', 'fecha_desde', 'fecha_hasta', 'estado', 'creado_en', 'mi_miembro_id',
     'miembros', 'invitados', 'mi_balance_cents', 'gasto_del_grupo_cents', 'tickets', 'sin_repartir',
     'transferencias', 'transferencias_pendientes', 'color', 'has_photo', 'hora_cierre', 'puedo_cerrar', 'se_cierra_en',
-    'notas'], e);
+    'notas', ...(version === 13 ? ['dias_antes_en_inicio'] : [])], e);
+  if (version === 13) exigir(anticipacionValida(o.dias_antes_en_inicio), e);
   exigir(texto(o.id) && texto(o.nombre) && fechaONull(o.fecha_desde) && fechaONull(o.fecha_hasta)
     && esEstado(o.estado) && instanteONull(o.creado_en) && texto(o.mi_miembro_id) && entero(o.mi_balance_cents)
     && noNegativo(o.gasto_del_grupo_cents) && noNegativo(o.transferencias_pendientes)
@@ -718,13 +730,16 @@ function viajeDetalle(raw: unknown, e: string, conFoto: NegociacionDeFoto = fals
     && (o.se_cierra_en === null || (o.estado === 'abierto' && o.fecha_hasta !== null)), e);
   const cerrado = o.estado === 'cerrado';
   const miembros = lista(o.miembros, e, (x): MiembroViaje => {
-    const m = objeto(x, ['id', ...CLAVES_PERSONA, 'es_yo', 'balance_cents', 'falta_elegir', 'has_avatar', 'pagado_cents'], e);
+    const m = objeto(x, ['id', ...CLAVES_PERSONA, 'es_yo', 'balance_cents', 'falta_elegir', 'has_avatar', 'pagado_cents',
+      ...(version === 13 ? ['puedo_quitar'] : [])], e);
+    if (version === 13) exigir(typeof m.puedo_quitar === 'boolean', e);
     exigir(texto(m.id) && typeof m.es_yo === 'boolean' && enteroONull(m.balance_cents) && noNegativo(m.falta_elegir)
       && typeof m.has_avatar === 'boolean' && noNegativoONull(m.pagado_cents)
       // Cerrado, cada uno ve sólo lo suyo (D240-17); lo que pagó, igual que el balance.
       && (m.balance_cents !== null || (cerrado && !m.es_yo))
       && (m.pagado_cents === null) === (m.balance_cents === null), e);
-    return { id: m.id as string, ...persona(m, e), es_yo: m.es_yo as boolean,
+    return { ...(version === 13 && { puedo_quitar: m.puedo_quitar as boolean }),
+      id: m.id as string, ...persona(m, e), es_yo: m.es_yo as boolean,
       balance_cents: m.balance_cents as number | null, falta_elegir: m.falta_elegir as number,
       has_avatar: m.has_avatar as boolean, pagado_cents: m.pagado_cents as number | null };
   }, 40);
@@ -786,18 +801,32 @@ function viajeDetalle(raw: unknown, e: string, conFoto: NegociacionDeFoto = fals
     puedo_cerrar: o.puedo_cerrar as boolean,
     se_cierra_en: o.se_cierra_en as string | null,
     notas: decodeResumenDeNotas(o.notas, e),
+    ...(version === 13 && { dias_antes_en_inicio: o.dias_antes_en_inicio as number }),
   };
 }
 
-/**
- * `GET /api/viajes/:id`, `POST /api/viajes`, `…/aceptar`, `…/miembros`, `…/cerrar` y `PATCH /api/viajes/:id`
- * → `{ contract, viaje }`. Sólo la forma de `viaje_version=11` (D290, App Backend 2.183.0: la 10 más `notas`; la 8 sumó
- * `hora_cierre`, `puedo_cerrar` y `se_cierra_en`; la 3, `color` y `has_photo`): la fachada la pide SIEMPRE en esas
- * rutas, así las claves nuevas nunca llegan sin pedirlas.
- */
+/** Respuesta de escritura del viaje, negociada en la versión 11. */
 export function decodeDetalleViaje(raw: unknown, endpoint = 'viajes.detalle', conFoto: NegociacionDeFoto = false): DetalleViaje {
   const b = cuerpo(raw, ['viaje'], endpoint);
   return viajeDetalle(b.viaje, endpoint, conFoto);
+}
+
+export function decodeLecturaViaje(raw: unknown, conFoto: NegociacionDeFoto = false): DetalleViaje {
+  const e = 'viajes.detalle';
+  return viajeDetalle(cuerpo(raw, ['viaje'], e).viaje, e, conFoto, 13);
+}
+
+export function decodeAnticipacion(raw: unknown, dias: number): number {
+  const e = 'viajes.anticipacion';
+  const b = cuerpo(raw, ['dias_antes_en_inicio'], e);
+  exigir(anticipacionValida(b.dias_antes_en_inicio) && b.dias_antes_en_inicio === dias, e);
+  return dias;
+}
+
+export function decodeMiembroQuitado(raw: unknown, id: string, miembro: string): void {
+  const e = 'viajes.quitar';
+  const b = cuerpo(raw, ['viaje_id', 'miembro_id', 'estado'], e);
+  exigir(b.viaje_id === id && b.miembro_id === miembro && b.estado === 'salio', e);
 }
 
 /** `POST …/rechazar` y `…/salir` → `{ contract, viaje_id, estado }`. */

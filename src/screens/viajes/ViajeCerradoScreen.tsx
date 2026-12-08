@@ -2,7 +2,7 @@ import { InformacionDelConsumo } from '../../components/InformacionDelConsumo';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { extractApiError } from '../../api/errors';
-import { errorDeViaje, type ColorViaje, type ResumenDeNotas, type ResumenDeViaje } from '../../api/viajes';
+import { errorDeViaje, type ColorViaje, type MiembroViaje, type ResumenDeNotas, type ResumenDeViaje } from '../../api/viajes';
 import { useAuth } from '../../auth/AuthContext';
 import { AppBottomBar } from '../../components/AppBottomBar';
 import { AppHeaderBack } from '../../components/AppHeader';
@@ -16,7 +16,7 @@ import { etiquetaPorcion } from '../queConsumisteView';
 import { anchoDeBarra, lineaDelViaje } from './listasView';
 import { pedirInicioEnViajes } from './inicioEnViajes';
 import { CuadroDelViaje, useFotosDeViajes } from './InsigniaDelViaje';
-import { ESPERA_RECIBI_MS, HojaModal, HojaNoPuedeSalirVista, HojaSalirVista } from './ViajeScreen';
+import { DesplegableMiembros, ESPERA_RECIBI_MS, HojaModal, HojaNoPuedeSalirVista, HojaSalirVista } from './ViajeScreen';
 import { FilaDeNotas } from './FilaDeNotas';
 import type { PorQueNoPuedeSalir } from './viajeView';
 import { etiquetaTipoLugar, fechaCortaViaje, iconoTipoLugar, nombreDelLugar, type T } from './viajesView';
@@ -68,8 +68,10 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
     readonly color: ColorViaje | null;
     readonly has_photo: boolean;
     readonly notas: ResumenDeNotas;
+    readonly miembros: readonly MiembroViaje[];
   } | null>(null);
   const fotos = useFotosDeViajes(delViaje?.has_photo ? [{ id: viajeId, has_photo: true }] : null);
+  const [lecturaMiembros, setLecturaMiembros] = useState(0);
   const [intento, setIntento] = useState(0);
   const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(() => new Set());
   const toast = useToast();
@@ -122,10 +124,14 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
   useEffect(() => {
     let vivo = true;
     api.getViaje(viajeId)
-      .then((v) => { if (vivo) setDelViaje({ color: v.color, has_photo: v.has_photo, notas: v.notas }); })
-      .catch(() => { /* sin el detalle, el cuadro lleva la inicial: no es un error de la pantalla */ });
+      .then((v) => { if (vivo) setDelViaje({ color: v.color, has_photo: v.has_photo, notas: v.notas, miembros: v.miembros }); })
+      .catch((err: unknown) => {
+        if (!vivo) return;
+        setDelViaje(null);
+        if (errorDeViaje(err).tipo === 'no_disponible') setCarga({ estado: 'no_disponible' });
+      });
     return () => { vivo = false; };
-  }, [viajeId]);
+  }, [viajeId, lecturaMiembros]);
 
   const alternar = (ticketId: string) => {
     setAbiertos((prev) => {
@@ -148,6 +154,8 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
         onReintentar={() => setIntento((n) => n + 1)}
         onVerViajes={() => navigate('viajes', 'abiertos')}
         onSalir={() => setHoja({ tipo: 'salir', abiertaEn: performance.now() })}
+        miembros={delViaje?.miembros}
+        onRefrescarMiembros={() => setLecturaMiembros((n) => n + 1)}
         color={delViaje?.color ?? null}
         foto={delViaje?.has_photo ? fotos.fotoDe(viajeId) : null}
         notas={delViaje?.notas ?? null}
@@ -186,6 +194,8 @@ export interface VistaDelViajeCerradoProps {
   /** H02 · «Salir del viaje», al pie del resumen. */
   readonly onSalir?: () => void;
   /** D285 · el color y la foto del viaje, para el cuadro de la tarjeta. */
+  readonly miembros?: readonly MiembroViaje[];
+  readonly onRefrescarMiembros?: () => void;
   readonly color?: ColorViaje | null;
   readonly foto?: string | null;
   /** D290 · el resumen de las notas (del detalle; `null` mientras no llega) y la fila que abre el pizarrón. */
@@ -195,7 +205,7 @@ export interface VistaDelViajeCerradoProps {
 
 /** La tarjeta de título y el contenido: pura, sin red ni efectos. */
 export function VistaDelViajeCerrado({
-  carga, t, idioma, abiertos, onAlternar, onReintentar, onVerViajes, onSalir, color = null, foto = null, notas = null, onNotas,
+  carga, t, idioma, abiertos, onAlternar, onReintentar, onVerViajes, onSalir, miembros, onRefrescarMiembros, color = null, foto = null, notas = null, onNotas,
 }: VistaDelViajeCerradoProps) {
   if (carga.estado !== 'listo') {
     return (
@@ -261,6 +271,7 @@ export function VistaDelViajeCerrado({
         </FilaDeTitulo>
       </div>
       <div className="scroll vj-scroll">
+        {miembros && <DesplegableMiembros viajeId={r.viaje_id} miembros={miembros} onRefrescar={onRefrescarMiembros} />}
         <dl className="vj-card vjd-resumen">
           <div className="vjd-fila vjd-fila--total">
             <dt>{t('Consumiste')}</dt>
