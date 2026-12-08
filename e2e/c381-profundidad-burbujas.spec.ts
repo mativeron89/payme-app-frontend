@@ -44,6 +44,8 @@ test('los lanzadores de Cuenta y Viajes y las tarjetas quedan fuera del relieve'
       await expect(boton).toHaveCSS('transform', 'none');
     });
   }
+  // La configuración agrega «Ver tarjetas» y desplaza «Ver pagos» en la fila.
+  await expect(page.getByRole('button', { name: 'Ver tarjetas', exact: true })).toBeVisible();
   await verificarPlano(page.getByRole('button', { name: 'Ver pagos', exact: true }));
   await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
   await verificarPlano(page.locator('.vj-lanzador').filter({ hasText: 'Crear viaje' }));
