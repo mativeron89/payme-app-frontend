@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { ingresar } from './_app';
 
 const etiquetas = {
-  es: ['Unirme con código', 'Escanear QR'],
-  en: ['Join with a code', 'Scan QR'],
+  es: ['Unirme con código', 'Unirme con QR'],
+  en: ['Join with a code', 'Join with QR'],
 } as const;
 
 async function medir(page: Page) {

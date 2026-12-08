@@ -4,6 +4,7 @@
 }
 
 .home-accesos-mesa {
+  --burbuja-labio: var(--gray-b);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-3);
@@ -14,9 +15,45 @@
   display: flex;
   flex-direction: column;
   margin: 0;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+  box-shadow: 0 3px 0 var(--burbuja-labio), var(--sh-mounted);
+  -webkit-tap-highlight-color: transparent;
 }
 
 .home-accesos-mesa:has(> .unirse--abierto),
 .home-accesos-mesa:has(> .escanear-qr--error) {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.home-accesos-mesa > .unirse-burbuja:not(.unirse--abierto):not(.escanear-qr--error):has(> .unirse-cabecera:active:not(:disabled)),
+.home-accesos-mesa > .unirse-burbuja:not(.unirse--abierto):not(.escanear-qr--error):has(> .unirse-cabecera:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--burbuja-labio), var(--sh-1);
+  background: var(--surface-2);
+}
+
+.home-accesos-mesa .unirse-cabecera:disabled {
+  cursor: progress;
+}
+
+.home-accesos-mesa > .unirse--abierto > .unirse-cabecera:active,
+.home-accesos-mesa > .escanear-qr--error > .unirse-cabecera:active:not(:disabled) {
+  background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-accesos-mesa > .unirse-burbuja {
+    transition: transform var(--mo-fast, 120ms) ease-out, box-shadow var(--mo-fast, 120ms) ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-accesos-mesa > .unirse-burbuja:not(.unirse--abierto):not(.escanear-qr--error):has(> .unirse-cabecera:is(:active:not(:disabled), :disabled)) {
+    transform: none;
+  }
+}
+
+.home-accesos-mesa:not(:has(> .unirse--abierto, > .escanear-qr--error)) > .unirse-burbuja > .unirse-cabecera {
+  justify-content: flex-start;
 }

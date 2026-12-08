@@ -32,7 +32,7 @@ for (const ancho of [320,375,390]) {
         return invitacion.link;
       }, mesa);
       const archivo = await png(page, link);
-      await page.getByRole('button', { name: 'Escanear QR', exact: true }).click();
+      await page.getByRole('button', { name: 'Unirme con QR', exact: true }).click();
       // Inicio requiere cuenta. Simular la pérdida de sesión con la cámara abierta
       // y la reapertura en frío de la ruta que efectivamente entrega el lector.
       await page.evaluate(() => {
@@ -61,7 +61,7 @@ for (const ancho of [320,375,390]) {
       await ingresar(page);
       await page.addStyleTag({content:'html { font-size: 125%; -webkit-text-size-adjust: 125%; }'});
       const codigo = page.getByRole('button',{name:'Unirme con código',exact:true});
-      const qr = page.getByRole('button',{name:'Escanear QR',exact:true});
+      const qr = page.getByRole('button',{name:'Unirme con QR',exact:true});
       const a = (await codigo.boundingBox())!, b = (await qr.boundingBox())!;
       expect(a.width).toBe(b.width);
       expect(a.y).toBe(b.y);

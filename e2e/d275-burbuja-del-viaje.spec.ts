@@ -99,7 +99,7 @@ for (const ancho of [375, 390]) {
       await expect(page).toHaveURL(new RegExp(`/viaje/${CANCUN}$`));
     });
 
-    test('las medidas: 28 debajo de Escanear QR, 20 entre viajes, «+ Gasto» unido a la derecha, el pendiente 8 abajo y 24 adentro (también con el aviso)', async ({ page }) => {
+    test('las medidas: 28 debajo de Unirme con QR, 20 entre viajes, «+ Gasto» unido a la derecha, el pendiente 8 abajo y 24 adentro (también con el aviso)', async ({ page }) => {
       await conViajes(page);
       await sinMesas(page);
       // Lo de arriba que la semilla trae y el prototipo no (la invitación y el aviso de la foto) se oculta, para medir
