@@ -63,6 +63,10 @@ describe('UX ampliada', () => {
       expect(s).toContain("t('Revisar de nuevo')");
     }
   });
+  it('conserva las dos etiquetas de los accesos de Inicio en EN', () => {
+    expect(traducir('Unirme con código', 'en')).toBe('Join with a code');
+    expect(traducir('Escanear QR', 'en')).toBe('Scan QR');
+  });
   it('K23 · 403,409,410 neutros; solicitudes llenas distintas; red reintentable', () => {
     for (const status of [403,409,410]) {
       const m = joinLinkMessage(settleInvitationFailure(status));
@@ -78,6 +82,7 @@ describe('UX ampliada', () => {
     expect(joinLinkMessage(settleInvitationFailure(null)).retryable).toBe(true);
     expect(traducir(m.title, 'en')).toBe('This table has a lot of pending requests.');
     expect(traducir(m.body, 'en')).toBe('Ask whoever opened it to accept the ones they have.');
+
     const code = source('../components/UnirmeConCodigo.tsx');
     expect(code).toContain("code === 'join_requests_full'");
     expect(code).toContain(`${m.title} ${m.body}`);

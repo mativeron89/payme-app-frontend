@@ -56,19 +56,20 @@ const ACCESOS = [
   // Decisión 98 de Mati: mientras los pagos estén apagados, «Ver pagos» lleva a
   // Mesas (su título es «Historial»). La ruta `#/pagos` sigue viva y la cubre
   // `corteGuard.test.ts` («#/pagos SÍ monta Mis pagos»).
-  { pestana: 'Cuenta', acceso: 'Ver pagos', hash: '#/mesas', titulo: 'Mesas' },
+  { pestana: 'Cuenta', acceso: 'Ver pagos', hash: '#/mesas', titulo: 'Mesas', regreso: 'barra' },
   // Decisión 99: «Ver perfil» lleva a Configuración, la misma pantalla que «Más».
-  { pestana: 'Cuenta', acceso: 'Ver perfil', hash: '#/mas', titulo: 'Configuración' },
+  { pestana: 'Cuenta', acceso: 'Ver perfil', hash: '#/mas', titulo: 'Configuración', regreso: 'barra' },
   {
     pestana: 'Estadísticas',
     acceso: 'Ver mis estadísticas',
     hash: '#/estadisticas',
     titulo: 'Mis estadísticas',
+    regreso: 'flecha',
   },
 ] as const;
 
 test.describe('los accesos de las pestañas de Inicio llegan a su pantalla', () => {
-  for (const { pestana, acceso, hash, titulo } of ACCESOS) {
+  for (const { pestana, acceso, hash, titulo, regreso } of ACCESOS) {
     test(`"${acceso}" abre ${titulo}`, async ({ page }) => {
       await ingresar(page);
 
@@ -81,16 +82,14 @@ test.describe('los accesos de las pestañas de Inicio llegan a su pantalla', () 
       // etiqueta de la barra (D223 · antes la pantalla se titulaba «Historial»).
       await expect(page.getByRole('heading', { name: titulo, exact: true })).toBeVisible();
 
-      /**
-       * Y la vuelta: "Volver" devuelve a Inicio, no a una pantalla intermedia.
-       *
-       * Se afirma por lo que se VE y no por el hash, a propósito: `goBack`
-       * camina el historial real del navegador, y la entrada anterior es la
-       * que dejó `page.goto('/')` — o sea la URL **sin** hash, que el router
-       * resuelve a Inicio por default. Pedir `#/home` acá haría fallar un
-       * regreso que es correcto.
-       */
-      await page.getByRole('button', { name: 'Volver', exact: true }).click();
+      const volver = page.getByRole('button', { name: 'Volver', exact: true });
+      if (regreso === 'barra') {
+        await expect(volver).toHaveCount(0);
+        const barra = page.getByRole('navigation', { name: 'Navegación principal' });
+        await barra.getByRole('button', { name: 'Inicio', exact: true }).click();
+      } else {
+        await volver.click();
+      }
       await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
       await expect(page.getByRole('tab', { name: 'Cuenta', exact: true })).toBeVisible();
     });
@@ -125,6 +124,8 @@ test.describe('los accesos de las pestañas de Inicio llegan a su pantalla', () 
 
     const asociadas = page.locator('.home-tab-panel-empty');
     await expect(asociadas.getByText('Todavía no está disponible', { exact: true })).toBeVisible();
+    const accesos = page.locator('.home-accesos-mesa');
+    await expect(accesos.getByRole('button')).toHaveText(['Unirme con código', 'Escanear QR']);
     // D326: la guía vive fuera del panel; Asociadas sigue sin accesos propios.
     await expect(asociadas.getByRole('button')).toHaveCount(0);
   });

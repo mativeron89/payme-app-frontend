@@ -51,7 +51,11 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
     }, longName);
     await page.reload();
     const banda = page.getByRole('banner');
-    await expect(banda.getByRole('img', { name: 'PayMe' })).toBeVisible();
+    await expect(banda.locator('.hdr-saludo')).toHaveText(`Hola, ${primerNombreLargo} 👋`);
+    await expect(banda.locator('.hdr-saludo')).toBeVisible();
+    await expect(banda.locator('.hdr-inicio-marca .hdr-mark')).toBeVisible();
+    await expect(banda.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
+    await expect(banda.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
     await expect(banda).not.toContainText(longName);
     await expect(banda.locator('.hdr-user')).toHaveCount(0);
     await capturar(page, 'v01-nombre-largo-375');

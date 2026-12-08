@@ -91,6 +91,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
     await expect(fila(page)).toBeVisible();
     await expect(fila(page)).toHaveAttribute('aria-expanded', 'false');
     await expect(fila(page)).toHaveText('Unirme con código');
+    await expect(page.locator('.home-accesos-mesa').getByRole('button')).toHaveCount(2);
     await capturar(page, 'unirse-fila-cerrada-375');
     await irEnLaApp(page, '/mesas');
     await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();

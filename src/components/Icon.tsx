@@ -12,6 +12,7 @@ const STROKE = 1.75;
 type Glyph = { d?: string[]; f?: string[] };
 
 const GLYPHS = {
+  qr: { d: ['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z', 'M14 14h3v3h4v4h-3 M14 18v3 M21 14v1'] },
   hash: { d: ['M9.5 4 8 20', 'M16 4l-1.5 16', 'M4.5 9h15', 'M4 15h15'] },
   home: { d: ['M3 10.5 12 3l9 7.5', 'M5.5 9.5V21h13V9.5', 'M9.5 21v-6h5v6'] },
   users: {

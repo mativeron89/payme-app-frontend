@@ -7,11 +7,11 @@ import { useIdioma } from '../i18n/idioma';
 import { api } from '../api';
 import type { HistoryEntry, MovementDetailResponse } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { goBack, navigate } from '../router';
+import { navigate } from '../router';
 import { formatMXN } from '../utils/format';
-import { primerNombre } from '../utils/identity';
+import { fullName, primerNombre } from '../utils/identity';
 import { AppBottomBar, useAccionDelCentro } from '../components/AppBottomBar';
-import { AppHeaderBack } from '../components/AppHeader';
+import { AppHeader } from '../components/AppHeader';
 import { Icon, type IconName } from '../components/Icon';
 import { MemoriaDeCuenta } from '../api/memoriaDeCuenta';
 import { FilaDeslizable } from '../components/FilaDeslizable';
@@ -873,9 +873,9 @@ export function MesasScreen() {
 
   return (
     <div className="screen has-appbar">
-      <AppHeaderBack
+      <AppHeader
+        userName={fullName(session) ?? undefined}
         nombreDePila={primerNombre(session) ?? undefined}
-        onBack={() => goBack('home')}
         unread={unread}
         onBell={() => navigate('avisos')}
       />

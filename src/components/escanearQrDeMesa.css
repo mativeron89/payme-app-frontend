@@ -1,0 +1,22 @@
+/* El aviso comparte la tipografía y los colores de Unirme con código. */
+.escanear-qr .escanear-qr-aviso {
+  margin: 0 0 var(--sp-2);
+}
+
+.home-accesos-mesa {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin: var(--sp-4) var(--sp-4) 0;
+}
+
+.home-accesos-mesa > .unirse-burbuja {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.home-accesos-mesa:has(> .unirse--abierto),
+.home-accesos-mesa:has(> .escanear-qr--error) {
+  grid-template-columns: minmax(0, 1fr);
+}

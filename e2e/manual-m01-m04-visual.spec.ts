@@ -89,7 +89,11 @@ test.describe('M01/M04 · verificación móvil sintética', () => {
   test('cabecera y Avisos conservan alineación, aire y contexto restaurante / ID', async ({ page }) => {
     await page.goto('/#/mesas');
     const banda = page.getByRole('banner');
-    await expect(banda.getByRole('img', { name: 'PayMe' })).toBeVisible();
+    await expect(banda.locator('.hdr-saludo')).toHaveText('Hola, Mati 👋');
+    await expect(banda.locator('.hdr-saludo')).toBeVisible();
+    await expect(banda.locator('.hdr-inicio-marca .hdr-mark')).toBeVisible();
+    await expect(banda.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
+    await expect(banda.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
     await expect(banda.locator('.hdr-user')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Avisos' }).click();

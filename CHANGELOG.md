@@ -2,6 +2,18 @@
 
 Se prueban el área segura y el fondo de la franja superior, el color de «Continuar» y la privacidad del HTML de Bloqueados. Se retira el estilo de la fila anterior. "Continuar" va en negrita como las demás etiquetas de la barra.
 
+## 0.302.0 · 2026-12-06
+
+- En el viaje, «Agregar gasto» se destaca y se retira la explicación del balance.
+- Mesas y Más muestran el saludo, la marca y la campana. Se vuelve a Inicio desde la barra inferior.
+- La burbuja de Inicio dice "Escanear QR".
+
+## 0.301.0 · 2026-12-06
+
+Inicio permite escanear el QR de una mesa con la cámara del teléfono. La foto se lee en el dispositivo. «Unirme con código» sigue disponible arriba. El lector anuncia el error y deja espacio entre el aviso y «Probar de nuevo».
+
+En Inicio, "Unirme con código" y "Escanear QR de la mesa" van una al lado de la otra.
+
 ## 0.300.0 · 2026-12-06
 
 «Escanear» tiene el mismo peso que «Mesas» en la barra inferior. Entre pantallas, la franja de la hora usa el azul marino de PayMe.

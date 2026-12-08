@@ -57,7 +57,7 @@ test.describe('Historial (§1.10)', () => {
       await page.goto('/#/mesas');
 
       await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Volver', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
       await expect(page.getByText('Atajo de demo:', { exact: true })).toHaveCount(0);
 
       // Se afirma el mes y la pertenencia de la mesa más nueva: las otras dos
@@ -95,7 +95,7 @@ test.describe('Historial (§1.10)', () => {
           await ingresar(page); await page.goto('/#/mesas');
           expect(await page.evaluate(() => new Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe(device.zone);
           await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
-          await expect(page.getByRole('button', { name: 'Volver', exact: true })).toBeVisible();
+          await expect(page.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
           await expect(page.getByText('Atajo de demo:', { exact: true })).toHaveCount(0);
           await expect(page.getByRole('heading', { name: fixture.month, exact: true })).toBeVisible();
           await abrirMesesDelHistorial(page);

@@ -94,6 +94,12 @@ test('D245 · la pantalla del viaje: el monto en rojo con «−», «Miembros» 
   await expect(page.getByRole('heading', { name: 'Cancún 2026', level: 1 })).toBeVisible();
   await expect(page.locator('.vjv-monto-deuda')).toHaveText(/^\u2212\$542/);
   await expect(page.getByText('Tu balance', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('¿Qué significa mi balance?', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Es lo que pagaste menos lo que te corresponde/)).toHaveCount(0);
+  await expect(page.getByText(/Al cerrar el viaje se proponen transferencias/)).toHaveCount(0);
+  const agregar = page.getByRole('button', { name: 'Agregar gasto', exact: true });
+  await expect(agregar).toHaveCSS('background-color', 'rgb(16, 30, 59)');
+  await expect(agregar).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(page.getByText('Mariscos El Faro', { exact: true })).toHaveCount(0);
   const miembros = page.getByRole('button', { name: /^Miembros/ });
   await expect(miembros).toHaveAttribute('aria-expanded', 'false');

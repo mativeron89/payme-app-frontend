@@ -5,6 +5,8 @@ import mesas from './MesasScreen.tsx?raw';
 describe('C332 · Unirme con código y la memoria de Mesas', () => {
   it('Inicio importa y monta la burbuja una sola vez', () => {
     expect(inicio).toContain("import { UnirmeConCodigo } from '../components/UnirmeConCodigo'");
+    expect(inicio).toMatch(/<div className="home-accesos-mesa">\s*<UnirmeConCodigo\s*\/>\s*<EscanearQrDeMesa\s*\/>\s*<\/div>/);
+    expect(inicio.match(/<EscanearQrDeMesa\s*\/>/g)).toHaveLength(1);
     expect(inicio.match(/<UnirmeConCodigo\s*\/>/g)).toHaveLength(1);
   });
 

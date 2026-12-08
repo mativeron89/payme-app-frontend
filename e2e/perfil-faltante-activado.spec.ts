@@ -118,7 +118,10 @@ test('Configuración edita nombre/foto y propaga el nombre a reload y otra pesta
   await sibling.goto('/#/mesas');
   const bandaMesas = sibling.getByRole('banner');
   await expect(bandaMesas.locator('.hdr-saludo')).toHaveText('Hola, Renata 👋');
-  await expect(bandaMesas.getByRole('img', { name: 'PayMe' })).toBeVisible();
+  await expect(bandaMesas.locator('.hdr-saludo')).toBeVisible();
+  await expect(bandaMesas.locator('.hdr-inicio-marca .hdr-mark')).toBeVisible();
+  await expect(bandaMesas.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
+  await expect(bandaMesas.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
   await expect(bandaMesas).not.toContainText('Nueva');
 
   const phonePhoto = Buffer.concat([
