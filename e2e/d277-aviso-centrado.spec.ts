@@ -86,7 +86,7 @@ for (const ancho of [375, 390]) {
     test.use({ viewport: { width: ancho, height: 812 } });
 
     for (const caso of [
-      { nombre: 'sin viajes (lo último es Escanear QR)', viajes: false, ultimo: 'escanear-qr' },
+      { nombre: 'sin viajes (lo último es la fila de accesos)', viajes: false, ultimo: 'home-accesos-mesa' },
       { nombre: 'con viajes (lo último es el último viaje)', viajes: true, ultimo: 'home-viajes' },
     ] as const) {
       for (const alto of [912, 812]) {
@@ -115,6 +115,11 @@ for (const ancho of [375, 390]) {
             expect(Math.abs(libreArriba - libreAbajo)).toBeLessThanOrEqual(1);
             expect(libreArriba).toBeGreaterThan(AIRE);
           } else if (caso.viajes) {
+            expect(await page.locator('.scroll').first().evaluate(el => el.scrollTop)).toBe(0);
+            const [codigo, qr] = await page.locator('.unirse-burbuja').evaluateAll(accesos =>
+              accesos.map(el => el.getBoundingClientRect().bottom));
+            expect(Math.abs(codigo - qr), 'borde inferior común de las dos burbujas').toBeLessThanOrEqual(1);
+            expect(m.aviso.arriba - Math.max(codigo, qr)).toBeGreaterThanOrEqual(AIRE);
             // C373 corrige la superposición con Nueva a 812 px de alto con viajes.
             expect(libreArriba).toBeGreaterThanOrEqual(AIRE);
           } else {

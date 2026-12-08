@@ -2,6 +2,8 @@
 
 Inicio permite escanear el QR de una mesa con la cámara del teléfono. La foto se lee en el dispositivo. «Unirme con código» sigue disponible arriba. El lector anuncia el error y deja espacio entre el aviso y «Probar de nuevo».
 
+En Inicio, "Unirme con código" y "Escanear QR de la mesa" van una al lado de la otra.
+
 ## 0.300.0 · 2026-12-06
 
 «Escanear» tiene el mismo peso que «Mesas» en la barra inferior. Entre pantallas, la franja de la hora usa el azul marino de PayMe.

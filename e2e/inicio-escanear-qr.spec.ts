@@ -64,7 +64,8 @@ for (const ancho of [320,375,390]) {
       const qr = page.getByRole('button',{name:'Escanear QR de la mesa',exact:true});
       const a = (await codigo.boundingBox())!, b = (await qr.boundingBox())!;
       expect(a.width).toBe(b.width);
-      expect(a.y+a.height).toBeLessThan(b.y);
+      expect(a.y).toBe(b.y);
+      expect(a.x+a.width).toBeLessThan(b.x);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
       const dir = ancho === 390 && process.env.PAYME_E2E_CAPTURAS;
       const capturar = async (estado: string) => {

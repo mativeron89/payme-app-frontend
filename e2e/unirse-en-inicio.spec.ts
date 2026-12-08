@@ -29,7 +29,7 @@ async function medirFormato(burbuja: Locator) {
     const otra = tarjeta.getBoundingClientRect();
     const invitacion = document.querySelector('section[aria-label="Te invitaron"], section[aria-label="You\'ve been invited"]');
     return {
-      ancho: caja.width, otroAncho: otra.width, x: caja.left, otraX: otra.left,
+      ancho: el.closest('.home-accesos-mesa')!.getBoundingClientRect().width, otroAncho: otra.width, x: caja.left, otraX: otra.left,
       aire: caja.top - otra.bottom, radio: getComputedStyle(el).borderRadius,
       sombra: getComputedStyle(el).boxShadow, sombraTarjeta: getComputedStyle(tarjeta).boxShadow,
       alto: el.querySelector('button')!.getBoundingClientRect().height,

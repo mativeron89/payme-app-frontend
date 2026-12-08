@@ -457,8 +457,10 @@ export function HomeScreen() {
         {tab === 'viajes' && listaDeCerradosAbierta && <ListaDeCerrados conteo={cerradosDeViajes} />}
         {/* D302 · los próximos, debajo de la tarjeta, al tocar «Próximos». */}
         {tab === 'viajes' && listaDeProximosAbierta && <ListaDeProximos viajes={proximos} />}
-        <UnirmeConCodigo />
-        <EscanearQrDeMesa />
+        <div className="home-accesos-mesa">
+          <UnirmeConCodigo />
+          <EscanearQrDeMesa />
+        </div>
         <InvitacionEnInicio lista={invitaciones.lista} cargar={invitaciones.cargar} />
         {/* D363 · 2f · la tarjeta Tutorial va debajo de la invitación pendiente (Q5), y en 4a la mesa de ejemplo
             ocupa su lugar; una mesa abierta real queda debajo, donde siempre. */}

@@ -124,7 +124,7 @@ for (const ancho of [375, 390]) {
         }
         return out;
       });
-      expect(enIntermedios, 'los dos accesos entre las pestañas y los viajes').toEqual(['unirse-burbuja unirse', 'unirse-burbuja escanear-qr']);
+      expect(enIntermedios, 'los dos accesos entre las pestañas y los viajes').toEqual(['home-accesos-mesa']);
       expect(Math.round(g0.top - unirme.bottom)).toBe(28);
       expect(Math.round(g1.top - g0.bottom)).toBe(20);
       // D291 (2a) · «+ Gasto» unido a la tarjeta, a la derecha y a todo su alto (adentro del borde de 1 px); el pendiente,
