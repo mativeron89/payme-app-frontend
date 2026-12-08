@@ -25,13 +25,19 @@ test('AF-AJUSTES10 · Asociadas queda mínima y Mesas centra la marca sin perder
 
   await page.goto('/#/mesas');
   const header = page.getByRole('banner');
-  const marca = header.getByRole('img', { name: 'PayMe' });
+  const marca = header.locator('.hdr-inicio-marca .hdr-mark');
+  const campana = header.getByRole('button', { name: 'Avisos', exact: true });
+  await expect(header.locator('.hdr-saludo')).toBeVisible();
+  await expect(marca).toBeVisible();
+  await expect(campana).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
   await expect(header.locator('.hdr-user')).toHaveCount(0);
   const [banda, logo, bellBox] = await Promise.all([
-    header.boundingBox(), marca.boundingBox(), header.getByRole('button', { name: 'Avisos' }).boundingBox(),
+    header.boundingBox(), marca.boundingBox(), campana.boundingBox(),
   ]);
   expect(Math.abs(logo!.x + logo!.width / 2 - banda!.x - banda!.width / 2)).toBeLessThanOrEqual(2);
   expect(bellBox?.width).toBeGreaterThanOrEqual(44);
+  expect(bellBox?.height).toBeGreaterThanOrEqual(44);
   await capturar(page, 'u03-u07-header-mesas');
 });
 

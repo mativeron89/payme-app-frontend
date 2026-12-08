@@ -39,24 +39,20 @@ async function acreditarCamara(page: Page): Promise<void> {
 async function acreditar(
   page: Page,
   nombre: string,
+  banda: 'secundaria' | 'inicio' | 'principal' = 'secundaria',
   titleCard = true,
   titlePadding = { top: '16px', right: '18px', bottom: '16px', left: '18px' },
   titleJustify: 'center' | 'flex-start' = 'center',
-  /**
-   * C318 · D1034 · el Inicio lleva el saludo «Hola, {nombre} 👋» junto al logo centrado: ahí se mide el
-   * saludo (mismo arranque a 16 px, centrado en la fila, antes de la campana). En las secundarias se mide la marca centrada sin identidad (D1088).
-   */
-  identidadDeLaBanda: 'logo' | 'saludo' = 'logo',
 ): Promise<void> {
   const app = page.locator('.app');
   await expect(app).toBeVisible();
   const header = page.locator('.screen > .hdr').first();
   const nav = page.getByRole('navigation', { name: 'Navegación principal' });
   const fab = nav.locator('.appbar-fab');
-  const mark = header.locator('.hdr-mark');
+  const conSaludoPrincipal = banda !== 'secundaria';
+  const mark = header.locator(banda === 'principal' ? '.hdr-inicio-marca .hdr-mark' : '.hdr-mark');
   const identity = header.locator('.hdr-user').first();
   const bell = header.locator('.hdr-bell');
-  const conSaludo = identidadDeLaBanda === 'saludo';
   const saludo = header.locator('.hdr-saludo');
   const fila = header.locator('.hdr-row').first();
   const [box, headerBox, navBox, fabBox, markBox, bellBox] = await Promise.all([
@@ -66,7 +62,7 @@ async function acreditar(
   ]);
   expect(box?.width).toBe(390);
   expect(box?.height).toBe(844);
-  if (conSaludo) expect(headerBox?.height).toBe(154);
+  if (conSaludoPrincipal) expect(headerBox?.height).toBe(154);
   else expect(headerBox!.height).toBeLessThan(154);
   expect(navBox?.height).toBe(64);
   if (fabBox) {
@@ -77,20 +73,27 @@ async function acreditar(
   } else {
     expect((await page.locator('.appbar-continuar').boundingBox())!.width).toBeGreaterThan(340);
   }
-  if (conSaludo) {
+  await expect(identity).toHaveCount(0);
+  if (banda !== 'inicio') {
+    expect(markBox?.height).toBe(34);
+    expect(Math.abs(markBox!.x + markBox!.width / 2 - headerBox!.x - headerBox!.width / 2)).toBeLessThanOrEqual(2);
+  }
+  if (banda === 'principal') {
+    await expect(saludo).toBeVisible();
+    await expect(mark).toHaveText('PayMe');
+    await expect(header.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
+  }
+  if (conSaludoPrincipal) {
     await expect(mark).toBeVisible();
-    await expect(identity).toHaveCount(0);
     const [saludoBox, filaBox] = await Promise.all([saludo.boundingBox(), fila.boundingBox()]);
     expect(saludoBox?.x).toBe(16);
-    expect(filaBox?.height).toBe(34);
+    expect(filaBox?.height).toBe(banda === 'inicio' ? 34 : 44);
     expect(Math.abs(((saludoBox?.y ?? 0) + (saludoBox?.height ?? 0) / 2) - ((filaBox?.y ?? 0) + (filaBox?.height ?? 0) / 2)))
       .toBeLessThanOrEqual(1);
     expect((saludoBox?.x ?? 0) + (saludoBox?.width ?? 0)).toBeLessThanOrEqual(bellBox?.x ?? 0);
   } else {
-    await expect(identity).toHaveCount(0);
     await expect(mark).toHaveAccessibleName('PayMe');
-    expect(markBox?.height).toBe(34);
-    expect(Math.abs(markBox!.x + markBox!.width / 2 - headerBox!.x - headerBox!.width / 2)).toBeLessThanOrEqual(2);
   }
   expect(bellBox?.width).toBeGreaterThanOrEqual(44);
   expect(bellBox?.height).toBeGreaterThanOrEqual(44);
@@ -166,7 +169,7 @@ async function declararCorteYRecargar(page: import('@playwright/test').Page): Pr
 test('las diez superficies aprobadas quedan medidas a 390 × 844 (el corte deja fuera pago y comprobante)', async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.8088; });
   await ingresar(page);
-  await acreditar(page, '01-inicio', false, undefined, undefined, 'saludo');
+  await acreditar(page, '01-inicio', 'inicio', false);
   const cuentaTab = page.getByRole('tab', { name: 'Cuenta', exact: true });
   await expect(cuentaTab).toHaveCSS('height', '40px');
   await expect(cuentaTab).toHaveCSS('padding-left', '8px');
@@ -272,10 +275,10 @@ test('las diez superficies aprobadas quedan medidas a 390 × 844 (el corte deja 
   await expect.poll(() => filaConfiguracion.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
   await expect(page.locator('.config-card').getByText('Idioma', { exact: true }).locator('..').locator('svg')).toHaveCount(1);
-  await acreditar(page, '10-configuracion');
+  await acreditar(page, '10-configuracion', 'principal');
   await page.goto('/#/mesas');
   await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
-  await acreditar(page, '11-historial');
+  await acreditar(page, '11-historial', 'principal');
   await page.goto('/#/estadisticas');
   await expect(page.getByRole('heading', { name: 'Mis estadísticas', exact: true })).toBeVisible();
   // D479/D482 · Claude Design 0.261: la misma tarjeta de título en cargando y con datos (el título y,
