@@ -67,7 +67,7 @@ for (const caso of [
     await expect(titulo).toBeVisible();
     await expect(titulo).toHaveCSS('background-color', 'rgb(255, 255, 255)'); // D285 se conserva.
     await expect(titulo).toHaveCSS('border-color', 'rgb(227, 233, 240)');
-    await expect(page.locator('.hdr-back')).toHaveCSS('font-size', '15px');
+    await expect(page.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
     const banda = page.locator('.screen > .hdr');
     await expect(banda).toHaveCSS('padding-top', `${14 + caso.top}px`);
     const caja = (await banda.boundingBox())!;
@@ -106,5 +106,9 @@ for (const caso of [
     expect(contenido.horizontal).toBeLessThanOrEqual(0);
     expect(contenido.ultimoAbajo).toBeLessThanOrEqual(contenido.circuloArriba - 11);
     await captura(page, info, `d310-largo-${caso.ancho}`);
+
+    await page.getByRole('button', { name: 'Mis permisos', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Mis permisos', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Volver', exact: true })).toHaveCSS('font-size', '15px');
   });
 }

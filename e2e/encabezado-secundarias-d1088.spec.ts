@@ -2,33 +2,37 @@ import { expect, test, type Page } from '@playwright/test';
 import { ingresar, irEnLaApp, relojFueraDeLasFechasDeLosViajes } from './_app';
 
 const banda = (page: Page) => page.locator('header.hdr');
-const marca = (page: Page) => banda(page).getByRole('img', { name: 'PayMe', exact: true });
+const marca = (page: Page, principal: boolean) => principal
+  ? banda(page).locator('.hdr-inicio-marca .hdr-mark')
+  : banda(page).getByRole('img', { name: 'PayMe', exact: true });
 
-async function centrada(page: Page) {
-  await expect(marca(page)).toBeVisible();
-  const [b, m] = await Promise.all([banda(page).boundingBox(), marca(page).boundingBox()]);
+async function centrada(page: Page, principal: boolean) {
+  await expect(marca(page, principal)).toBeVisible();
+  const [b, m] = await Promise.all([banda(page).boundingBox(), marca(page, principal).boundingBox()]);
   expect(Math.abs(m!.x + m!.width / 2 - b!.x - b!.width / 2)).toBeLessThanOrEqual(2);
 }
 
-async function comprobar(page: Page, titulo: string | RegExp, captura?: string) {
+async function comprobar(page: Page, titulo: string | RegExp, captura?: string, principal = false) {
   await expect(page.getByRole('heading', { name: titulo, exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await expect(marca(page)).toHaveText('PayMe');
-  await expect(marca(page)).toHaveCSS('font-size', '20px');
-  await expect(marca(page).locator('svg')).toHaveCount(0);
+  await expect(marca(page, principal)).toHaveText('PayMe');
+  await expect(marca(page, principal)).toHaveCSS('font-size', '20px');
+  await expect(marca(page, principal).locator('svg')).toHaveCount(0);
   await expect(banda(page).locator('.hdr-saludo')).toHaveText('Hola, Mati 👋');
   // Incluye nodos ocultos y atributos de accesibilidad.
   expect(await banda(page).evaluate(el => el.outerHTML)).not.toMatch(/Verón|payme_mx_mati/);
-  await centrada(page);
+  await centrada(page, principal);
   const volver = banda(page).getByRole('button', { name: 'Volver', exact: true });
-  await expect(volver).toBeVisible();
+  await expect(volver).toHaveCount(principal ? 0 : 1);
+  const primerControl = principal ? banda(page).getByRole('button', { name: /^Avisos/ }) : volver;
+  await expect(primerControl).toBeVisible();
   if (captura && process.env.PAYME_E2E_CAPTURAS) {
     await page.screenshot({ path: `${process.env.PAYME_E2E_CAPTURAS}/${captura}.png`, animations: 'disabled' });
   }
   // Entrar por teclado desde el comienzo de la banda, sea cual sea el foco que dejó la ruta anterior.
   await banda(page).evaluate(el => { el.tabIndex = -1; el.focus(); el.removeAttribute('tabindex'); });
   await page.keyboard.press('Tab');
-  await expect(volver).toBeFocused();
+  await expect(primerControl).toBeFocused();
 }
 
 test('D1094 · Viajes, Estadísticas, Pagos, Más, Avisos y la mesa', async ({ page }) => {
@@ -58,7 +62,7 @@ test('D1094 · Viajes, Estadísticas, Pagos, Más, Avisos y la mesa', async ({ p
   await irEnLaApp(page, '/pagos');
   await comprobar(page, 'Mis pagos');
   await irEnLaApp(page, '/mas');
-  await comprobar(page, 'Configuración', 'mas');
+  await comprobar(page, 'Configuración', 'mas', true);
   await banda(page).getByRole('button', { name: /^Avisos/ }).click();
   await comprobar(page, 'Avisos');
   await expect(banda(page).getByRole('img', { name: 'Estás en Avisos' })).toBeVisible();
@@ -82,22 +86,22 @@ for (const ancho of [320, 375, 390]) {
           document.documentElement.style.setProperty('--fs-body', valor === '200%' ? '32px' : '16px');
         }, escala);
         await expect(banda(page).locator('.hdr-saludo')).toHaveCSS('font-size', escala === '200%' ? '32px' : '16px');
-        await centrada(page);
+        await centrada(page, ruta === '/mas');
         const sinCampana = await page.addStyleTag({ content: '.hdr-bell { display: none; }' });
         await expect(campana).toBeHidden();
-        await centrada(page);
+        await centrada(page, ruta === '/mas');
         await sinCampana.evaluate(el => { el.parentNode?.removeChild(el); });
       }
     }
   });
 }
 
-test('D1094 · cuatro toques en la marca de Más la dejan quieta y el quinto abre el diagnóstico', async ({ page }) => {
+test('D1094 · cuatro toques en el saludo de Más dejan la pantalla quieta y el quinto abre el diagnóstico', async ({ page }) => {
   await ingresar(page);
   await irEnLaApp(page, '/mas');
   const panel = page.getByRole('dialog', { name: 'Diagnóstico de pantalla' });
-  for (let i = 0; i < 4; i++) await marca(page).click();
+  for (let i = 0; i < 4; i++) await banda(page).locator('.hdr-saludo').click();
   await expect(panel).toHaveCount(0);
-  await marca(page).click();
+  await banda(page).locator('.hdr-saludo').click();
   await expect(panel).toBeVisible();
 });

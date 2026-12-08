@@ -7,11 +7,8 @@
 .guia-cerrar { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; background: transparent; border: 0; border-radius: 12px; color: var(--text); cursor: pointer; }
 .guia-carga { position: fixed; z-index: 180; top: 25%; left: 5%; width: 90%; box-sizing: border-box; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
 .guia-carga button { min-height: 44px; }
-.ayuda-contextual { color: var(--text-muted); font-size: 14px; line-height: 1.5; margin: 4px 0 12px; }
-.ayuda-contextual summary { min-height: 44px; padding: 10px 0; box-sizing: border-box; color: var(--action); cursor: pointer; font-weight: 600; }
-.ayuda-contextual p { margin: 0 0 8px; }
 .ux-siguiente { margin: 0 0 12px; color: var(--text-muted); font-size: 14px; line-height: 1.5; }
-.ayuda-acceso :focus-visible, .ayuda-contextual summary:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+.ayuda-acceso :focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
 /* D363 · 2f · la tarjeta «Tutorial» de Inicio, con el estilo de la burbuja del viaje (`.viaje-tarjeta`):
    blanca, radio 22, borde 1 px, alto 96; el cuadro de 64 con radio 18 y el ícono de 28; «Tutorial» 20/700;
    la ✕ roja de 18 con 44 de toque, arriba a la derecha. */

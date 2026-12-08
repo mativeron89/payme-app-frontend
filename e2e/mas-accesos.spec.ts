@@ -92,7 +92,7 @@ test.describe('los accesos de Más', () => {
     await conRielApagado(page);
     await ingresar(page);
     await page.goto('/#/mas');
-    await expect(page.getByRole('button', { name: 'Volver', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
 
     /**
      * 🔴 **D-R23 · EL TESTIGO POSITIVO, y ahora sí es de la misma capability.**

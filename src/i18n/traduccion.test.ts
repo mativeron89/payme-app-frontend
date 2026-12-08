@@ -347,6 +347,10 @@ const HUERFANAS_CONOCIDAS_SIN_ENVOLVER = [
   'Tu banco no autorizó la operación.',
   'Tu banco pudo haber autorizado la garantía; todavía la estamos verificando.',
   'Tu propina',
+  // D1122 · la ayuda del balance salió del viaje. Sus traducciones se conservan para el empalme de ramas.
+  '¿Qué significa mi balance?',
+  'Es lo que pagaste menos lo que te corresponde consumir. A favor: pusiste de más. En negativo: te falta cubrir esa parte. Puede cambiar mientras cargan gastos o eligen consumos.',
+  'Al cerrar el viaje se proponen transferencias entre personas. PayMe no mueve ese dinero: el pago y su confirmación se hacen por separado.',
   // D387 retira la pantalla D; se conservan sus traducciones históricas (orden, EN sólo agrega dos claves).
   'Ver mis ítems', '¡Te sumaste a la mesa!',
   'Ver mesa', 'Ya sabemos cómo quedó: puedes reenviarla tal cual desde el botón de abajo.',

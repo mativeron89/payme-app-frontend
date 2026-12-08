@@ -1,5 +1,4 @@
 import { ManijaDeLaHoja } from '../../components/ManijaDeLaHoja';
-import { AyudaDeBalance } from '../../ayuda/AyudaContextual';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../../api';
@@ -791,12 +790,11 @@ function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onNotas, fotoDe }
       <DesplegableMiembros miembros={v.miembros} fotoDe={fotoDe} />
       {/* D250 · escanear es el círculo de la cámara de la barra; «Carga manual» queda sola, a todo el ancho. */}
       <div className="vjv-acciones vjv-acciones-una">
-        <button type="button" data-guia="agregar-gasto" className="btn btn-ghost" onClick={onCargaManual}>
+        <button type="button" data-guia="agregar-gasto" className="btn btn-primary" onClick={onCargaManual}>
           <Icon name="pencil" size={20} />
           {t('Agregar gasto')}
         </button>
       </div>
-      <AyudaDeBalance />
       <button type="button" data-guia="balance" className="vj-card vjv-ver-balance" onClick={onVerBalance}>
         <span>{t('Ver balance del viaje')}</span>
         <Icon name="chevron-down" size={18} className="vjv-chev" />

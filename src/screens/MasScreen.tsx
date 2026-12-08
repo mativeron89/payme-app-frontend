@@ -9,14 +9,14 @@ import { useIdioma } from '../i18n/idioma';
 import { resetDemo } from '../api/mock/store';
 import { useAuth } from '../auth/AuthContext';
 import { AppBottomBar } from '../components/AppBottomBar';
-import { AppHeaderBack } from '../components/AppHeader';
+import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { ProfileIdentityEditor } from '../components/ProfileIdentityEditor';
 import { goBack, navigate, useRoute } from '../router';
 import { useWalletRail } from '../api/walletRail';
 import { accountRailView, corteDePagosView } from '../api/releaseGates';
 import { useMoneyRail } from '../api/moneyRail';
-import { primerNombre } from '../utils/identity';
+import { fullName, primerNombre } from '../utils/identity';
 import { useProfileIdentityCapability } from '../api/privateFeatures';
 import { useSocialAuthCapability } from '../api/socialAuth';
 import { CuentasConectadas } from './CuentasConectadas';
@@ -99,7 +99,7 @@ export function MasScreen() {
 
   return (
     <div className="screen has-appbar config-screen">
-      <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={() => goBack('home')} />
+      <AppHeader userName={fullName(session) ?? undefined} nombreDePila={primerNombre(session) ?? undefined} />
       <div className="title-card">
         <FilaDeTitulo icono="engranaje">
           <h1 className="title-card-title">{t('Configuración')}</h1>

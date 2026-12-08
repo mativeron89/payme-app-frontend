@@ -79,7 +79,14 @@ for (const ancho of [320, 375, 390]) {
         await comprobar(page, nombre, false, tab.toLowerCase());
       }
 
-      for (const ruta of ['mesas', 'mas', 'pagos', 'estadisticas', 'mesa/PA-2847']) {
+      for (const ruta of ['mesas', 'mas']) {
+        await page.goto('/' + ruta);
+        await comprobar(page, nombre, false, ruta);
+        await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Inicio', exact: true }).click();
+        await expect(page.getByRole('tab', { name: 'Cuenta', exact: true })).toBeVisible();
+      }
+
+      for (const ruta of ['pagos', 'estadisticas', 'mesa/PA-2847']) {
         await page.goto('/' + ruta);
         await comprobar(page, nombre, true, ruta.split('/')[0]!);
         await page.locator('header.hdr').getByRole('button', { name: 'Volver', exact: true }).click();
