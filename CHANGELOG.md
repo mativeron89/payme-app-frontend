@@ -2,6 +2,7 @@
 
 - En el viaje, «Agregar gasto» se destaca y se retira la explicación del balance.
 - Mesas y Más muestran el saludo, la marca y la campana. Se vuelve a Inicio desde la barra inferior.
+- La burbuja de Inicio dice "Escanear QR".
 
 ## 0.301.0 · 2026-12-06
 

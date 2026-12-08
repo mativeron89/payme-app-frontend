@@ -54,7 +54,7 @@ import { EN_VIAJES_TICKET } from './viajes/ticket';
 import { EN_VIAJES_VIAJE } from './viajes/viaje';
 
 export const EN: Record<string, string> = {
-  'Escanear QR de la mesa': 'Scan the table QR',
+  'Escanear QR': 'Scan QR',
   'Leyendo el QR…': 'Reading the QR…',
   'Ese QR no es de una mesa de PayMe.': "That QR isn't from a PayMe table.",
   'No pudimos leer el QR. Saca otra foto con el QR entero y buena luz.': "We couldn't read the QR. Take another photo with the whole QR and good light.",

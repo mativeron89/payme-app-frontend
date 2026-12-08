@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { ingresar } from './_app';
 
 const etiquetas = {
-  es: ['Unirme con código', 'Escanear QR de la mesa'],
-  en: ['Join with a code', 'Scan the table QR'],
+  es: ['Unirme con código', 'Escanear QR'],
+  en: ['Join with a code', 'Scan QR'],
 } as const;
 
 async function medir(page: Page) {
@@ -43,7 +43,7 @@ async function verificarFormato(page: Page, columna: boolean) {
   }
 }
 
-for (const [width, height] of [[320, 568], [375, 812], [390, 844]]) {
+for (const [width, height] of [[320, 568], [360, 800], [375, 812], [390, 844]]) {
   for (const idioma of ['es', 'en'] as const) {
     test(`Accesos de mesa a ${width} × ${height} en ${idioma}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -86,7 +86,7 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844]]) {
           expect(m.alto).toBeGreaterThanOrEqual(44);
           expect(m.ancho).toBeGreaterThanOrEqual(44);
           expect(m.filas).toBeGreaterThan(0);
-          expect(m.filas).toBeLessThanOrEqual(2);
+          expect(m.filas).toBeLessThanOrEqual(idioma === 'es' && width >= 360 ? 1 : 2);
           expect(m.enteras).toBe(true);
           expect(m.desborde).toBeLessThanOrEqual(1);
           expect(m.elipsis).toBe(false);

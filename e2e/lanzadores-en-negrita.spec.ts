@@ -53,7 +53,7 @@ for (const ancho of [375, 390] as const) {
       await page.addInitScript(() => localStorage.setItem('payme.app.mock.money_rail.v1', 'disabled'));
       await ingresar(page);
       await expect(page.getByRole('button', { name: 'Ver pagos', exact: true })).toBeVisible();
-      enNegrita(await lanzadores(page), ['Ver pagos', 'Ver perfil', 'Unirme con código', 'Escanear QR de la mesa'], ancho);
+      enNegrita(await lanzadores(page), ['Ver pagos', 'Ver perfil', 'Unirme con código', 'Escanear QR'], ancho);
       await capturar(page, 'cuenta');
       await page.getByRole('button', { name: 'Ver pagos', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Mesas', exact: true, level: 1 })).toBeVisible();
@@ -66,14 +66,14 @@ for (const ancho of [375, 390] as const) {
       await ingresar(page);
       // «Ver tarjetas» llega con la config: se espera a que esté, para medir las tres.
       await expect(page.getByRole('button', { name: 'Ver tarjetas', exact: true })).toBeVisible();
-      enNegrita(await lanzadores(page), ['Ver tarjetas', 'Ver pagos', 'Ver perfil', 'Unirme con código', 'Escanear QR de la mesa'], ancho);
+      enNegrita(await lanzadores(page), ['Ver tarjetas', 'Ver pagos', 'Ver perfil', 'Unirme con código', 'Escanear QR'], ancho);
     });
 
     test('la misma tarjeta en Inicio › Estadísticas: «Ver mis estadísticas» en negrita', async ({ page }) => {
       await ingresar(page);
       await page.getByRole('tab', { name: 'Estadísticas', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Ver mis estadísticas', exact: true })).toBeVisible();
-      enNegrita(await lanzadores(page), ['Ver mis estadísticas', 'Unirme con código', 'Escanear QR de la mesa'], ancho);
+      enNegrita(await lanzadores(page), ['Ver mis estadísticas', 'Unirme con código', 'Escanear QR'], ancho);
     });
 
     test('Inicio › Viajes ya lo estaba (D255): sigue en negrita', async ({ page }) => {
@@ -83,7 +83,7 @@ for (const ancho of [375, 390] as const) {
       await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Crear viaje', exact: true })).toBeVisible();
       // D302 · con «Próximos» entre los dos.
-      enNegrita(await lanzadores(page), ['Crear viaje', 'Próximos', 'Cerrados', 'Unirme con código', 'Escanear QR de la mesa'], ancho);
+      enNegrita(await lanzadores(page), ['Crear viaje', 'Próximos', 'Cerrados', 'Unirme con código', 'Escanear QR'], ancho);
     });
 
     test('la misma tarjeta en Amigos: «Nuevo amigo» y, en Grupos, «Nuevo grupo»', async ({ page }) => {

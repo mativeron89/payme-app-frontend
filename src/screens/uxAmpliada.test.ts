@@ -65,7 +65,7 @@ describe('UX ampliada', () => {
   });
   it('conserva las dos etiquetas de los accesos de Inicio en EN', () => {
     expect(traducir('Unirme con código', 'en')).toBe('Join with a code');
-    expect(traducir('Escanear QR de la mesa', 'en')).toBe('Scan the table QR');
+    expect(traducir('Escanear QR', 'en')).toBe('Scan QR');
   });
   it('K23 · 403,409,410 neutros; solicitudes llenas distintas; red reintentable', () => {
     for (const status of [403,409,410]) {
