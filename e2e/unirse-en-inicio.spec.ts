@@ -41,8 +41,8 @@ async function medirFormato(burbuja: Locator) {
   expect(Math.abs(m.x - m.otraX)).toBeLessThanOrEqual(1);
   expect(Math.abs(m.aire - 16)).toBeLessThanOrEqual(1);
   expect(m.radio).toBe('22px');
-  expect(m.sombra).not.toBe('none');
-  expect(m.sombra).toBe(m.sombraTarjeta);
+  expect(m.sombraTarjeta).toBe('rgba(16, 30, 59, 0.1) 0px 4px 16px 0px');
+  expect(m.sombra).toBe(`rgb(203, 213, 225) 0px 3px 0px 0px, ${m.sombraTarjeta}`);
   expect(m.alto).toBeGreaterThanOrEqual(84);
   expect(m.antesDeMesa).toBe(true);
   expect(m.aireInvitacion).toBeGreaterThanOrEqual(16);
