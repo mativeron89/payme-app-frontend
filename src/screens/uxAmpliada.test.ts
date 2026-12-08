@@ -63,7 +63,7 @@ describe('UX ampliada', () => {
       expect(s).toContain("t('Revisar de nuevo')");
     }
   });
-  it('conserva las dos etiquetas de los accesos de Inicio en inglés', () => {
+  it('conserva las dos etiquetas de los accesos de Inicio en EN', () => {
     expect(traducir('Unirme con código', 'en')).toBe('Join with a code');
     expect(traducir('Escanear QR de la mesa', 'en')).toBe('Scan the table QR');
   });
