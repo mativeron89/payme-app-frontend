@@ -7,6 +7,7 @@ import { api } from '../../api';
 import { MockApiError } from '../../api/mock/mockApi';
 import { IdiomaProvider, traducir } from '../../i18n/idioma';
 import type { DetalleViaje, MiembroViaje, TicketEnViaje, TransferenciaViaje, VistaPreviaCierre } from '../../api/viajes';
+import { ConfiguracionDelViaje } from './ConfiguracionDelViaje';
 import { BalanceVista, LugarAgrupado, PestanasDeBalance } from './BalanceScreen';
 import { agruparConsumos } from './consumosPorLugar';
 import {
@@ -715,6 +716,31 @@ describe('K1 · cerrar y salir: espera y un solo POST por confirmación', () => 
     expect(enviar).toHaveBeenCalledTimes(1);
   });
 });
+it.each([
+  ['cerrado', 'Este viaje ya se cerró.'],
+  ['no_creador', 'Sólo quien creó el viaje puede cerrarlo.'],
+  ['salida', 'Saliste de Cancún 2026.'],
+] as const)('aviso tras confirmar · %s', async (caso, mensaje) => {
+  let ahora = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => ahora);
+  vi.spyOn(api, 'getViaje').mockResolvedValue(viaje());
+  vi.spyOn(api, 'getCierreDeViaje').mockImplementation(() => new Promise(() => {}));
+  if (caso === 'salida') vi.spyOn(api, 'salirDeViaje').mockResolvedValue(undefined);
+  else vi.spyOn(api, 'cerrarViaje').mockRejectedValue(caso === 'cerrado'
+    ? new MockApiError(409, 'viaje_not_open') : new MockApiError(403, 'viaje_not_creator'));
+
+  const m = montarPrueba(() => ViajeScreen({ viajeId: 'v-1' }), listo(viaje()));
+  (m.componente(ViajeVista).props.onConfiguracion as () => void)();
+  m.render();
+  const config = m.componente(ConfiguracionDelViaje);
+  (config.props[caso === 'salida' ? 'onSalirDelViaje' : 'onCerrarViaje'] as () => void)();
+  m.render();
+  ahora += 350;
+  (m.componente(caso === 'salida' ? HojaSalirVista : HojaCerrarVista).props.onConfirmar as () => void)();
+  await microtareas();
+  expect(avisosPrueba).toHaveBeenCalledExactlyOnceWith(mensaje, { sobreLaBarra: true });
+});
+
 describe('reintento tras fallar al cerrar o salir del viaje', () => {
   it.each(['cerrar', 'salir'] as const)('%s libera el envío después del error', async accion => {
     let ahora = 1000;
@@ -733,6 +759,7 @@ describe('reintento tras fallar al cerrar o salir del viaje', () => {
       await microtareas();
       m.render();
       expect(enviar).toHaveBeenCalledTimes(intento);
+      expect(avisosPrueba).toHaveBeenNthCalledWith(intento, 'No pudimos guardarlo. Prueba de nuevo.', { sobreLaBarra: true });
       expect(m.componente(accion === 'cerrar' ? HojaCerrarVista : HojaSalirVista).props.enviando).toBe(false);
     }
   });
@@ -769,7 +796,12 @@ describe('K3 · aviso al confirmar Recibí', () => {
     (m.boton(idioma === 'es' ? 'Sí, recibí' : 'Yes, I received it').props.onClick as () => void)(); await microtareas();
     const listoTexto = idioma === 'es' ? 'Listo, quedó guardado' : "Done, it's saved";
     if (resultado === 'exito') expect(avisosPrueba).toHaveBeenCalledExactlyOnceWith(listoTexto, { sobreLaBarra: true });
-    else { expect(avisosPrueba.mock.calls.map(([texto]) => texto)).not.toContain(listoTexto); expect(avisosPrueba).toHaveBeenCalledTimes(1); }
+    else {
+      const mensaje = resultado === 'cerrado'
+        ? traducir('{0} quedó cerrado. Todos pagaron y ya está en Cerrados.', idioma, 'Cancún 2026')
+        : traducir('No pudimos guardarlo. Prueba de nuevo.', idioma);
+      expect(avisosPrueba).toHaveBeenCalledExactlyOnceWith(mensaje, { sobreLaBarra: true });
+    }
   });
 });
 

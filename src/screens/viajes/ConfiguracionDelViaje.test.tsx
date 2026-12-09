@@ -272,7 +272,7 @@ describe('🔴 D279 · Configuración con `viaje_version=8`: el botón para quie
 
   it('🔴 cerrar sin haberlo creado (la pantalla quedó vieja): sin pantalla de error, el aviso y el viaje de nuevo', () => {
     const fuente = readFileSync(new URL('./ViajeScreen.tsx', import.meta.url), 'utf8');
-    expect(fuente).toMatch(/e\.tipo === 'no_creador'\) \{[^}]*setHoja\(null\);[^}]*toast\(t\('Sólo quien creó el viaje puede cerrarlo\.'\)\);[^}]*void refrescar\(\);/);
+    expect(fuente).toMatch(/e\.tipo === 'no_creador'\) \{[^}]*setHoja\(null\);[^}]*toast\(t\('Sólo quien creó el viaje puede cerrarlo\.'\), \{ sobreLaBarra: true \}\);[^}]*void refrescar\(\);/);
   });
 });
 

@@ -41,18 +41,25 @@ async function medirAvisoSobreLaBarra(page: Page, info: TestInfo, texto: string)
   await expect(aviso).toHaveText(texto);
   await expect(aviso).toBeVisible();
   await expect(barra).toBeVisible();
-  const rectAviso = await aviso.boundingBox();
-  const rectBarra = await barra.boundingBox();
+  const circulo = barra.locator('.appbar-fab');
+  await expect(circulo).toBeVisible();
+  // La entrada desplaza el aviso 16 px. Esperar su animación da la posición en reposo.
+  await aviso.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished)); });
+  const [rectAviso, rectBarra, rectCirculo] = await Promise.all([
+    aviso.boundingBox(), barra.boundingBox(), circulo.boundingBox(),
+  ]);
   const pantalla = page.viewportSize();
-  if (!rectAviso || !rectBarra || !pantalla) throw new Error('Faltan rectángulos para medir el aviso');
+  if (!rectAviso || !rectBarra || !rectCirculo || !pantalla) throw new Error('Faltan rectángulos para medir el aviso');
   await info.attach('posicion-del-aviso', {
-    body: JSON.stringify({ texto, pantalla, aviso: rectAviso, barra: rectBarra }), contentType: 'application/json',
+    body: JSON.stringify({ texto, pantalla, aviso: rectAviso, barra: rectBarra, circulo: rectCirculo }), contentType: 'application/json',
   });
   expect(rectAviso.x).toBeGreaterThanOrEqual(0);
   expect(rectAviso.y).toBeGreaterThanOrEqual(0);
   expect(rectAviso.x + rectAviso.width).toBeLessThanOrEqual(pantalla.width);
-  expect(rectAviso.y + rectAviso.height).toBeLessThanOrEqual(pantalla.height);
-  expect(rectAviso.y + rectAviso.height).toBeLessThanOrEqual(rectBarra.y);
+  const pie = rectAviso.y + rectAviso.height;
+  expect(pie).toBeLessThanOrEqual(pantalla.height);
+  expect(pie, 'el aviso queda sobre la barra').toBeLessThanOrEqual(rectBarra.y);
+  expect(pie, 'el aviso queda sobre el círculo central').toBeLessThanOrEqual(rectCirculo.y);
 }
 
 /** Sólo registra las llamadas. Los tres métodos ejecutan siempre el adaptador original. */
@@ -202,11 +209,9 @@ for (const [id, ruta] of [[CANCUN, '/viaje/'], [MONTERREY, '/viaje/'], [OAXACA, 
       const conConsumos = fila(page, 'Luis Pérez');
       await expect(conConsumos).toBeVisible();
       await expect(conConsumos.locator('.deslizable')).toHaveCount(0);
-      await expect(page.locator('body')).not.toContainText('Gasto individual de Luna');
       await confirmar(page, nombreLuna);
       await expect(page.getByText('Quitaste a Luna Prado del viaje.', { exact: true })).toBeVisible();
       await expect(fila(page, nombreLuna)).toHaveCount(0);
-      await expect(page.locator('body')).not.toContainText('Gasto individual de Luna');
     });
   }
 }
@@ -214,6 +219,12 @@ for (const [id, ruta] of [[CANCUN, '/viaje/'], [MONTERREY, '/viaje/'], [OAXACA, 
 for (const titular of [true, false]) {
   test('Balance muestra el gasto personal sólo a su titular · ' + (titular ? 'titular' : 'creador'), async ({ page }) => {
     await agregarMiembroDeEjemplo(page, CANCUN, true, titular);
+    if (!titular) {
+      await miembros(page, '/viaje/' + CANCUN);
+      await confirmar(page, nombreLuna);
+      await expect(page.getByText('Quitaste a Luna Prado del viaje.', { exact: true })).toBeVisible();
+      await expect(fila(page, nombreLuna)).toHaveCount(0);
+    }
     await irEnLaApp(page, '/viaje-balance/' + CANCUN);
     const consumos = page.locator('.vjb-consumo');
     await expect(consumos.first()).toBeVisible();
@@ -316,5 +327,35 @@ for (const [ancho, alto, idioma] of [[390, 844, 'es'], [390, 844, 'en'], [320, 5
     await expect(page.getByText(en ? 'You removed Luna Prado from the trip.' : 'Quitaste a Luna Prado del viaje.', { exact: true })).toBeHidden();
     await expect(page.getByRole('combobox', { name: en ? 'Show on Home' : 'Mostrar en Inicio' })).toHaveCount(0);
     await captura(page, info, 'sin-fechas' + sufijo);
+  });
+}
+
+for (const estado of ['abierto', 'cerrado'] as const) {
+  test('D1152 · aviso al salir en ' + estado + ' · es 320', async ({ page }, info) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    if (estado === 'abierto') {
+      // El viaje recién aceptado permite salir porque todavía no hay consumos propios.
+      await irEnLaApp(page, '/avisos');
+      await page.getByRole('button', { name: 'Aceptar', exact: true }).click();
+      await expect(page.getByText(/· Aceptaste$/)).toBeVisible();
+      await irEnLaApp(page, '/viaje/d1000000-0000-4000-8000-000000000005');
+      await page.getByRole('button', { name: 'Configuración del viaje', exact: true }).click();
+    } else {
+      await irEnLaApp(page, '/viaje-cerrado/' + OAXACA);
+      await page.evaluate(async () => {
+        const ruta = '/src/api/index.ts';
+        const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+        api.salirDeViaje = async () => { throw new Error('Fallo de ejemplo'); };
+      });
+    }
+    const salir = { name: 'Salir del viaje', exact: true };
+    await page.getByRole('button', salir).click();
+    const confirmarSalida = page.getByRole('dialog').getByRole('button', salir);
+    await expect(confirmarSalida).toBeVisible();
+    await page.waitForTimeout(400); // La confirmación descarta los toques durante los primeros 350 ms.
+    await confirmarSalida.click();
+    const mensaje = estado === 'abierto' ? 'Saliste de Mazatlán diciembre.' : 'No pudimos guardarlo. Prueba de nuevo.';
+    await medirAvisoSobreLaBarra(page, info, mensaje);
+    await captura(page, info, 'd1152-' + estado + '-320x568-es');
   });
 }

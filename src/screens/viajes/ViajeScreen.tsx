@@ -238,7 +238,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
   /** Otro miembro lo cerró mientras mirabas: se avisa y se vuelve a pedir. */
   const yaSeCerro = useCallback(() => {
     setHoja(null);
-    toast(t('Este viaje ya se cerró.'));
+    toast(t('Este viaje ya se cerró.'), { sobreLaBarra: true });
     void refrescar();
   }, [refrescar, t, toast]);
 
@@ -286,9 +286,9 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       } else if (e.tipo === 'no_creador') {
         // D279 · la pantalla quedó vieja: se explica sin pantalla de error y, al volver a pedirlo, el botón se va.
         setHoja(null);
-        toast(t('Sólo quien creó el viaje puede cerrarlo.'));
+        toast(t('Sólo quien creó el viaje puede cerrarlo.'), { sobreLaBarra: true });
         void refrescar();
-      } else toast(t('No pudimos guardarlo. Prueba de nuevo.'));
+      } else toast(t('No pudimos guardarlo. Prueba de nuevo.'), { sobreLaBarra: true });
     } finally {
       liberarEnvio(propio);
     }
@@ -305,7 +305,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       // D265 · su burbuja de Inicio se va.
       olvidarLoDeViajes();
       setHoja(null);
-      toast(t('Saliste de {0}.', nombre));
+      toast(t('Saliste de {0}.', nombre), { sobreLaBarra: true });
       // H02 · a Inicio › Viajes: el viaje ya no está.
       pedirInicioEnViajes();
       navigate('home');
@@ -318,7 +318,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       else if (e.tipo === 'no_disponible') {
         setHoja(null);
         noDisponible();
-      } else toast(t('No pudimos guardarlo. Prueba de nuevo.'));
+      } else toast(t('No pudimos guardarlo. Prueba de nuevo.'), { sobreLaBarra: true });
     } finally {
       liberarEnvio(propio);
     }
@@ -338,7 +338,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       const r = await api.marcarTransferenciaDeViaje(viajeId, transferenciaId, accion);
       alConfirmar?.();
       if (r.viaje_estado === 'cerrado') {
-        toast(t('{0} quedó cerrado. Todos pagaron y ya está en Cerrados.', nombre));
+        toast(t('{0} quedó cerrado. Todos pagaron y ya está en Cerrados.', nombre), { sobreLaBarra: true });
         replaceRoute('viaje-cerrado', viajeId);
         return;
       }
@@ -351,7 +351,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
         // `no_abierto`: ya no espera pagos (quedó cerrado); el refresco lleva a Cerrados.
         if (e.tipo !== 'no_abierto') {
           alFallar?.(liberarMarca);
-          toast(t('No pudimos guardarlo. Prueba de nuevo.'));
+          toast(t('No pudimos guardarlo. Prueba de nuevo.'), { sobreLaBarra: true });
         }
         await refrescar();
       }

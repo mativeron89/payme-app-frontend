@@ -568,7 +568,11 @@ test.describe('D360-4b · el engranaje de «Tu mesa»: el código y la propina',
     await expect(copiar).toHaveText('Copiar link');
     await expect(invitar).toHaveText('Invitar amigos');
     await expect(invitar).toHaveAttribute('data-guia', 'invitar');
-    const [cajaCopiar, cajaInvitar] = await Promise.all([copiar.boundingBox(), invitar.boundingBox()]);
+    const [cajaCopiar, cajaInvitar] = await copiar.or(invitar).evaluateAll(botones =>
+      botones.map(boton => {
+        const { y, width } = boton.getBoundingClientRect();
+        return { y, width };
+      }));
     expect(Math.round(cajaCopiar!.y), 'en la misma fila').toBe(Math.round(cajaInvitar!.y));
     expect(Math.abs(cajaCopiar!.width - cajaInvitar!.width), 'mitad y mitad').toBeLessThanOrEqual(1);
     await expect(hoja.getByRole('region', { name: 'Propina de la mesa' })

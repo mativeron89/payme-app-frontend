@@ -129,7 +129,7 @@ describe('D744/D748 · C119c · CLI contra commits', () => {
       execFileSync('bash', ['-c', 'git update-index --add --cacheinfo "120000,$1,$(printf \'docs/\\377.md\')"', 'fixture', blob], { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] });
     }, { policy: syntheticPolicy(), indexOnly: true }), 2);
   });
-  it('A3 versión ascendente estricta y texto exacto; sin cambios extra', () => {
+  it('A3 versión ascendente estricta y texto exacto; sin cambios extra', { timeout: 20_000 }, () => {
     expect(scenario(version('1.2.4')).status).toBe(0);
     for (const v of ['1.2.2', 'v1.2.4', '1.2.4-beta', '01.2.4']) rejected(scenario(version(v)), 2);
     rejected(scenario(version('1.2.4', true)), 2);

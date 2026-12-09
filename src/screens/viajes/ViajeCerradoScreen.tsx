@@ -90,7 +90,7 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
     try {
       await api.salirDeViaje(viajeId);
       setHoja(null);
-      toast(t('Saliste de {0}.', nombre));
+      toast(t('Saliste de {0}.', nombre), { sobreLaBarra: true });
       pedirInicioEnViajes();
       navigate('home');
     } catch (err) {
@@ -100,7 +100,7 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
       else if (e.tipo === 'no_disponible') {
         setHoja(null);
         setCarga({ estado: 'no_disponible' });
-      } else toast(t('No pudimos guardarlo. Prueba de nuevo.'));
+      } else toast(t('No pudimos guardarlo. Prueba de nuevo.'), { sobreLaBarra: true });
     } finally {
       confirmandoSalida.current = false;
       setEnviando(false);

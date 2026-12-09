@@ -262,6 +262,19 @@ for (const cerrar of ['cancelar', 'escape'] as const) it(`salida cerrada: ${cerr
   ahora = 1350; (m.componente(HojaSalirVista).props.onConfirmar as () => void)(); cerrarHoja(); m.render();
   expect(m.componente(HojaModal)).toBeDefined();
 });
+it('avisa sobre la barra después de salir del viaje cerrado', async () => {
+  let ahora = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => ahora);
+  vi.spyOn(api, 'salirDeViaje').mockResolvedValue(undefined);
+  const m = montarPrueba(() => ViajeCerradoScreen({ viajeId: 'oax' }), { estado: 'listo', resumen: OAXACA });
+  (m.componente(VistaDelViajeCerrado).props.onSalir as () => void)();
+  m.render();
+  ahora += 350;
+  (m.componente(HojaSalirVista).props.onConfirmar as () => void)();
+  await Promise.resolve();
+  expect(avisosPrueba).toHaveBeenCalledExactlyOnceWith('Saliste de Oaxaca puente.', { sobreLaBarra: true });
+});
+
 it('salida cerrada fallida libera el cerrojo: reintentar y después cancelar', async () => {
   let ahora = 1000; vi.spyOn(performance, 'now').mockImplementation(() => ahora);
   const enviar = vi.spyOn(api, 'salirDeViaje').mockRejectedValue(new Error('red'));
@@ -274,6 +287,7 @@ it('salida cerrada fallida libera el cerrojo: reintentar y después cancelar', a
   ahora = 1700; (m.componente(HojaSalirVista).props.onConfirmar as () => void)();
   for (let i = 0; i < 12; i++) await Promise.resolve();
   m.render(); expect(enviar).toHaveBeenCalledTimes(2);
+  expect(avisosPrueba).toHaveBeenNthCalledWith(2, 'No pudimos guardarlo. Prueba de nuevo.', { sobreLaBarra: true });
   (m.componente(HojaSalirVista).props.onCancelar as () => void)(); m.render();
   expect(m.componente(HojaModal)).toBeUndefined();
 });

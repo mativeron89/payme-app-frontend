@@ -1,3 +1,7 @@
+## 0.307.0 · 2026-12-09
+
+En viajes abiertos y cerrados, los avisos de cierre, salida y transferencias aparecen por encima de la barra inferior y de su botón central.
+
 ## 0.306.1 · 2026-12-08
 
 Si falla la acción de quitar a alguien de un viaje, el aviso aparece completo por encima de la barra inferior, también en pantallas pequeñas.
