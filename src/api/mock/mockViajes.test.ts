@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GastoManualPedido } from '../viajes';
-import type { EstadoViajesMock, TicketMock, ViajeMock } from './viajes';
+import type { EstadoViajesMock, TicketMock } from './viajes';
 
 /**
  * AF-VIAJES · el mock de Viajes responde como App Backend 2.171.0: las claves,
@@ -1353,6 +1353,7 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
       [{ pagado_por: u }, 'paid_ticket'], [{ pagadores: pagos }, 'paid_ticket'],
       [{ forma: 'iguales', personas: [...ticket.personas, presente] }, 'present_in_equal_split'],
       [{ pagadores: pagos, selecciones: [seleccion] }, 'selection'],
+      [{ pagadores: pagos, forma: 'iguales', personas: [...ticket.personas, presente] }, 'paid_ticket'],
     ];
     for (const [cambios, esperado] of casos) {
       viaje.tickets = [{ ...ticket, ...cambios }];
@@ -1360,11 +1361,20 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
       expect(m.impedimentosParaQuitar(viaje).get(u)?.extra.reason).toBe(esperado);
       const detalle = (await m.mockDetalleViaje(viaje.id, { version: 13 })).viaje;
       expect(detalle.miembros.find(p => p.id === persona.id)?.puedo_quitar).toBe(esperado === undefined);
+      if (esperado) {
+        await expect(m.mockQuitarMiembro(viaje.id, persona.id)).rejects.toMatchObject({
+          status: 409, message: 'viaje_member_cannot_be_removed', extra: { reason: esperado },
+        });
+      }
     }
-    const ambas: ViajeMock = { ...viaje, tickets: [{ ...ticket, selecciones: [seleccion] }],
-      transferencias: [{ id: 'transferencia-ejemplo', de_user: u, a_user: viaje.creado_por,
-        orden: 1, monto_cents: 100, estado: 'pendiente' }] };
-    expect(m.impedimentosParaQuitar(ambas).get(u)).toMatchObject(viaje.estado === 'abierto'
+    viaje.tickets = [{ ...ticket, selecciones: [seleccion] }];
+    viaje.transferencias = [{ id: 'transferencia-ejemplo', de_user: u, a_user: viaje.creado_por,
+      orden: 1, monto_cents: 100, estado: 'pendiente' }];
+    guardar();
+    await expect(m.mockQuitarMiembro(viaje.id, persona.id)).rejects.toMatchObject({
+      status: 409, message: viaje.estado === 'abierto' ? 'viaje_member_cannot_be_removed' : 'viaje_member_transfers_pending',
+    });
+    expect(m.impedimentosParaQuitar(viaje).get(u)).toMatchObject(viaje.estado === 'abierto'
       ? { error: 'viaje_member_cannot_be_removed', extra: { reason: 'selection' } }
       : { error: 'viaje_member_transfers_pending', extra: { pendientes: 1 } });
   });

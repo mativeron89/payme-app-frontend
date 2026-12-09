@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../api';
-import { HojaModal, HojaSalirVista } from './ViajeScreen';
+import { FilaDeslizable } from '../../components/FilaDeslizable';
+import { DesplegableMiembros, HojaModal, HojaSalirVista } from './ViajeScreen';
 import { MockApiError } from '../../api/mock/mockApi';
-import type { ResumenDeViaje } from '../../api/viajes';
+import type { DetalleViaje, ResumenDeViaje } from '../../api/viajes';
 import { traducir, type Idioma } from '../../i18n/idioma';
 import { ViajeCerradoScreen, VistaDelViajeCerrado, destinoDelError, type CargaDeResumen } from './ViajeCerradoScreen';
 
@@ -183,7 +184,8 @@ describe('H02 · salir de un viaje cerrado', () => {
 });
 
 // Ciclo mínimo de hooks, sin DOM ni reemplazar los handlers de producción.
-let montaje: { slots: unknown[]; i: number; initial: unknown } | null = null;
+type Efectos = (efecto: () => void, deps: readonly unknown[] | undefined) => void;
+let montaje: { slots: unknown[]; i: number; initial: unknown; efectos?: Efectos } | null = null;
 let idiomaPrueba: 'es' | 'en' = 'es';
 const avisosPrueba: string[] = [];
 vi.mock('react', async (original) => {
@@ -201,7 +203,7 @@ vi.mock('react', async (original) => {
       if (!(k in m.slots)) m.slots[k] = { current: initial };
       return m.slots[k];
     },
-    useEffect: (...args: Parameters<typeof real.useEffect>) => { if (!montaje) real.useEffect(...args); },
+    useEffect: (...args: Parameters<typeof real.useEffect>) => { if (montaje) montaje.efectos?.(...args); else real.useEffect(...args); },
     useLayoutEffect: (...args: Parameters<typeof real.useLayoutEffect>) => { if (!montaje) real.useLayoutEffect(...args); },
     useCallback: <T,>(fn: T, deps: readonly unknown[]) => montaje ? fn : real.useCallback(fn as (...args: unknown[]) => unknown, deps),
     useMemo: <T,>(fn: () => T, deps: readonly unknown[]) => montaje ? fn() : real.useMemo(fn, deps),
@@ -230,8 +232,8 @@ function nodosPrueba(node: unknown): NodoPrueba[] {
   const n = node as NodoPrueba;
   return [n, ...nodosPrueba(n.props.children)];
 }
-function montarPrueba(component: () => unknown, initial: unknown) {
-  const state = { slots: [] as unknown[], i: 0, initial };
+function montarPrueba(component: () => unknown, initial: unknown, efectos?: Efectos) {
+  const state = { slots: [] as unknown[], i: 0, initial, efectos };
   let tree: unknown;
   const render = () => { state.i = 0; montaje = state; try { tree = component(); } finally { montaje = null; } };
   render();
@@ -274,4 +276,57 @@ it('salida cerrada fallida libera el cerrojo: reintentar y después cancelar', a
   m.render(); expect(enviar).toHaveBeenCalledTimes(2);
   (m.componente(HojaSalirVista).props.onCancelar as () => void)(); m.render();
   expect(m.componente(HojaModal)).toBeUndefined();
+});
+
+it.each([503, 404])('lista tras un 409 con una relectura %i en cerrado', async (status) => {
+  const luna = { id: 'm-luna', first_name: 'Luna', last_name: 'Prado', username: null, es_yo: false,
+    eliminada: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0, puedo_quitar: true };
+  const detalle: DetalleViaje = { ...OAXACA, id: 'oax', estado: 'cerrado', creado_en: null, mi_miembro_id: 'm-yo',
+    miembros: [luna], invitados: [], mi_balance_cents: 0, gasto_del_grupo_cents: 0, tickets: [], sin_repartir: [],
+    transferencias: [], transferencias_pendientes: 0, color: null, has_photo: false, hora_cierre: '23:59',
+    puedo_cerrar: false, se_cierra_en: null, notas: { escribieron: 0, total: 2, nuevo: false } };
+  const leer = vi.spyOn(api, 'getViaje').mockResolvedValueOnce(detalle)
+    .mockRejectedValueOnce(new MockApiError(status, status === 404 ? 'viaje_not_found' : 'internal'));
+  vi.spyOn(api, 'getResumenDeViaje').mockResolvedValue(OAXACA);
+  vi.spyOn(api, 'quitarMiembro').mockRejectedValue(new MockApiError(409, 'viaje_member_transfers_pending'));
+  vi.stubGlobal('requestAnimationFrame', () => 1);
+  try {
+    // Corre cada efecto al montar y de nuevo cuando cambian sus dependencias.
+    let indice = 0;
+    const previas: (readonly unknown[] | undefined)[] = [];
+    const efectos: Efectos = (efecto, deps) => {
+      const i = indice++;
+      if (!previas[i] || !deps || deps.some((d, j) => d !== previas[i]?.[j])) efecto();
+      previas[i] = deps;
+    };
+    const pantalla = montarPrueba(() => ViajeCerradoScreen({ viajeId: detalle.id }), { estado: 'cargando' }, efectos);
+    const actualizar = async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      indice = 0;
+      pantalla.render();
+    };
+    await actualizar();
+    const vista = () => pantalla.componente(VistaDelViajeCerrado).props as unknown as Parameters<typeof VistaDelViajeCerrado>[0];
+    expect(vista().miembros).toEqual([luna]);
+    const lista = montarPrueba(() => DesplegableMiembros({ viajeId: detalle.id, miembros: vista().miembros!,
+      onRefrescar: vista().onRefrescarMiembros }), true);
+    (lista.componente(FilaDeslizable).props.onEliminar as () => void)();
+    lista.render();
+    (lista.boton('Quitar').props.onClick as () => void)();
+    await actualizar();
+    await actualizar();
+    expect(leer.mock.calls).toEqual([['oax'], ['oax']]);
+    if (status === 404) {
+      expect(vista().carga.estado).toBe('no_disponible');
+      expect(vista().miembros).toBeUndefined();
+    } else {
+      expect(vista().carga.estado).toBe('listo');
+      expect(vista().miembros).toEqual([luna]);
+      lista.render();
+      expect(lista.nodos().find(n => n.props.role === 'alert')?.props.children)
+        .toBe('No puedes quitar a Luna Prado hasta que se resuelvan sus transferencias.');
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

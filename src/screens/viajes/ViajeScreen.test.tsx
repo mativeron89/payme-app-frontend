@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { FilaDeslizable } from '../../components/FilaDeslizable';
+import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { api } from '../../api';
 import { MockApiError } from '../../api/mock/mockApi';
 import { IdiomaProvider, traducir } from '../../i18n/idioma';
@@ -8,7 +10,7 @@ import type { DetalleViaje, MiembroViaje, TicketEnViaje, TransferenciaViaje, Vis
 import { BalanceVista, LugarAgrupado, PestanasDeBalance } from './BalanceScreen';
 import { agruparConsumos } from './consumosPorLugar';
 import {
-  ViajeScreen,
+  ViajeScreen, DesplegableMiembros, mensajeAlQuitarMiembro,
   HojaModal,
   MontoDeBalance,
   HojaCerrarVista,
@@ -874,5 +876,42 @@ describe('U11 · nombre accesible del saldo del viaje', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('quitar desde la lista de miembros', () => {
+  it.each([200, 404])('confirma con el nombre y relee el detalle tras %i', async (status) => {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    onTestFinished(() => { vi.unstubAllGlobals(); });
+    const luna = miembro('m-luna', 'Luna', 'Prado', { puedo_quitar: true });
+    const detalle = viaje({ miembros: [...MIEMBROS, luna] });
+    const leer = vi.spyOn(api, 'getViaje').mockResolvedValue(detalle);
+    const quitar = vi.spyOn(api, 'quitarMiembro');
+    if (status === 200) quitar.mockResolvedValue(undefined);
+    else quitar.mockRejectedValue(new MockApiError(404, 'viaje_member_not_found'));
+    const pantalla = montarPrueba(() => ViajeScreen({ viajeId: detalle.id }), listo(detalle));
+    const onRefrescar = pantalla.componente(ViajeVista).props.onRefrescarMiembros as () => void;
+    const lista = montarPrueba(() => DesplegableMiembros({ viajeId: detalle.id, miembros: detalle.miembros, onRefrescar }), true);
+    (lista.componente(FilaDeslizable).props.onEliminar as () => void)();
+    lista.render();
+    expect(lista.componente(HojaDeDecision).props.detalle).toBe('Ya no verá el viaje. Puedes volver a invitar a Luna Prado cuando quieras.');
+    (lista.boton('Quitar').props.onClick as () => void)();
+    await microtareas();
+    lista.render();
+    expect(quitar).toHaveBeenCalledWith(detalle.id, luna.id);
+    expect(leer).toHaveBeenCalledExactlyOnceWith(detalle.id);
+    if (status === 200) expect(avisosPrueba).toEqual(['Quitaste a Luna Prado del viaje.']);
+    else {
+      expect(avisosPrueba).toEqual([]);
+      expect(lista.nodos().find(n => n.props.role === 'alert')?.props.children).toBe('No pudimos quitar a Luna Prado. Prueba de nuevo.');
+    }
+  });
+
+  it.each([
+    [503, 'internal', 'No pudimos quitar a Luna Prado. Prueba de nuevo.'],
+    [409, 'viaje_member_cannot_be_removed', 'No puedes quitar a Luna Prado porque ya tiene consumos o pagos en este viaje.'],
+    [409, 'viaje_member_transfers_pending', 'No puedes quitar a Luna Prado hasta que se resuelvan sus transferencias.'],
+  ] as const)('explica %s %s para la persona elegida', (status, code, mensaje) => {
+    expect(mensajeAlQuitarMiembro(new MockApiError(status, code), 'Luna Prado', (s, ...args) => traducir(s, 'es', ...args))).toBe(mensaje);
   });
 });

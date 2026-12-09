@@ -143,9 +143,9 @@ describe('C379 · quitar miembros del viaje', () => {
   it.each([
     [409, 'viaje_member_cannot_be_removed', 'No puedes quitar a Sol porque ya tiene consumos o pagos en este viaje.'],
     [409, 'viaje_member_transfers_pending', 'No puedes quitar a Sol hasta que se resuelvan sus transferencias.'],
-    [409, 'viaje_cannot_remove_self', 'No pudimos guardarlo. Prueba de nuevo.'],
-    [404, 'viaje_member_not_found', 'No pudimos guardarlo. Prueba de nuevo.'],
-    [403, 'viaje_not_creator', 'No pudimos guardarlo. Prueba de nuevo.'],
+    [409, 'viaje_cannot_remove_self', 'No pudimos quitar a Sol. Prueba de nuevo.'],
+    [404, 'viaje_member_not_found', 'No pudimos quitar a Sol. Prueba de nuevo.'],
+    [403, 'viaje_not_creator', 'No pudimos quitar a Sol. Prueba de nuevo.'],
   ] as const)('muestra el texto de la respuesta %i %s', (status, code, textoEsperado) => {
     expect(mensajeAlQuitarMiembro(new MockApiError(status, code), 'Sol',
       (s, ...args) => traducir(s, 'es', ...args))).toBe(textoEsperado);

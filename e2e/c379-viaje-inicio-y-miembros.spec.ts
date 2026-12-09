@@ -51,11 +51,11 @@ async function observar(page: Page): Promise<void> {
   });
 }
 
-async function agregarMiembroDeEjemplo(page: Page, viajeId = CANCUN, conPersonal = false): Promise<void> {
+async function agregarMiembroDeEjemplo(page: Page, viajeId = CANCUN, conPersonal = false, titular = false): Promise<void> {
   // El mock persiste al resolver cada pedido. La página pública permite editar la fixture sin una petición en vuelo.
   await page.goto('/privacy');
   await expect(page.getByRole('heading', { name: 'Aviso de privacidad' })).toBeVisible();
-  await page.evaluate(({ key, viajeId, miembroId, conPersonal }) => {
+  await page.evaluate(({ key, viajeId, miembroId, conPersonal, titular }) => {
     const estado: EstadoViajesMock = JSON.parse(localStorage.getItem(key)!);
     const viaje = estado.viajes.find(v => v.id === viajeId)!;
     viaje.miembros.push({
@@ -65,14 +65,17 @@ async function agregarMiembroDeEjemplo(page: Page, viajeId = CANCUN, conPersonal
       eliminada: false, dias_antes_en_inicio: 90,
     });
     if (conPersonal) {
-      const user = viaje.miembros.at(-1)!.user_id;
+      // El login del mock tiene una sola identidad semilla. Cada fixture le asigna su rol
+      // antes de abrir la pantalla: titular miembro, o creador con Luna como titular.
+      const user = titular ? viaje.creado_por : viaje.miembros.at(-1)!.user_id;
+      if (titular) viaje.creado_por = viaje.miembros.at(-1)!.user_id;
       viaje.tickets.push({ ...viaje.tickets[0]!, id: 'f2000000-0000-4000-8000-000000000301',
         pagado_por: user, cargado_por: user, pagadores: undefined, forma: 'total', lugar: 'Gasto individual de Luna',
         personas: [{ user_id: user, presente: true, listo_en: null, consumo_final_cents: null, asignado_cierre_cents: null }],
         selecciones: [] });
     }
     localStorage.setItem(key, JSON.stringify(estado));
-  }, { key: ESTADO, viajeId, miembroId: MEMBRESIA_LUNA, conPersonal });
+  }, { key: ESTADO, viajeId, miembroId: MEMBRESIA_LUNA, conPersonal, titular });
   await page.goto('/home');
   await expect(page.locator('button.viaje-burbuja').filter({ hasText: 'Cancún 2026' })).toBeVisible();
 }
@@ -115,7 +118,7 @@ async function confirmar(page: Page, nombre: string, info?: TestInfo): Promise<v
   if (info) await captura(page, info, '02-deslizar-quitar');
   await accion.click();
   const hoja = page.getByRole('dialog', { name: '¿Quitar a ' + nombre + ' del viaje?' });
-  await expect(hoja).toContainText('Ya no verá el viaje. Puedes volver a invitarlo cuando quieras.');
+  await expect(hoja).toContainText('Ya no verá el viaje. Puedes volver a invitar a ' + nombre + ' cuando quieras.');
   await expect(hoja.getByRole('button', { name: 'Cancelar' })).toBeVisible();
   if (info) await captura(page, info, '03-confirmacion');
   await hoja.getByRole('button', { name: 'Quitar', exact: true }).click();
@@ -181,10 +184,23 @@ for (const [id, ruta] of [[CANCUN, '/viaje/'], [MONTERREY, '/viaje/'], [OAXACA, 
       await expect(conConsumos.locator('.deslizable')).toHaveCount(0);
       await expect(page.locator('body')).not.toContainText('Gasto individual de Luna');
       await confirmar(page, nombreLuna);
+      await expect(page.getByText('Quitaste a Luna Prado del viaje.', { exact: true })).toBeVisible();
       await expect(fila(page, nombreLuna)).toHaveCount(0);
       await expect(page.locator('body')).not.toContainText('Gasto individual de Luna');
     });
   }
+}
+
+for (const titular of [true, false]) {
+  test('Balance muestra el gasto personal sólo a su titular · ' + (titular ? 'titular' : 'creador'), async ({ page }) => {
+    await agregarMiembroDeEjemplo(page, CANCUN, true, titular);
+    await irEnLaApp(page, '/viaje-balance/' + CANCUN);
+    const consumos = page.locator('.vjb-consumo');
+    await expect(consumos.first()).toBeVisible();
+    const personal = consumos.filter({ hasText: 'Gasto individual de Luna' });
+    if (titular) await expect(personal.locator('.vjv-chip-personal')).toHaveText('Personal');
+    else await expect(personal).toHaveCount(0);
+  });
 }
 
 for (const [viaje, codigo, detalle, nombreCaptura] of [
@@ -245,3 +261,40 @@ test('tocar el aviso de baja marca sólo ese aviso y conserva la bandeja', async
   await expect(filaAviso.getByText(cuerpo)).toBeVisible();
   await expect(page).toHaveURL(/\/avisos$/);
 });
+
+for (const [ancho, alto, idioma] of [[390, 844, 'es'], [390, 844, 'en'], [320, 568, 'es']] as const) {
+  test('confirmación, aviso y viaje sin fechas · ' + idioma + ' ' + ancho, async ({ page }, info) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await agregarMiembroDeEjemplo(page);
+    await page.goto('/privacy');
+    await page.evaluate(({ key, id, idioma }) => {
+      const estado: EstadoViajesMock = JSON.parse(localStorage.getItem(key)!);
+      const viaje = estado.viajes.find(v => v.id === id)!;
+      viaje.fecha_desde = null;
+      viaje.fecha_hasta = null;
+      localStorage.setItem(key, JSON.stringify(estado));
+      localStorage.setItem('payme.app.idioma.v1', idioma);
+    }, { key: ESTADO, id: CANCUN, idioma });
+    await page.goto('/viaje/' + CANCUN);
+    const en = idioma === 'en';
+    const sufijo = '-' + ancho + 'x' + alto + '-' + idioma;
+    await page.getByRole('button', { name: en ? /^Members/ : /^Miembros/ }).click();
+    const luna = fila(page, nombreLuna);
+    await deslizar(page, luna);
+    await luna.getByRole('button', { name: en ? 'Remove Luna Prado' : 'Quitar Luna Prado' }).click();
+    const hoja = page.getByRole('dialog');
+    await expect(hoja).toContainText(en ? 'They will no longer see the trip. You can invite Luna Prado again anytime.'
+      : 'Ya no verá el viaje. Puedes volver a invitar a Luna Prado cuando quieras.');
+    await captura(page, info, 'confirmacion' + sufijo);
+    await hoja.getByRole('button', { name: en ? 'Remove' : 'Quitar', exact: true }).click();
+    await expect(page.getByText(en ? 'You removed Luna Prado from the trip.' : 'Quitaste a Luna Prado del viaje.', { exact: true })).toBeVisible();
+    await captura(page, info, 'aviso' + sufijo);
+    const ajustes = en ? 'Trip settings' : 'Configuración del viaje';
+    await page.getByRole('button', { name: ajustes, exact: true }).click();
+    await expect(page.getByRole('heading', { name: en ? 'Settings' : 'Configuración', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: en ? 'Leave trip' : 'Salir del viaje', exact: true }).scrollIntoViewIfNeeded();
+    await expect(page.getByText(en ? 'You removed Luna Prado from the trip.' : 'Quitaste a Luna Prado del viaje.', { exact: true })).toBeHidden();
+    await expect(page.getByRole('combobox', { name: en ? 'Show on Home' : 'Mostrar en Inicio' })).toHaveCount(0);
+    await captura(page, info, 'sin-fechas' + sufijo);
+  });
+}

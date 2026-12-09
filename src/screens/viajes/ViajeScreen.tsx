@@ -860,7 +860,7 @@ export function mensajeAlQuitarMiembro(err: unknown, nombre: string, t: T): stri
   if (status === 409 && code === 'viaje_member_transfers_pending') {
     return t('No puedes quitar a {0} hasta que se resuelvan sus transferencias.', nombre);
   }
-  return t('No pudimos guardarlo. Prueba de nuevo.');
+  return t('No pudimos quitar a {0}. Prueba de nuevo.', nombre);
 }
 
 export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false, fotoDe, onRefrescar }: {
@@ -871,6 +871,7 @@ export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false,
   fotoDe?: (miembroId: string) => string | null;
 }) {
   const { t } = useIdioma();
+  const toast = useToast();
   const [abierto, setAbierto] = useState(abiertoInicial);
   const [fila, setFila] = useState<string | null>(null);
   const [objetivo, setObjetivo] = useState<string | null>(null);
@@ -896,6 +897,7 @@ export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false,
     setEnviando(true);
     try {
       await api.quitarMiembro(viajeId, miembro.id);
+      toast(t('Quitaste a {0} del viaje.', nombreDeMiembro(miembro, t)), { sobreLaBarra: true });
       olvidarLoDeViajes();
       onRefrescar?.();
     } catch (err) {
@@ -957,7 +959,7 @@ export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false,
       {error && <p className="vjc-error vjv-error-quitar" role="alert">{error}</p>}
       {miembro && (
         <HojaDeDecision titulo={t('¿Quitar a {0} del viaje?', nombreDeMiembro(miembro, t))}
-          detalle={t('Ya no verá el viaje. Puedes volver a invitarlo cuando quieras.')}
+          detalle={t('Ya no verá el viaje. Puedes volver a invitar a {0} cuando quieras.', nombreDeMiembro(miembro, t))}
           cancelar={t('Cancelar')} onCancelar={cerrarConfirmacion}>
           <button className="btn btn-danger" type="button" disabled={enviando} onClick={() => void confirmar()}>
             {t('Quitar')}

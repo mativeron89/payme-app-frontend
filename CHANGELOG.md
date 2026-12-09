@@ -1,3 +1,7 @@
+## 0.306.0 · 2026-12-08
+
+Al quitar a alguien del viaje, la confirmación, el aviso de éxito y el error muestran su nombre. «Mostrar en Inicio» aparece en viajes abiertos con fecha de inicio. En viajes cerrados, una falla temporal al actualizar conserva la lista de miembros. Se amplían las pruebas de recarga, de obligaciones compartidas y de visibilidad del ticket personal.
+
 ## 0.305.0 · 2026-12-08
 
 En Inicio, «Escanear QR» pasa a llamarse «Unirme con QR». Las dos opciones, «Unirme con código» y «Unirme con QR», tienen relieve y responden visualmente al tocarlas.

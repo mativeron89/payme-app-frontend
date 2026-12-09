@@ -322,7 +322,7 @@ export function ConfiguracionVista(p: ConfiguracionVistaProps) {
               </FilaDeEditor>
               {p.editor === 'foto' && <EditorDeFoto tieneFoto={v.has_photo} guardando={p.guardando} onFoto={p.onFoto} />}
             </li>
-            {v.estado === 'abierto' && (
+            {v.estado === 'abierto' && v.fecha_desde && (
               <li>
                 <label className="vjcfg-fila">
                   <span className="vjcfg-fila-rotulo">{t('Mostrar en Inicio')}</span>

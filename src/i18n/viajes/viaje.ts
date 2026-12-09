@@ -8,7 +8,9 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Mostrar en Inicio': 'Show on Home',
   '{0} días antes': '{0} days before',
   '¿Quitar a {0} del viaje?': 'Remove {0} from the trip?',
-  'Ya no verá el viaje. Puedes volver a invitarlo cuando quieras.': 'They will no longer see the trip. You can invite them again at any time.',
+  'Ya no verá el viaje. Puedes volver a invitar a {0} cuando quieras.': 'They will no longer see the trip. You can invite {0} again anytime.',
+  'Quitaste a {0} del viaje.': 'You removed {0} from the trip.',
+  'No pudimos quitar a {0}. Prueba de nuevo.': "We couldn't remove {0}. Try again.",
   'No puedes quitar a {0} porque ya tiene consumos o pagos en este viaje.': 'You cannot remove {0} because they already have expenses or payments on this trip.',
   'No puedes quitar a {0} hasta que se resuelvan sus transferencias.': 'You cannot remove {0} until their transfers are settled.',
 

@@ -111,7 +111,7 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
     let vivo = true;
     setCarga({ estado: 'cargando' });
     api.getResumenDeViaje(viajeId)
-      .then((resumen) => { if (vivo) setCarga({ estado: 'listo', resumen }); })
+      .then((resumen) => { if (vivo) setCarga(actual => actual.estado === 'no_disponible' ? actual : { estado: 'listo', resumen }); })
       .catch((err: unknown) => {
         if (!vivo) return;
         const destino = destinoDelError(err);
@@ -127,8 +127,10 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
       .then((v) => { if (vivo) setDelViaje({ color: v.color, has_photo: v.has_photo, notas: v.notas, miembros: v.miembros }); })
       .catch((err: unknown) => {
         if (!vivo) return;
-        setDelViaje(null);
-        if (errorDeViaje(err).tipo === 'no_disponible') setCarga({ estado: 'no_disponible' });
+        if (errorDeViaje(err).tipo === 'no_disponible') {
+          setDelViaje(null);
+          setCarga({ estado: 'no_disponible' });
+        }
       });
     return () => { vivo = false; };
   }, [viajeId, lecturaMiembros]);
