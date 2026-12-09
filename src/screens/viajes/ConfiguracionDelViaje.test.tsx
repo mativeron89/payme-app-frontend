@@ -280,6 +280,7 @@ it('Mostrar en Inicio sólo expone la anticipación de la sesión y sólo con un
   const html = render({ viaje: { ...VIAJE, dias_antes_en_inicio: 15 } });
   expect(html).toContain('Mostrar en Inicio');
   expect(render({ viaje: { ...VIAJE, fecha_desde: null, fecha_hasta: null } })).not.toContain('Mostrar en Inicio');
+  expect(render({ viaje: { ...VIAJE, fecha_desde: null, fecha_hasta: '2026-10-11' } })).not.toContain('Mostrar en Inicio');
   expect([...html.matchAll(/<option value="(\d+)"( selected="")?>/g)].map(m => [m[1], !!m[2]]))
     .toEqual([['7', false], ['15', true], ['30', false], ['60', false], ['90', false]]);
   expect(render({ viaje: { ...VIAJE, estado: 'cerrado' } })).not.toContain('Mostrar en Inicio');

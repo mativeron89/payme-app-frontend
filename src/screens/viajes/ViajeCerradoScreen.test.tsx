@@ -278,6 +278,45 @@ it('salida cerrada fallida libera el cerrojo: reintentar y después cancelar', a
   expect(m.componente(HojaModal)).toBeUndefined();
 });
 
+function montarViajeCerrado(viajeId: string) {
+  // Corre cada efecto al montar y de nuevo cuando cambian sus dependencias.
+  let indice = 0;
+  const previas: (readonly unknown[] | undefined)[] = [];
+  const efectos: Efectos = (efecto, deps) => {
+    const i = indice++;
+    if (!previas[i] || !deps || deps.some((d, j) => d !== previas[i]?.[j])) efecto();
+    previas[i] = deps;
+  };
+  const pantalla = montarPrueba(() => ViajeCerradoScreen({ viajeId }), { estado: 'cargando' }, efectos);
+  const actualizar = async () => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+    indice = 0;
+    pantalla.render();
+  };
+  const vista = () => pantalla.componente(VistaDelViajeCerrado).props as unknown as Parameters<typeof VistaDelViajeCerrado>[0];
+  return { actualizar, vista };
+}
+
+it('mantiene el viaje indisponible cuando llega el resumen pendiente después del 404', async () => {
+  const id = OAXACA.viaje_id;
+  let entregarResumen!: (resumen: ResumenDeViaje) => void;
+  const pendiente = new Promise<ResumenDeViaje>(resolve => { entregarResumen = resolve; });
+  const resumen = vi.spyOn(api, 'getResumenDeViaje').mockReturnValueOnce(pendiente);
+  const detalle = vi.spyOn(api, 'getViaje').mockRejectedValueOnce(new MockApiError(404, 'viaje_not_found'));
+  const { actualizar, vista } = montarViajeCerrado(id);
+  await actualizar();
+  expect(detalle.mock.calls).toEqual([[id]]);
+  expect(resumen.mock.calls).toEqual([[id]]);
+  expect(vista().carga).toEqual({ estado: 'no_disponible' });
+  const pantallaSinViaje = renderToStaticMarkup(<VistaDelViajeCerrado {...vista()} />);
+  expect(texto(pantallaSinViaje)).toBe('Viajes cerrados Este viaje ya no está disponible. Ver tus viajes');
+
+  entregarResumen(OAXACA);
+  await actualizar();
+  expect(vista().carga).toEqual({ estado: 'no_disponible' });
+  expect(renderToStaticMarkup(<VistaDelViajeCerrado {...vista()} />)).toBe(pantallaSinViaje);
+});
+
 it.each([503, 404])('lista tras un 409 con una relectura %i en cerrado', async (status) => {
   const luna = { id: 'm-luna', first_name: 'Luna', last_name: 'Prado', username: null, es_yo: false,
     eliminada: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0, puedo_quitar: true };
@@ -291,22 +330,8 @@ it.each([503, 404])('lista tras un 409 con una relectura %i en cerrado', async (
   vi.spyOn(api, 'quitarMiembro').mockRejectedValue(new MockApiError(409, 'viaje_member_transfers_pending'));
   vi.stubGlobal('requestAnimationFrame', () => 1);
   try {
-    // Corre cada efecto al montar y de nuevo cuando cambian sus dependencias.
-    let indice = 0;
-    const previas: (readonly unknown[] | undefined)[] = [];
-    const efectos: Efectos = (efecto, deps) => {
-      const i = indice++;
-      if (!previas[i] || !deps || deps.some((d, j) => d !== previas[i]?.[j])) efecto();
-      previas[i] = deps;
-    };
-    const pantalla = montarPrueba(() => ViajeCerradoScreen({ viajeId: detalle.id }), { estado: 'cargando' }, efectos);
-    const actualizar = async () => {
-      await new Promise(resolve => setTimeout(resolve, 0));
-      indice = 0;
-      pantalla.render();
-    };
+    const { actualizar, vista } = montarViajeCerrado(detalle.id);
     await actualizar();
-    const vista = () => pantalla.componente(VistaDelViajeCerrado).props as unknown as Parameters<typeof VistaDelViajeCerrado>[0];
     expect(vista().miembros).toEqual([luna]);
     const lista = montarPrueba(() => DesplegableMiembros({ viajeId: detalle.id, miembros: vista().miembros!,
       onRefrescar: vista().onRefrescarMiembros }), true);
