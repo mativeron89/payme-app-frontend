@@ -1,3 +1,7 @@
+## 0.306.1 · 2026-12-08
+
+Si falla la acción de quitar a alguien de un viaje, el aviso aparece completo por encima de la barra inferior, también en pantallas pequeñas.
+
 ## 0.306.0 · 2026-12-08
 
 Al quitar a alguien del viaje, la confirmación, el aviso de éxito y el error muestran su nombre. «Mostrar en Inicio» aparece en viajes abiertos con fecha de inicio. En viajes cerrados, una falla temporal al actualizar conserva la lista de miembros. Se amplían las pruebas de recarga, de obligaciones compartidas y de visibilidad del ticket personal.

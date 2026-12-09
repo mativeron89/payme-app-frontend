@@ -35,6 +35,26 @@ async function captura(page: Page, info: TestInfo, nombre: string): Promise<void
   await info.attach(nombre, { path, contentType: 'image/png' });
 }
 
+async function medirAvisoSobreLaBarra(page: Page, info: TestInfo, texto: string): Promise<void> {
+  const aviso = page.getByRole('status').filter({ hasText: texto });
+  const barra = page.locator('.appbar-block:visible');
+  await expect(aviso).toHaveText(texto);
+  await expect(aviso).toBeVisible();
+  await expect(barra).toBeVisible();
+  const rectAviso = await aviso.boundingBox();
+  const rectBarra = await barra.boundingBox();
+  const pantalla = page.viewportSize();
+  if (!rectAviso || !rectBarra || !pantalla) throw new Error('Faltan rectángulos para medir el aviso');
+  await info.attach('posicion-del-aviso', {
+    body: JSON.stringify({ texto, pantalla, aviso: rectAviso, barra: rectBarra }), contentType: 'application/json',
+  });
+  expect(rectAviso.x).toBeGreaterThanOrEqual(0);
+  expect(rectAviso.y).toBeGreaterThanOrEqual(0);
+  expect(rectAviso.x + rectAviso.width).toBeLessThanOrEqual(pantalla.width);
+  expect(rectAviso.y + rectAviso.height).toBeLessThanOrEqual(pantalla.height);
+  expect(rectAviso.y + rectAviso.height).toBeLessThanOrEqual(rectBarra.y);
+}
+
 /** Sólo registra las llamadas. Los tres métodos ejecutan siempre el adaptador original. */
 async function observar(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -203,11 +223,13 @@ for (const titular of [true, false]) {
   });
 }
 
-for (const [viaje, codigo, detalle, nombreCaptura] of [
-  [CANCUN, 'viaje_member_cannot_be_removed', 'porque ya tiene consumos o pagos en este viaje.', '04-error-consumos'],
-  [MONTERREY, 'viaje_member_transfers_pending', 'hasta que se resuelvan sus transferencias.', '05-error-transferencias'],
+for (const [viaje, codigo, detalle, nombreCaptura, ancho, alto] of [
+  [CANCUN, 'viaje_member_cannot_be_removed', 'porque ya tiene consumos o pagos en este viaje.', '04-error-consumos', 390, 844],
+  [CANCUN, 'viaje_member_cannot_be_removed', 'porque ya tiene consumos o pagos en este viaje.', '04-error-consumos', 320, 568],
+  [MONTERREY, 'viaje_member_transfers_pending', 'hasta que se resuelvan sus transferencias.', '05-error-transferencias', 390, 844],
 ] as const) {
-  test('el viaje relee el detalle y conserva el error ' + nombreCaptura, async ({ page }, info) => {
+  test('el viaje relee el detalle y conserva el error ' + nombreCaptura + ' · es ' + ancho, async ({ page }, info) => {
+    await page.setViewportSize({ width: ancho, height: alto });
     await agregarMiembroDeEjemplo(page, viaje);
     await page.evaluate(async ({ id, miembroId, codigo }) => {
       const rutaApi = '/src/api/index.ts';
@@ -229,10 +251,8 @@ for (const [viaje, codigo, detalle, nombreCaptura] of [
     }, { id: viaje, miembroId: MEMBRESIA_LUNA, codigo });
     await miembros(page, '/viaje/' + viaje);
     await confirmar(page, nombreLuna);
-    const aviso = page.getByRole('alert').filter({ hasText: 'No puedes quitar a ' + nombreLuna + ' ' + detalle });
-    await expect(aviso).toBeVisible();
-    await aviso.scrollIntoViewIfNeeded();
-    await captura(page, info, nombreCaptura);
+    await medirAvisoSobreLaBarra(page, info, 'No puedes quitar a ' + nombreLuna + ' ' + detalle);
+    await captura(page, info, nombreCaptura + '-' + ancho + 'x' + alto + '-es');
     await expect(fila(page, nombreLuna)).toBeVisible();
     await expect(fila(page, nombreLuna).locator('.deslizable')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('viaje_member_');
@@ -287,7 +307,7 @@ for (const [ancho, alto, idioma] of [[390, 844, 'es'], [390, 844, 'en'], [320, 5
       : 'Ya no verá el viaje. Puedes volver a invitar a Luna Prado cuando quieras.');
     await captura(page, info, 'confirmacion' + sufijo);
     await hoja.getByRole('button', { name: en ? 'Remove' : 'Quitar', exact: true }).click();
-    await expect(page.getByText(en ? 'You removed Luna Prado from the trip.' : 'Quitaste a Luna Prado del viaje.', { exact: true })).toBeVisible();
+    await medirAvisoSobreLaBarra(page, info, en ? 'You removed Luna Prado from the trip.' : 'Quitaste a Luna Prado del viaje.');
     await captura(page, info, 'aviso' + sufijo);
     const ajustes = en ? 'Trip settings' : 'Configuración del viaje';
     await page.getByRole('button', { name: ajustes, exact: true }).click();

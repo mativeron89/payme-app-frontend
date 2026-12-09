@@ -875,7 +875,6 @@ export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false,
   const [abierto, setAbierto] = useState(abiertoInicial);
   const [fila, setFila] = useState<string | null>(null);
   const [objetivo, setObjetivo] = useState<string | null>(null);
-  const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const enCurso = useRef(false);
   const disparador = useRef<HTMLButtonElement | null>(null);
@@ -901,7 +900,7 @@ export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false,
       olvidarLoDeViajes();
       onRefrescar?.();
     } catch (err) {
-      setError(mensajeAlQuitarMiembro(err, nombreDeMiembro(miembro, t), t));
+      toast(mensajeAlQuitarMiembro(err, nombreDeMiembro(miembro, t), t), { sobreLaBarra: true });
       const { status } = extractApiError(err);
       if (status === 404 || status === 409) onRefrescar?.();
     } finally {
@@ -945,7 +944,6 @@ export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false,
                     abierta={fila === m.id} onAbrir={() => setFila(m.id)} onCerrar={() => setFila(null)}
                     onEliminar={(boton) => {
                       disparador.current = boton;
-                      setError('');
                       setObjetivo(m.id);
                     }}>
                     {contenido}
@@ -956,7 +954,6 @@ export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false,
           })}
         </ul>
       )}
-      {error && <p className="vjc-error vjv-error-quitar" role="alert">{error}</p>}
       {miembro && (
         <HojaDeDecision titulo={t('¿Quitar a {0} del viaje?', nombreDeMiembro(miembro, t))}
           detalle={t('Ya no verá el viaje. Puedes volver a invitar a {0} cuando quieras.', nombreDeMiembro(miembro, t))}

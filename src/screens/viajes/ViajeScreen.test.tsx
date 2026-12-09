@@ -635,7 +635,7 @@ void comprobarAccionesDirectas;
 // Ciclo mínimo de hooks, sin DOM ni reemplazar los handlers de producción.
 let montaje: { slots: unknown[]; i: number; initial: unknown } | null = null;
 let idiomaPrueba: 'es' | 'en' = 'es';
-const avisosPrueba: string[] = [];
+const avisosPrueba = vi.fn<ReturnType<typeof import('../../components/ui').useToast>>();
 vi.mock('react', async (original) => {
   const real = await original<typeof import('react')>();
   return { ...real,
@@ -663,7 +663,7 @@ vi.mock('../../auth/AuthContext', async (original) => {
 });
 vi.mock('../../components/ui', async (original) => {
   const real = await original<typeof import('../../components/ui')>();
-  return { ...real, useToast: () => montaje ? (s: string) => avisosPrueba.push(s) : real.useToast() };
+  return { ...real, useToast: () => montaje ? avisosPrueba : real.useToast() };
 });
 vi.mock('../../i18n/idioma', async (original) => {
   const real = await original<typeof import('../../i18n/idioma')>();
@@ -691,7 +691,7 @@ function montarPrueba(component: () => unknown, initial: unknown) {
 }
 const microtareas = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
-afterEach(() => { vi.restoreAllMocks(); avisosPrueba.length = 0; idiomaPrueba = 'es'; });
+afterEach(() => { vi.restoreAllMocks(); avisosPrueba.mockClear(); idiomaPrueba = 'es'; });
 describe('K1 · cerrar y salir: espera y un solo POST por confirmación', () => {
   for (const accion of ['cerrar', 'salir'] as const) it(accion, async () => {
     let ahora = 1000;
@@ -768,8 +768,8 @@ describe('K3 · aviso al confirmar Recibí', () => {
     ahora = 1350;
     (m.boton(idioma === 'es' ? 'Sí, recibí' : 'Yes, I received it').props.onClick as () => void)(); await microtareas();
     const listoTexto = idioma === 'es' ? 'Listo, quedó guardado' : "Done, it's saved";
-    if (resultado === 'exito') expect(avisosPrueba).toEqual([listoTexto]);
-    else { expect(avisosPrueba).not.toContain(listoTexto); expect(avisosPrueba).toHaveLength(1); }
+    if (resultado === 'exito') expect(avisosPrueba).toHaveBeenCalledExactlyOnceWith(listoTexto, { sobreLaBarra: true });
+    else { expect(avisosPrueba.mock.calls.map(([texto]) => texto)).not.toContain(listoTexto); expect(avisosPrueba).toHaveBeenCalledTimes(1); }
   });
 });
 
@@ -822,7 +822,7 @@ describe('salidas de la hoja No me llegó', () => {
     expect(m.componente(HojaModal)).toBeUndefined();
     expect(m.boton('Sí, no me llegó')).toBeUndefined();
     expect(enviar).toHaveBeenCalledTimes(1);
-    expect(avisosPrueba).not.toContain('Listo, quedó guardado');
+    expect(avisosPrueba.mock.calls.map(([texto]) => texto)).not.toContain('Listo, quedó guardado');
   });
 
   for (const cerrar of ['cancelar', 'escape'] as const) it(`no permite ${cerrar} con el POST en vuelo`, () => {
@@ -846,7 +846,7 @@ describe('salidas de la hoja No me llegó', () => {
     const m = montarPrueba(() => ViajeScreen({ viajeId: 'v-1' }), listo(viaje({ estado: 'esperando_pagos', transferencias: [transferencia] })));
     (m.componente(ViajeVista).props.onMarcar as (id: string, accion: string) => void)('tr-1', 'no-llego'); m.render();
     ahora = 1350; (m.boton('Sí, no me llegó').props.onClick as () => void)(); await microtareas();
-    expect(avisosPrueba).toEqual([]);
+    expect(avisosPrueba).not.toHaveBeenCalled();
   });
 });
 it('K1 · Salir del pie de esperando pagos también cuenta la espera desde abrir', () => {
@@ -880,7 +880,13 @@ describe('U11 · nombre accesible del saldo del viaje', () => {
 });
 
 describe('quitar desde la lista de miembros', () => {
-  it.each([200, 404])('confirma con el nombre y relee el detalle tras %i', async (status) => {
+  it.each([
+    [200, '', 'Quitaste a Luna Prado del viaje.'],
+    [404, 'viaje_member_not_found', 'No pudimos quitar a Luna Prado. Prueba de nuevo.'],
+    [503, 'internal', 'No pudimos quitar a Luna Prado. Prueba de nuevo.'],
+    [409, 'viaje_member_cannot_be_removed', 'No puedes quitar a Luna Prado porque ya tiene consumos o pagos en este viaje.'],
+    [409, 'viaje_member_transfers_pending', 'No puedes quitar a Luna Prado hasta que se resuelvan sus transferencias.'],
+  ] as const)('confirma con el nombre, avisa sobre la barra y actualiza cuando corresponde · %i %s', async (status, codigo, mensaje) => {
     vi.stubGlobal('requestAnimationFrame', () => 1);
     onTestFinished(() => { vi.unstubAllGlobals(); });
     const luna = miembro('m-luna', 'Luna', 'Prado', { puedo_quitar: true });
@@ -888,7 +894,7 @@ describe('quitar desde la lista de miembros', () => {
     const leer = vi.spyOn(api, 'getViaje').mockResolvedValue(detalle);
     const quitar = vi.spyOn(api, 'quitarMiembro');
     if (status === 200) quitar.mockResolvedValue(undefined);
-    else quitar.mockRejectedValue(new MockApiError(404, 'viaje_member_not_found'));
+    else quitar.mockRejectedValue(new MockApiError(status, codigo));
     const pantalla = montarPrueba(() => ViajeScreen({ viajeId: detalle.id }), listo(detalle));
     const onRefrescar = pantalla.componente(ViajeVista).props.onRefrescarMiembros as () => void;
     const lista = montarPrueba(() => DesplegableMiembros({ viajeId: detalle.id, miembros: detalle.miembros, onRefrescar }), true);
@@ -899,12 +905,9 @@ describe('quitar desde la lista de miembros', () => {
     await microtareas();
     lista.render();
     expect(quitar).toHaveBeenCalledWith(detalle.id, luna.id);
-    expect(leer).toHaveBeenCalledExactlyOnceWith(detalle.id);
-    if (status === 200) expect(avisosPrueba).toEqual(['Quitaste a Luna Prado del viaje.']);
-    else {
-      expect(avisosPrueba).toEqual([]);
-      expect(lista.nodos().find(n => n.props.role === 'alert')?.props.children).toBe('No pudimos quitar a Luna Prado. Prueba de nuevo.');
-    }
+    expect(avisosPrueba).toHaveBeenCalledExactlyOnceWith(mensaje, { sobreLaBarra: true });
+    if (status === 503) expect(leer).not.toHaveBeenCalled();
+    else expect(leer).toHaveBeenCalledExactlyOnceWith(detalle.id);
   });
 
   it.each([

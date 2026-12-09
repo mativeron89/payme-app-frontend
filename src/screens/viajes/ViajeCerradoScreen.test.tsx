@@ -187,7 +187,7 @@ describe('H02 · salir de un viaje cerrado', () => {
 type Efectos = (efecto: () => void, deps: readonly unknown[] | undefined) => void;
 let montaje: { slots: unknown[]; i: number; initial: unknown; efectos?: Efectos } | null = null;
 let idiomaPrueba: 'es' | 'en' = 'es';
-const avisosPrueba: string[] = [];
+const avisosPrueba = vi.fn<ReturnType<typeof import('../../components/ui').useToast>>();
 vi.mock('react', async (original) => {
   const real = await original<typeof import('react')>();
   return { ...real,
@@ -215,7 +215,7 @@ vi.mock('../../auth/AuthContext', async (original) => {
 });
 vi.mock('../../components/ui', async (original) => {
   const real = await original<typeof import('../../components/ui')>();
-  return { ...real, useToast: () => montaje ? (s: string) => avisosPrueba.push(s) : real.useToast() };
+  return { ...real, useToast: () => montaje ? avisosPrueba : real.useToast() };
 });
 vi.mock('../../i18n/idioma', async (original) => {
   const real = await original<typeof import('../../i18n/idioma')>();
@@ -242,7 +242,7 @@ function montarPrueba(component: () => unknown, initial: unknown, efectos?: Efec
     nodos: () => nodosPrueba(tree) };
 }
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); avisosPrueba.mockClear(); });
 it('K1 · salir del viaje cerrado: espera 350 ms y cerrojo antes del await', () => {
   let ahora = 1000; vi.spyOn(performance, 'now').mockImplementation(() => ahora);
   const enviar = vi.spyOn(api, 'salirDeViaje').mockImplementation(() => new Promise(() => {}));
@@ -317,7 +317,12 @@ it('mantiene el viaje indisponible cuando llega el resumen pendiente después de
   expect(renderToStaticMarkup(<VistaDelViajeCerrado {...vista()} />)).toBe(pantallaSinViaje);
 });
 
-it.each([503, 404])('lista tras un 409 con una relectura %i en cerrado', async (status) => {
+it.each([
+  [409, 503, 'No puedes quitar a Luna Prado hasta que se resuelvan sus transferencias.'],
+  [409, 404, 'No puedes quitar a Luna Prado hasta que se resuelvan sus transferencias.'],
+  [404, 404, 'No pudimos quitar a Luna Prado. Prueba de nuevo.'],
+  [200, 404, 'Quitaste a Luna Prado del viaje.'],
+] as const)('aviso y lista en cerrado al quitar con %i y releer con %i', async (respuesta, status, mensaje) => {
   const luna = { id: 'm-luna', first_name: 'Luna', last_name: 'Prado', username: null, es_yo: false,
     eliminada: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0, puedo_quitar: true };
   const detalle: DetalleViaje = { ...OAXACA, id: 'oax', estado: 'cerrado', creado_en: null, mi_miembro_id: 'm-yo',
@@ -327,7 +332,9 @@ it.each([503, 404])('lista tras un 409 con una relectura %i en cerrado', async (
   const leer = vi.spyOn(api, 'getViaje').mockResolvedValueOnce(detalle)
     .mockRejectedValueOnce(new MockApiError(status, status === 404 ? 'viaje_not_found' : 'internal'));
   vi.spyOn(api, 'getResumenDeViaje').mockResolvedValue(OAXACA);
-  vi.spyOn(api, 'quitarMiembro').mockRejectedValue(new MockApiError(409, 'viaje_member_transfers_pending'));
+  const quitar = vi.spyOn(api, 'quitarMiembro');
+  if (respuesta === 200) quitar.mockResolvedValue(undefined);
+  else quitar.mockRejectedValue(new MockApiError(respuesta, respuesta === 409 ? 'viaje_member_transfers_pending' : 'viaje_member_not_found'));
   vi.stubGlobal('requestAnimationFrame', () => 1);
   try {
     const { actualizar, vista } = montarViajeCerrado(detalle.id);
@@ -340,6 +347,7 @@ it.each([503, 404])('lista tras un 409 con una relectura %i en cerrado', async (
     (lista.boton('Quitar').props.onClick as () => void)();
     await actualizar();
     await actualizar();
+    expect(avisosPrueba).toHaveBeenCalledExactlyOnceWith(mensaje, { sobreLaBarra: true });
     expect(leer.mock.calls).toEqual([['oax'], ['oax']]);
     if (status === 404) {
       expect(vista().carga.estado).toBe('no_disponible');
@@ -347,9 +355,6 @@ it.each([503, 404])('lista tras un 409 con una relectura %i en cerrado', async (
     } else {
       expect(vista().carga.estado).toBe('listo');
       expect(vista().miembros).toEqual([luna]);
-      lista.render();
-      expect(lista.nodos().find(n => n.props.role === 'alert')?.props.children)
-        .toBe('No puedes quitar a Luna Prado hasta que se resuelvan sus transferencias.');
     }
   } finally {
     vi.unstubAllGlobals();
