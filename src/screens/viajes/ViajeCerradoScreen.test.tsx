@@ -262,7 +262,7 @@ for (const cerrar of ['cancelar', 'escape'] as const) it(`salida cerrada: ${cerr
   ahora = 1350; (m.componente(HojaSalirVista).props.onConfirmar as () => void)(); cerrarHoja(); m.render();
   expect(m.componente(HojaModal)).toBeDefined();
 });
-it('avisa sobre la barra después de salir del viaje cerrado', async () => {
+it('avisa sobre la barra al salir del viaje cerrado', async () => {
   let ahora = 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => ahora);
   vi.spyOn(api, 'salirDeViaje').mockResolvedValue(undefined);
