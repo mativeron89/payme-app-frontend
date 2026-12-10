@@ -1,3 +1,9 @@
+## 0.308.1 · 2026-12-10
+
+En Avisos, los errores al marcar como leído, borrar un aviso o borrarlos todos aparecen por encima de la barra inferior y del botón central.
+
+Interno: ampliamos las pruebas de los avisos y de la altura de la cabecera de la mesa. La cabecera secundaria tiene su propia regla de altura.
+
 ## 0.308.0 · 2026-12-10
 
 En Mesas, Configuración y las demás pantallas con título montado, la tarjeta queda a la altura de la pestaña activa de Inicio.

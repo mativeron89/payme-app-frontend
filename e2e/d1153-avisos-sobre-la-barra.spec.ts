@@ -20,18 +20,23 @@ async function configuracion(page: Page) {
 }
 
 type Operacion = 'editarViaje' | 'aceptarViaje' | 'markAllNotificationsRead' | 'markNotificationRead'
-  | 'deleteNotification' | 'deleteAllNotifications';
+  | 'deleteNotification' | 'deleteAllNotifications' | 'quitarFotoDeViaje' | 'invitarAlViaje';
 
-async function simularError(page: Page, operacion: Operacion) {
-  await page.evaluate(async op => {
+async function simularError(page: Page, operacion: Operacion, error?: { status: number; code: string }) {
+  await page.evaluate(async ({ operacion, error }) => {
     const ruta = '/src/api/index.ts';
     const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
-    api[op] = async () => { throw new Error('Fallo de ejemplo'); };
-  }, operacion);
+    const rutaMock = '/src/api/mock/mockApi.ts';
+    const { MockApiError } = await import(/* @vite-ignore */ rutaMock) as typeof import('../src/api/mock/mockApi');
+    api[operacion] = async () => {
+      if (error) throw new MockApiError(error.status, error.code);
+      throw new Error('Fallo de ejemplo');
+    };
+  }, { operacion, error });
 }
 
 /** Conserva el centro de la acción incluso si al confirmar se cierra su editor. */
-async function tocarYMedir(page: Page, info: TestInfo, accion: Locator, texto: string, exigirSobreBarra: boolean) {
+async function tocarYMedir(page: Page, info: TestInfo, accion: Locator, texto: string) {
   await accion.scrollIntoViewIfNeeded();
   const centro = await accion.evaluate(el => {
     const r = el.getBoundingClientRect();
@@ -66,19 +71,18 @@ async function tocarYMedir(page: Page, info: TestInfo, accion: Locator, texto: s
     };
   }, centro);
   await info.attach('medida', { body: JSON.stringify({ texto, ...medida }), contentType: 'application/json' });
-  if (exigirSobreBarra) {
-    expect(medida.pantalla).toEqual([320, 568]);
-    expect(medida.aviso.left).toBeGreaterThanOrEqual(0);
-    expect(medida.aviso.top).toBeGreaterThanOrEqual(0);
-    expect(medida.aviso.right).toBeLessThanOrEqual(320);
-    expect(medida.aviso.bottom).toBeLessThanOrEqual(568);
-    for (const obstaculo of [medida.barra, medida.circulo]) {
-      expect(obstaculo.rect.width).toBeGreaterThan(0);
-      expect(obstaculo.rect.height).toBeGreaterThan(0);
-      expect(medida.aviso.bottom).toBeLessThanOrEqual(obstaculo.rect.top);
-    }
-    await info.attach('aviso', { body: await page.screenshot(), contentType: 'image/png' });
+  expect(medida.pantalla).toEqual([320, 568]);
+  expect(medida.aviso.left).toBeGreaterThanOrEqual(0);
+  expect(medida.aviso.top).toBeGreaterThanOrEqual(0);
+  expect(medida.aviso.right).toBeLessThanOrEqual(320);
+  expect(medida.aviso.bottom).toBeLessThanOrEqual(568);
+  for (const obstaculo of [medida.barra, medida.circulo]) {
+    expect(obstaculo.rect.width).toBeGreaterThan(0);
+    expect(obstaculo.rect.height).toBeGreaterThan(0);
+    expect(medida.aviso.bottom).toBeLessThanOrEqual(obstaculo.rect.top);
   }
+  await info.attach('aviso', { body: await page.screenshot(), contentType: 'image/png' });
+  return medida;
 }
 
 for (const falla of [false, true]) {
@@ -87,8 +91,10 @@ for (const falla of [false, true]) {
     await page.getByRole('button', { name: /Nombre y fechas/ }).click();
     await page.getByLabel('Nombre del viaje', { exact: true }).fill('Viaje de ejemplo');
     if (falla) await simularError(page, 'editarViaje');
-    await tocarYMedir(page, info, page.getByRole('button', { name: 'Guardar', exact: true }),
-      falla ? 'No pudimos guardarlo. Prueba de nuevo.' : 'Guardamos los cambios.', true);
+    const medida = await tocarYMedir(page, info, page.getByRole('button', { name: 'Guardar', exact: true }),
+      falla ? 'No pudimos guardarlo. Prueba de nuevo.' : 'Guardamos los cambios.');
+    // W2 · la variante para Continuar deja otra distancia bajo el aviso.
+    if (!falla) expect(medida.pantalla[1]! - medida.aviso.bottom).toBe(104);
   });
 }
 
@@ -96,14 +102,60 @@ test('Configuración al invitar a una amiga', async ({ page }, info) => {
   await configuracion(page);
   await page.getByLabel('Busca en Amigos o escribe @usuario', { exact: true }).fill('sofi');
   const fila = page.locator('.vjc-fila').filter({ hasText: 'Sofía Fernández' });
-  await tocarYMedir(page, info, fila.getByRole('button', { name: 'Agregar' }), 'Le mandamos la invitación a Sofía Fernández.', true);
+  await tocarYMedir(page, info, fila.getByRole('button', { name: 'Agregar' }), 'Le mandamos la invitación a Sofía Fernández.');
 });
 
 test('Avisos al responder una invitación al viaje', async ({ page }, info) => {
   await irEnLaApp(page, '/avisos');
   await simularError(page, 'aceptarViaje');
   await tocarYMedir(page, info, page.getByRole('button', { name: 'Aceptar', exact: true }),
-    'No pudimos guardarlo. Prueba de nuevo.', true);
+    'No pudimos guardarlo. Prueba de nuevo.');
+});
+
+for (const caso of [
+  { id: 'C1', error: { status: 429, code: 'viaje_photo_rate_limited' }, texto: 'Muchas fotos seguidas. Prueba en unos minutos.' },
+  { id: 'C2', error: { status: 415, code: 'avatar_invalid' }, texto: 'Esa foto no sirve: usa una JPG, PNG o WEBP de hasta 5 MB.' },
+  { id: 'C8', error: undefined, texto: 'Quitamos la foto del viaje.' },
+]) {
+  test(caso.id + ' · foto del viaje al confirmar su eliminación', async ({ page }, info) => {
+    await page.evaluate(async () => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const leer = api.getViaje;
+      let conFoto = true;
+      api.getViaje = async (...args) => ({ ...(await leer(...args)), has_photo: conFoto });
+      api.quitarFotoDeViaje = async () => { conFoto = false; };
+    });
+    if (caso.error) await simularError(page, 'quitarFotoDeViaje', caso.error);
+    await configuracion(page);
+    await page.getByRole('button', { name: 'Foto', exact: true }).click();
+    await page.getByRole('button', { name: 'Eliminar foto', exact: true }).click();
+    await tocarYMedir(page, info, page.getByRole('dialog').getByRole('button', { name: 'Borrar', exact: true }), caso.texto);
+  });
+}
+
+test('C5 · límite de miembros al invitar', async ({ page }, info) => {
+  await configuracion(page);
+  await simularError(page, 'invitarAlViaje', { status: 409, code: 'viaje_members_limit' });
+  await page.getByLabel('Busca en Amigos o escribe @usuario', { exact: true }).fill('sofi');
+  const fila = page.locator('.vjc-fila').filter({ hasText: 'Sofía Fernández' });
+  await tocarYMedir(page, info, fila.getByRole('button', { name: 'Agregar' }), 'Un viaje admite hasta 20 personas.');
+});
+
+test('C7 · fecha de cierre rechazada por el servidor', async ({ page }, info) => {
+  await configuracion(page);
+  await simularError(page, 'editarViaje', { status: 403, code: 'viaje_not_creator' });
+  await page.getByRole('button', { name: /Nombre y fechas/ }).click();
+  await page.getByLabel('Al', { exact: true }).fill('2027-01-10');
+  await tocarYMedir(page, info, page.getByRole('button', { name: 'Guardar', exact: true }),
+    'Con esa fecha el viaje se cerraría ahora, y eso sólo lo hace quien lo creó.');
+});
+
+test('A1 · viaje no disponible al aceptar su invitación', async ({ page }, info) => {
+  await irEnLaApp(page, '/avisos');
+  await simularError(page, 'aceptarViaje', { status: 404, code: 'viaje_not_found' });
+  await tocarYMedir(page, info, page.getByRole('button', { name: 'Aceptar', exact: true }),
+    'Este viaje ya no está disponible.');
 });
 
 for (const [op, texto] of [
@@ -138,6 +190,6 @@ for (const [op, texto] of [
       deleteAllNotifications: page.getByRole('dialog').getByRole('button', { name: 'Sí, borrar todas', exact: true }),
       markNotificationRead: page.locator('.aviso-row-link').filter({ hasText: 'Ya no estás en el viaje de ejemplo.' }),
     };
-    await tocarYMedir(page, info, acciones[op], texto, false);
+    await tocarYMedir(page, info, acciones[op], texto);
   });
 }

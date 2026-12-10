@@ -369,7 +369,7 @@ export function AvisosScreen() {
       olvidarLoDeAvisos();
       load();
     } catch {
-      toast(t('No se pudo marcar como leído'));
+      toast(t('No se pudo marcar como leído'), { sobreLaBarra: true });
     }
   }
 
@@ -389,7 +389,7 @@ export function AvisosScreen() {
       if (actual) fotosEnMemoria.retirar(actual, claveInvitador(notification.id));
     } catch (err) {
       if (extractApiError(err).status === 404) load();
-      else toast(t('No se pudo borrar la notificación'));
+      else toast(t('No se pudo borrar la notificación'), { sobreLaBarra: true });
     } finally {
       setBorrandoId(null);
     }
@@ -407,7 +407,7 @@ export function AvisosScreen() {
       podarFotosDeInvitadores([]);
       load();
     } catch {
-      toast(t('No se pudieron borrar las notificaciones'));
+      toast(t('No se pudieron borrar las notificaciones'), { sobreLaBarra: true });
     } finally {
       setBorrandoTodas(false);
     }
@@ -497,7 +497,7 @@ export function AvisosScreen() {
           // El error visible de abajo cubre también una reconciliación fallida.
         }
       }
-      toast(t('No se pudo marcar como leído'));
+      toast(t('No se pudo marcar como leído'), { sobreLaBarra: true });
     } finally {
       setOpeningNotificationId(null);
     }

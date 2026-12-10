@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { reconciledReadDestination } from './AvisosScreen';
 import { TIPOS_AVISO_VIAJE } from './viajes/avisosDeViaje';
@@ -23,7 +24,30 @@ describe('M04 · Avisos', () => {
     expect(handler).not.toContain('markAllNotificationsRead');
     expect(handler).toContain('const refreshed = await api.getNotifications()');
     expect(handler).toContain('reconciledReadDestination(');
-    expect(handler).toContain("toast(t('No se pudo marcar como leído'))");
+    expect(handler).toContain("toast(t('No se pudo marcar como leído'), { sobreLaBarra: true })");
+  });
+
+  it('D1155 · los seis avisos conservan su texto y aparecen sobre la barra', () => {
+    const fuente = ts.createSourceFile('AvisosScreen.tsx', SOURCE, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const mensajes: string[] = [];
+    function visitar(nodo: ts.Node) {
+      if (ts.isCallExpression(nodo) && ts.isIdentifier(nodo.expression) && nodo.expression.text === 'toast') {
+        const [mensaje, opciones] = nodo.arguments;
+        expect(nodo.arguments).toHaveLength(2);
+        expect(opciones?.getText(fuente)).toBe('{ sobreLaBarra: true }');
+        mensajes.push(mensaje!.getText(fuente));
+      }
+      ts.forEachChild(nodo, visitar);
+    }
+    visitar(fuente);
+    expect(mensajes).toEqual([
+      "t('No se pudo marcar como leído')",
+      "t('No se pudo borrar la notificación')",
+      "t('No se pudieron borrar las notificaciones')",
+      "t('Este viaje ya no está disponible.')",
+      "t('No pudimos guardarlo. Prueba de nuevo.')",
+      "t('No se pudo marcar como leído')",
+    ]);
   });
 
   it('🔴 D278-3 · cada tipo de aviso de un viaje tiene su ícono (sin él, cae en la campana genérica)', () => {

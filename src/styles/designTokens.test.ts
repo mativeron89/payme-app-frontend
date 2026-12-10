@@ -488,7 +488,9 @@ describe('D372 · la invitación base (Claude Design, con las resoluciones de V)
 
   it('D1154 · la banda con título montado usa la altura de una fila', () => {
     const montada = rule('.hdr:where(:not(.hdr-tabbed, .hdr-compact):has(+ .title-card:not(.title-card--suelta)))')
-    expect(montada).toContain('height: calc(14px + var(--tap-min) + 56px + env(safe-area-inset-top))')
+    const altura = 'height: calc(14px + var(--tap-min) + 56px + env(safe-area-inset-top))'
+    expect(montada).toContain(altura)
+    expect(rule('.hdr-secundaria')).toContain(altura)
   })
 
   it('B · la tarjeta suelta: sin el montaje de −42, 16/16/16 con el área segura, --sh-2, sin encogerse', () => {
