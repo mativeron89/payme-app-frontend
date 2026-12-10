@@ -1,3 +1,7 @@
+## 0.307.1 · 2026-12-10
+
+En Configuración del viaje y al responder una invitación desde Avisos, las confirmaciones y los errores aparecen por encima de la barra inferior y del botón central.
+
 ## 0.307.0 · 2026-12-09
 
 En viajes abiertos y cerrados, los avisos de cierre, salida y transferencias aparecen por encima de la barra inferior y de su botón central.

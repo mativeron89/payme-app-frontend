@@ -433,8 +433,8 @@ export function AvisosScreen() {
       setRespuestasAViajes((actual) => new Map(actual).set(viajeId, respuesta));
     } catch (err) {
       const { tipo } = errorDeViaje(err);
-      if (tipo === 'no_disponible') toast(t('Este viaje ya no está disponible.'));
-      else toast(t('No pudimos guardarlo. Prueba de nuevo.'));
+      if (tipo === 'no_disponible') toast(t('Este viaje ya no está disponible.'), { sobreLaBarra: true });
+      else toast(t('No pudimos guardarlo. Prueba de nuevo.'), { sobreLaBarra: true });
       if (tipo === 'no_disponible' || tipo === 'no_abierto') cargarInvitacionesAViajes();
     } finally {
       setRespondiendoViaje(null);

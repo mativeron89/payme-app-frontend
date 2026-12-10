@@ -216,10 +216,15 @@ for (const [id, ruta] of [[CANCUN, '/viaje/'], [MONTERREY, '/viaje/'], [OAXACA, 
   }
 }
 
-for (const titular of [true, false]) {
-  test('Balance muestra el gasto personal sólo a su titular · ' + (titular ? 'titular' : 'creador'), async ({ page }) => {
+for (const caso of ['titular', 'creador antes de quitar', 'creador tras quitar'] as const) {
+  test('Balance muestra el gasto personal sólo a su titular · ' + caso, async ({ page }) => {
+    const titular = caso === 'titular';
     await agregarMiembroDeEjemplo(page, CANCUN, true, titular);
-    if (!titular) {
+    if (caso === 'creador antes de quitar') {
+      await miembros(page, '/viaje/' + CANCUN);
+      await expect(fila(page, nombreLuna)).toBeVisible();
+    }
+    if (caso === 'creador tras quitar') {
       await miembros(page, '/viaje/' + CANCUN);
       await confirmar(page, nombreLuna);
       await expect(page.getByText('Quitaste a Luna Prado del viaje.', { exact: true })).toBeVisible();

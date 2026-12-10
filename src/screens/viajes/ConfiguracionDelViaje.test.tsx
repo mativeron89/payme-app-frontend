@@ -163,7 +163,7 @@ describe('D255-8 · el cableado', () => {
   });
 
   it('si el viaje ya se cerró o ya no está, se sale de Configuración; los demás errores, los mensajes del alta', () => {
-    expect(config).toMatch(/if \(e\.tipo === 'no_abierto' \|\| e\.tipo === 'no_disponible'\) onYaSeCerro\(\);\s*else toast\(mensajeAlCrear\(e, t\)\);/);
+    expect(config).toMatch(/if \(e\.tipo === 'no_abierto' \|\| e\.tipo === 'no_disponible'\) onYaSeCerro\(\);\s*else toast\(mensajeAlCrear\(e, t\), \{ sobreLaBarra: true \}\);/);
   });
 
   it('Configuración es una vista dentro del viaje abierto (plan OK, respuesta A): sin ruta nueva', () => {

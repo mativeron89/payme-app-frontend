@@ -126,10 +126,10 @@ export function ConfiguracionDelViaje({
   function errorAlGuardar(err: unknown): void {
     const e = errorDeViaje(err);
     if (e.tipo === 'no_abierto' || e.tipo === 'no_disponible') onYaSeCerro();
-    else if (e.tipo === 'foto_ocupada') toast(t('Muchas fotos seguidas. Prueba en unos minutos.'));
+    else if (e.tipo === 'foto_ocupada') toast(t('Muchas fotos seguidas. Prueba en unos minutos.'), { sobreLaBarra: true });
     else if (e.tipo === 'foto_invalida' || (err instanceof Error && err.message.startsWith('avatar_'))) {
-      toast(t('Esa foto no sirve: usa una JPG, PNG o WEBP de hasta 5 MB.'));
-    } else toast(t('No pudimos guardarlo. Prueba de nuevo.'));
+      toast(t('Esa foto no sirve: usa una JPG, PNG o WEBP de hasta 5 MB.'), { sobreLaBarra: true });
+    } else toast(t('No pudimos guardarlo. Prueba de nuevo.'), { sobreLaBarra: true });
   }
 
   async function agregar(clave: string) {
@@ -141,11 +141,11 @@ export function ConfiguracionDelViaje({
       await api.invitarAlViaje(viaje.id, miembrosDelPedido([c]));
       setInvitadosAhora((prev) => [...prev, c]);
       onActualizado(await api.getViaje(viaje.id));
-      toast(t('Le mandamos la invitación a {0}.', filaDe(c, buscador.arrobaHabilitada).nombre));
+      toast(t('Le mandamos la invitación a {0}.', filaDe(c, buscador.arrobaHabilitada).nombre), { sobreLaBarra: true });
     } catch (err) {
       const e = errorDeViaje(err);
       if (e.tipo === 'no_abierto' || e.tipo === 'no_disponible') onYaSeCerro();
-      else toast(mensajeAlCrear(e, t));
+      else toast(mensajeAlCrear(e, t), { sobreLaBarra: true });
     } finally {
       setOcupado(null);
     }
@@ -158,11 +158,11 @@ export function ConfiguracionDelViaje({
       await api.editarViaje(viaje.id, cambios);
       onActualizado(await api.getViaje(viaje.id));
       setEditor(null);
-      toast(t('Guardamos los cambios.'));
+      toast(t('Guardamos los cambios.'), { sobreLaBarra: true });
     } catch (err) {
       if (errorDeViaje(err).tipo === 'no_creador') {
         // D279 · se explica, sin pantalla de error, y el viaje se vuelve a pedir (lo que podía cambiar quedó viejo).
-        toast(avisoSinSerCreador(cambios, t));
+        toast(avisoSinSerCreador(cambios, t), { sobreLaBarra: true });
         api.getViaje(viaje.id).then(onActualizado, () => undefined);
       } else errorAlGuardar(err);
     } finally {
@@ -193,7 +193,7 @@ export function ConfiguracionDelViaje({
       onFotoCambiada();
       onActualizado(await api.getViaje(viaje.id));
       setEditor(null);
-      toast(archivo ? t('Listo: el viaje tiene foto nueva.') : t('Quitamos la foto del viaje.'));
+      toast(archivo ? t('Listo: el viaje tiene foto nueva.') : t('Quitamos la foto del viaje.'), { sobreLaBarra: true });
     } catch (err) {
       errorAlGuardar(err);
     } finally {
