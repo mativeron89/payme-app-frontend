@@ -62,8 +62,7 @@ async function acreditar(
   ]);
   expect(box?.width).toBe(390);
   expect(box?.height).toBe(844);
-  if (conSaludoPrincipal) expect(headerBox?.height).toBe(154);
-  else expect(headerBox!.height).toBeLessThan(154);
+  expect(headerBox?.height).toBe(banda === 'inicio' ? 154 : 114);
   expect(navBox?.height).toBe(64);
   if (fabBox) {
     const camara = await nav.locator('[data-guia=camara]').count();

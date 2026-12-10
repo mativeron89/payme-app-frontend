@@ -4801,8 +4801,10 @@ html.app-de-inicio-ios .app {
   color: var(--text-muted);
 }
 
-/* D1094 · una sola fila sobre la tarjeta montada. El inset desplaza también el contenido. */
-.hdr-secundaria {
+/* D1094/D1154 · una fila y 42 px de solape dejan el título a 72 px
+   (la pestaña activa empieza a 73). El inset desplaza ambas superficies. */
+.hdr-secundaria,
+.hdr:where(:not(.hdr-tabbed, .hdr-compact):has(+ .title-card:not(.title-card--suelta))) {
   height: calc(14px + var(--tap-min) + 56px + env(safe-area-inset-top));
 }
 
@@ -12668,7 +12670,6 @@ h1.pay-title-lbl {
   /* Libera espacio para el aviso y el nombre de dos renglones sin achicar
      los controles de la cabecera ni cambiar el relleno del aviso. */
   .mesa-con-accion-ancha:has(.mesa-guardado) > .hdr {
-    height: calc(14px + var(--tap-min) + 48px + env(safe-area-inset-top));
     padding-bottom: 48px;
   }
 

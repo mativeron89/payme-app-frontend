@@ -1,3 +1,7 @@
+## 0.308.0 · 2026-12-10
+
+En Mesas, Configuración y las demás pantallas con título montado, la tarjeta queda a la altura de la pestaña activa de Inicio.
+
 ## 0.307.1 · 2026-12-10
 
 En Configuración del viaje y al responder una invitación desde Avisos, las confirmaciones y los errores aparecen por encima de la barra inferior y del botón central.
