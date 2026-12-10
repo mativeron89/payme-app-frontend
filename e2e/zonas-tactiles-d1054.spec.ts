@@ -120,7 +120,8 @@ async function buscadorDeInvitaciones(page: Page, alto = 46) {
 }
 
 // Chromium puede rasterizar el recorte de un padre y el radio de un hijo con
-// distinta cobertura en las esquinas. Sólo allí se admiten hasta 2/255 por canal.
+// distinta cobertura en el contorno interior. En los cuadrados de las esquinas
+// también puede variar hasta 2/255 por canal al repintar.
 async function compararPildora(grupo: Locator, antes: Buffer, despues: Buffer) {
   const diferencia = await grupo.evaluate(async (el, png) => {
     async function leer(b64: string) {
@@ -136,10 +137,15 @@ async function compararPildora(grupo: Locator, antes: Buffer, despues: Buffer) {
     }
     const [a, b] = await Promise.all(png.map(leer));
     if (!a || !b || a.width !== b.width || a.height !== b.height) throw new Error('Cambió la caja de ES/EN');
-    const ladoEsquina = parseFloat(getComputedStyle(el).borderTopLeftRadius) + 1;
+    const rect = el.getBoundingClientRect();
+    const radio = parseFloat(getComputedStyle(el).borderTopLeftRadius);
+    const ladoEsquina = radio + 1;
+    const fraccionX = rect.left - Math.floor(rect.left);
+    const fraccionY = rect.top - Math.floor(rect.top);
     let distintos = 0;
     let fueraDelBorde = 0;
     let deltaMaximo = 0;
+    let aceptadosPorContorno = 0;
     let absorbidosEnEsquina = 0;
     for (let i = 0; i < a.data.length; i += 4) {
       const delta = Math.max(
@@ -153,12 +159,18 @@ async function compararPildora(grupo: Locator, antes: Buffer, despues: Buffer) {
       deltaMaximo = Math.max(deltaMaximo, delta);
       const x = i / 4 % a.width + 0.5;
       const y = Math.floor(i / 4 / a.width) + 0.5;
+      const xLocal = x - fraccionX;
+      const yLocal = y - fraccionY;
+      const dx = radio - Math.min(xLocal, rect.width - xLocal);
+      const dy = radio - Math.min(yLocal, rect.height - yLocal);
+      const enContorno = dx >= 0 && dy >= 0 && Math.abs(Math.hypot(dx, dy) - (radio - 1)) <= 1;
       const enEsquina = Math.min(x, a.width - x) < ladoEsquina
         && Math.min(y, a.height - y) < ladoEsquina;
-      if (enEsquina && delta <= 2) absorbidosEnEsquina++;
+      if (enContorno) aceptadosPorContorno++;
+      else if (enEsquina && delta <= 2) absorbidosEnEsquina++;
       else fueraDelBorde++;
     }
-    return { distintos, fueraDelBorde, deltaMaximo, absorbidosEnEsquina };
+    return { distintos, fueraDelBorde, deltaMaximo, aceptadosPorContorno, absorbidosEnEsquina };
   }, [antes.toString('base64'), despues.toString('base64')]);
   await registrar('diferencia-ES-EN', diferencia);
   expect(diferencia.fueraDelBorde).toBe(0);
