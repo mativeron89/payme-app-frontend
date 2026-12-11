@@ -1,3 +1,9 @@
+## 0.308.2 · 2026-12-11
+
+Al tocar «Sumarme» desde Inicio o Avisos, la confirmación de ingreso, el aviso de mesa cerrada y el error al aceptar aparecen sobre la barra inferior.
+
+Interno: agregamos pruebas de posición para estos tres avisos y para los ocho de Configuración del viaje.
+
 ## 0.308.1 · 2026-12-10
 
 En Avisos, los errores al marcar como leído, borrar un aviso o borrarlos todos aparecen por encima de la barra inferior y del botón central.

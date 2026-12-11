@@ -19,7 +19,7 @@ async function configuracion(page: Page) {
   await page.getByRole('button', { name: 'Configuración del viaje', exact: true }).click();
 }
 
-type Operacion = 'editarViaje' | 'aceptarViaje' | 'markAllNotificationsRead' | 'markNotificationRead'
+type Operacion = 'acceptInvitation' | 'editarViaje' | 'aceptarViaje' | 'markAllNotificationsRead' | 'markNotificationRead'
   | 'deleteNotification' | 'deleteAllNotifications' | 'quitarFotoDeViaje' | 'invitarAlViaje';
 
 async function simularError(page: Page, operacion: Operacion, error?: { status: number; code: string }) {
@@ -191,5 +191,44 @@ for (const [op, texto] of [
       markNotificationRead: page.locator('.aviso-row-link').filter({ hasText: 'Ya no estás en el viaje de ejemplo.' }),
     };
     await tocarYMedir(page, info, acciones[op], texto);
+  });
+}
+
+for (const origen of ['Inicio', 'Avisos']) {
+  async function botonSumarme(page: Page) {
+    if (origen === 'Avisos') await irEnLaApp(page, '/avisos');
+    return page.getByRole('button', { name: 'Sumarme', exact: true });
+  }
+
+  for (const caso of [
+    { nombre: 'error', texto: 'No pudimos aceptar la invitación', error: { status: 500, code: 'ejemplo' } },
+    { nombre: 'mesa cerrada', texto: 'Esta mesa ya cerró.', error: { status: 410, code: 'mesa_not_joinable' } },
+  ]) {
+    test(`D1156 · Sumarme desde ${origen} · ${caso.nombre}`, async ({ page }, info) => {
+      const sumarme = await botonSumarme(page);
+      await simularError(page, 'acceptInvitation', caso.error);
+      await tocarYMedir(page, info, sumarme, caso.texto);
+    });
+  }
+
+  test(`D1156 · Sumarme desde ${origen} · aceptada`, async ({ page }, info) => {
+    await (await botonSumarme(page)).click();
+    await expect(page).toHaveURL(/\/mesa\/PA-4520$/);
+    // La mesa tiene «Continuar» en vez del círculo de Escanear.
+    const continuar = page.getByRole('button', { name: 'Continuar', exact: true });
+    await expect(continuar).toBeVisible();
+    const aviso = page.locator('.toast');
+    const texto = 'Te sumaste a la mesa ✓';
+    await expect(aviso).toHaveText(texto);
+    const medida = await aviso.evaluate(async el => {
+      await document.fonts.ready;
+      await Promise.all(el.getAnimations().map(a => a.finished));
+      return { pantalla: [innerWidth, innerHeight], aviso: el.getBoundingClientRect().toJSON(),
+        ruta: location.pathname, barra: document.querySelector('.appbar-block')!.getBoundingClientRect().toJSON() };
+    });
+    await info.attach('medida', { body: JSON.stringify({ texto, ...medida, continuar: await continuar.boundingBox() }),
+      contentType: 'application/json' });
+    expect(medida.pantalla).toEqual([320, 568]);
+    await expect(aviso).toBeInViewport({ ratio: 1 });
   });
 }

@@ -1,10 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { api } from '../api';
+import * as ui from '../components/ui';
 import { MockApiError } from '../api/mock/mockApi';
 import {
   aceptarInvitacion,
   etiquetaMasInvitaciones,
   invitacionParaInicio,
+  useAceptarInvitacion,
   VistaInvitacionEnInicio,
   type DependenciasDeAceptar,
 } from './InvitacionEnInicio';
@@ -99,6 +102,32 @@ describe('aceptarInvitacion · lo mismo desde Avisos que desde Inicio', () => {
     await aceptarInvitacion(inv('x', 'admite'), d);
     expect(registro).toEqual(['avisar:No pudimos aceptar la invitación', 'recargar']);
   });
+});
+
+it('D1156 · el hook pide los tres avisos sobre la barra', async ({ onTestFinished }) => {
+  const avisar = vi.fn<ReturnType<typeof ui.useToast>>();
+  const toast = vi.spyOn(ui, 'useToast').mockReturnValue(avisar);
+  const respuesta = vi.spyOn(api, 'acceptInvitation')
+    .mockResolvedValueOnce({ accepted: true })
+    .mockRejectedValueOnce(new MockApiError(410, 'mesa_not_joinable'))
+    .mockRejectedValueOnce(new Error('Fallo de ejemplo'));
+  onTestFinished(() => { toast.mockRestore(); respuesta.mockRestore(); });
+
+  let aceptar!: ReturnType<typeof useAceptarInvitacion>['aceptar'];
+  function Prueba() {
+    aceptar = useAceptarInvitacion(() => undefined).aceptar;
+    return null;
+  }
+  renderToStaticMarkup(<Prueba />);
+  const invitacion = inv('ejemplo', 'admite', { mesaCode: null });
+  await aceptar(invitacion);
+  await aceptar(invitacion);
+  await aceptar(invitacion);
+  expect(avisar.mock.calls).toEqual([
+    ['Te sumaste a la mesa ✓', { sobreLaBarra: true }],
+    ['Esta mesa ya cerró.', { sobreLaBarra: true }],
+    ['No pudimos aceptar la invitación', { sobreLaBarra: true }],
+  ]);
 });
 
 describe('VistaInvitacionEnInicio · la burbuja', () => {

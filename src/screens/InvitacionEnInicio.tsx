@@ -104,7 +104,7 @@ export function useAceptarInvitacion(recargar: () => void): {
     try {
       await aceptarInvitacion(inv, {
         aceptar: (id) => api.acceptInvitation(id),
-        avisar: toast,
+        avisar: (texto) => toast(texto, { sobreLaBarra: true }),
         t,
         entrarALaMesa: (code) => navigate('mesa', code),
         recargar,

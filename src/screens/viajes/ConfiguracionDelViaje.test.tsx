@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import ts from 'typescript';
 import { CONTRATO_VIAJES, decodeDetalleViaje } from '../../api/viajes';
 import { partirPorViaje } from './BuscadorDeMiembros';
 import { traducir } from '../../i18n/idioma';
@@ -193,6 +194,27 @@ describe('D255 · lo que se manda al editar el nombre y las fechas', () => {
 
 describe('D255 · el cableado de nombre y fechas, color y foto', () => {
   const config = readFileSync(new URL('./ConfiguracionDelViaje.tsx', import.meta.url), 'utf8');
+
+  it('D1156 · los ocho avisos de Configuración piden la posición sobre la barra', () => {
+    const ast = ts.createSourceFile('ConfiguracionDelViaje.tsx', config, ts.ScriptTarget.Latest, true);
+    const llamadas: ts.CallExpression[] = [];
+    function visitar(nodo: ts.Node): void {
+      if (ts.isCallExpression(nodo) && ts.isIdentifier(nodo.expression) && nodo.expression.text === 'toast') {
+        llamadas.push(nodo);
+      }
+      ts.forEachChild(nodo, visitar);
+    }
+    visitar(ast);
+    expect(llamadas).toHaveLength(8);
+    for (const llamada of llamadas) {
+      const opciones = llamada.arguments[1];
+      const propiedad = opciones && ts.isObjectLiteralExpression(opciones) && opciones.properties.length === 1
+        ? opciones.properties[0] : undefined;
+      expect(propiedad && ts.isPropertyAssignment(propiedad)
+        && propiedad.name.getText(ast) === 'sobreLaBarra'
+        && propiedad.initializer.kind === ts.SyntaxKind.TrueKeyword, llamada.getText(ast)).toBe(true);
+    }
+  });
 
   it('editar va por `PATCH` y actualiza el viaje; el color, apenas se elige', () => {
     expect(config).toMatch(/await api\.editarViaje\(viaje\.id, cambios\);\s*onActualizado\(await api\.getViaje\(viaje\.id\)\);/);
