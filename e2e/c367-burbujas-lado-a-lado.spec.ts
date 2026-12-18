@@ -10,7 +10,11 @@ async function medir(page: Page) {
   return page.evaluate(() => {
     const caja = (el: Element) => {
       const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
-      return { left, right, top, bottom, width, height };
+      // C381 verifica el hundimiento. Para comparar la fila descontamos sólo
+      // su traslación vertical, incluso a mitad de la transición de lectura.
+      const transform = el.matches('.unirse-burbuja') ? getComputedStyle(el).transform : 'none';
+      const dy = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+      return { left, right, top: top - dy, bottom: bottom - dy, width, height };
     };
     const tarjeta = caja(document.querySelector('.mounted-card')!);
     const burbujas = Array.from(document.querySelectorAll('.unirse-burbuja'), caja);
