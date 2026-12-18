@@ -14,7 +14,7 @@ import './encabezadoInicio.css';
  * SISTEMA_DISENO.md §5 bis · A y · B.
  *
  * Son componentes COMPARTIDOS: ninguna pantalla inventa su propio encabezado.
- * D1093/D1094: la marca queda centrada y la flecha comparte la fila del saludo.
+ * D1166: la marca queda centrada entre la flecha y la campana.
  */
 
 function PalabraPayMe() {
@@ -223,11 +223,10 @@ function CampanaConAvisos({ unread, onClick }: { unread: number; onClick: () => 
   );
 }
 
-/** D1094 · las dos cabeceras secundarias comparten la fila y el saludo.
+/** D1166 · las dos cabeceras secundarias comparten la fila sin saludo.
  * El llamador conserva el destino y el foco de su control de salida. */
-function FilaSecundaria({ salida, nombreDePila, marca, derecha }: {
+function FilaSecundaria({ salida, marca, derecha }: {
   salida: ReactNode;
-  nombreDePila?: string;
   marca: ReactNode;
   derecha: ReactNode;
 }) {
@@ -235,7 +234,6 @@ function FilaSecundaria({ salida, nombreDePila, marca, derecha }: {
     <div className="hdr-row hdr-inicio hdr-fila-secundaria">
       <div className="hdr-izquierda">
         {salida}
-        <Saludo nombreDePila={nombreDePila} />
       </div>
       <span className="hdr-inicio-marca">{marca}</span>
       {derecha}
@@ -244,11 +242,11 @@ function FilaSecundaria({ salida, nombreDePila, marca, derecha }: {
 }
 
 export function AppHeaderBack({
-  title, onBack, nombreDePila, unread = 0, onBell, tabs, compact, bellHere = false,
+  title, onBack, unread = 0, onBell, tabs, compact, bellHere = false,
 }: HeaderBase & {
   title?: string;
   onBack: () => void;
-  nombreDePila?: string;
+  nombreDePila?: string; // sin efecto desde D1166
   unread?: number;
   onBell?: () => void;
   bellHere?: boolean;
@@ -260,7 +258,6 @@ export function AppHeaderBack({
         salida={<button type="button" className="hdr-back" aria-label={t('Volver')} onClick={onBack}>
           <Icon name="chevron-left" size={20} />
         </button>}
-        nombreDePila={nombreDePila}
         marca={<ToquesDiagnostico><PayMeLogo soloPalabra /></ToquesDiagnostico>}
         derecha={bellHere ? (
           <span className="hdr-bell hdr-bell-here" role="img" aria-label={t('Estás en Avisos')}>
@@ -276,9 +273,9 @@ export function AppHeaderBack({
 
 export function AppHeaderFlow({
   onBack, backRef, backLabel = 'Volver', backIcon = 'chevron-left',
-  nombreDePila, compact, bellBlocked = false,
+  compact, bellBlocked = false,
 }: HeaderBase & {
-  nombreDePila?: string;
+  nombreDePila?: string; // sin efecto desde D1166
   onBack: () => void;
   backRef?: Ref<HTMLButtonElement>;
   /** Compartir sale a Inicio cuando la mesa ya existe. */
@@ -294,7 +291,6 @@ export function AppHeaderFlow({
         salida={<button ref={backRef} type="button" className="hdr-back" aria-label={t(backLabel)} onClick={onBack}>
           <Icon name={backIcon} size={20} />
         </button>}
-        nombreDePila={nombreDePila}
         marca={<PayMeLogo soloPalabra />}
         derecha={<button
           type="button" className="hdr-bell" aria-label={t('Avisos')}

@@ -5,7 +5,10 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Sí, no me llegó': "Yes, I didn't get it",
   'Listo, quedó guardado': "Done, it's saved",
 
-  'Mostrar en Inicio': 'Show on Home',
+  'Ver la foto del viaje': 'View the trip photo',
+  'Foto del viaje {0}': 'Photo of the trip {0}',
+  'Aparece en Inicio': 'Shows on Home',
+  'Ya aparece en tu Inicio.': 'It now shows on your Home.',
   '{0} días antes': '{0} days before',
   '¿Quitar a {0} del viaje?': 'Remove {0} from the trip?',
   'Ya no verá el viaje. Puedes volver a invitar a {0} cuando quieras.': 'They will no longer see the trip. You can invite {0} again anytime.',

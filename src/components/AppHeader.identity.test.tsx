@@ -14,10 +14,10 @@ const SCREEN_SOURCES = import.meta.glob<string>([
 const NOMBRE_DE_SESION = 'primerNombre(session) ?? undefined';
 const NOMBRES_PERMITIDOS = new Set([NOMBRE_DE_SESION, 'nombreDePila', 'p.nombreDePila']);
 
-describe('D1093/D1094 · identidad y salida de las cabeceras', () => {
-  it.each([AppHeader, AppHeaderBack, AppHeaderFlow])('saluda por el nombre propio y nunca muestra otra identidad', Header => {
+describe('D1166 · identidad y salida de las cabeceras', () => {
+  it('saluda por el nombre propio y nunca muestra otra identidad', () => {
     for (const nombreDePila of ['Sofía', undefined, '', '   ']) {
-      const html = renderToStaticMarkup(<Header nombreDePila={nombreDePila} userName="Sofía Fernández" onBack={() => undefined} />);
+      const html = renderToStaticMarkup(<AppHeader nombreDePila={nombreDePila} userName="Sofía Fernández" />);
       expect(html).toContain(nombreDePila?.trim() ? '>Hola, Sofía<' : '>Hola<');
       expect(html).not.toMatch(/Fernández|payme_id|hdr-symbol/);
       expect(html).toContain('class="hdr-saludo"');
@@ -25,13 +25,28 @@ describe('D1093/D1094 · identidad y salida de las cabeceras', () => {
     }
   });
 
-  it.each([AppHeaderBack, AppHeaderFlow])('la única flecha es la primera acción y va en la fila del saludo', Header => {
+  it.each([AppHeaderBack, AppHeaderFlow])('la única flecha es la primera acción y no hay saludo', Header => {
     const html = renderToStaticMarkup(<Header nombreDePila="Sofía" onBack={() => undefined} />);
     expect(html).toMatch(/<button[^>]*class="hdr-back"[^>]*aria-label="Volver"/);
     expect(html).toContain(renderToStaticMarkup(<Icon name="chevron-left" size={20} />));
-    expect(html.indexOf('<button')).toBeLessThan(html.indexOf('hdr-saludo'));
+    expect(html.match(/<button[^>]+>/)?.[0]).toContain('class="hdr-back"');
+    expect(html).not.toMatch(/hdr-saludo|Hola|Sofía|👋|hdr-symbol/);
+    expect(html).toContain('class="hdr-logo"');
+    expect(html).toContain('class="hdr-bell"');
     expect(html.match(/class="hdr-row /g)).toHaveLength(1);
     expect(html).not.toContain('Volver</button>');
+    expect(html.includes('hdr-mark-toques')).toBe(Header === AppHeaderBack);
+  });
+
+  it('D1166 · tampoco saluda al volver con pestañas o en formato compacto', () => {
+    for (const compact of [false, true]) {
+      const html = renderToStaticMarkup(<AppHeaderBack compact={compact} nombreDePila="Sofía"
+        tabs={<span>Viajes</span>} onBack={() => undefined} />);
+      expect(html).toContain('Viajes');
+      const flujo = renderToStaticMarkup(<AppHeaderFlow compact={compact} nombreDePila="Sofía" onBack={() => undefined} />);
+      expect(flujo).not.toMatch(/hdr-saludo|Hola|Sofía|👋|hdr-mark-toques/);
+      expect(html).not.toMatch(/hdr-saludo|Hola|Sofía|👋/);
+    }
   });
 
   it('cada pantalla pasa sólo el nombre de pila, también a través de componentes intermedios', () => {

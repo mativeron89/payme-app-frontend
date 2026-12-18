@@ -53,12 +53,9 @@ async function conRielApagado(page: import('@playwright/test').Page): Promise<vo
 
 /** El acceso tal cual lo toca la persona → la pantalla a la que tiene que caer. */
 const ACCESOS = [
-  // Decisión 98 de Mati: mientras los pagos estén apagados, «Ver pagos» lleva a
-  // Mesas (su título es «Historial»). La ruta `#/pagos` sigue viva y la cubre
-  // `corteGuard.test.ts` («#/pagos SÍ monta Mis pagos»).
-  { pestana: 'Cuenta', acceso: 'Ver pagos', hash: '#/mesas', titulo: 'Mesas', regreso: 'barra' },
-  // Decisión 99: «Ver perfil» lleva a Configuración, la misma pantalla que «Más».
-  { pestana: 'Cuenta', acceso: 'Ver perfil', hash: '#/mas', titulo: 'Configuración', regreso: 'barra' },
+  // D1167 · los mismos destinos desde la barra inferior.
+  { pestana: 'Pago', acceso: 'Mesas', hash: '#/mesas', titulo: 'Mesas', regreso: 'barra' },
+  { pestana: 'Pago', acceso: 'Más', hash: '#/mas', titulo: 'Configuración', regreso: 'barra' },
   {
     pestana: 'Estadísticas',
     acceso: 'Ver mis estadísticas',
@@ -91,22 +88,16 @@ test.describe('los accesos de las pestañas de Inicio llegan a su pantalla', () 
         await volver.click();
       }
       await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
-      await expect(page.getByRole('tab', { name: 'Cuenta', exact: true })).toBeVisible();
+      await expect(page.getByRole('tab', { name: 'Pago', exact: true })).toBeVisible();
     });
   }
 
-  /**
-   * CORTE DEL VIERNES (APP-FE-FRIDAY-NO-PAY-GUARD-02) · la pestaña Cuenta ya no
-   * ofrece «Ver tarjetas»: el alta de tarjeta está cerrada en producción pública
-   * sin pagos. Se afirma la AUSENCIA con el control positivo al lado —«Ver
-   * pagos» sigue, y sigue llegando—, porque una ausencia la rompe alguien
-   * «completando» la pestaña de buena fe.
-   */
-  test('Cuenta ofrece Ver pagos y NO Ver tarjetas (corte del viernes)', async ({ page }) => {
+  test('Pago ofrece sólo los accesos de mesa con el dinero apagado', async ({ page }) => {
     await conRielApagado(page);
     await ingresar(page);
-    await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Ver pagos', exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: 'Pago', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Unirme con código', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Unirme con QR', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver tarjetas', exact: true })).toHaveCount(0);
   });
 
@@ -125,7 +116,7 @@ test.describe('los accesos de las pestañas de Inicio llegan a su pantalla', () 
     const asociadas = page.locator('.home-tab-panel-empty');
     await expect(asociadas.getByText('Todavía no está disponible', { exact: true })).toBeVisible();
     const accesos = page.locator('.home-accesos-mesa');
-    await expect(accesos.getByRole('button')).toHaveText(['Unirme con código', 'Unirme con QR']);
+    await expect(accesos).toHaveCount(0);
     // D326: la guía vive fuera del panel; Asociadas sigue sin accesos propios.
     await expect(asociadas.getByRole('button')).toHaveCount(0);
   });

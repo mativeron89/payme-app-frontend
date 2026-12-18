@@ -53,11 +53,14 @@ async function declararRielVivo(page: import('@playwright/test').Page): Promise<
 }
 
 async function esperarRielVivo(page: import('@playwright/test').Page): Promise<void> {
-  // «Ver tarjetas» sólo aparece después de que las capabilities autoritativas
+  await page.getByRole('button', { name: 'Más', exact: true }).click();
+  // «Mis tarjetas» sólo aparece después de que las capabilities autoritativas
   // de cuenta y dinero terminaron de cargar. Esperar ese testigo evita correr
   // el OCR durante `pending`, donde el flujo sin QR resuelve provisionalmente
   // un comercio privado y puede ganar la carrera al restaurante mock público.
-  await expect(page.getByRole('button', { name: 'Ver tarjetas', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mis tarjetas', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Inicio', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Pago', exact: true })).toBeVisible();
 }
 
 test.describe('el stepper de comensales (§1.4)', () => {

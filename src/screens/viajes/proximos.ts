@@ -30,6 +30,15 @@ export function viajesDeInicio<V extends ConFechaDeInicio>(viajes: readonly V[],
     || Date.parse(v.fecha_desde!) - hoyMs <= v.dias_antes_en_inicio * DIA_MS);
 }
 
+// D1168 · el detalle puede omitir la preferencia. Inicio y Configuración comparten el límite.
+export function elViajeYaApareceEnInicio(
+  v: Pick<ConFechaDeInicio, 'estado' | 'fecha_desde'> & { readonly dias_antes_en_inicio?: number },
+  hoy: string,
+): boolean {
+  return viajesDeInicio([{ estado: v.estado, fecha_desde: v.fecha_desde,
+    dias_antes_en_inicio: v.dias_antes_en_inicio ?? 30 }], hoy).length === 1;
+}
+
 /** Los próximos, del más cercano al más lejano; con el mismo «desde», en el orden de la lista. */
 export function viajesProximos<V extends ConFechaDeInicio>(viajes: readonly V[], hoy: string): readonly V[] {
   return viajes.filter((v) => esProximo(v, hoy)).sort((a, b) => (a.fecha_desde! < b.fecha_desde! ? -1 : a.fecha_desde! > b.fecha_desde! ? 1 : 0));

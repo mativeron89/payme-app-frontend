@@ -25,8 +25,7 @@ async function captura(page: Page, nombre: string) {
   const banda = page.locator('header.hdr:not(.hdr-compact), header.hdr-compact:has(.hdr-inicio)');
   if (await banda.count()) {
     const saludo = banda.locator('.hdr-saludo');
-    await expect(saludo).toHaveCount(1);
-    await saludo.evaluate(el => { el.textContent = 'Demo'; });
+    if (await saludo.count()) await saludo.evaluate(el => { el.textContent = 'Demo'; });
   }
   await page.screenshot({ path: `${dir}/${nombre}.png`, animations: 'disabled' });
 }

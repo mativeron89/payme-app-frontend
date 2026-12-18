@@ -434,7 +434,7 @@ describe('🔴 D275 · D277 · «No tienes mesas abiertas», con la cámara y en
 });
 
 describe('🔴 D265 → D283 · las pestañas del encabezado en negrita, en toda la clase', () => {
-  const tabs = [{ id: 'cuenta', label: 'Cuenta' }, { id: 'estadisticas', label: 'Estadísticas' }, { id: 'viajes', label: 'Viajes' }];
+  const tabs = [{ id: 'cuenta', label: 'Pago' }, { id: 'estadisticas', label: 'Estadísticas' }, { id: 'viajes', label: 'Viajes' }];
 
   it('D283 supersede «sólo Inicio» (D265): `BubbleTabs` ya no tiene la prop ni la clase `btabs--negrita`; el peso es de `.btab`', () => {
     expect(renderToStaticMarkup(<BubbleTabs tabs={tabs} active="cuenta" onSelect={nada} />)).toMatch(/^<div class="btabs" role="tablist">/);

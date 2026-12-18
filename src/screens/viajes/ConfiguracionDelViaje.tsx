@@ -1,5 +1,6 @@
 import { HojaDeDecision } from '../../components/HojaDeDecision';
-import { useRef, useState, type ReactNode } from 'react';
+import { elViajeYaApareceEnInicio, useHoyEnMexico } from './proximos';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { api } from '../../api';
 import { olvidarLoDeViajes } from '../../api/ultimoVisto';
 import { PROFILE_AVATAR_INPUT_MIMES } from '../../api/profileIdentity';
@@ -115,6 +116,8 @@ export function ConfiguracionDelViaje({
 }) {
   const { t } = useIdioma();
   const toast = useToast();
+  const hoy = useHoyEnMexico();
+  const titulo = useRef<HTMLHeadingElement>(null);
   const { session } = useAuth();
   const [invitadosAhora, setInvitadosAhora] = useState<readonly Candidato[]>([]);
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -179,7 +182,12 @@ export function ConfiguracionDelViaje({
     try {
       const guardados = await api.actualizarAnticipacion(viaje.id, dias);
       olvidarLoDeViajes();
-      onActualizado({ ...viaje, dias_antes_en_inicio: guardados });
+      const actualizado = { ...viaje, dias_antes_en_inicio: guardados };
+      onActualizado(actualizado);
+      if (elViajeYaApareceEnInicio(actualizado, hoy)) {
+        titulo.current?.focus({ preventScroll: true });
+        toast(t('Ya aparece en tu Inicio.'), { sobreLaBarra: true });
+      }
     } catch (err) {
       errorAlGuardar(err);
     } finally {
@@ -206,6 +214,8 @@ export function ConfiguracionDelViaje({
 
   return (
     <ConfiguracionVista
+      hoy={hoy}
+      titulo={titulo}
       viaje={viaje}
       nombreDePila={nombreDePila}
       foto={foto}
@@ -236,6 +246,8 @@ export function ConfiguracionDelViaje({
 }
 
 export interface ConfiguracionVistaProps {
+  readonly hoy: string;
+  readonly titulo?: RefObject<HTMLHeadingElement>;
   readonly viaje: DetalleViaje;
   readonly nombreDePila?: string;
   readonly foto: string | null;
@@ -273,7 +285,7 @@ export function ConfiguracionVista(p: ConfiguracionVistaProps) {
       <div className="title-card">
         {/* Plan OK (01:16:34Z): un solo título, sin el nombre del viaje debajo. */}
         <FilaDeTitulo icono="engranaje">
-          <h1 className="title-card-title">{t('Configuración')}</h1>
+          <h1 className="title-card-title" tabIndex={-1} ref={p.titulo}>{t('Configuración')}</h1>
         </FilaDeTitulo>
       </div>
       <div className="scroll vj-scroll vjcfg-scroll">
@@ -332,10 +344,10 @@ export function ConfiguracionVista(p: ConfiguracionVistaProps) {
               </FilaDeEditor>
               {p.editor === 'foto' && <EditorDeFoto tieneFoto={v.has_photo} guardando={p.guardando} onFoto={p.onFoto} />}
             </li>
-            {v.estado === 'abierto' && v.fecha_desde && (
+            {v.estado === 'abierto' && v.fecha_desde && !elViajeYaApareceEnInicio(v, p.hoy) && (
               <li>
-                <label className="vjcfg-fila">
-                  <span className="vjcfg-fila-rotulo">{t('Mostrar en Inicio')}</span>
+                <label className="vjcfg-fila vjcfg-cuando">
+                  <span className="vjcfg-fila-rotulo">{t('Aparece en Inicio')}</span>
                   <select className="vjcfg-anticipacion" value={v.dias_antes_en_inicio ?? 30} disabled={p.guardando}
                     onChange={(e) => p.onAnticipacion(Number(e.currentTarget.value))}>
                     {DIAS_DE_ANTICIPACION.map((dias) => (

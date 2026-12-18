@@ -6,7 +6,9 @@ async function comprobar(page: Page, nombre: string, conVolver: boolean, captura
   const banda = page.locator('header.hdr');
   const saludo = banda.locator('.hdr-saludo');
   const volver = banda.getByRole('button', { name: 'Volver', exact: true });
-  await expect(saludo).toHaveText(`Hola, ${nombre} 👋`);
+  await expect(banda).toBeVisible();
+  if (conVolver) await expect(saludo).toHaveCount(0);
+  else await expect(saludo).toHaveText(`Hola, ${nombre} 👋`);
   await expect(banda).not.toContainText(/Segundo|Apellido/);
   await expect(volver).toHaveCount(conVolver ? 1 : 0);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -18,8 +20,8 @@ async function comprobar(page: Page, nombre: string, conVolver: boolean, captura
       document.documentElement.style.fontSize = x;
       document.documentElement.style.setProperty('--fs-body', x === '200%' ? '32px' : '16px');
     }, escala);
-    await expect(saludo).toHaveCSS('font-size', escala === '200%' ? '32px' : '16px');
-    const [b, l, s, c] = await Promise.all([banda.boundingBox(), logo.boundingBox(), saludo.boundingBox(), campana.boundingBox()]);
+    if (!conVolver) await expect(saludo).toHaveCSS('font-size', escala === '200%' ? '32px' : '16px');
+    const [b, l, s, c] = await Promise.all([banda.boundingBox(), logo.boundingBox(), (conVolver ? volver : saludo).boundingBox(), campana.boundingBox()]);
     expect(Math.abs(l!.x + l!.width / 2 - (b!.x + b!.width / 2))).toBeLessThanOrEqual(2);
     expect(s!.x + s!.width).toBeLessThanOrEqual(l!.x);
     expect(l!.x + l!.width).toBeLessThanOrEqual(c!.x);
@@ -27,12 +29,11 @@ async function comprobar(page: Page, nombre: string, conVolver: boolean, captura
       const v = (await volver.boundingBox())!;
       expect(v.width).toBeGreaterThanOrEqual(44);
       expect(v.height).toBeGreaterThanOrEqual(44);
-      expect(v.x + v.width).toBeLessThanOrEqual(s!.x);
-      expect(Math.abs(v.y + v.height / 2 - (s!.y + s!.height / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs(v.y + v.height / 2 - (l!.y + l!.height / 2))).toBeLessThanOrEqual(1);
       expect(await volver.evaluate(el => el === el.closest('header')!.querySelector('button, a[href], [tabindex="0"]'))).toBe(true);
       await expect(banda.locator('.hdr-row')).toHaveCount(1);
     }
-    if (nombre !== 'Mati') {
+    if (!conVolver && nombre !== 'Mati') {
       expect(await saludo.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
       await expect(saludo).toHaveCSS('text-overflow', 'ellipsis');
     }
@@ -50,7 +51,7 @@ async function comprobar(page: Page, nombre: string, conVolver: boolean, captura
 
 for (const ancho of [320, 375, 390]) {
   for (const nombre of ['Mati', 'María-Alejandra-Fernanda']) {
-    test(`D1093 · banda y navegación a ${ancho} px con ${nombre}`, async ({ page }) => {
+    test(`D1166 · banda y navegación a ${ancho} px con ${nombre}`, async ({ page }) => {
       test.setTimeout(90_000);
       await page.setViewportSize({ width: ancho, height: 844 });
       await page.addInitScript(() => localStorage.setItem('payme.app.mock.viajes.v1', 'encendido'));
@@ -83,7 +84,7 @@ for (const ancho of [320, 375, 390]) {
         await page.goto('/' + ruta);
         await comprobar(page, nombre, false, ruta);
         await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('button', { name: 'Inicio', exact: true }).click();
-        await expect(page.getByRole('tab', { name: 'Cuenta', exact: true })).toBeVisible();
+        await expect(page.getByRole('tab', { name: 'Pago', exact: true })).toBeVisible();
       }
 
       for (const ruta of ['pagos', 'estadisticas', 'mesa/PA-2847']) {

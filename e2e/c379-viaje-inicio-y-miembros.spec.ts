@@ -151,13 +151,15 @@ async function confirmar(page: Page, nombre: string, info?: TestInfo): Promise<v
   await hoja.getByRole('button', { name: 'Quitar', exact: true }).click();
 }
 
-test('Mostrar en Inicio guarda sólo la anticipación de la sesión y actualiza su burbuja', async ({ page }, info) => {
+test('Aparece en Inicio guarda sólo la anticipación de la sesión y actualiza su burbuja', async ({ page }, info) => {
   await agregarMiembroDeEjemplo(page);
   await observar(page);
   const burbuja = page.locator('button.viaje-burbuja').filter({ hasText: 'Cancún 2026' });
-  await burbuja.click();
+  // D1168 · a 31 días la opción de 30 sigue disponible. El día 7 vuelve a aparecer.
+  await page.clock.setFixedTime(new Date('2026-09-04T12:00:00-06:00'));
+  await irEnLaApp(page, '/viaje/' + CANCUN);
   await page.getByRole('button', { name: 'Configuración del viaje', exact: true }).click();
-  const opcion = page.getByRole('combobox', { name: 'Mostrar en Inicio' });
+  const opcion = page.getByRole('combobox', { name: 'Aparece en Inicio' });
   await expect(opcion).toHaveValue('30');
   expect(await opcion.locator('option').evaluateAll(els => els.map(el => (el as HTMLOptionElement).value)))
     .toEqual(['7', '15', '30', '60', '90']);
@@ -177,7 +179,7 @@ test('Mostrar en Inicio guarda sólo la anticipación de la sesión y actualiza 
   await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
   await page.getByRole('button', { name: 'Próximos', exact: true }).click();
   await expect(page.getByRole('list', { name: 'Viajes próximos' }).getByText('Cancún 2026')).toBeVisible();
-  // La misma preferencia vuelve a incluirlo al día siguiente, cuando faltan exactamente siete días.
+  // La misma preferencia vuelve a incluirlo en el límite, cuando faltan exactamente siete días.
   await page.clock.setFixedTime(new Date('2026-09-28T12:00:00-06:00'));
   await page.reload();
   await expect(burbuja).toBeVisible();
@@ -205,7 +207,7 @@ for (const [id, ruta] of [[CANCUN, '/viaje/'], [MONTERREY, '/viaje/'], [OAXACA, 
     test(`quitar a Luna en ${id} con ticket personal ${conPersonal}`, async ({ page }) => {
       await agregarMiembroDeEjemplo(page, id, conPersonal);
       await miembros(page, ruta + id);
-      if (id === OAXACA) await expect(page.getByRole('combobox', { name: 'Mostrar en Inicio' })).toHaveCount(0);
+      if (id === OAXACA) await expect(page.getByRole('combobox', { name: 'Aparece en Inicio' })).toHaveCount(0);
       const conConsumos = fila(page, 'Luis Pérez');
       await expect(conConsumos).toBeVisible();
       await expect(conConsumos.locator('.deslizable')).toHaveCount(0);
@@ -330,7 +332,7 @@ for (const [ancho, alto, idioma] of [[390, 844, 'es'], [390, 844, 'en'], [320, 5
     await expect(page.getByRole('heading', { name: en ? 'Settings' : 'Configuración', exact: true })).toBeVisible();
     await page.getByRole('button', { name: en ? 'Leave trip' : 'Salir del viaje', exact: true }).scrollIntoViewIfNeeded();
     await expect(page.getByText(en ? 'You removed Luna Prado from the trip.' : 'Quitaste a Luna Prado del viaje.', { exact: true })).toBeHidden();
-    await expect(page.getByRole('combobox', { name: en ? 'Show on Home' : 'Mostrar en Inicio' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: en ? 'Shows on Home' : 'Aparece en Inicio' })).toHaveCount(0);
     await captura(page, info, 'sin-fechas' + sufijo);
   });
 }

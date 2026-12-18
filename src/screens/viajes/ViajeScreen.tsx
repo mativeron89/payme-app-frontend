@@ -50,7 +50,7 @@ import {
 import { pedirInicioEnViajes } from './inicioEnViajes';
 import { circuloDelViaje, recordarNombreDeViaje } from './circuloDelViaje';
 import { ConfiguracionDelViaje } from './ConfiguracionDelViaje';
-import { CuadroDelViaje, useFotosDeViajes } from './InsigniaDelViaje';
+import { PortadaDelViaje, useFotosDeViajes } from './InsigniaDelViaje';
 import './viajes.css';
 import './viaje.css';
 import { olvidarLoDeViajes } from '../../api/ultimoVisto';
@@ -759,7 +759,7 @@ function TarjetaDeTitulo({ viaje: v, foto, onConfiguracion }: {
   onConfiguracion: () => void;
 }) {
   const { t } = useIdioma();
-  const cuadro = <CuadroDelViaje nombre={v.nombre} color={v.color} foto={foto} />;
+  const cuadro = <PortadaDelViaje nombre={v.nombre} color={v.color} foto={foto} />;
   if (v.estado !== 'abierto') {
     const conChip = vistaDePagos(v.transferencias) !== 'resto';
     return (

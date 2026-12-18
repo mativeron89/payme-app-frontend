@@ -111,8 +111,7 @@ for (const width of [320, 340, 360, 375, 390, 414]) {
                 const banda = page.locator('header.hdr:not(.hdr-compact), header.hdr-compact:has(.hdr-inicio)');
                 if (await banda.count()) {
                   const saludo = banda.locator('.hdr-saludo');
-                  await expect(saludo).toHaveCount(1);
-                  await saludo.evaluate(el => { el.textContent = 'Demo'; });
+                  if (await saludo.count()) await saludo.evaluate(el => { el.textContent = 'Demo'; });
                 }
                 await page.screenshot({
                   path: `${process.env.PAYME_E2E_CAPTURAS}/n0-${width}x${height}-${idioma}-${platos}-${numero}.png`,

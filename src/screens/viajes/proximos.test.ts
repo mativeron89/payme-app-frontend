@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { EstadoViaje } from '../../api/viajes';
 import { hayRestaurantesPendientes, type RestaurantePendiente } from './ViajesEnInicio';
 import {
-  alCambiarElDiaEnMexico, esProximo, hoyEnMexico, msHastaLaMedianocheDeMexico, viajesDeInicio, viajesProximos, type Reloj,
+  alCambiarElDiaEnMexico, elViajeYaApareceEnInicio, esProximo, hoyEnMexico, msHastaLaMedianocheDeMexico, viajesDeInicio, viajesProximos, type Reloj,
 } from './proximos';
 
 /** Un viaje abierto puede figurar en Inicio y en «Próximos» hasta el día en que empieza en México. */
@@ -171,4 +171,15 @@ describe('🔴 D302 · el aviso de mesas usa la anticipación personal', () => {
     // La lista completa de abiertos ya no llega a Inicio por otro lado.
     expect(home).not.toMatch(/viajesAbiertos\?\.viajes/);
   });
+});
+
+it('D1168 · el detalle se rige por la misma fecha y anticipación que Inicio', () => {
+  const hoy = '2026-01-01';
+  for (const fecha_desde of ['2026-01-01', '2026-01-02', '2026-01-31', '2026-02-01', '2026-04-01', '2026-04-02', null]) {
+    for (const dias of [7, 15, 30, 60, 90, undefined]) {
+      const v = viaje('v', 'abierto', fecha_desde, dias);
+      const detalle = dias === undefined ? { estado: v.estado, fecha_desde } : v;
+      expect(elViajeYaApareceEnInicio(detalle, hoy)).toBe(viajesDeInicio([v], hoy).length === 1);
+    }
+  }
 });

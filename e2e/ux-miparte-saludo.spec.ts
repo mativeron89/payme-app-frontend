@@ -39,11 +39,11 @@ test.describe('C318 · D1034 · el saludo del Inicio', () => {
       return copia.textContent?.trim();
     });
     expect(leido).toBe('Hola, Sofía');
-    // Lo demás del Inicio queda: la campana y las pestañas con «Ver pagos», «Ver perfil» (D1035).
+    // Lo demás del Inicio queda: la campana y las pestañas con «Unirme con código», «Unirme con QR» (D1171).
     await expect(banda(page).getByRole('button', { name: /^Avisos/ })).toBeVisible();
     await expect(banda(page).getByRole('tablist')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ver pagos', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ver perfil', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Unirme con código', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Unirme con QR', exact: true })).toBeVisible();
     // A 320 px el saludo entra en la banda sin pisar la campana.
     const cajaSaludo = (await saludo(page).boundingBox())!;
     const cajaCampana = (await banda(page).getByRole('button', { name: /^Avisos/ }).boundingBox())!;

@@ -15,7 +15,7 @@ import { primerNombre } from '../../utils/identity';
 import { etiquetaPorcion } from '../queConsumisteView';
 import { anchoDeBarra, lineaDelViaje } from './listasView';
 import { pedirInicioEnViajes } from './inicioEnViajes';
-import { CuadroDelViaje, useFotosDeViajes } from './InsigniaDelViaje';
+import { PortadaDelViaje, useFotosDeViajes } from './InsigniaDelViaje';
 import { DesplegableMiembros, ESPERA_RECIBI_MS, HojaModal, HojaNoPuedeSalirVista, HojaSalirVista } from './ViajeScreen';
 import { FilaDeNotas } from './FilaDeNotas';
 import type { PorQueNoPuedeSalir } from './viajeView';
@@ -263,7 +263,7 @@ export function VistaDelViajeCerrado({
   return (
     <>
       <div className="title-card">
-        <FilaDeTitulo cuadro={<CuadroDelViaje nombre={r.nombre} color={color} foto={foto} />}>
+        <FilaDeTitulo cuadro={<PortadaDelViaje nombre={r.nombre} color={color} foto={foto} />}>
           <h1 className="title-card-title">{r.nombre}</h1>
           <div className="title-card-sub">
             {lineaDelViaje(r, idioma, t)}

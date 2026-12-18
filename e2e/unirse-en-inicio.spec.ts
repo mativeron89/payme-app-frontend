@@ -2,8 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ingresar, irEnLaApp, relojFueraDeLasFechasDeLosViajes } from './_app';
 
 const idiomas = {
-  es: { unirme: 'Unirme con código', pestañas: ['Cuenta', 'Estadísticas', 'Asociadas'], espera: 'Esperando respuesta' },
-  en: { unirme: 'Join with a code', pestañas: ['Account', 'Stats', 'Linked'], espera: 'Waiting for an answer' },
+  es: { unirme: 'Unirme con código', pestañas: ['Pago', 'Estadísticas', 'Asociadas'], espera: 'Esperando respuesta' },
+  en: { unirme: 'Join with a code', pestañas: ['Pay', 'Stats', 'Linked'], espera: 'Waiting for an answer' },
 };
 
 async function captura(page: Page, nombre: string) {
@@ -30,7 +30,7 @@ async function medirFormato(burbuja: Locator) {
     const invitacion = document.querySelector('section[aria-label="Te invitaron"], section[aria-label="You\'ve been invited"]');
     return {
       ancho: el.closest('.home-accesos-mesa')!.getBoundingClientRect().width, otroAncho: otra.width, x: caja.left, otraX: otra.left,
-      aire: caja.top - otra.bottom, radio: getComputedStyle(el).borderRadius,
+      aire: caja.top - otra.top, radio: getComputedStyle(el).borderRadius,
       sombra: getComputedStyle(el).boxShadow, sombraTarjeta: getComputedStyle(tarjeta).boxShadow,
       alto: el.querySelector('button')!.getBoundingClientRect().height,
       aireInvitacion: invitacion ? invitacion.getBoundingClientRect().top - caja.bottom : null,
@@ -39,7 +39,7 @@ async function medirFormato(burbuja: Locator) {
   });
   expect(Math.abs(m.ancho - m.otroAncho)).toBeLessThanOrEqual(1);
   expect(Math.abs(m.x - m.otraX)).toBeLessThanOrEqual(1);
-  expect(Math.abs(m.aire - 16)).toBeLessThanOrEqual(1);
+  expect(Math.abs(m.aire - 8)).toBeLessThanOrEqual(1);
   expect(m.radio).toBe('22px');
   expect(m.sombraTarjeta).toBe('rgba(16, 30, 59, 0.1) 0px 4px 16px 0px');
   expect(m.sombra).toBe(`rgb(203, 213, 225) 0px 3px 0px 0px, ${m.sombraTarjeta}`);
@@ -56,7 +56,7 @@ for (const ancho of [375, 390]) {
       test.beforeEach(async ({ page }) => {
         await page.addInitScript(() => localStorage.setItem('payme.app.mock.money_rail.v1', 'disabled'));
       });
-      test('burbuja en cada pestaña, formato, orden y estados sin desborde', async ({ page }) => {
+      test('burbuja sólo en Pago, formato, orden y estados sin desborde', async ({ page }) => {
         await ingresar(page);
         if (idioma === 'en') {
           await page.evaluate(() => localStorage.setItem('payme.app.idioma.v1', 'en'));
@@ -66,6 +66,11 @@ for (const ancho of [375, 390]) {
         const boton = page.getByRole('button', { name: textos.unirme, exact: true });
         for (const [i, pestaña] of textos.pestañas.entries()) {
           await page.getByRole('tab', { name: pestaña, exact: true }).click();
+          if (i > 0) {
+            await expect(page.locator('.home-accesos-mesa')).toHaveCount(0);
+            await expect(boton).toHaveCount(0);
+            await page.getByRole('tab', { name: textos.pestañas[0], exact: true }).click();
+          }
           await expect(boton).toBeVisible();
           await expect(boton).toHaveAttribute('aria-expanded', 'false');
           await expect(boton.locator('.launch-label')).toHaveText(textos.unirme);
@@ -88,7 +93,7 @@ for (const ancho of [375, 390]) {
         await sinDesborde(page);
       });
 
-      test('la burbuja queda debajo de la lista desplegada de Viajes', async ({ page }) => {
+      test('las listas de Viajes no muestran accesos de Pago', async ({ page }) => {
         await page.addInitScript(() => localStorage.setItem('payme.app.mock.viajes.v1', 'encendido'));
         await relojFueraDeLasFechasDeLosViajes(page);
         await ingresar(page);
@@ -98,24 +103,19 @@ for (const ancho of [375, 390]) {
         }
         await page.getByRole('tablist').getByRole('tab').last().click();
         const boton = page.getByRole('button', { name: idiomas[idioma].unirme, exact: true });
-        await expect(boton).toBeVisible();
+        await expect(boton).toHaveCount(0);
         const listas = page.locator('.vj-lanzadores button[aria-pressed]');
         await expect(listas).toHaveCount(2);
-        await listas.first().click();
-        await expect(page.locator('.vj-inicio-lista')).toBeVisible();
-        await captura(page, `${ancho}-${idioma}-inicio-viajes-cerrada`);
-        await boton.click();
-        await expect(page.locator('.unirse-cuerpo')).toBeVisible();
-        await captura(page, `${ancho}-${idioma}-inicio-viajes-abierta`);
-        await boton.click();
-        await listas.first().click();
         for (const lista of await listas.all()) {
           await lista.click();
           await expect(page.locator('.vj-inicio-lista')).toBeVisible();
-          expect(await page.locator('.vj-inicio-lista').evaluate(el =>
-            el.getBoundingClientRect().bottom <= document.querySelector('.unirse-burbuja.unirse')!.getBoundingClientRect().top,
-          )).toBe(true);
+          await expect(page.locator('.unirse-burbuja')).toHaveCount(0);
+          await lista.click();
         }
+        await page.getByRole('tab', { name: idiomas[idioma].pestañas[0], exact: true }).click();
+        await boton.click();
+        await expect(page.locator('.unirse-cuerpo')).toBeVisible();
+        await captura(page, ancho + '-' + idioma + '-inicio-pago-abierta');
       });
 
       test('meses iniciales, panel controlado y estado abierto y cerrado', async ({ page }) => {
@@ -149,7 +149,7 @@ for (const ancho of [375, 390]) {
 
 test('el teclado llega a la burbuja y muestra el anillo al abrir con Enter y cerrar con Espacio', async ({ page }) => {
   await ingresar(page);
-  const ultimo = page.locator('.mounted-card button:visible').last();
+  const ultimo = page.getByRole('tab').last();
   await ultimo.focus();
   await page.keyboard.press('Tab');
   const boton = page.getByRole('button', { name: 'Unirme con código', exact: true });

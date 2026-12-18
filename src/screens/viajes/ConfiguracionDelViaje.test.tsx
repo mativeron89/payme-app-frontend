@@ -38,7 +38,7 @@ const busqueda = (extra: Partial<VistaDeBusqueda> = {}): VistaDeBusqueda =>
   ({ texto: 'j', amigos: [], otros: [], yaAgregados: [], fase: 'quieta', arrobaCorta: false, ...extra });
 const render = (extra: Partial<Parameters<typeof ConfiguracionVista>[0]> = {}) => renderToStaticMarkup(
   <ConfiguracionVista
-    viaje={VIAJE} foto={null} texto="" busqueda={null} invitados={[LEO]} lleno={false} ocupado={null}
+    hoy="2026-09-01" viaje={VIAJE} foto={null} texto="" busqueda={null} invitados={[LEO]} lleno={false} ocupado={null}
     editor={null} guardando={false}
     onVolver={nada} onTexto={nada} onAgregar={nada} onEditor={nada} onGuardarNombre={nada} onAnticipacion={nada} onColor={nada} onFoto={nada}
     onCerrarViaje={nada} onSalirDelViaje={nada}
@@ -50,7 +50,7 @@ describe('🔴 D255-8 · Configuración del viaje', () => {
   it('el encabezado dice sólo «Configuración» (un solo título, plan OK)', () => {
     const html = render();
     // D285 · la tarjeta blanca: el cuadro con el engranaje y el título solo.
-    expect(html).toMatch(/<div class="title-card"><div class="title-card-fila"><span class="title-card-cuadro" data-icono="engranaje" aria-hidden="true"><svg[^]*?<\/svg><\/span><div class="title-card-textos"><h1 class="title-card-title">Configuración<\/h1><\/div><\/div><\/div>/);
+    expect(html).toMatch(/<div class="title-card"><div class="title-card-fila"><span class="title-card-cuadro" data-icono="engranaje" aria-hidden="true"><svg[^]*?<\/svg><\/span><div class="title-card-textos"><h1 class="title-card-title" tabindex="-1">Configuración<\/h1><\/div><\/div><\/div>/);
   });
 
   it('«Agregar miembros» con el buscador del alta; sin buscar, los invitados que faltan aceptar', () => {
@@ -195,7 +195,7 @@ describe('D255 · lo que se manda al editar el nombre y las fechas', () => {
 describe('D255 · el cableado de nombre y fechas, color y foto', () => {
   const config = readFileSync(new URL('./ConfiguracionDelViaje.tsx', import.meta.url), 'utf8');
 
-  it('D1156 · los ocho avisos de Configuración piden la posición sobre la barra', () => {
+  it('D1156 · los nueve avisos de Configuración piden la posición sobre la barra', () => {
     const ast = ts.createSourceFile('ConfiguracionDelViaje.tsx', config, ts.ScriptTarget.Latest, true);
     const llamadas: ts.CallExpression[] = [];
     function visitar(nodo: ts.Node): void {
@@ -205,7 +205,7 @@ describe('D255 · el cableado de nombre y fechas, color y foto', () => {
       ts.forEachChild(nodo, visitar);
     }
     visitar(ast);
-    expect(llamadas).toHaveLength(8);
+    expect(llamadas).toHaveLength(9);
     for (const llamada of llamadas) {
       const opciones = llamada.arguments[1];
       const propiedad = opciones && ts.isObjectLiteralExpression(opciones) && opciones.properties.length === 1
@@ -298,13 +298,21 @@ describe('🔴 D279 · Configuración con `viaje_version=8`: el botón para quie
   });
 });
 
-it('Mostrar en Inicio sólo expone la anticipación de la sesión y sólo con un viaje abierto', () => {
+it('Aparece en Inicio sólo expone la anticipación de la sesión y sólo con un viaje abierto', () => {
   const html = render({ viaje: { ...VIAJE, dias_antes_en_inicio: 15 } });
-  expect(html).toContain('Mostrar en Inicio');
-  expect(render({ viaje: { ...VIAJE, fecha_desde: null, fecha_hasta: null } })).not.toContain('Mostrar en Inicio');
-  expect(render({ viaje: { ...VIAJE, fecha_desde: null, fecha_hasta: '2026-10-11' } })).not.toContain('Mostrar en Inicio');
+  expect(html).toContain('Aparece en Inicio');
+  expect(render({ viaje: { ...VIAJE, fecha_desde: null, fecha_hasta: null } })).not.toContain('Aparece en Inicio');
+  expect(render({ viaje: { ...VIAJE, fecha_desde: null, fecha_hasta: '2026-10-11' } })).not.toContain('Aparece en Inicio');
   expect([...html.matchAll(/<option value="(\d+)"( selected="")?>/g)].map(m => [m[1], !!m[2]]))
     .toEqual([['7', false], ['15', true], ['30', false], ['60', false], ['90', false]]);
-  expect(render({ viaje: { ...VIAJE, estado: 'cerrado' } })).not.toContain('Mostrar en Inicio');
-  expect(render({ viaje: { ...VIAJE, estado: 'esperando_pagos' } })).not.toContain('Mostrar en Inicio');
+  expect(render({ viaje: { ...VIAJE, estado: 'cerrado' } })).not.toContain('Aparece en Inicio');
+  expect(render({ viaje: { ...VIAJE, estado: 'esperando_pagos' } })).not.toContain('Aparece en Inicio');
+});
+
+it('D1168 · se oculta en el límite personal, desde hoy y sin fechas', () => {
+  expect(render({ hoy: '2026-09-04' })).toContain('Aparece en Inicio');
+  for (const hoy of ['2026-09-05', '2026-10-05', '2026-10-06']) {
+    expect(render({ hoy })).not.toContain('vjcfg-anticipacion');
+  }
+  expect(render({ hoy: '2026-09-05', viaje: { ...VIAJE, dias_antes_en_inicio: 15 } })).toContain('Aparece en Inicio');
 });

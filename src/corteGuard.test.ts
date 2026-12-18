@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { RUTAS_DEL_CORTE, allowsCorteRoute, corteDePagosView } from './api/releaseGates';
 import { cerroSinCobros } from './screens/MesaScreen';
-import { MONEY_RAIL_CERRADO, readMoneyRail } from './api/moneyRail';
+import { applyMoneyRailConfig, resetMoneyRailForTests, MONEY_RAIL_CERRADO, readMoneyRail } from './api/moneyRail';
 import { modoMonetarioMockPorDefecto } from './api/mock/mockApi';
 
 /**
@@ -273,10 +273,20 @@ describe('🔴 corte · el árbol REAL no monta el alta de tarjeta', () => {
     expect(markup.length).toBeGreaterThan(200);
   });
 
-  it('Inicio ofrece «Ver pagos» y NO «Ver tarjetas»', () => {
-    const { markup } = render('#/home');
-    expect(markup).toContain('Ver pagos');
-    expect(markup).not.toContain('Ver tarjetas');
+  it.each([false, true])('D1171 · Pago sólo ofrece unirse con tarjetas habilitadas = %s', habilitadas => {
+    const config = { features: { money_rail: {
+      mode: habilitadas ? 'test' : 'disabled', payments_enabled: habilitadas, real_money: false,
+    } } };
+    expect(corteDePagosView(readMoneyRail(config)).showCards).toBe(habilitadas);
+    applyMoneyRailConfig(config);
+    try {
+      const { markup } = render('#/home');
+      expect(markup).toContain('Unirme con código');
+      expect(markup).toContain('Unirme con QR');
+      expect(markup).not.toMatch(/Ver pagos|Ver perfil|Ver tarjetas/);
+    } finally {
+      resetMoneyRailForTests();
+    }
   });
 
   it('Configuración conserva sus filas y NO la de tarjetas', () => {

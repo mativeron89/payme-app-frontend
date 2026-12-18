@@ -169,7 +169,7 @@ test('las diez superficies aprobadas quedan medidas a 390 × 844 (el corte deja 
   await page.addInitScript(() => { Math.random = () => 0.8088; });
   await ingresar(page);
   await acreditar(page, '01-inicio', 'inicio', false);
-  const cuentaTab = page.getByRole('tab', { name: 'Cuenta', exact: true });
+  const cuentaTab = page.getByRole('tab', { name: 'Pago', exact: true });
   await expect(cuentaTab).toHaveCSS('height', '40px');
   await expect(cuentaTab).toHaveCSS('padding-left', '8px');
   await expect(cuentaTab).toHaveCSS('border-top-left-radius', '12px');

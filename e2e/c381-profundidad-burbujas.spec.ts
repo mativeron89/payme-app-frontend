@@ -34,7 +34,7 @@ test('las dos burbujas tienen el labio de tres píxeles y la sombra difusa', asy
   }
 });
 
-test('los lanzadores de Cuenta y Viajes y las tarjetas quedan fuera del relieve', async ({ page }) => {
+test('los lanzadores de Estadísticas y Viajes y las tarjetas quedan fuera del relieve', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('payme.app.mock.viajes.v1', 'encendido'));
   await relojFueraDeLasFechasDeLosViajes(page);
   await ingresar(page);
@@ -44,14 +44,14 @@ test('los lanzadores de Cuenta y Viajes y las tarjetas quedan fuera del relieve'
       await expect(boton).toHaveCSS('transform', 'none');
     });
   }
-  // La configuración agrega «Ver tarjetas» y desplaza «Ver pagos» en la fila.
-  await expect(page.getByRole('button', { name: 'Ver tarjetas', exact: true })).toBeVisible();
-  await verificarPlano(page.getByRole('button', { name: 'Ver pagos', exact: true }));
+  await page.getByRole('tab', { name: 'Estadísticas', exact: true }).click();
+  await verificarPlano(page.getByRole('button', { name: 'Ver mis estadísticas', exact: true }));
   await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
   await verificarPlano(page.locator('.vj-lanzador').filter({ hasText: 'Crear viaje' }));
   await expect(page.locator('.mounted-card').first()).not.toHaveCSS('box-shadow', /0px 3px 0px 0px/);
   // Hoy no se monta una tercera burbuja. Comprobar también el límite del selector
   // si el mismo componente se usa mañana fuera del contenedor de Inicio.
+  await page.getByRole('tab', { name: 'Pago', exact: true }).click();
   await accesos(page).first().evaluate(el => document.body.appendChild(el.cloneNode(true)));
   await expect(page.locator('body > .unirse-burbuja')).toHaveCSS('background-image', 'none');
 });

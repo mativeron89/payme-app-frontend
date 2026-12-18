@@ -255,6 +255,8 @@ test.describe('C, D, E y F · con sesión (390 × 844)', () => {
     await expect(t.getByRole('progressbar', { name: 'Sumándote a la mesa…' })).toBeVisible();
     await expect(t.getByText('Un segundo.', { exact: true })).toBeVisible();
     await expect(t).toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('.hdr-compact .hdr-logo')).toHaveText('PayMe');
+    await expect(page.locator('.hdr-saludo')).toHaveCount(0);
     expect(await canje(page), 'control: el canje está en vuelo').toBeGreaterThan(0);
     await quietas(page);
     const c = await colores(page);

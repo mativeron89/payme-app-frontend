@@ -168,7 +168,7 @@ for (const ancho of [375, 390] as const) {
       await expect(page.locator('.vj-inicio-lista')).toHaveCount(1);
       await expect(listaDeProximos(page)).toBeVisible();
       // Al salir y volver, oculta.
-      await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
+      await page.getByRole('tab', { name: 'Pago', exact: true }).click();
       await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
       await expect(lanzador(page, 'Próximos')).toHaveAttribute('aria-pressed', 'false');
       await expect(listaDeProximos(page)).toHaveCount(0);

@@ -1,3 +1,11 @@
+## 0.310.0 · 2026-12-18
+
+El saludo queda en Inicio, Mesas, Amigos y Más. En Inicio, la pestaña Pago reúne «Unirme con código» y «Unirme con QR». Desde la barra inferior se llega a Mesas y Más.
+
+En Configuración del viaje, los botones para cerrar y salir tienen relieve. La opción para elegir cuántos días antes aparece el viaje se oculta cuando ya lo ves en Inicio.
+
+Toca la foto junto al título del viaje para verla completa. Puedes cerrarla con la cruz, con Escape, al volver o al deslizar hacia abajo.
+
 ## 0.309.0 · 2026-12-18
 
 Viajes permite elegir destino y moneda, cargar o corregir cada gasto en su moneda y consultar los totales y saldos separados. El cierre avisa cuando faltan tipos de cambio. Contrato de Viajes v14 de AB 2.226.0.

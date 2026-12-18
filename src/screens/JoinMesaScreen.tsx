@@ -377,7 +377,7 @@ export function JoinMesaScreen({
     return (
       <>
         <div className="link-screen">
-          <AppHeader compact saludo={Boolean(session)} nombreDePila={primerNombre(session) ?? undefined} />
+          <AppHeader compact saludo={false} nombreDePila={primerNombre(session) ?? undefined} />
           <TarjetaDeLink
             key="signup"
             cuadro={{ icono: 'persona-mas' }}
@@ -430,7 +430,7 @@ export function JoinMesaScreen({
   const message = joinLinkMessage(outcome, t);
   return (
     <div className="link-screen">
-      <AppHeader compact saludo={Boolean(session)} nombreDePila={primerNombre(session) ?? undefined} />
+      <AppHeader compact saludo={false} nombreDePila={primerNombre(session) ?? undefined} />
       <TarjetaDeLink
         key={outcome}
         cuadro={outcome === 'joining' ? { aro: message.title } : { icono: iconoDelResultado(outcome) }}

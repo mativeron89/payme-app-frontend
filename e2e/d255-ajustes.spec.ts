@@ -156,6 +156,12 @@ test.describe('D255 · tramo 1', () => {
         colorCerrar: getComputedStyle(document.querySelector('.vjv-cerrar')!).color,
       };
     });
+    for (const selector of ['.vjv-cerrar', '.vjv-salir']) {
+      const boton = page.locator('.vjv-pie-abierto ' + selector);
+      await expect(boton).toHaveCSS('box-shadow', /0px 3px 0px 0px/);
+      expect((await boton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(boton).toHaveCSS('text-decoration-line', 'none');
+    }
     // El pie va abajo: lo que sobra queda entre la última tarjeta y «Cerrar viaje».
     expect(c.cerrar.top - c.ultimo.bottom).toBeGreaterThan(60);
     expect(c.salir.top).toBeGreaterThan(c.cerrar.bottom);

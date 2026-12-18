@@ -70,47 +70,49 @@ test.describe('D96 → pedido 127 · el nombre del restaurante se edita en el ti
 
 // D97 · el aviso de Google «otra cuenta»: lo fija `google-aviso-otra-cuenta.spec.ts`.
 
-test.describe('D98 + D99 · Inicio › Cuenta: Pagos lleva a Mesas y Perfil a Configuración', () => {
-  test('con los pagos apagados (como en producción): dos accesos del mismo tamaño que el de Estadísticas', async ({ page }) => {
+test.describe('D1167 · Pago y navegación a Mesas y Más', () => {
+  test('con los pagos apagados (como en producción): dos accesos iguales y panel del alto de Estadísticas', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('payme.app.mock.money_rail.v1', 'disabled'));
     await ingresar(page);
-    await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
-    const pagos = page.getByRole('button', { name: 'Ver pagos', exact: true });
-    const perfil = page.getByRole('button', { name: 'Ver perfil', exact: true });
-    await expect(pagos).toBeVisible();
-    await expect(perfil).toBeVisible();
+    await page.getByRole('tab', { name: 'Pago', exact: true }).click();
+    const codigo = page.getByRole('button', { name: 'Unirme con código', exact: true });
+    const qr = page.getByRole('button', { name: 'Unirme con QR', exact: true });
+    await expect(codigo).toBeVisible();
+    await expect(qr).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver tarjetas', exact: true })).toHaveCount(0);
-    await expect(page.locator('.launch-pair.home-tab-panel > *')).toHaveCount(2);
-    const [a, b] = await Promise.all([pagos.boundingBox(), perfil.boundingBox()]);
+    await expect(page.locator('.home-accesos-mesa.home-tab-panel > *')).toHaveCount(2);
+    const [a, b] = await Promise.all([codigo.boundingBox(), qr.boundingBox()]);
     expect(Math.abs(a!.width - b!.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(a!.height - b!.height)).toBeLessThanOrEqual(1);
     expect(Math.abs(a!.y - b!.y), 'lado a lado').toBeLessThanOrEqual(1);
-    await capturar(page, 'd99-cuenta');
+    const panel = await page.locator('.home-tab-panel').boundingBox();
+    await capturar(page, 'd99-pago');
     await page.getByRole('tab', { name: 'Estadísticas', exact: true }).click();
     const stats = await page.getByRole('button', { name: 'Ver mis estadísticas', exact: true }).boundingBox();
-    expect(Math.abs(stats!.height - a!.height), 'misma composición que Estadísticas').toBeLessThanOrEqual(1);
+    expect(Math.abs(stats!.height - panel!.height), 'misma composición que Estadísticas').toBeLessThanOrEqual(1);
   });
 
-  test('con las tarjetas habilitadas, «Ver tarjetas» sigue con su condición, junto a los dos', async ({ page }) => {
+  test('con las tarjetas habilitadas, sólo se ofrecen las dos formas de unirse', async ({ page }) => {
     await ingresar(page);
-    await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
+    await page.getByRole('tab', { name: 'Pago', exact: true }).click();
     for (const acceso of ['Ver tarjetas', 'Ver pagos', 'Ver perfil']) {
-      await expect(page.getByRole('button', { name: acceso, exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: acceso, exact: true })).toHaveCount(0);
     }
+    await expect(page.locator('.home-tab-panel').getByRole('button')).toHaveCount(2);
   });
 
-  test('«Ver pagos» lleva a Mesas', async ({ page }) => {
+  test('La barra lleva a Mesas', async ({ page }) => {
     await ingresar(page);
-    await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
-    await page.getByRole('button', { name: 'Ver pagos', exact: true }).click();
+    await page.getByRole('tab', { name: 'Pago', exact: true }).click();
+    await page.getByRole('button', { name: 'Mesas', exact: true }).click();
     await expect(page).toHaveURL(/:\d+\/mesas$/);
     await expect(page.getByRole('heading', { name: 'Mesas', exact: true })).toBeVisible();
   });
 
-  test('«Ver perfil» lleva a Configuración, la misma pantalla que «Más»', async ({ page }) => {
+  test('Más lleva a Configuración', async ({ page }) => {
     await ingresar(page);
-    await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
-    await page.getByRole('button', { name: 'Ver perfil', exact: true }).click();
+    await page.getByRole('tab', { name: 'Pago', exact: true }).click();
+    await page.getByRole('button', { name: 'Más', exact: true }).click();
     await expect(page).toHaveURL(/:\d+\/mas$/);
     await expect(page.getByRole('heading', { name: 'Configuración', exact: true })).toBeVisible();
   });

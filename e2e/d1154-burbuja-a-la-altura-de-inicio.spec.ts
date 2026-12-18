@@ -23,7 +23,7 @@ for (const [width, height] of [[375, 812], [320, 568]] as const) {
     });
     await ingresar(page);
     const banda = page.locator('.screen > .hdr');
-    const activa = page.getByRole('tab', { selected: true, name: 'Cuenta', exact: true });
+    const activa = page.getByRole('tab', { selected: true, name: 'Pago', exact: true });
     const inicio = await Promise.all([banda, page.locator('.btabs'), activa, page.locator('.mounted-card').first()].map(cajaEnReposo));
     // Rectángulos de la base 52dab0db con la misma cuenta sintética y fecha.
     expect(inicio).toEqual([

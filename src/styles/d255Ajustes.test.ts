@@ -75,3 +75,11 @@ describe('🔴 D255 · los ajustes de CSS', () => {
     expect(efectivo(cerrar, 'color')).toBe('var(--danger)');
   });
 });
+
+it('D1168 · el relieve se limita al pie de Configuración', () => {
+  for (const selector of ['.vjv-cerrar', '.vjv-pie-abierto .vjv-salir']) {
+    expect(efectivo(regla(VIAJE, selector), 'box-shadow')).toContain('0 3px 0');
+    expect(efectivo(regla(VIAJE, selector + ':active'), 'transform')).toBe('translateY(2px)');
+  }
+  expect(efectivo(regla(VIAJE, '.vjv-salir'), 'text-decoration')).toBe('underline');
+});

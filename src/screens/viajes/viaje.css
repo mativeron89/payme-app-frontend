@@ -650,7 +650,8 @@
   min-height: 52px;
 }
 .vjv-miembro + .vjv-miembro { border-top: 1px solid var(--border); }
-.vjcfg-anticipacion { min-height: 44px; padding: 0 var(--sp-2); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font: inherit; }
+.vjcfg-fila.vjcfg-cuando { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+.vjcfg-anticipacion { width: 100%; min-height: 44px; padding: 0 var(--sp-2); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); font: inherit; font-size: var(--fs-body); }
 .vjv-miembro-quien { display: flex; flex-direction: column; min-width: 0; }
 .vjv-miembro-nombre { font-family: var(--font-body); font-size: var(--fs-body); font-weight: 600; color: var(--text); }
 .vjv-miembro-arroba { font-family: var(--font-body); font-size: var(--fs-sm); color: var(--text-muted); }
@@ -828,11 +829,13 @@
   align-items: stretch;
   gap: var(--sp-2);
 }
-/* «Cerrar viaje», burbuja rojo clarito (Mati, D255-8). 6.4:1 sobre --red-l. */
+/* «Cerrar viaje», burbuja rojo clarito (Mati, D255-8). D1168 · labio derivado del mismo rojo para distinguir el cierre de la salida. */
 .vjv-cerrar {
   width: 100%;
   min-height: 52px;
-  border: none;
+  --labio-cierre: color-mix(in srgb, var(--danger) 25%, var(--red-l));
+  border: 1px solid var(--labio-cierre);
+  box-shadow: 0 3px 0 var(--labio-cierre), var(--sh-1);
   border-radius: var(--r-lg);
   background: var(--red-l);
   color: var(--danger);
@@ -841,6 +844,34 @@
   font-weight: 700;
   cursor: pointer;
 }
+.vjv-pie-abierto .vjv-salir {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, var(--surface), var(--surface-2));
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: 0 3px 0 var(--gray-b), var(--sh-mounted);
+}
+.vjv-pie-abierto :is(.vjv-cerrar, .vjv-salir) { -webkit-tap-highlight-color: transparent; }
+.vjv-cerrar:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--labio-cierre), var(--sh-1);
+}
+.vjv-pie-abierto .vjv-salir:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--gray-b), var(--sh-1);
+  background: var(--surface-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vjv-pie-abierto :is(.vjv-cerrar, .vjv-salir) {
+    transition: transform var(--mo-fast, 120ms) ease-out, box-shadow var(--mo-fast, 120ms) ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vjv-pie-abierto :is(.vjv-cerrar, .vjv-salir):active { transform: none; }
+}
+.vjv-pie-abierto .vjv-salir:focus-visible,
 .vjv-cerrar:focus-visible {
   outline: 2px solid var(--action);
   outline-offset: 2px;
@@ -952,3 +983,21 @@
   .vjv-scroll-abierto:has(.vjv-totales) .vjv-monto { margin-bottom: 0; }
 }
 .vjv-monto, .vjv-totales { overflow-wrap: anywhere; }
+
+/* D1169 · el cuadro conserva los 48 px de la tarjeta y su radio. */
+.vj-abrir-foto {
+  display: flex;
+  flex: none;
+  background: none;
+  border: none;
+  border-radius: 14px;
+  padding: 0;
+  cursor: pointer;
+}
+.vj-abrir-foto:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.visor-foto-viaje .visor-ticket-foto { cursor: default; }
+.visor-foto-viaje .visor-ticket-titulo { min-width: 0; overflow-wrap: anywhere; }
+.visor-foto-viaje .visor-ticket-x { flex: none; }
+@media (prefers-reduced-motion: reduce) {
+  .visor-foto-viaje .visor-ticket-foto { transition: none; }
+}

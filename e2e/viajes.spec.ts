@@ -78,7 +78,7 @@ test('1a · D266 · Inicio: «Viajes» reemplaza a «Asociadas»; «Crear viaje�
   await expect(page.locator('.vj-inicio-fila')).toHaveCount(0);
   // En otra pestaña la lista no está; al volver a Viajes, de nuevo oculta.
   await cerrados.click();
-  await page.getByRole('tab', { name: 'Cuenta', exact: true }).click();
+  await page.getByRole('tab', { name: 'Pago', exact: true }).click();
   await expect(page.getByText('Oaxaca puente', { exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
   await expect(cerrados).toHaveAttribute('aria-pressed', 'false');
@@ -500,7 +500,7 @@ test('🔴 H02 · con todo confirmado se sale de un viaje cerrado: Inicio › Vi
   await expect(page.getByText('Este viaje ya no está disponible.', { exact: true })).toBeVisible();
   // El pedido de la pestaña es de una sola vez: la próxima vez, Inicio abre como siempre.
   await ir(page, '/');
-  await expect(page.getByRole('tab', { name: 'Cuenta', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Pago', exact: true })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('1t · cada aviso del viaje lleva a su lugar', async ({ page }) => {

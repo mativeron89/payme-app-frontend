@@ -60,8 +60,7 @@ async function captura(page: Page, nombre: string): Promise<void> {
   const banda = page.locator('header.hdr:not(.hdr-compact), header.hdr-compact:has(.hdr-inicio)');
   if (await banda.count()) {
     const saludo = banda.locator('.hdr-saludo');
-    await expect(saludo).toHaveCount(1);
-    await saludo.evaluate(el => { el.textContent = 'Demo'; });
+    if (await saludo.count()) await saludo.evaluate(el => { el.textContent = 'Demo'; });
   }
   // La hoja entra con una animación de 250 ms (D1052): la captura espera a que termine.
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));

@@ -26,7 +26,7 @@ async function acreditarPestanaMontada(page: Page, nombre: string) {
 test('Inicio y Amigos fusionan la pestaña activa con su tarjeta sin franja navy', async ({ page }) => {
   await ingresar(page);
   await expect(page.locator('.hdr-tabbed > .hdr-row').first()).toHaveCSS('height', '34px');
-  await acreditarPestanaMontada(page, 'Cuenta');
+  await acreditarPestanaMontada(page, 'Pago');
 
   await page.goto('/#/amigos');
   await expect(page.locator('.hdr-tabbed > .hdr-row').first()).toHaveCSS('height', '34px');
@@ -82,7 +82,7 @@ test('el badge de Solicitudes no desplaza la etiqueta y queda anclado arriba-der
 test('Inicio alinea las tres pestañas con los extremos y el centro de la tarjeta', async ({ page }) => {
   await ingresar(page);
   const card = page.locator('.mounted-card');
-  const cuenta = page.getByRole('tab', { name: 'Cuenta', exact: true });
+  const cuenta = page.getByRole('tab', { name: 'Pago', exact: true });
   const estadisticas = page.getByRole('tab', { name: 'Estadísticas', exact: true });
   const asociadas = page.getByRole('tab', { name: 'Asociadas', exact: true });
 

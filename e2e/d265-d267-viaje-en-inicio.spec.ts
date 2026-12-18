@@ -40,7 +40,7 @@ test.describe('🔴 D265 · D267 · el viaje abierto en Inicio', () => {
   test('una burbuja por viaje abierto: la inicial, el nombre y el monto con su color; esperando pagos, igual (D275)', async ({ page }) => {
     await conViajes(page);
     // En la pestaña de siempre (Cuenta): Cancún abierto y Monterrey esperando pagos. Los cerrados no.
-    await expect(page.getByRole('tab', { name: 'Cuenta', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Pago', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('.viaje-burbuja .viaje-burbuja-nombre')).toHaveText(['Cancún 2026', 'Monterrey fin de semana']);
     await expect(page.locator('.viaje-burbuja').filter({ hasText: 'Oaxaca puente' })).toHaveCount(0);
     await expect(burbuja(page, 'Cancún 2026')).toHaveText('CCancún 2026\u2212$542');

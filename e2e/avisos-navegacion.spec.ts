@@ -48,7 +48,7 @@ test.describe('Avisos conserva salida explícita', () => {
     // Por lo que se VE y no sólo por el hash: lo que importa es que Inicio esté
     // montado de verdad, no que la URL diga otra cosa.
     await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Cuenta', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Pago', exact: true })).toBeVisible();
   });
 
   test('el Atrás del navegador sigue devolviendo a Inicio', async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe('Avisos conserva salida explícita', () => {
     // gesto que la gente usa en el teléfono, y ahora es la única alternativa a
     // la barra.
     await page.goBack();
-    await expect(page.getByRole('tab', { name: 'Cuenta', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Pago', exact: true })).toBeVisible();
   });
 
   test('la invitación pendiente dice "Sumarme" y lleva a la mesa', async ({ page }) => {

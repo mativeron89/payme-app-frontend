@@ -5,8 +5,6 @@ import type { BalanceResponse, OpenMesasResponse, WalletTransaction } from '../a
 import { useAuth } from '../auth/AuthContext';
 import { navigate } from '../router';
 import { useWalletRail } from '../api/walletRail';
-import { accountRailView, corteDePagosView } from '../api/releaseGates';
-import { useMoneyRail } from '../api/moneyRail';
 import { countdownLong, formatMXN } from '../utils/format';
 import { fullName, primerNombre } from '../utils/identity';
 import {
@@ -84,10 +82,7 @@ import { useAvisoDeFotos } from '../ayuda/avisoDeFotos';
  */
 type TabId = 'cuenta' | 'estadisticas' | 'asociadas' | 'viajes';
 
-/** Español a propósito: constante de módulo, se traduce al renderizar
- *  (ver el `.map` que las pasa a `BubbleTabs`). Sin `t` en este ámbito. */
-const TABS: BubbleTab[] = [
-  { id: 'cuenta', label: 'Cuenta' },
+const OTRAS: BubbleTab[] = [
   { id: 'estadisticas', label: 'Estadísticas' },
   { id: 'asociadas', label: 'Asociadas' },
 ];
@@ -167,17 +162,16 @@ export function HomeScreen() {
   const aperturaPendiente = useAperturaPendiente();
   // OLA 5D · saldo y movimientos son riel saldo: los habilita el BACKEND.
   // Arranca apagado, así que ni siquiera se PIDEN mientras la capability viaja.
-  const { walletRailEnabled, accountActivity } = useWalletRail();
-  // Los accesos de la pestaña Cuenta leen DOS gates distintos: el riel saldo NO
-  // apaga tarjetas (`showCards` de `accountRailView`, cableado acá por primera
-  // vez) y el corte del viernes SÍ (`corteDePagosView`). Ver `releaseGates.ts`.
-  const rail = accountRailView(walletRailEnabled, accountActivity);
-  const corte = corteDePagosView(useMoneyRail());
+  const { walletRailEnabled } = useWalletRail();
   // H02 · después de salir de un viaje, Inicio abre en la pestaña Viajes (una vez).
   const [tabElegida, setTab] = useState<TabId>(() => (inicioPideViajes() ? 'viajes' : 'cuenta'));
   useEffect(() => { olvidarInicioEnViajes(); }, []);
   // AF-VIAJES · la tercera pestaña depende de la capacidad, que llega después
   // del primer cuadro: la elegida se traduce a la que existe.
+  const TABS: BubbleTab[] = [
+    { id: 'cuenta', label: t('Pago') },
+    ...OTRAS.map((x) => ({ ...x, label: t(x.label) })),
+  ];
   const conViajes = useViajesHabilitado();
   const tab: TabId = tabElegida === 'asociadas' && conViajes ? 'viajes'
     : tabElegida === 'viajes' && !conViajes ? 'asociadas' : tabElegida;
@@ -365,7 +359,7 @@ export function HomeScreen() {
         onBell={() => navigate('avisos')}
         tabs={<BubbleTabs
           tabs={[
-            ...pestanas.map((x) => ({ ...x, label: t(x.label) })),
+            ...pestanas,
             ...(conViajes ? [{ id: 'viajes', label: t('Viajes') }] : []),
           ]}
           active={tab}
@@ -384,27 +378,14 @@ export function HomeScreen() {
         {/* La tarjeta cuadra la esquina que coincide con una pestaña extrema;
             la pestaña central conserva ambos radios (§5 bis · B). */}
         <MountedCard seam={tab === TABS[0]!.id ? 'left' : tab === (conViajes ? 'viajes' : TABS.at(-1)!.id) ? 'right' : undefined}>
-          {/* Decisiones 98 y 99 de Mati: la pestaña «Cuenta» ofrece dos accesos
-              lado a lado, del mismo tamaño y composición que el de «Estadísticas»:
-              - «Ver pagos» lleva a Mesas mientras los pagos estén apagados (la ruta
-                'pagos' sigue existiendo);
-              - «Ver perfil» lleva a Configuración, la misma pantalla que «Más»
-                (`AppBottomBar` → 'mas' → `MasScreen`).
-              «Ver tarjetas» conserva su condición. */}
+          {/* D1167 y D1171 · los accesos de mesa viven sólo en Pago. */}
           {tab === 'cuenta' && (
-            <div className="launch-pair home-tab-panel">
-              {rail.showCards && corte.showCards && (
-                <Launcher icon="card" label={t('Ver tarjetas')} onClick={() => navigate('tarjetas')} />
-              )}
-              <Launcher icon="receipt" label={t('Ver pagos')} onClick={() => navigate('mesas')} />
-              <Launcher icon="settings" label={t('Ver perfil')} onClick={() => navigate('mas')} />
+            <div className="home-accesos-mesa home-tab-panel">
+              <UnirmeConCodigo />
+              <EscanearQrDeMesa />
             </div>
           )}
 
-          {/* AF-BURBUJA-STATS (pedido de Mati del 25/09): la pestaña tiene el MISMO tamaño y la misma composición
-              que «Cuenta» —ícono y acción—. La invitación «¿Quieres ver qué consumes, cuánto y dónde?» la hacía
-              148 px contra 116 (dos líneas a 390) y el contenido de abajo saltaba 32 px al cambiar de pestaña;
-              la orden prioriza la composición de «Cuenta», así que se retira. */}
           {tab === 'estadisticas' && (
             <div className="launch-pair home-tab-panel">
               <Launcher
@@ -456,10 +437,6 @@ export function HomeScreen() {
         {tab === 'viajes' && listaDeCerradosAbierta && <ListaDeCerrados conteo={cerradosDeViajes} />}
         {/* D302 · los próximos, debajo de la tarjeta, al tocar «Próximos». */}
         {tab === 'viajes' && listaDeProximosAbierta && <ListaDeProximos viajes={proximos} />}
-        <div className="home-accesos-mesa">
-          <UnirmeConCodigo />
-          <EscanearQrDeMesa />
-        </div>
         <InvitacionEnInicio lista={invitaciones.lista} cargar={invitaciones.cargar} />
         {/* D363 · 2f · la tarjeta Tutorial va debajo de la invitación pendiente (Q5), y en 4a la mesa de ejemplo
             ocupa su lugar; una mesa abierta real queda debajo, donde siempre. */}

@@ -252,7 +252,7 @@ test.describe('AF-CARTEL-VERSION-NUEVA · capturas', () => {
       // altura la lista desborda; se desplaza SU contenedor (no la rueda: en la
       // emulación móvil la rueda corre la imagen de la captura sin mover ningún
       // offset, con cartel o sin él) y el mes queda DEBAJO del cartel.
-      await page.getByRole('button', { name: 'Ver pagos' }).click();
+      await page.getByRole('button', { name: 'Mesas', exact: true }).click();
       const mes = page.locator('.mes-sticky').first();
       await expect(mes).toBeVisible();
       await page.setViewportSize({ width: ancho, height: 560 });

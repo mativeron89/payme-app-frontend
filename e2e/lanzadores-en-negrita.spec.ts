@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { ingresar, irEnLaApp, relojFueraDeLasFechasDeLosViajes } from './_app';
 
 /**
- * 0.245.2 · D299. Mati, con una captura de Inicio › Cuenta: «Poner en negrita ver pagos y configuracion». El del
+ * 0.245.2 · D299. Mati, con una captura de Inicio › Pago: «Poner en negrita ver pagos y configuracion». El del
  * engranaje dice «Ver perfil». Los dos son la tarjeta de botones de `Launcher` (`.launch-label`), la misma de
  * Estadísticas, Viajes y Amigos: van en negrita con el peso de las pestañas del encabezado (D283), sin cambiar íconos,
  * tamaños, textos ni acciones.
@@ -49,31 +49,31 @@ for (const ancho of [375, 390] as const) {
   test.describe(`D299 · a ${ancho}`, () => {
     test.use({ viewport: { width: ancho, height: ancho === 375 ? 667 : 844 } });
 
-    test('🔴 Inicio › Cuenta, con los pagos apagados (como hoy): «Ver pagos» y «Ver perfil» en negrita; las acciones, iguales', async ({ page }) => {
+    test('🔴 Inicio › Pago, con los pagos apagados (como hoy): código y QR en negrita; las acciones, iguales', async ({ page }) => {
       await page.addInitScript(() => localStorage.setItem('payme.app.mock.money_rail.v1', 'disabled'));
       await ingresar(page);
-      await expect(page.getByRole('button', { name: 'Ver pagos', exact: true })).toBeVisible();
-      enNegrita(await lanzadores(page), ['Ver pagos', 'Ver perfil', 'Unirme con código', 'Unirme con QR'], ancho);
+      await expect(page.getByRole('button', { name: 'Unirme con código', exact: true })).toBeVisible();
+      enNegrita(await lanzadores(page), ['Unirme con código', 'Unirme con QR'], ancho);
       await capturar(page, 'cuenta');
-      await page.getByRole('button', { name: 'Ver pagos', exact: true }).click();
+      await page.getByRole('button', { name: 'Mesas', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Mesas', exact: true, level: 1 })).toBeVisible();
       await irEnLaApp(page, '/home');
-      await page.getByRole('button', { name: 'Ver perfil', exact: true }).click();
+      await page.getByRole('button', { name: 'Más', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Configuración', exact: true })).toBeVisible();
     });
 
-    test('con «Ver tarjetas» a la vista (el mock de siempre), las tres en negrita', async ({ page }) => {
+    test('con tarjetas habilitadas, los dos accesos en negrita', async ({ page }) => {
       await ingresar(page);
-      // «Ver tarjetas» llega con la config: se espera a que esté, para medir las tres.
-      await expect(page.getByRole('button', { name: 'Ver tarjetas', exact: true })).toBeVisible();
-      enNegrita(await lanzadores(page), ['Ver tarjetas', 'Ver pagos', 'Ver perfil', 'Unirme con código', 'Unirme con QR'], ancho);
+      await expect(page.getByRole('button', { name: 'Unirme con QR', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Ver tarjetas', exact: true })).toHaveCount(0);
+      enNegrita(await lanzadores(page), ['Unirme con código', 'Unirme con QR'], ancho);
     });
 
     test('la misma tarjeta en Inicio › Estadísticas: «Ver mis estadísticas» en negrita', async ({ page }) => {
       await ingresar(page);
       await page.getByRole('tab', { name: 'Estadísticas', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Ver mis estadísticas', exact: true })).toBeVisible();
-      enNegrita(await lanzadores(page), ['Ver mis estadísticas', 'Unirme con código', 'Unirme con QR'], ancho);
+      enNegrita(await lanzadores(page), ['Ver mis estadísticas'], ancho);
     });
 
     test('Inicio › Viajes ya lo estaba (D255): sigue en negrita', async ({ page }) => {
@@ -83,7 +83,7 @@ for (const ancho of [375, 390] as const) {
       await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Crear viaje', exact: true })).toBeVisible();
       // D302 · con «Próximos» entre los dos.
-      enNegrita(await lanzadores(page), ['Crear viaje', 'Próximos', 'Cerrados', 'Unirme con código', 'Unirme con QR'], ancho);
+      enNegrita(await lanzadores(page), ['Crear viaje', 'Próximos', 'Cerrados'], ancho);
     });
 
     test('la misma tarjeta en Amigos: «Nuevo amigo» y, en Grupos, «Nuevo grupo»', async ({ page }) => {

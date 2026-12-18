@@ -4,7 +4,7 @@ import { ingresar, relojFueraDeLasFechasDeLosViajes } from './_app';
 /**
  * D277 · Mati, con una captura de 0.238.1: «No esta centrado el mensaje de “no tienes mesas..”», y eligió «En el
  * medio del espacio vacío». El aviso queda centrado de arriba a abajo en el espacio libre entre lo último de arriba
- * (la última burbuja de viaje o de restaurante pendiente; sin viajes, la tarjeta Ver pagos / Ver perfil) y el borde de
+ * (la última burbuja de viaje o de restaurante pendiente; sin viajes, la tarjeta de Pago) y el borde de
  * arriba de la barra, contando lo que sobresale el círculo de Nueva. Sin espacio suficiente, va debajo del contenido
  * con el aire mínimo, y nada queda tapado. A 375 y 390, con y sin viajes.
  */
@@ -28,7 +28,7 @@ async function entrar(page: Page, { viajes }: { viajes: boolean }): Promise<void
  * restaurantes pendientes: D275 §3 (1g, 0.242.1) no muestra el aviso con uno pendiente, y la semilla trae Mariscos El
  * Faro, donde Diego no eligió.
  */
-async function sinMesas(page: Page, { viajes }: { viajes: boolean }): Promise<void> {
+async function sinMesas(page: Page, { viajes }: { viajes: boolean }, llenar = false): Promise<void> {
   // 🔴 0.245.1 · se edita desde `/privacy`, que no carga el mock, y se vuelve a donde estaba: dentro de la app, un pedido
   // del mock que salía en el medio guardaba su memoria encima y la edición se perdía (la clase de `viajes-notas`, 0.244.1).
   const donde = page.url();
@@ -41,15 +41,21 @@ async function sinMesas(page: Page, { viajes }: { viajes: boolean }): Promise<vo
     localStorage.setItem('payme_mock_state_v1', JSON.stringify(st));
   });
   if (viajes) {
-    await page.evaluate((k) => {
+    await page.evaluate(({ k, llenar }) => {
       type Ticket = { id: string; personas: Array<{ listo_en: string | null }> };
       const e = JSON.parse(localStorage.getItem(k)!) as { viajes: Array<{ id: string; tickets: Ticket[] }> };
       const cancun = e.viajes.find((v) => v.id === 'd1000000-0000-4000-8000-000000000001')!;
       for (const p of cancun.tickets.find((x) => x.id === 'd2000000-0000-4000-8000-000000000105')!.personas) {
         p.listo_en = p.listo_en ?? '2026-10-11T01:00:00.000Z';
       }
+      // Con los accesos dentro de Pago cabe más contenido. Conservamos el control de desplazamiento a 812.
+      if (llenar) {
+        const extra = { ...structuredClone(cancun), id: 'd1000000-0000-4000-8000-000000000099',
+          nombre: 'Puebla', fecha_desde: null, fecha_hasta: null, tickets: [], transferencias: [] };
+        e.viajes.push(extra);
+      }
       localStorage.setItem(k, JSON.stringify(e));
-    }, ESTADO_VIAJES);
+    }, { k: ESTADO_VIAJES, llenar });
   }
   await page.goto(donde);
   await expect(page.locator('.aviso-sin-mesas')).toBeVisible();
@@ -86,7 +92,7 @@ for (const ancho of [375, 390]) {
     test.use({ viewport: { width: ancho, height: 812 } });
 
     for (const caso of [
-      { nombre: 'sin viajes (lo último es la fila de accesos)', viajes: false, ultimo: 'home-accesos-mesa' },
+      { nombre: 'sin viajes (lo último es la tarjeta de Pago)', viajes: false, ultimo: 'mounted-card' },
       { nombre: 'con viajes (lo último es el último viaje)', viajes: true, ultimo: 'home-viajes' },
     ] as const) {
       for (const alto of [912, 812]) {
@@ -133,7 +139,7 @@ for (const ancho of [375, 390]) {
       }
     }
 
-    for (const [viajes, inset] of [[true, 0], [true, 34], [false, 0]] as const) test(`🔴 sin espacio (${viajes ? 'con viajes, sin pendientes' : 'sin viajes, con la semilla'}, inset de abajo ${inset}): debajo del contenido, con el aire mínimo, y nada queda tapado`, async ({ page, browserName }) => {
+    for (const [anchoReal, alto] of [[ancho, 812], [ancho, 568], ...(ancho === 375 ? [[320, 568]] : [])]) for (const [viajes, inset] of [[true, 0], [true, 34], [false, 0]] as const) test(`🔴 espacio a ${anchoReal} × ${alto} px (${viajes ? 'con viajes, sin pendientes' : 'sin viajes, con la semilla'}, inset de abajo ${inset}): debajo del contenido, con el aire mínimo, y nada queda tapado`, async ({ page, browserName }) => {
       // El iPhone con indicador de inicio: la barra crece (`--appbar-pie`) y el aviso sube con ella. El inset se emula
       // por CDP, que es de Chromium (la suite corre en Chromium); sin `test.skip`, que `corteGuard` no permite.
       if (inset > 0 && browserName === 'chromium') {
@@ -143,7 +149,8 @@ for (const ancho of [375, 390]) {
         });
       }
       await entrar(page, { viajes });
-      await sinMesas(page, { viajes });
+      await sinMesas(page, { viajes }, alto === 812);
+      await page.setViewportSize({ width: anchoReal, height: alto });
       // Con la página llena: la invitación y el aviso de la foto de la semilla se quedan.
       await expect(page.locator('section[aria-label="Te invitaron"]')).toBeVisible();
       await expect(page.locator('.friend-avatar-notice')).toHaveCount(0);
@@ -164,7 +171,7 @@ for (const ancho of [375, 390]) {
       } else {
         expect(Math.abs((m.texto.arriba - m.ultimo!.abajo) - (m.circulo - m.texto.abajo))).toBeLessThanOrEqual(1);
       }
-      await capturar(page, `sin-espacio-${viajes ? 'viajes' : 'sin-viajes'}-inset-${inset}`);
+      await capturar(page, `sin-espacio-${alto}-${viajes ? 'viajes' : 'sin-viajes'}-inset-${inset}`);
     });
 
     test('nunca fijo (D256): se desplaza con el contenido', async ({ page }) => {
