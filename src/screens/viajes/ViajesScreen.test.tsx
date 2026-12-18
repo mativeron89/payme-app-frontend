@@ -143,3 +143,13 @@ describe('AF-VIAJES · listas · cargando y error', () => {
     expect(t).toContain('Reintentar');
   });
 });
+
+it('la lista conserva los dos saldos con su moneda', () => {
+  const v = viaje({ moneda: 'EUR', monedas: [
+    { moneda: 'MXN', gasto_del_grupo_cents: 200, mi_balance_cents: -100 },
+    { moneda: 'EUR', gasto_del_grupo_cents: 2500, mi_balance_cents: 1250 },
+  ] });
+  const lista = texto(html('abiertos', { estado: 'lista', viajes: [v] }));
+  expect(lista).toContain('Te deben €12.50');
+  expect(lista).toContain('Debes $1');
+});

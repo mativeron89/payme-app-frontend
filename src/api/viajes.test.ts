@@ -390,6 +390,18 @@ describe('🔴 D255 · `viaje_version=3`: color y foto del viaje (App Backend 2.
     terminado_en: null, color: null, has_photo: false, hora_cierre: '23:59', destino_pais: null, moneda: 'MXN', monedas: [], dias_antes_en_inicio: 30, ...cambios });
   const lista = (i: Record<string, unknown>) => ({ contract: CONTRATO.id, viajes: [i], counts: { abiertos: 1, cerrados: 0 } });
 
+  it('v14 · la lista de cerrados exige saldo nulo por moneda y filas únicas en orden', () => {
+    const fila = { moneda: 'MXN', gasto_del_grupo_cents: 200, mi_balance_cents: null };
+    const leer = (monedas: unknown[]) => decodeListaDeViajes({
+      contract: CONTRATO.id, counts: { abiertos: 0, cerrados: 1 },
+      viajes: [item({ estado: 'cerrado', consumiste_cents: 100, mi_balance_cents: null, monedas })],
+    }, 'cerrados');
+    expect(leer([fila]).viajes[0]!.monedas).toEqual([fila]);
+    expect(() => leer([{ ...fila, mi_balance_cents: 0 }])).toThrow();
+    expect(() => leer([fila, fila])).toThrow();
+    expect(() => leer([{ ...fila, moneda: 'USD' }, { ...fila, moneda: 'EUR' }])).toThrow();
+  });
+
   it('la paleta es la del contrato, con sus hex', () => {
     expect(COLORES_VIAJE).toEqual(CONTRATO.colores);
   });
@@ -805,6 +817,12 @@ describe('🔴 D278-3 · `viaje_version=10`: corregir un ticket ya cargado (App 
   });
   const sin = (o: Record<string, unknown>, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
 
+  it('v14 · un ticket con moneda fuera del catálogo se rechaza', () => {
+    const leer = (moneda: string) => decodeTicketDelViaje({ contract: CONTRATO.id, ticket: ticket({ moneda }) });
+    expect(leer('EUR').moneda).toBe('EUR');
+    expect(() => leer('ZZZ')).toThrow();
+  });
+
   it('el contrato: la 10 suma sólo `puedo_corregir`, y sólo en el detalle de un ticket', () => {
     expect(V10.parametro).toBe('viaje_version=10');
     expect(V10.detalle_de_ticket_suma).toEqual(['puedo_corregir']);
@@ -872,4 +890,21 @@ it('409 de tipos de cambio tiene aviso propio y descarta pesos', () => {
   expect(errorDeViaje(new HttpError(409, { error: codigo, monedas: ['EUR', 'USD'] })))
     .toEqual({ tipo: 'monedas_sin_cambio', monedas: ['EUR', 'USD'] });
   expect(errorDeViaje(new MockApiError(409, codigo, { monedas: ['MXN'] })).tipo).not.toBe('monedas_sin_cambio');
+});
+
+it('v14 · en cerrado, sólo la fila propia conserva saldo y pago por moneda', () => {
+  const propia = { moneda: 'MXN', balance_cents: -100, pagado_cents: 0 };
+  const ajena = { moneda: 'MXN', balance_cents: null, pagado_cents: null };
+  const [yo, otro] = detalle().miembros;
+  const leer = (fila: object) => decodeDetalleViaje({ contract: CONTRATO.id, viaje: detalle({
+    estado: 'cerrado', monedas: [{ moneda: 'MXN', mi_balance_cents: -100, gasto_del_grupo_cents: 200 }],
+    miembros: [
+      { ...yo, monedas: [propia] },
+      { ...otro, balance_cents: null, pagado_cents: null, monedas: [fila] },
+    ],
+  }) });
+  expect(leer(ajena).miembros.map(m => m.monedas)).toEqual([[propia], [ajena]]);
+  expect(() => leer({ ...ajena, balance_cents: 100 })).toThrow();
+  expect(() => leer({ ...ajena, pagado_cents: 200 })).toThrow();
+  expect(() => leer({ ...ajena, balance_cents: 0, pagado_cents: 0 })).toThrow();
 });

@@ -178,7 +178,7 @@ export function ViajesAbiertosVista({ viajes, pendientes = null, fallo, onReinte
   onReintentar: () => void;
   fotoDe?: (viajeId: string) => string | null;
 }) {
-  const { t, idioma } = useIdioma();
+  const { t, locale } = useIdioma();
   if (fallo) {
     return (
       <section className="home-viajes" aria-label={t('Tus viajes abiertos')}>
@@ -207,7 +207,7 @@ export function ViajesAbiertosVista({ viajes, pendientes = null, fallo, onReinte
         const monto = balances.length > 1 ? { ...principal, texto: `${principal.texto} +${balances.length - 1}` } : principal;
         const etiqueta = balances.length === 1 && moneda === 'MXN'
           ? etiquetaDeLaBurbuja(v.nombre, cents, t)
-          : balances.map(f => etiquetaDeLaBurbuja(v.nombre, f.cents, t, c => formatMonedaDicha(c, f.moneda, idioma))).join('. ');
+          : balances.map(f => etiquetaDeLaBurbuja(v.nombre, f.cents, t, c => formatMonedaDicha(c, f.moneda, locale))).join('. ');
         return (
           <div key={v.id} className="viaje-grupo">
             {/* D291 · «+ Gasto», opción 2a (`PANTALLA-burbuja-del-viaje.md` §1 bis): unido a la burbuja, a la derecha, en

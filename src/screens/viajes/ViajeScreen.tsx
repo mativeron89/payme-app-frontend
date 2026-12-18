@@ -856,10 +856,10 @@ function Balances({ viaje }: { viaje: DetalleViaje }) {
 const monedasConSimbolo = ['MXN', 'EUR', 'GBP'];
 
 export function MontoDeBalance({ cents, moneda = 'MXN', secundario }: { cents: number; moneda?: string; secundario?: boolean }) {
-  const { t, idioma } = useIdioma();
+  const { t, locale } = useIdioma();
   const tono = cents > 0 ? 'a-favor' : cents < 0 ? 'deuda' : 'cero';
   const visible = cents < 0 ? `\u2212${formatMoneda(-cents, moneda)}` : formatMoneda(cents, moneda);
-  const dicho = textoDeMiBalance(cents, t, moneda === 'MXN' ? formatMXN : c => formatMonedaDicha(c, moneda, idioma));
+  const dicho = textoDeMiBalance(cents, t, moneda === 'MXN' ? formatMXN : c => formatMonedaDicha(c, moneda, locale));
   return (
     <p data-guia="mi-balance" className={`vjv-monto vjv-monto-${tono}`}
       data-secundario={secundario || undefined} data-largo={visible.length > 11 || undefined}>
@@ -1238,11 +1238,10 @@ export function HojaCerrarVista({
 }) {
   const { t, idioma } = useIdioma();
   if (monedas?.length) {
-    const nombres = new Intl.DisplayNames(idioma, { type: 'currency' });
-    const lista = new Intl.ListFormat(idioma).format(monedas.map(m => nombres.of(m) ?? m));
+    const lista = monedas.length === 1 ? monedas[0] : t('{0} y {1}', monedas.slice(0, -1).join(', '), monedas.at(-1));
     return <div className="vjv-hoja">
       <h2 data-cabecera-hoja className="vjv-hoja-titulo">{t('¿Cerrar {0}?', viaje.nombre)}</h2>
-      <p className="vjv-hoja-texto" role="alert">{t('Este viaje tiene gastos en {0}. Todavía no podemos pasarlos a pesos, así que por ahora no se puede cerrar.', lista)}</p>
+      <p className="vjv-hoja-texto" role="alert">{t('Este viaje tiene gastos en {0}. Todavía no se pueden pasar a pesos, así que por ahora no se puede cerrar.', lista)}</p>
       <p className="vjv-hoja-texto">{t('El viaje se queda abierto y puedes seguir cargando gastos.')}</p>
       <button ref={inicial} type="button" className="btn btn-navy" onClick={onRevisar}>{t('Entendido')}</button>
     </div>;

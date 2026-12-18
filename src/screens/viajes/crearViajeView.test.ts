@@ -202,3 +202,8 @@ describe('🔴 D279 · la hora de cierre al crear', () => {
     expect(lineaDeCierre('mañana', 'es', t)).toBeNull();
   });
 });
+
+it('el alta envía destino y moneda elegida aunque sean de países distintos', () => {
+  expect(contenidoDelPedido('Viaje', '', '', [], undefined, { destino_pais: 'JP', moneda: 'USD' }))
+    .toMatchObject({ destino_pais: 'JP', moneda: 'USD' });
+});

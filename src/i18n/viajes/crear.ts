@@ -19,7 +19,7 @@ export const EN_VIAJES_CREAR: Record<string, string> = {
   'Destino y moneda': 'Destination and currency',
   'Los gastos que ya cargaste se quedan en su moneda. Cambia la moneda de uno desde Corregir.': 'Expenses you already added keep their currency. Change one expense’s currency from Edit.',
   'El total tiene que ser mayor que {0} y de hasta {1}.': 'The total must be greater than {0} and at most {1}.',
-  'Este viaje tiene gastos en {0}. Todavía no podemos pasarlos a pesos, así que por ahora no se puede cerrar.': 'This trip has expenses in {0}. We can’t convert them to pesos yet, so it can’t be closed for now.',
+  'Este viaje tiene gastos en {0}. Todavía no se pueden pasar a pesos, así que por ahora no se puede cerrar.': "This trip has expenses in {0}. They can't be converted to pesos yet, so it can't be closed for now.",
   'El viaje se queda abierto y puedes seguir cargando gastos.': 'The trip stays open and you can keep adding expenses.',
   // 1d · Crear viaje.
   'Nombre del viaje': 'Trip name',

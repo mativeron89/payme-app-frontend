@@ -967,3 +967,73 @@ it('cierre bloqueado por monedas sin opción de reintento', () => {
   expect(html).toContain('no se puede cerrar');
   expect(html).not.toMatch(/Reintentar|personal/);
 });
+
+it.each(['vista previa', 'confirmación'])('409 por moneda al cerrar en %s conserva el aviso propio', async paso => {
+  let ahora = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => ahora);
+  const error = new MockApiError(409, 'viaje_currency_rates_required', { monedas: ['EUR', 'GBP'] });
+  const previa = vi.spyOn(api, 'getCierreDeViaje');
+  if (paso === 'vista previa') previa.mockRejectedValue(error);
+  else previa.mockResolvedValue({ todos_eligieron: true, tickets: 1, asignaciones: [], balances: [], transferencias: [] });
+  const enviar = vi.spyOn(api, 'cerrarViaje').mockRejectedValue(error);
+  const m = montarPrueba(() => ViajeScreen({ viajeId: 'v-1' }), listo(viaje()));
+  (m.componente(ViajeVista).props.onConfiguracion as () => void)();
+  m.render();
+  (m.componente(ConfiguracionDelViaje).props.onCerrarViaje as () => void)();
+  await microtareas();
+  m.render();
+  if (paso === 'confirmación') {
+    expect(m.componente(HojaCerrarVista).props.preview).toMatchObject({ tickets: 1 });
+    ahora += 350;
+    (m.componente(HojaCerrarVista).props.onConfirmar as () => void)();
+    await microtareas();
+    m.render();
+  }
+  expect(enviar).toHaveBeenCalledTimes(paso === 'confirmación' ? 1 : 0);
+  expect(m.componente(HojaCerrarVista).props).toMatchObject({
+    monedas: ['EUR', 'GBP'], preview: null, fallo: false, enviando: false,
+  });
+  expect(avisosPrueba).not.toHaveBeenCalled();
+});
+
+it('saldo hablado en español de México con separadores iguales al importe visible', () => {
+  const html = renderToStaticMarkup(<MontoDeBalance cents={125050} moneda="EUR" />);
+  expect(html).toContain('>€1,250.50<');
+  expect(html).toContain('>Te deben 1,250.50 euros<');
+});
+
+it('consumos y pagos de miembros conservan el código de cada importe', () => {
+  const v = viaje({ moneda: 'EUR', tickets: [ticket({ moneda: 'EUR' })],
+    miembros: [miembro(IDS.yo, 'Ana', 'López', { es_yo: true, pagado_cents: 500, monedas: [
+      { moneda: 'MXN', balance_cents: 0, pagado_cents: 500 },
+      { moneda: 'EUR', balance_cents: 0, pagado_cents: 1250 },
+    ] })] });
+  const ver = (opcion: 'consumos' | 'miembros') => renderToStaticMarkup(
+    <BalanceVista carga={listo(v)} opcion={opcion} onReintentar={nada} onVerViajes={nada} onAbrirTicket={nada} />,
+  );
+  expect(ver('consumos')).toContain('>€1,590<');
+  const pagos = ver('miembros');
+  expect(pagos).toContain('>€12.50<');
+  expect(pagos).toContain('>$5<');
+});
+
+for (const idioma of ['es', 'en'] as const) {
+  it.each([
+    [['EUR'], 'EUR', 'EUR'],
+    [['EUR', 'USD'], 'EUR y USD', 'EUR and USD'],
+    [['EUR', 'GBP', 'USD'], 'EUR, GBP y USD', 'EUR, GBP and USD'],
+  ] as const)('aviso de cierre en ' + idioma + ' con %j', (monedas, es, en) => {
+    vi.stubGlobal('localStorage', { getItem: () => idioma });
+    try {
+      const html = renderToStaticMarkup(<IdiomaProvider><HojaCerrarVista viaje={viaje()} preview={null} fallo={false}
+        monedas={[...monedas]} enviando={false} onConfirmar={nada} onRevisar={nada} onReintentar={nada} /></IdiomaProvider>);
+      const aviso = html.match(/role="alert">([^<]+)</)?.[1];
+      expect(aviso?.replace(/&#x27;/g, "'")).toBe(idioma === 'es'
+        ? 'Este viaje tiene gastos en ' + es + '. Todavía no se pueden pasar a pesos, así que por ahora no se puede cerrar.'
+        : "This trip has expenses in " + en + ". They can't be converted to pesos yet, so it can't be closed for now.");
+      expect(html).not.toMatch(/Reintentar|Retry|Try again|personal/i);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+}

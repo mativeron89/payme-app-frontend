@@ -434,3 +434,9 @@ describe('C191D D816 · descuento del ticket por espectador e idioma', () => {
     });
   }
 });
+
+it('el total del ticket conserva la moneda del escaneo', () => {
+  const html = render({ ...MARISCOS, moneda: 'EUR', puedo_elegir: false });
+  expect(html).toContain('class="vjt-total-monto">€2,200<');
+  expect(render({ ...MARISCOS, moneda: 'EUR' })).toContain('Total del ticket €2,200');
+});

@@ -505,3 +505,13 @@ describe('🔴 D291 · «+ Gasto», opción 2a: unido a la burbuja, a la derecha
     expect(regla('.viaje-tarjeta > button:focus-visible')).toMatch(/outline: 2px solid var\(--action\);\s*outline-offset: -3px;/);
   });
 });
+
+it('la burbuja cuenta las otras monedas y lee el saldo con separadores de México', () => {
+  const [burbuja] = burbujas(vista([enLista({ moneda: 'EUR', monedas: [
+    { moneda: 'MXN', gasto_del_grupo_cents: 666000, mi_balance_cents: -54200 },
+    { moneda: 'EUR', gasto_del_grupo_cents: 250100, mi_balance_cents: 125050 },
+  ] })]));
+  expect(burbuja!.texto).toContain('€1,250.50 +1');
+  expect(burbuja!.aria).toContain('1,250.50 euros');
+  expect(burbuja!.aria).toContain('542 pesos mexicanos');
+});

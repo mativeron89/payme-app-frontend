@@ -87,7 +87,9 @@ for (const caso of escenarios) {
           remaining_bps: 0, my_bps: 10000, my_amount_cents: 100, ticket_crop: conCaja ? caja : null }];
         if (!esViaje) return route.fulfill({ json: { mesa: { code: caso === 'identidad distinta' ? 'PA-99999' : 'PA-12345',
           items: ancho ? [...items, { ...items[0], id: 'otro', name: 'Arroz', my_bps: 0, remaining_bps: 10000 }] : items } } });
+        expect(url.searchParams.getAll('viaje_version')).toEqual(['14']);
         return route.fulfill({ json: { contract: 'payme.app.viajes/v1', ticket: {
+          moneda: 'MXN',
           id: 'ticket-ficticio', lugar: 'Café de prueba', tipo_lugar: 'restaurante', fecha_ticket: null, hora_ticket: null,
           cargado_en: ahora.toISOString(), forma: 'consumo', monto_cents: 100, pagado_por: 'm', pagaste_tu: true,
           items, personas: [{ miembro_id: 'm', ya_eligio: true, presente: true }], te_toca_cents: 100,

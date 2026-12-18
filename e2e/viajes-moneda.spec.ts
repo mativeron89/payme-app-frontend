@@ -45,6 +45,14 @@ test('Crear viaje · Francia pone euros y Japón conserva la moneda manual', asy
   await page.getByPlaceholder('Busca en Amigos o escribe @usuario').fill('sof');
   await boton(page, 'Agregar').first().click();
   await boton(page, 'Crear viaje').click();
+  await expect(page).toHaveURL(/\/viaje\/[^/]+$/);
+  const destino = await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const { destino_pais, moneda } = await api.getViaje(location.pathname.split('/').pop()!);
+    return { destino_pais, moneda };
+  });
+  expect(destino).toEqual({ destino_pais: 'JP', moneda: 'USD' });
   await boton(page, 'Agregar gasto').click();
   await expect(page.locator('#moneda-gasto')).toContainText('USD');
 });
@@ -101,6 +109,7 @@ for (const width of [320, 390]) for (const n of [1, 2, 3]) {
         await cambio.click();
         await elegir(page, 'USD');
         await expect(campo).toHaveValue('25');
+        await expect(page.getByText('Cambiaste la moneda de este gasto. El número no se convierte.')).toBeVisible();
       }
       await expect(page.locator('.vjm-resumen')).toHaveText(usd ? 'Total USD 25' : 'Total ' + signo + '12.50');
       await medir(usd ? 'manual-usd' : 'manual', '#moneda-gasto, .vjm-resumen');
@@ -154,6 +163,9 @@ for (const width of [320, 390]) for (const n of [1, 2, 3]) {
       await page.getByRole('button', { name: /Configuración/ }).click();
       await boton(page, 'Cerrar viaje').click();
       await expect(page.getByRole('dialog').getByRole('alert')).toContainText('no se puede cerrar');
+      const codigos = n === 2 ? 'EUR' : 'EUR y USD';
+      await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
+        'Este viaje tiene gastos en ' + codigos + '. Todavía no se pueden pasar a pesos, así que por ahora no se puede cerrar.');
       await expect(boton(page, 'Reintentar')).toHaveCount(0);
       await medir('cierre', '.vjv-hoja-texto');
     }
@@ -188,4 +200,48 @@ test('Escaneo sin platos · volver, cargar a mano y corregir sólo la moneda', a
   await elegir(page, 'EUR');
   await boton(page, 'Guardar').click();
   await expect(page.locator('.vjt-total-monto').first()).toContainText('€12.50');
+});
+
+test('Francia · guardar destino y moneda, escaneo sin platos y gasto a mano', async ({ page }, info) => {
+  await iniciar(page);
+  await ir(page, viaje);
+  await page.getByRole('button', { name: /Configuración/ }).click();
+  await page.getByRole('button', { name: /Destino y moneda/ }).click();
+  await pais(page, 'Francia');
+  await expect(page.getByRole('button', { name: /Moneda del viaje/ })).toContainText('EUR');
+  await page.screenshot({ path: info.outputPath('Francia-destino.png'), animations: 'disabled' });
+  await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const editar = api.editarViaje;
+    api.editarViaje = (id, cambios) => {
+      Object.assign(window, { destinoEnviado: cambios });
+      return editar(id, cambios);
+    };
+  });
+  await boton(page, 'Guardar').click();
+  await expect(page.getByText('Guardamos los cambios.')).toBeVisible();
+  expect(await page.evaluate(() => Reflect.get(window, 'destinoEnviado'))).toEqual({ destino_pais: 'FR', moneda: 'EUR' });
+  const id = viaje.split('/').pop()!;
+  await ir(page, '/home');
+  await ir(page, viaje);
+  await expect(boton(page, 'Agregar gasto')).toBeVisible();
+  // Una respuesta con cero renglones llega a la pantalla de ticket. Es distinta del error no_items.
+  await page.evaluate(async viajeId => {
+    const ruta = '/src/screens/viajes/ticketEscaneado.ts';
+    const { guardarTicketEscaneado } = await import(/* @vite-ignore */ ruta) as typeof import('../src/screens/viajes/ticketEscaneado');
+    guardarTicketEscaneado(viajeId, { items: [], total_cents: 0, mock: true, warnings: [] });
+  }, id);
+  await ir(page, '/viaje-ticket-nuevo/' + id);
+  await expect(page).toHaveURL(new RegExp('/viaje-gasto/' + id + '$'));
+  await expect(page.locator('#moneda-gasto')).toContainText('EUR');
+  await page.screenshot({ path: info.outputPath('Francia-sin-platos.png'), animations: 'disabled' });
+  await page.getByLabel('Descripción', { exact: true }).fill('Metro');
+  await page.getByLabel('Monto', { exact: true }).fill('12,50');
+  await expect(page.locator('.vjm-resumen')).toHaveText('Total €12.50');
+  await page.screenshot({ path: info.outputPath('Francia-manual.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: /^(Listo|Continuar)$/ }).click();
+  await expect(page.locator('.vjv-totales')).toContainText('€12.50');
+  await expect(page.locator('.vjv-monto-deuda')).toContainText('−$542');
+  await page.screenshot({ path: info.outputPath('Francia-totales.png'), animations: 'disabled' });
 });
