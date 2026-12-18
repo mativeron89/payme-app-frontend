@@ -14,7 +14,8 @@ import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/ui';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate } from '../../router';
-import { formatMXN } from '../../utils/format';
+import { pagosVisibles } from './monedaView';
+import { formatMoneda } from '../../utils/format';
 import { primerNombre } from '../../utils/identity';
 import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { AvatarDeViaje, EstadoSinViaje, useDetalleViaje, useFotosDeMiembros, type CargaDeViaje } from './ViajeScreen';
@@ -327,11 +328,11 @@ function Consumos({ viaje: v, onAbrirTicket, deslizar, session }: {
     <ul className="vjb-consumos">
       {agruparConsumos(v.tickets).map((lugar) => (lugar.tickets.length === 1 ? (
         <li key={lugar.tickets[0]!.id}>
-          <FilaDeConsumo tk={lugar.tickets[0]!} onAbrirTicket={onAbrirTicket} deslizar={deslizar} foto={fotoDe(lugar.tickets[0]!)} />
+          <FilaDeConsumo monedaViaje={v.moneda} tk={lugar.tickets[0]!} onAbrirTicket={onAbrirTicket} deslizar={deslizar} foto={fotoDe(lugar.tickets[0]!)} />
         </li>
       ) : (
         <li key={lugar.clave}>
-          <LugarAgrupado
+          <LugarAgrupado monedaViaje={v.moneda}
             lugar={lugar}
             abierto={abiertos.has(lugar.clave)}
             onAlternar={() => alternar(lugar.clave)}
@@ -348,7 +349,7 @@ function Consumos({ viaje: v, onAbrirTicket, deslizar, session }: {
             origen: origenDe(visor),
             foto: visor.ticket_image,
             titulo: nombreDelLugar(visor.lugar, visor.tipo_lugar, t),
-            monto: formatMXN(visor.total_cents),
+            monto: formatMoneda(visor.total_cents, visor.moneda),
             detalle: [fechaDelTicket(visor, idioma)].filter((x): x is string => x !== null),
           }]}
           indiceInicial={0}
@@ -364,7 +365,8 @@ function Consumos({ viaje: v, onAbrirTicket, deslizar, session }: {
 }
 
 /** Un ticket o gasto, como siempre: abre el ticket y, donde se puede, se desliza para eliminar. */
-function FilaDeConsumo({ tk, onAbrirTicket, deslizar, foto }: {
+function FilaDeConsumo({ monedaViaje, tk, onAbrirTicket, deslizar, foto }: {
+  monedaViaje: string;
   tk: TicketEnViaje;
   onAbrirTicket: (ticketId: string) => void;
   deslizar?: DeslizarConsumo;
@@ -381,7 +383,7 @@ function FilaDeConsumo({ tk, onAbrirTicket, deslizar, foto }: {
         </span>
       )}
       <span className="vjb-consumo-main">
-        <span className="vjb-consumo-lugar">{nombre}</span>
+        <span className="vjb-consumo-lugar">{nombre}{tk.moneda !== monedaViaje && ` · ${tk.moneda}`}</span>
         {tk.falta_que_elija > 0 && (
           <span className="vjv-chip vjv-chip-aviso">{t('Falta que elija {0}', tk.falta_que_elija)}</span>
         )}
@@ -390,7 +392,7 @@ function FilaDeConsumo({ tk, onAbrirTicket, deslizar, foto }: {
       </span>
       {/* Respuesta A del plan: el total del ticket o del gasto. D278-2 · el total impreso (`total_cents`). D481 · 3 · el
           total, no tu parte. */}
-      <span className="vjb-consumo-monto">{formatMXN(tk.total_cents)}</span>
+      <span className="vjb-consumo-monto">{formatMoneda(tk.total_cents, tk.moneda)}</span>
     </button>
   );
   return (
@@ -410,7 +412,8 @@ function FilaDeConsumo({ tk, onAbrirTicket, deslizar, foto }: {
  * visita (fecha y monto), que abre su ticket y se desliza para eliminar como siempre. El nombre y el ícono, los del
  * más reciente.
  */
-export function LugarAgrupado({ lugar, abierto, onAlternar, onAbrirTicket, deslizar }: {
+export function LugarAgrupado({ monedaViaje = 'MXN', lugar, abierto, onAlternar, onAbrirTicket, deslizar }: {
+  monedaViaje?: string;
   lugar: LugarConsumido;
   abierto: boolean;
   onAlternar: () => void;
@@ -428,14 +431,14 @@ export function LugarAgrupado({ lugar, abierto, onAlternar, onAbrirTicket, desli
           <Icon name={iconoTipoLugar(reciente.tipo_lugar)} size={22} />
         </span>
         <span className="vjb-consumo-main">
-          <span className="vjb-consumo-lugar">{nombre}</span>
+          <span className="vjb-consumo-lugar">{nombre}{reciente.moneda !== monedaViaje && ` · ${reciente.moneda}`}</span>
           <span className="vjb-lugar-veces">{t('{0} veces', lugar.tickets.length)}</span>
           {lugar.tickets.some((tk) => tk.falta_que_elija > 0) && (
             <span className="vjv-chip vjv-chip-aviso">{t('Falta que elijan')}</span>
           )}
           {reciente.personal && <span className="vjv-chip vjv-chip-personal">{t('Personal')}</span>}
         </span>
-        <span className="vjb-consumo-monto">{formatMXN(lugar.total_cents)}</span>
+        <span className="vjb-consumo-monto">{formatMoneda(lugar.total_cents, reciente.moneda)}</span>
         <Icon name="chevron-down" size={18} className={`vjb-lugar-chev${abierto ? ' abierto' : ''}`} />
       </button>
       {abierto && (
@@ -450,7 +453,7 @@ export function LugarAgrupado({ lugar, abierto, onAlternar, onAbrirTicket, desli
                       <span className="vjv-chip vjv-chip-aviso">{t('Falta que elija {0}', tk.falta_que_elija)}</span>
                     )}
                   </span>
-                  <span className="vjb-consumo-monto">{formatMXN(tk.total_cents)}</span>
+                  <span className="vjb-consumo-monto">{formatMoneda(tk.total_cents, tk.moneda)}</span>
                 </button>
               </ConGesto>
             </li>
@@ -497,7 +500,9 @@ function Miembros({ viaje: v, fotoDe }: { viaje: DetalleViaje; fotoDe?: (miembro
           <span className="vjb-monto">
             <span className="vjb-rotulo">{t('Pagó')}</span>
             {/* `null` sólo para los demás en un viaje cerrado, que no llega acá (Cerrados es otra pantalla). */}
-            <span className="vjb-cifra">{m.pagado_cents === null ? '—' : formatMXN(m.pagado_cents)}</span>
+            {m.pagado_cents === null ? <span className="vjb-cifra">—</span> : pagosVisibles(m, v.moneda).map(f => (
+              <span className="vjb-cifra" key={f.moneda}>{formatMoneda(f.cents, f.moneda)}</span>
+            ))}
           </span>
         </li>
       ))}

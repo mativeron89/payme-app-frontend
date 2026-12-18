@@ -10,7 +10,7 @@ const nada = () => undefined;
 
 const miembro = (id: string, first: string, last: string, extra: Partial<MiembroViaje> = {}): MiembroViaje => ({
   id, first_name: first, last_name: last, username: `${first.toLowerCase()}.${last.toLowerCase()}`, eliminada: false,
-  es_yo: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0, ...extra,
+  es_yo: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, monedas: [], pagado_cents: 0, ...extra,
 });
 const MIEMBROS = [
   miembro('m-ana', 'Ana', 'Lopez', { es_yo: true }),
@@ -35,7 +35,7 @@ const MARISCOS: TicketDelViaje = {
     item('i6', 'Margarita', 56000, { price_cents: 14000, quantity: 4, remaining_bps: 5000, my_bps: 2500, my_amount_cents: 14000 }),
   ],
   personas: [persona('m-ana'), persona('m-luis'), persona('m-sofia'), persona('m-diego', false)],
-  te_toca_cents: 53000, sin_repartir_cents: 56500, puedo_elegir: true, puedo_marcar_presentes: false, personal: false,
+  te_toca_cents: 53000, moneda: 'MXN', sin_repartir_cents: 56500, puedo_elegir: true, puedo_marcar_presentes: false, personal: false,
   pagadores: [{ miembro_id: 'm-luis', monto_cents: 220000 }],
   servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, total_cents: 220000, te_toca_platos_cents: 53000,
   puedo_corregir: false,

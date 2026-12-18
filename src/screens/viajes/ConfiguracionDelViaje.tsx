@@ -53,7 +53,9 @@ import { FilaDeTitulo } from '../../components/TarjetaDeTitulo';
  * - D279 (App Backend 2.180.0, `viaje_version=8`): «Cerrar viaje» sólo para quien creó el viaje (`puedo_cerrar`), que
  *   es también quien elige la hora de cierre, junto a las fechas. Con `se_cierra_en`, la línea de cuándo se cierra solo.
  */
-export type EditorDelViaje = 'nombre' | 'color' | 'foto' | null;
+import { DestinoYMoneda, type Destino } from './SelectorDeMoneda';
+
+export type EditorDelViaje = 'destino' | 'nombre' | 'color' | 'foto' | null;
 
 /** El nombre del color, para el lector de pantalla y la etiqueta de la muestra. */
 export function nombreDelColor(color: ColorViaje | null, t: T): string {
@@ -157,6 +159,7 @@ export function ConfiguracionDelViaje({
     try {
       await api.editarViaje(viaje.id, cambios);
       onActualizado(await api.getViaje(viaje.id));
+      if (cambios.moneda !== undefined) olvidarLoDeViajes();
       setEditor(null);
       toast(t('Guardamos los cambios.'), { sobreLaBarra: true });
     } catch (err) {
@@ -310,6 +313,13 @@ export function ConfiguracionVista(p: ConfiguracionVistaProps) {
               {p.editor === 'nombre' && <EditorDeNombre viaje={v} guardando={p.guardando} onGuardar={p.onGuardarNombre} onCancelar={() => p.onEditor('nombre')} />}
             </li>
             <li>
+              <FilaDeEditor rotulo={t('Destino y moneda')} abierto={p.editor === 'destino'} onClick={() => p.onEditor('destino')}>
+                <span className="vjcfg-fila-valor">{v.moneda}</span>
+              </FilaDeEditor>
+              {p.editor === 'destino' && <EditorDestino viaje={v} guardando={p.guardando}
+                guardar={p.onGuardarNombre} cancelar={() => p.onEditor('destino')} />}
+            </li>
+            <li>
               <FilaDeEditor rotulo={t('Color')} abierto={p.editor === 'color'} onClick={() => p.onEditor('color')}>
                 <span className="vjcfg-fila-valor">{nombreDelColor(v.color, t)}</span>
                 <MuestraDeColor color={v.color} />
@@ -379,6 +389,27 @@ function MuestraDeColor({ color }: { color: ColorViaje | null }) {
       aria-hidden="true"
     />
   );
+}
+
+function EditorDestino({ viaje, guardando, guardar, cancelar }: {
+  viaje: DetalleViaje;
+  guardando: boolean;
+  guardar: (cambios: EditarViajePedido) => void;
+  cancelar: () => void;
+}) {
+  const { t } = useIdioma();
+  const [valor, cambiar] = useState<Destino>({ moneda: viaje.moneda, destino_pais: viaje.destino_pais });
+  const cambio = valor.moneda !== viaje.moneda || valor.destino_pais !== viaje.destino_pais;
+  return <div className="vjcfg-editor">
+    <DestinoYMoneda valor={valor} cambiar={cambiar} guardando={guardando} />
+    {viaje.tickets.length > 0 && <p className="vjc-nota">{t('Los gastos que ya cargaste se quedan en su moneda. Cambia la moneda de uno desde Corregir.')}</p>}
+    <div className="vjcfg-botones">
+      <button type="button" className="btn btn-navy" disabled={!cambio || guardando} onClick={() => guardar(valor)}>
+        {guardando ? t('Guardando…') : t('Guardar')}
+      </button>
+      <button type="button" className="btn btn-ghost" disabled={guardando} onClick={cancelar}>{t('Cancelar')}</button>
+    </div>
+  </div>;
 }
 
 function EditorDeNombre({ viaje, guardando, onGuardar, onCancelar }: {

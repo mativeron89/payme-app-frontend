@@ -1,3 +1,4 @@
+import { esMoneda, paises } from '../viajes';
 import type { AppNotification } from '../types';
 import { INFORMATIVE_FRACTION_BPS } from '../types';
 import { formatMXN } from '../../utils/format';
@@ -68,9 +69,9 @@ interface OpcionesDeVersion {
    *  11: la 10 más `notas` en el detalle del viaje; en la lista y en el detalle de un ticket, como la 10 (D290, 2.183.0). */
   readonly version?: number;
 }
-/** Las rutas de escritura y de ticket sólo negocian las versiones 2 a 11. */
+/** Las rutas de escritura y de ticket sólo negocian las versiones 2 a 11 y 14. */
 function versionComun(version = 1): number {
-  return Number.isInteger(version) && version >= 2 && version <= 11 ? version : 1;
+  return Number.isInteger(version) && ((version >= 2 && version <= 11) || version === 14) ? version : 1;
 }
 
 /** D255 · la paleta del contrato (`colores`): se guarda la clave. */
@@ -102,6 +103,7 @@ export interface MiembroMock {
 }
 
 export interface TicketMock {
+  moneda?: string;
   id: string;
   pagado_por: string;
   /** D263 · con varios pagadores, lo que pagó cada uno (el primero es `pagado_por`). Con uno solo, no está. */
@@ -144,6 +146,8 @@ export interface TransferenciaMock {
 }
 
 export interface ViajeMock {
+  destino_pais?: string | null;
+  moneda?: string;
   id: string;
   nombre: string;
   fecha_desde: string | null;
@@ -160,7 +164,7 @@ export interface ViajeMock {
   /** D255 · una clave de `COLORES`, o null. Sin él (lo sembrado), null. */
   color?: string | null;
   /** D255 · la foto: sus datos; los bytes viven en `fotosDeViajes`. */
-  foto?: { revision: number; width: number; height: number; updated_at: string } | null;
+  foto?: { revision: string; width: number; height: number; updated_at: string } | null;
   /** D279 · «HH:MM». Sin él (lo sembrado y lo anterior), 23:59. */
   hora_cierre?: string;
   /** D290 · cuándo se cerró (pasó a esperando pagos): el `cerrado_en` del pizarrón. Sin él (lo anterior), null. */
@@ -293,6 +297,7 @@ function momentoDeCierre(v: Pick<ViajeMock, 'fecha_hasta' | 'hora_cierre'>): num
  * y a la publicación (D282).
  */
 function seCierraSolo(v: ViajeMock): number | null {
+  if (pendientesDeCambio(v).length) return null;
   const m = momentoDeCierre(v);
   const corte = estado?.corte ? Date.parse(estado.corte) : null;
   return v.estado === 'abierto' && m !== null && corte !== null && m > Date.parse(v.created_at) && m > corte ? m : null;
@@ -492,19 +497,70 @@ function anticipacionDe(v: ViajeMock, usuario: string): number {
   return v.miembros.find((m) => m.user_id === usuario && m.estado === 'activo')?.dias_antes_en_inicio ?? 30;
 }
 
+// Los registros locales anteriores a v14 son importes en pesos.
+const monedaDe = (t: TicketMock) => t.moneda ?? 'MXN';
+
+function monedaPedida(valor: unknown, version: number, anterior = 'MXN'): string {
+  const moneda = valor === undefined ? anterior : valor;
+  if (!esMoneda(moneda)) throw invalido();
+  if (version < 14 && moneda !== 'MXN') throw conflicto('viaje_currency_not_supported');
+  return moneda;
+}
+
+function destino(body: Record<string, unknown>, previo?: ViajeMock) {
+  const pais = body.destino_pais;
+  if (pais !== undefined && pais !== null && (typeof pais !== 'string' || !Object.hasOwn(paises, pais))) throw invalido();
+  return {
+    destino_pais: pais === undefined ? previo?.destino_pais ?? null : pais,
+    moneda: monedaPedida(body.moneda, 14, pais ? paises[pais] : previo?.moneda),
+  };
+}
+
+function pendientesDeCambio(v: ViajeMock) {
+  return [...new Set(v.tickets.filter(t => monedaDe(t) !== 'MXN' && !esPersonalMock(v, t)).map(monedaDe))].sort();
+}
+
+function comprobarTope(v: ViajeMock, moneda: string, incremento: number) {
+  if (incremento <= 0) return;
+  const acumulado = v.tickets.filter(t => monedaDe(t) === moneda).reduce((s, t) => s + totalDelTicket(t), 0);
+  if (acumulado + incremento > MAX_TOTAL_CENTS) throw conflicto('viaje_total_limit', { limit: MAX_TOTAL_CENTS });
+}
+
+function saldos(v: ViajeMock, u: string, version: number, ocultar = false) {
+  const codigos = version === 14 ? [...new Set(v.tickets.map(monedaDe))].filter(c => c !== 'MXN').sort() : [];
+  const grupos = ['MXN', ...codigos].map(moneda => {
+    const tickets = v.tickets.filter(t => monedaDe(t) === moneda);
+    const calculo = balance({ ...v, tickets });
+    const pagos = tickets.filter(t => !esPersonalMock(v, t)).flatMap(t => pagadoresDe(t));
+    const pagado = (usuario: string) => pagos.filter(p => p.user_id === usuario).reduce((s, p) => s + p.monto_cents, 0);
+    return { moneda, calculo, pagado, compartido: pagos.length > 0 };
+  });
+  const compartidos = grupos.filter(g => g.compartido);
+  const porTicket = new Map(grupos.flatMap(g => [...g.calculo.porTicket]));
+  const campos = version === 14 ? {
+    destino_pais: v.destino_pais ?? null, moneda: v.moneda ?? 'MXN',
+    monedas: compartidos.map(({ moneda, calculo }) => ({
+      moneda, gasto_del_grupo_cents: calculo.gasto, mi_balance_cents: ocultar ? null : calculo.balance.get(u) ?? 0,
+    })),
+  } : {};
+  return { campos, compartidos, pesos: grupos[0]!, porTicket };
+}
+
 function vistaViaje(v: ViajeMock, u: string, version = 1) {
   const est = estadoEfectivo(v);
   const cerrado = est === 'cerrado';
-  const b = balance(v);
+  const { campos, compartidos, pesos, porTicket } = saldos(v, u, version);
+  const b = pesos.calculo;
   const ids = idPublico(v);
   const faltaElegir = new Map<string, number>();
   if (!b.congelado) {
-    for (const r of b.porTicket.values()) for (const x of r.faltan) faltaElegir.set(x, (faltaElegir.get(x) ?? 0) + 1);
+    for (const r of porTicket.values()) for (const x of r.faltan) faltaElegir.set(x, (faltaElegir.get(x) ?? 0) + 1);
   }
   // D276: el personal de otro no existe para `u`; el propio sí se ve (y no suma).
-  const tickets = ticketsEnOrden(v).filter((t) => loVe(v, t, u)).map((t) => {
-    const r = b.porTicket.get(t.id)!;
+  const tickets = ticketsEnOrden(v).filter((t) => porTicket.has(t.id) && loVe(v, t, u)).map((t) => {
+    const r = porTicket.get(t.id)!;
     return {
+      ...(version === 14 && { moneda: monedaDe(t) }),
       id: t.id, lugar: t.lugar, tipo_lugar: t.tipo_lugar, fecha_ticket: t.fecha_ticket, hora_ticket: t.hora_ticket,
       cargado_en: t.created_at, forma: t.forma, pagado_por: ids.get(t.pagado_por) ?? null, pagaste_tu: esPagador(t, u),
       te_toca_cents: r.consumo.get(u) ?? 0,
@@ -526,27 +582,32 @@ function vistaViaje(v: ViajeMock, u: string, version = 1) {
   }).reverse();
   // D245: lo que pagó cada uno de su bolsillo, la suma de los tickets y gastos que cargó.
   // D276: sin los personales, que no son del viaje.
-  const impedimentos = version === 13 && v.creado_por === u && esActivo(v, u) ? impedimentosParaQuitar(v) : null;
-  const pagadoDe = (x: string) => v.tickets.filter((t) => !esPersonalMock(v, t)).flatMap((t) => pagadoresDe(t))
-    .filter((p) => p.user_id === x).reduce((s, p) => s + p.monto_cents, 0);
-  const sinRepartir = b.congelado ? [] : ticketsEnOrden(v).filter((t) => b.porTicket.get(t.id)!.sinRepartir > 0).map((t) => ({
+  const impedimentos = version >= 13 && v.creado_por === u && esActivo(v, u) ? impedimentosParaQuitar(v) : null;
+  const sinRepartir = b.congelado ? [] : ticketsEnOrden(v).filter((t) => (porTicket.get(t.id)?.sinRepartir ?? 0) > 0).map((t) => ({
+    ...(version === 14 && { moneda: monedaDe(t) }),
     ticket_id: t.id, lugar: t.lugar, fecha_ticket: t.fecha_ticket,
-    monto_cents: b.porTicket.get(t.id)!.sinRepartir,
-    faltan: b.porTicket.get(t.id)!.faltan.map((x) => ids.get(x) ?? null),
+    monto_cents: porTicket.get(t.id)!.sinRepartir,
+    faltan: porTicket.get(t.id)!.faltan.map((x) => ids.get(x) ?? null),
   }));
   return {
+    ...campos,
     id: v.id, nombre: v.nombre, fecha_desde: v.fecha_desde, fecha_hasta: v.fecha_hasta, estado: est,
     creado_en: v.created_at, mi_miembro_id: ids.get(u),
     miembros: porOrden(miembrosVisibles(v), (m) => m.user_id).map((m) => ({
       id: m.id, ...persona(m), es_yo: m.user_id === u,
-      ...(version === 13 && { puedo_quitar: impedimentos !== null && m.estado === 'activo' && !m.eliminada
+      ...(version >= 13 && { puedo_quitar: impedimentos !== null && m.estado === 'activo' && !m.eliminada
         && m.user_id !== u && !impedimentos.has(m.user_id) }),
+      ...(version === 14 && { monedas: compartidos.map(({ moneda, calculo, pagado }) => ({
+        moneda,
+        balance_cents: cerrado && m.user_id !== u ? null : calculo.balance.get(m.user_id) ?? 0,
+        pagado_cents: cerrado && m.user_id !== u ? null : pagado(m.user_id),
+      })) }),
       balance_cents: cerrado && m.user_id !== u ? null : b.balance.get(m.user_id) ?? 0,
       falta_elegir: faltaElegir.get(m.user_id) ?? 0,
       ...(version >= 2 && {
         has_avatar: !m.eliminada && CON_FOTO.has(m.user_id),
         // Cerrado (D240-17): de los demás, nada, como el balance.
-        pagado_cents: cerrado && m.user_id !== u ? null : pagadoDe(m.user_id),
+        pagado_cents: cerrado && m.user_id !== u ? null : pesos.pagado(m.user_id),
       }),
     })),
     invitados: miembrosEnOrden(v).filter((m) => m.estado === 'invitado' && !m.eliminada).map((m) => ({ id: m.id, ...persona(m) })),
@@ -567,12 +628,13 @@ function vistaViaje(v: ViajeMock, u: string, version = 1) {
     }),
     // D290 · con la 11: el resumen del pizarrón de notas, al final.
     ...(version >= 11 && { notas: resumenDeNotas(v, u) }),
-    ...((version === 12 || version === 13) && { dias_antes_en_inicio: anticipacionDe(v, u) }),
+    ...(version >= 12 && { dias_antes_en_inicio: anticipacionDe(v, u) }),
   };
 }
 
 function vistaTicket(v: ViajeMock, t: TicketMock, u: string, version = 1) {
-  const b = balance(v);
+  const moneda = monedaPedida(t.moneda, version);
+  const b = balance({ ...v, tickets: v.tickets.filter(x => monedaDe(x) === moneda) });
   const r = b.porTicket.get(t.id)!;
   const ids = idPublico(v);
   const { mio, acumulado } = mioPorPlato(t, u);
@@ -581,6 +643,7 @@ function vistaTicket(v: ViajeMock, t: TicketMock, u: string, version = 1) {
   const estuve = t.personas.some((p) => p.user_id === u && p.presente);
   const personal = esPersonalMock(v, t);
   return {
+    ...(version === 14 && { moneda }),
     id: t.id, lugar: t.lugar, tipo_lugar: t.tipo_lugar, fecha_ticket: t.fecha_ticket, hora_ticket: t.hora_ticket,
     cargado_en: t.created_at, forma: t.forma, monto_cents: t.monto_cents,
     pagado_por: ids.get(t.pagado_por) ?? null, pagaste_tu: esPagador(t, u),
@@ -611,8 +674,10 @@ function vistaTicket(v: ViajeMock, t: TicketMock, u: string, version = 1) {
 
 function vistaEnLista(v: ViajeMock, u: string, version: number) {
   const est = estadoEfectivo(v);
-  const b = balance(v);
+  const { campos, pesos } = saldos(v, u, version, est === 'cerrado');
+  const b = pesos.calculo;
   return {
+    ...campos,
     id: v.id, nombre: v.nombre, fecha_desde: v.fecha_desde, fecha_hasta: v.fecha_hasta, estado: est,
     personas: miembrosVisibles(v).length,
     mi_balance_cents: est === 'cerrado' ? null : b.balance.get(u) ?? 0,
@@ -621,7 +686,7 @@ function vistaEnLista(v: ViajeMock, u: string, version: number) {
     terminado_en: v.terminado_en,
     ...(version >= 3 && { color: v.color ?? null, has_photo: !!v.foto }),
     ...(version >= 8 && { hora_cierre: horaDeCierre(v) }),
-    ...(version === 12 && { dias_antes_en_inicio: anticipacionDe(v, u) }),
+    ...(version >= 12 && { dias_antes_en_inicio: anticipacionDe(v, u) }),
   };
 }
 
@@ -759,7 +824,7 @@ export function mockInvitacionesAViajes() {
 export function mockCrearViaje(body: unknown, opciones: OpcionesDeVersion = {}) {
   const version = versionComun(opciones.version);
   return ruta(() => {
-    if (!objeto(body) || !soloClaves(body, ['nombre', 'fecha_desde', 'fecha_hasta', 'miembros', 'idempotency_key', 'hora_cierre'])) throw invalido();
+    if (!objeto(body) || !soloClaves(body, ['nombre', 'fecha_desde', 'fecha_hasta', 'miembros', 'idempotency_key', 'hora_cierre', 'destino_pais', 'moneda'])) throw invalido();
     const nombre = textoNormal(body.nombre, 80);
     const desde = body.fecha_desde ?? null;
     const hasta = body.fecha_hasta ?? null;
@@ -771,7 +836,11 @@ export function mockCrearViaje(body: unknown, opciones: OpcionesDeVersion = {}) 
     const pedidos = miembrosPedidos(body.miembros);
     const u = yo();
     // Entra al hash del pedido sólo si vino (contrato).
-    const pedido = hashDe({ nombre, fecha_desde: desde, fecha_hasta: hasta, miembros: pedidos, ...(hora !== undefined && { hora_cierre: hora }) });
+    const ubicacion = destino(body);
+    const pedido = hashDe({ nombre,
+      ...(body.destino_pais !== undefined && { destino_pais: ubicacion.destino_pais }),
+      ...(body.moneda !== undefined && { moneda: ubicacion.moneda }),
+      fecha_desde: desde, fecha_hasta: hasta, miembros: pedidos, ...(hora !== undefined && { hora_cierre: hora }) });
     const previo = cargar().viajes.find((v) => v.creado_por === u && v.idempotency_key === body.idempotency_key);
     if (previo) {
       if (previo.pedido_hash !== pedido) throw conflicto('idempotency_key_conflict');
@@ -783,7 +852,7 @@ export function mockCrearViaje(body: unknown, opciones: OpcionesDeVersion = {}) 
     const t0 = Date.now();
     const yoMismo = yoParaViajesMock();
     const v: ViajeMock = {
-      id: nuevoId(), nombre, fecha_desde: desde as string | null, fecha_hasta: hasta as string | null,
+      ...ubicacion, id: nuevoId(), nombre, fecha_desde: desde as string | null, fecha_hasta: hasta as string | null,
       estado: 'abierto', created_at: new Date(t0).toISOString(), terminado_en: null, creado_por: u,
       idempotency_key: body.idempotency_key, pedido_hash: pedido,
       ...(typeof hora === 'string' && { hora_cierre: hora }),
@@ -853,7 +922,7 @@ export function mockInvitarAlViaje(id: string, body: unknown, opciones: Opciones
 export function mockEditarViaje(id: string, body: unknown, opciones: OpcionesDeVersion = {}) {
   const version = versionComun(opciones.version);
   return ruta(() => {
-    const claves = ['nombre', 'fecha_desde', 'fecha_hasta', 'color', 'hora_cierre'];
+    const claves = ['nombre', 'fecha_desde', 'fecha_hasta', 'color', 'hora_cierre', 'destino_pais', 'moneda'];
     if (!objeto(body) || !soloClaves(body, claves) || Object.keys(body).length === 0) throw invalido();
     const nombre = body.nombre === undefined ? undefined : textoNormal(body.nombre, 80);
     if (body.nombre !== undefined && !nombre) throw invalido();
@@ -874,6 +943,7 @@ export function mockEditarViaje(id: string, body: unknown, opciones: OpcionesDeV
       if (body.hora_cierre !== undefined) throw new Respuesta(403, 'viaje_not_creator');
       if (body.fecha_hasta !== undefined && vencido({ ...v, fecha_hasta: hasta })) throw new Respuesta(403, 'viaje_not_creator');
     }
+    Object.assign(v, destino(body, v));
     if (nombre) v.nombre = nombre;
     v.fecha_desde = desde;
     v.fecha_hasta = hasta;
@@ -905,7 +975,7 @@ export async function mockSubirFotoDeViaje(id: string, foto: Blob) {
     const v = miViaje(id);
     if (v.estado !== 'abierto') throw conflicto('viaje_not_open', { estado: v.estado });
     const habia = !!v.foto;
-    v.foto = { revision: (v.foto?.revision ?? 0) + 1, width: 512, height: 512, updated_at: ahora() };
+    v.foto = { revision: nuevoId(), width: 512, height: 512, updated_at: ahora() };
     fotosDeViajes.set(v.id, foto);
     return { habia, foto: { ...v.foto } };
   });
@@ -1128,7 +1198,7 @@ export function mockRevisarTicket(id: string, body: unknown) {
 }
 
 function cuerpoTicket(body: unknown) {
-  if (!objeto(body) || !soloClaves(body, ['ocr_receipt', 'idempotency_key', 'forma', 'tipo_lugar', 'lugar', 'fecha_ticket', 'hora_ticket', 'items', 'pagado_por', 'pagadores', 'presentes'])) throw invalido();
+  if (!objeto(body) || !soloClaves(body, ['ocr_receipt', 'idempotency_key', 'forma', 'tipo_lugar', 'lugar', 'fecha_ticket', 'hora_ticket', 'items', 'pagado_por', 'pagadores', 'presentes', 'moneda'])) throw invalido();
   // D276 · quiénes estuvieron: 1..20 ids de miembro, sin repetir. Sin el campo, todos.
   const presentes = body.presentes;
   if (presentes !== undefined && (!Array.isArray(presentes) || presentes.length < 1 || presentes.length > MAX_MIEMBROS
@@ -1153,7 +1223,7 @@ function cuerpoTicket(body: unknown) {
     return { name, price_cents: i.price_cents, quantity: i.quantity };
   });
   return {
-    ocr_receipt: body.ocr_receipt, idempotency_key: body.idempotency_key, forma: body.forma as Forma,
+    moneda: body.moneda, ocr_receipt: body.ocr_receipt, idempotency_key: body.idempotency_key, forma: body.forma as Forma,
     tipo_lugar: body.tipo_lugar as TipoLugar, lugar, fecha_ticket: fecha as string | null, hora_ticket: hora as string | null, items,
     pagado_por: body.pagado_por as string | undefined,
     pagadores,
@@ -1209,10 +1279,11 @@ export function mockCargarTicket(id: string, body: unknown, opciones: OpcionesDe
   const version = versionComun(opciones.version);
   return ruta(() => {
     const b = cuerpoTicket(body);
+    const moneda = monedaPedida(b.moneda, version);
     const recibo = (() => { try { return { ok: verificarRecibo(b.ocr_receipt) } as const; } catch (e) { return { error: e } as const; } })();
     const v = miViaje(id);
     const u = yo();
-    const pedido = hashDe({ forma: b.forma, tipo_lugar: b.tipo_lugar, lugar: b.lugar, fecha_ticket: b.fecha_ticket,
+    const pedido = hashDe({ ...(b.moneda !== undefined && { moneda }), forma: b.forma, tipo_lugar: b.tipo_lugar, lugar: b.lugar, fecha_ticket: b.fecha_ticket,
       hora_ticket: b.hora_ticket, items: b.items, recibo: b.ocr_receipt, pagado_por: b.pagado_por ?? null,
       // D263 · entra al hash sólo si vino.
       ...(b.pagadores !== undefined && { pagadores: b.pagadores }),
@@ -1247,7 +1318,7 @@ export function mockCargarTicket(id: string, body: unknown, opciones: OpcionesDe
     if (desconocido) throw new Respuesta(422, 'viaje_ticket_persona_unknown', { miembro_id: desconocido });
     const estuvieron = new Set(b.presentes ? b.presentes.map((x) => porMiembro.get(x)) : activos.map((m) => m.user_id));
     const t: TicketMock = {
-      id: nuevoId(), ...quien, ...(quien.pagado_por !== u && { cargado_por: u }), forma: b.forma, tipo_lugar: b.tipo_lugar, lugar: b.lugar,
+      id: nuevoId(), moneda, ...quien, ...(quien.pagado_por !== u && { cargado_por: u }), forma: b.forma, tipo_lugar: b.tipo_lugar, lugar: b.lugar,
       fecha_ticket: b.fecha_ticket, hora_ticket: b.hora_ticket, monto_cents: monto, created_at: ahora(),
       ...(version >= 9 && ajustes),
       huella: recibo.ok.huella, recibo_jti: recibo.ok.id, idempotency_key: b.idempotency_key, pedido_hash: pedido,
@@ -1257,6 +1328,7 @@ export function mockCargarTicket(id: string, body: unknown, opciones: OpcionesDe
       })),
       selecciones: [],
     };
+    comprobarTope(v, moneda, totalDelTicket(t));
     v.tickets.push(t);
     return { contract: CONTRATO, ticket: vistaTicket(v, t, u, version), ya_cargado: null };
   });
@@ -1285,7 +1357,7 @@ export function mockCargarGasto(id: string, body: unknown, opciones: OpcionesDeV
   const version = versionComun(opciones.version);
   return ruta(() => {
     const claves = ['descripcion', 'monto_cents', 'presentes', 'idempotency_key'];
-    if (!objeto(body) || !soloClaves(body, [...claves, 'pagado_por', 'pagadores'])
+    if (!objeto(body) || !soloClaves(body, [...claves, 'pagado_por', 'pagadores', 'moneda'])
         || !claves.every((k) => k in body)) throw invalido();
     if (body.pagado_por !== undefined && !esUuid(body.pagado_por)) throw invalido();
     const pagadoPor = body.pagado_por as string | undefined;
@@ -1299,7 +1371,8 @@ export function mockCargarGasto(id: string, body: unknown, opciones: OpcionesDeV
         || !clave(body.idempotency_key)) throw invalido();
     const v = miViaje(id);
     const u = yo();
-    const pedido = hashDe({ gasto: true, descripcion, monto_cents: monto, presentes, pagado_por: pagadoPor ?? null,
+    const moneda = monedaPedida(body.moneda, version);
+    const pedido = hashDe({ gasto: true, ...(body.moneda !== undefined && { moneda }), descripcion, monto_cents: monto, presentes, pagado_por: pagadoPor ?? null,
       ...(pagadores !== undefined && { pagadores }) });
     // D255-6 · la idempotencia es de quien carga.
     const previo = v.tickets.find((t) => cargadoPor(t) === u && t.idempotency_key === body.idempotency_key);
@@ -1321,7 +1394,7 @@ export function mockCargarGasto(id: string, body: unknown, opciones: OpcionesDeV
     const elegidos = new Set(presentes.map((x) => porMiembro.get(x)));
     const quien = pagadoresResueltos(v, pagadoPor, pagadores, u, monto);
     const t: TicketMock = {
-      id: nuevoId(), ...quien, ...(quien.pagado_por !== u && { cargado_por: u }), forma: 'iguales', tipo_lugar: 'otro', lugar: descripcion,
+      id: nuevoId(), moneda, ...quien, ...(quien.pagado_por !== u && { cargado_por: u }), forma: 'iguales', tipo_lugar: 'otro', lugar: descripcion,
       fecha_ticket: null, hora_ticket: null, monto_cents: monto, created_at: ahora(), huella: null,
       recibo_jti: `${PREFIJO_GASTO_MANUAL}${nuevoId().replace(/-/g, '').slice(0, 20)}`,
       idempotency_key: body.idempotency_key, pedido_hash: pedido,
@@ -1331,6 +1404,7 @@ export function mockCargarGasto(id: string, body: unknown, opciones: OpcionesDeV
       })),
       selecciones: [],
     };
+    comprobarTope(v, moneda, totalDelTicket(t));
     v.tickets.push(t);
     // El seam: quedó guardado y la respuesta se perdió. El reintento con la misma llave es el mismo gasto.
     if (seamDeGastoMock('respuesta_perdida')) throw new Respuesta(500, 'internal_error');
@@ -1390,6 +1464,7 @@ export function mockVerTicket(id: string, tid: string, opciones: OpcionesDeVersi
   return ruta(() => {
     const v = miViaje(id);
     const t = ticketDe(v, tid);
+    monedaPedida(t.moneda, version);
     // V-02 (2.179.2) · desde la 7, con el viaje en Cerrados, el mismo ticket en sólo lectura (la vista congelada:
     // sin elegir ni marcar, sin repartir 0); hasta la 6, el 409 de siempre.
     if (estadoEfectivo(v) === 'cerrado' && version < 7) throw conflicto('viaje_closed');
@@ -1410,6 +1485,7 @@ export function mockElegirEnTicket(id: string, tid: string, body: unknown, opcio
     if (new Set(items.map((i) => i.item_id)).size !== items.length) throw invalido();
     const v = miViaje(id);
     const t = ticketDe(v, tid);
+    monedaPedida(t.moneda, version);
     if (v.estado !== 'abierto') throw conflicto('viaje_not_open', { estado: v.estado });
     if (t.forma !== 'consumo') throw conflicto('viaje_ticket_not_selectable', { forma: t.forma });
     const u = yo();
@@ -1454,6 +1530,7 @@ export function mockMarcarPresentes(id: string, tid: string, body: unknown, opci
     const presentes = body.presentes as string[];
     const v = miViaje(id);
     const t = ticketDe(v, tid);
+    monedaPedida(t.moneda, version);
     if (v.estado !== 'abierto') throw conflicto('viaje_not_open', { estado: v.estado });
     // D276 · en las tres formas (ya no sale `viaje_ticket_not_equal_split`).
     if (!esPagador(t, yo()) && cargadoPor(t) !== yo()) throw conflicto('viaje_ticket_not_yours');
@@ -1477,6 +1554,8 @@ export function mockMarcarPresentes(id: string, tid: string, body: unknown, opci
 // ─── Cierre y transferencias ──────────────────────────────────────────────
 
 function planDeCierre(v: ViajeMock) {
+  const monedas = pendientesDeCambio(v);
+  if (monedas.length) throw conflicto('viaje_currency_rates_required', { monedas });
   const orden = miembrosEnOrden(v).map((m) => m.user_id);
   const b = balanceDelViaje(orden, ticketsEnOrden(v).map((t) => paraCalculo(v, t)), { cierre: true });
   const transferencias = transferenciasMinimas(orden.map((x) => ({ id: x, cents: b.balance.get(x) ?? 0 })));
@@ -1578,7 +1657,7 @@ function cuerpoCorregir(body: unknown, manual: boolean) {
   const claves = manual
     ? ['descripcion', 'monto_cents', 'pagadores']
     : ['lugar', 'tipo_lugar', 'fecha_ticket', 'hora_ticket', 'items', 'servicio_cents', 'descuentos_cents', 'iva_aparte_cents', 'pagadores'];
-  if (!objeto(body) || !soloClaves(body, claves) || Object.keys(body).length === 0) throw invalido();
+  if (!objeto(body) || !soloClaves(body, [...claves, 'moneda']) || Object.keys(body).length === 0) throw invalido();
   const pagadores = pagadoresPedidos(body);
   const importe = (x: unknown, min: number) => x === undefined
     || (typeof x === 'number' && Number.isSafeInteger(x) && x >= min && x <= MAX_GASTO_CENTS);
@@ -1607,6 +1686,7 @@ function cuerpoCorregir(body: unknown, manual: boolean) {
     if (new Set(ids).size !== ids.length) throw invalido();
   }
   return {
+    moneda: body.moneda,
     lugar: lugar as string | null | undefined, descripcion, items, pagadores,
     tipo_lugar: body.tipo_lugar as TipoLugar | undefined,
     fecha_ticket: body.fecha_ticket as string | null | undefined, hora_ticket: body.hora_ticket as string | null | undefined,
@@ -1646,6 +1726,7 @@ export function mockCorregirTicket(id: string, tid: string, body: unknown, opcio
       throw new Respuesta(404, 'viaje_ticket_not_found');
     }
     const t = ticketDe(v, tid);
+    monedaPedida(t.moneda, version);
     if (v.estado !== 'abierto' || seamDeCorregirMock('cerrado')) {
       throw conflicto('viaje_not_open', { estado: v.estado === 'abierto' ? 'esperando_pagos' : v.estado });
     }
@@ -1706,8 +1787,9 @@ export function mockCorregirTicket(id: string, tid: string, body: unknown, opcio
     const totalViejo = totalDelTicket(t);
     const total = monto + nuevo.servicio_cents + nuevo.iva_aparte_cents - nuevo.descuentos_cents;
     if (!Number.isSafeInteger(total) || total <= 0 || total > MAX_GASTO_CENTS) throw montoInvalido();
-    const delViaje = v.tickets.reduce((s, x) => s + totalDelTicket(x), 0);
-    if ((total > totalViejo && delViaje + (total - totalViejo) > MAX_TOTAL_CENTS) || seamDeCorregirMock('tope_del_viaje')) {
+    const moneda = monedaPedida(b.moneda, version, monedaDe(t));
+    comprobarTope(v, moneda, moneda === monedaDe(t) ? total - totalViejo : total);
+    if (seamDeCorregirMock('tope_del_viaje')) {
       throw conflicto('viaje_total_limit', { limit: MAX_TOTAL_CENTS });
     }
     // Los pagadores: con dos o más y otro total, hay que mandarlos (no se reparte por inferencia lo que dijo cada uno).
@@ -1726,7 +1808,7 @@ export function mockCorregirTicket(id: string, tid: string, body: unknown, opcio
       throw conflicto('idempotency_key_conflict');
     }
     // ¿Cambia algo? Si no, el ticket como estaba, sin tocar nada.
-    const cambiaElTicket = nuevo.lugar !== t.lugar || nuevo.tipo !== t.tipo_lugar || nuevo.fecha !== t.fecha_ticket
+    const cambiaElTicket = moneda !== monedaDe(t) || nuevo.lugar !== t.lugar || nuevo.tipo !== t.tipo_lugar || nuevo.fecha !== t.fecha_ticket
       || nuevo.hora !== t.hora_ticket || monto !== t.monto_cents
       || (['servicio_cents', 'descuentos_cents', 'iva_aparte_cents'] as const).some((k) => nuevo[k] !== ajusteViejo[k]);
     const cambianRenglones = !!plan && (plan.sacados.length > 0 || plan.final.some((p, k) => {
@@ -1744,6 +1826,7 @@ export function mockCorregirTicket(id: string, tid: string, body: unknown, opcio
         : { id: nuevoId(), nombre: p.name, price_cents: p.price_cents, quantity: p.quantity }));
       for (const p of t.personas) if (perdieron.has(p.user_id)) p.listo_en = null;
     }
+    t.moneda = moneda;
     t.lugar = nuevo.lugar;
     t.tipo_lugar = nuevo.tipo;
     t.fecha_ticket = nuevo.fecha;
@@ -1928,8 +2011,9 @@ export function mockVisitasDeViajes(query: Record<string, unknown> = {}) {
     const todas: VisitaMock[] = [];
     for (const v of cargar().viajes) {
       if (!v.miembros.some((m) => m.user_id === u && m.estado === 'activo')) continue;
-      const b = balance(v);
-      for (const t of v.tickets) {
+      const pesos = v.tickets.filter(t => monedaDe(t) === 'MXN');
+      const b = balance({ ...v, tickets: pesos });
+      for (const t of pesos) {
         if (esManual(t) || !TIPOS_DE_VISITA.includes(t.tipo_lugar)) continue;
         const teToca = b.porTicket.get(t.id)?.consumo.get(u) ?? 0;
         if (teToca <= 0) continue;

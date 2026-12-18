@@ -185,6 +185,8 @@ export function puedeCrear({
 
 /** El pedido sin la llave: lo que el dueño compara para decidir si es «el mismo pedido». */
 export interface ContenidoDelPedido {
+  readonly destino_pais?: string | null;
+  readonly moneda?: string;
   readonly nombre: string;
   readonly fecha_desde: string | null;
   readonly fecha_hasta: string | null;
@@ -199,8 +201,10 @@ export function contenidoDelPedido(
   hasta: string,
   agregados: readonly Candidato[],
   hora = HORA_DE_CIERRE_POR_DEFECTO,
+  destino?: { destino_pais: string | null; moneda: string },
 ): ContenidoDelPedido {
   return {
+    ...destino,
     nombre: nombre.trim(), fecha_desde: desde || null, fecha_hasta: hasta || null, miembros: miembrosDelPedido(agregados),
     // D279 · la hora de cierre va sólo con fecha hasta: sin ella el viaje no se cierra solo.
     ...(hasta !== '' ? { hora_cierre: hora } : {}),

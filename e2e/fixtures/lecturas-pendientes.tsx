@@ -22,7 +22,7 @@ const sesionInicial = { principal_id: 'persona-ficticia', family_id: 'familia-fi
 saveSession(sesionInicial);
 
 function viaje(nombre: string, estado: DetalleViaje['estado'] = 'abierto'): DetalleViaje {
-  return { id: 'viaje-ficticio', nombre, estado, fecha_desde: null, fecha_hasta: null, creado_en: null,
+  return { destino_pais: null, moneda: 'MXN', monedas: [], id: 'viaje-ficticio', nombre, estado, fecha_desde: null, fecha_hasta: null, creado_en: null,
     mi_miembro_id: 'miembro', miembros: [], invitados: [], mi_balance_cents: 0, gasto_del_grupo_cents: 0,
     tickets: [], sin_repartir: [], transferencias: [], transferencias_pendientes: 0, color: null, has_photo: false,
     hora_cierre: '23:59', puedo_cerrar: false, se_cierra_en: null, notas: { escribieron: 0, total: 0, nuevo: false } };

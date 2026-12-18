@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countdownLong, formatMXN } from './format';
+import { countdownLong, formatMXN, formatMoneda, formatMonedaDicha } from './format';
 
 /**
  * `countdownLong` — el countdown de la burbuja de la mesa (SPEC_APP.md §1.1).
@@ -72,4 +72,14 @@ describe('D181 · formatMXN: sin «.00» si el monto es entero, con centavos si 
     expect(formatMXN(-100)).toBe('-$1');
     expect(formatMXN(-150)).toBe('-$1.50');
   });
+});
+
+it('cada moneda se distingue de pesos y conserva sus centavos', () => {
+  expect(formatMoneda(2500, 'USD')).toBe('USD\u00a025');
+  expect(formatMoneda(1250, 'EUR')).toBe('€12.50');
+  expect(formatMoneda(100, 'GBP')).toBe('£1');
+  for (const codigo of ['JPY', 'COP', 'CAD']) expect(formatMoneda(101, codigo)).toBe(codigo + '\u00a01.01');
+  for (const c of [0, 1, 1250, 100000000]) expect(formatMoneda(c, 'MXN')).toBe(formatMXN(c));
+  expect(formatMonedaDicha(2500, 'USD', 'es')).toMatch(/25 dólares/);
+  expect(formatMonedaDicha(1250, 'EUR', 'en')).toBe('12.50 euros');
 });

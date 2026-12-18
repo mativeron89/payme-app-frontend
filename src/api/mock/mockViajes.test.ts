@@ -28,7 +28,7 @@ function storage(extra: Record<string, string> = {}) {
 /** D263 · la fachada pide siempre `viaje_version=5` (la 4 más `pagadores`, también en las rutas de ticket), y el
  *  decodificador sólo acepta esa forma. */
 /** La versión que negocia la fachada (D290, 2.183.0: la 11, la 10 más `notas` en el detalle del viaje). */
-const VF = { version: 11 } as const;
+const VF = { version: 14 } as const;
 
 async function subject() {
   const m = await import('./viajes');
@@ -123,7 +123,7 @@ describe('mock · Viajes (App Backend 2.171.0)', () => {
     expect(fin.viaje_estado).toBe('cerrado');
     expect(fin.transferencias_pendientes).toBe(0);
     expect(state.notifications[0]).toMatchObject({ type: 'viaje_finished', payload: { viaje_id: id } });
-    const cerrados = d.decodeListaDeViajes(await m.mockListarViajes('cerrados', { version: 12 }), 'cerrados');
+    const cerrados = d.decodeListaDeViajes(await m.mockListarViajes('cerrados', { version: 14 }), 'cerrados');
     expect(cerrados.viajes.map((x) => x.nombre)).toContain('Monterrey fin de semana');
   });
 
@@ -344,10 +344,10 @@ describe('mock · Viajes (App Backend 2.172.1): salir después de pagar (H02, D2
   it('🔴 cerrado con todo confirmado: salgo, y el viaje deja de estar para mí (lista, detalle y resumen)', async () => {
     storage();
     const { m, d } = await subject();
-    const antes = d.decodeListaDeViajes(await m.mockListarViajes('cerrados', { version: 12 }), 'cerrados');
+    const antes = d.decodeListaDeViajes(await m.mockListarViajes('cerrados', { version: 14 }), 'cerrados');
     expect(antes.viajes.map((x) => x.nombre)).toContain('Oaxaca puente');
     d.decodeRespuestaDeSalida(await m.mockSalirDeViaje(m.VIAJES_SEMILLA.oaxaca), m.VIAJES_SEMILLA.oaxaca, 'salio');
-    const despues = d.decodeListaDeViajes(await m.mockListarViajes('cerrados', { version: 12 }), 'cerrados');
+    const despues = d.decodeListaDeViajes(await m.mockListarViajes('cerrados', { version: 14 }), 'cerrados');
     expect(despues.viajes.map((x) => x.nombre)).not.toContain('Oaxaca puente');
     expect(despues.counts.cerrados).toBe(antes.counts.cerrados - 1);
     expect(await rechazo(m.mockDetalleViaje(m.VIAJES_SEMILLA.oaxaca, VF))).toMatchObject({ status: 404, error: 'viaje_not_found' });
@@ -443,7 +443,7 @@ describe('🔴 mock · D255 · App Backend 2.174.0: quién pagó, configuración
     expect(l3.viajes[0]).toMatchObject({ color: null, has_photo: false });
     // El decodificador acepta sólo la forma que pide la fachada (la 8): la de la 3 llega sin `hora_cierre`.
     expect(Object.keys(l3.viajes[0]!)).not.toContain('hora_cierre');
-    expect(d.decodeListaDeViajes(await m.mockListarViajes('abiertos', { version: 12 }), 'abiertos').viajes[0]).toMatchObject({ color: null, has_photo: false });
+    expect(d.decodeListaDeViajes(await m.mockListarViajes('abiertos', { version: 14 }), 'abiertos').viajes[0]).toMatchObject({ color: null, has_photo: false });
   });
 
   it('editar: nombre, fechas y color; `null` borra; lo que el dueño rechaza', async () => {
@@ -452,7 +452,7 @@ describe('🔴 mock · D255 · App Backend 2.174.0: quién pagó, configuración
     const id = m.VIAJES_SEMILLA.cancun;
     const v = d.decodeDetalleViaje(await m.mockEditarViaje(id, { nombre: '  Cancún   2027 ', color: 'violeta', fecha_hasta: null }, VF), 'viajes.editar');
     expect(v).toMatchObject({ nombre: 'Cancún 2027', color: 'violeta', fecha_hasta: null });
-    expect(d.decodeListaDeViajes(await m.mockListarViajes('abiertos', { version: 12 }), 'abiertos').viajes.find((x) => x.id === id)).toMatchObject({ color: 'violeta' });
+    expect(d.decodeListaDeViajes(await m.mockListarViajes('abiertos', { version: 14 }), 'abiertos').viajes.find((x) => x.id === id)).toMatchObject({ color: 'violeta' });
     expect(d.decodeDetalleViaje(await m.mockEditarViaje(id, { color: null }, VF), 'viajes.editar').color).toBeNull();
     for (const malo of [{}, { color: 'fucsia' }, { nombre: '   ' }, { fecha_desde: '2026-13-40' }, { saldo: 1 },
       { fecha_desde: '2026-12-01', fecha_hasta: '2026-11-01' }]) {
@@ -469,8 +469,10 @@ describe('🔴 mock · D255 · App Backend 2.174.0: quién pagó, configuración
     const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], { type: 'image/jpeg' });
     const r1 = await m.mockSubirFotoDeViaje(id, jpeg);
     expect(r1.status).toBe(201);
-    expect(d.decodeFotoDeViaje(r1.cuerpo).revision).toBe(1);
-    expect((await m.mockSubirFotoDeViaje(id, jpeg)).status).toBe(200);
+    const primera = d.decodeFotoDeViaje(r1.cuerpo).revision;
+    const r2 = await m.mockSubirFotoDeViaje(id, jpeg);
+    expect(r2.status).toBe(200);
+    expect(d.decodeFotoDeViaje(r2.cuerpo).revision).not.toBe(primera);
     expect(d.decodeDetalleViaje(await m.mockDetalleViaje(id, VF)).has_photo).toBe(true);
     expect((await m.mockFotoDeViaje(id)).blob).toBe(jpeg);
     expect(await rechazo(m.mockSubirFotoDeViaje(id, new Blob(['x'], { type: 'image/gif' })))).toMatchObject({ status: 415 });
@@ -991,7 +993,7 @@ describe('🔴 D279 · mock con `viaje_version=8` (App Backend 2.180.0)', () => 
     expect(cancun.se_cierra_en).toBeNull();
     const monterrey = d.decodeDetalleViaje(await m.mockDetalleViaje(m.VIAJES_SEMILLA.monterrey, VF));
     expect(monterrey).toMatchObject({ estado: 'esperando_pagos', puedo_cerrar: false, se_cierra_en: null });
-    const lista = d.decodeListaDeViajes(await m.mockListarViajes('abiertos', { version: 12 }), 'abiertos');
+    const lista = d.decodeListaDeViajes(await m.mockListarViajes('abiertos', { version: 14 }), 'abiertos');
     expect(lista.viajes.map((v) => v.hora_cierre)).toEqual(lista.viajes.map(() => '23:59'));
     // La 7 queda como estaba: sin las claves nuevas.
     const v7 = (await m.mockDetalleViaje(m.VIAJES_SEMILLA.cancun, { version: 7 })) as { viaje: Record<string, unknown> };
@@ -1208,7 +1210,7 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
     const base = await m.mockListarViajes('abiertos');
     const lista12 = await m.mockListarViajes('abiertos', { version: 12 });
     expect(lista12.viajes.find((v) => v.id === id)).toHaveProperty('dias_antes_en_inicio', 30);
-    for (const version of [13, 14]) expect(await m.mockListarViajes('abiertos', { version })).toEqual(base);
+    for (const version of [13, 15]) expect(await m.mockListarViajes('abiertos', { version })).toEqual(base);
 
     const detalle12 = await m.mockDetalleViaje(id, { version: 12 });
     const detalle13 = await m.mockDetalleViaje(id, { version: 13 });
@@ -1378,4 +1380,42 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
       ? { error: 'viaje_member_cannot_be_removed', extra: { reason: 'selection' } }
       : { error: 'viaje_member_transfers_pending', extra: { pendientes: 1 } });
   });
+});
+
+it('v14 · aísla divisas, respeta v11 y v13, y bloquea ambos cierres sólo por gastos compartidos', async () => {
+  storage();
+  const { m, d } = await subject();
+  const id = m.VIAJES_SEMILLA.cancun;
+  const leer = async () => d.decodeDetalleViaje(await m.mockDetalleViaje(id, VF));
+  const antes = await leer();
+  const pedido = { descripcion: 'Metro', monto_cents: 1250, moneda: 'EUR',
+    presentes: antes.miembros.map(p => p.id), idempotency_key: 'prueba-moneda-uno' };
+  const personal = { ...pedido, moneda: 'JPY', presentes: [antes.mi_miembro_id], idempotency_key: 'prueba-moneda-dos' };
+  const privado = d.decodeGastoCargado(await m.mockCargarGasto(id, personal, VF));
+  expect(privado.personal).toBe(true);
+  expect((await leer()).monedas).toEqual(antes.monedas);
+  expect(d.decodeVistaPreviaCierre(await m.mockVistaPreviaCierre(id))).toBeDefined();
+  const ticket = d.decodeGastoCargado(await m.mockCargarGasto(id, pedido, VF));
+  expect(ticket).toMatchObject({ moneda: 'EUR', total_cents: 1250 });
+  expect(d.decodeGastoCargado(await m.mockCargarGasto(id, pedido, VF)).id).toBe(ticket.id);
+  expect(await rechazo(m.mockCargarGasto(id, { ...pedido, moneda: 'USD' }, VF))).toMatchObject({ status: 409, error: 'idempotency_key_conflict' });
+  const nuevo = await leer();
+  expect(nuevo.monedas).toEqual([...antes.monedas, expect.objectContaining({ moneda: 'EUR', gasto_del_grupo_cents: 1250 })]);
+  expect(nuevo.mi_balance_cents).toBe(antes.mi_balance_cents);
+  expect(nuevo.se_cierra_en).toBeNull();
+  for (const version of [11, 13] as const) {
+    const viejo = (await m.mockDetalleViaje(id, { version })).viaje;
+    expect(viejo).not.toHaveProperty('monedas');
+    expect(viejo.tickets.map(t => t.id)).toEqual(antes.tickets.map(t => t.id));
+    expect(viejo.mi_balance_cents).toBe(antes.mi_balance_cents);
+    for (const r of [() => m.mockCargarGasto(id, pedido, { version }), () => m.mockVerTicket(id, ticket.id, { version })]) {
+      expect(await rechazo(r())).toMatchObject({ status: 409, error: 'viaje_currency_not_supported' });
+    }
+  }
+  for (const cerrar of [() => m.mockVistaPreviaCierre(id), () => m.mockCerrarViaje(id, VF)]) {
+    await expect(cerrar()).rejects.toMatchObject({ status: 409, message: 'viaje_currency_rates_required', extra: { monedas: ['EUR'] } });
+  }
+  const corregido = d.decodeTicketCorregido(await m.mockCorregirTicket(id, ticket.id, { moneda: 'USD' }, VF));
+  expect(corregido).toMatchObject({ moneda: 'USD', total_cents: 1250, personas: ticket.personas });
+  expect((await leer()).monedas.map(x => x.moneda)).toEqual(['MXN', 'USD']);
 });

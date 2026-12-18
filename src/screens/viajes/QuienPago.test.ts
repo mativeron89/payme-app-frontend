@@ -20,7 +20,7 @@ import {
 const t = (s: string, ...a: unknown[]) => traducir(s, 'es', ...a);
 const miembro = (id: string, first: string, extra: Partial<MiembroViaje> = {}): MiembroViaje => ({
   id, first_name: first, last_name: 'X', username: null, eliminada: false, es_yo: false,
-  balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0, ...extra,
+  balance_cents: 0, falta_elegir: 0, has_avatar: false, monedas: [], pagado_cents: 0, ...extra,
 });
 // Yo no voy primero en la lista del dueño: la opción «Tú» sí.
 const MIEMBROS = [miembro('m-luis', 'Luis'), miembro('m-yo', 'Ana', { es_yo: true }), miembro('m-baja', 'Ex', { eliminada: true }),

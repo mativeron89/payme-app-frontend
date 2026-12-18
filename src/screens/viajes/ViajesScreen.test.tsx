@@ -24,7 +24,7 @@ const texto = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").
 function viaje(extra: Partial<ViajeEnLista>): ViajeEnLista {
   return {
     id: 'v', nombre: 'Viaje', fecha_desde: null, fecha_hasta: null, estado: 'abierto', personas: 2,
-    mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null, terminado_en: null,
+    destino_pais: null, moneda: 'MXN', monedas: [], mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null, terminado_en: null,
     color: null, has_photo: false, hora_cierre: '23:59', dias_antes_en_inicio: 30, ...extra,
   };
 }

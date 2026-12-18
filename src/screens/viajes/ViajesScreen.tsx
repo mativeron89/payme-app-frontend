@@ -7,7 +7,8 @@ import { AppHeaderBack } from '../../components/AppHeader';
 import { Icon } from '../../components/Icon';
 import { useIdioma, type Idioma } from '../../i18n/idioma';
 import { goBack, navigate } from '../../router';
-import { formatMXN } from '../../utils/format';
+import { balancesVisibles } from './monedaView';
+import { formatMoneda, formatMXN } from '../../utils/format';
 import { primerNombre } from '../../utils/identity';
 import { agruparPorAnio, etiquetaDelViaje, lineaDelViaje, tonoDeBalance } from './listasView';
 import { textoDeMiBalance, type T } from './viajesView';
@@ -163,9 +164,11 @@ function ListaDeAbiertos({ viajes, t, idioma, onAbrir, onCrear }: {
                   {etiqueta.tipo === 'esperando' ? (
                     <span className="vjl-chip vjl-chip--esperando">{t('Esperando pagos · faltan {0}', etiqueta.faltan)}</span>
                   ) : etiqueta.tipo === 'balance' ? (
-                    <span className={`vjl-chip vjl-chip--${tonoDeBalance(etiqueta.cents)}`}>
-                      {textoDeMiBalance(etiqueta.cents, t, formatMXN)}
-                    </span>
+                    balancesVisibles(v).map(({ moneda, cents }) => (
+                      <span key={moneda} className={`vjl-chip vjl-chip--${tonoDeBalance(cents)}`}>
+                        {textoDeMiBalance(cents, t, c => formatMoneda(c, moneda))}
+                      </span>
+                    ))
                   ) : null}
                 </span>
                 <Chevron />

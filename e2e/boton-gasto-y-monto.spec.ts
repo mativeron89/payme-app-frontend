@@ -208,7 +208,7 @@ async function conMonto(page: Page, viaje: string, cents: number, nombre: string
     const real = api.getViajes.bind(api);
     api.getViajes = async (...a: unknown[]) => {
       const x = await real(...a);
-      return { ...x, viajes: x.viajes.map((o: { id: string }) => (o.id === v ? { ...o, mi_balance_cents: c, nombre: n } : o)) };
+      return { ...x, viajes: x.viajes.map((o: { id: string }) => (o.id === v ? { ...o, mi_balance_cents: c, monedas: [{ moneda: 'MXN', mi_balance_cents: c, gasto_del_grupo_cents: Math.abs(c) }], nombre: n } : o)) };
     };
     const u = '/src/api/ultimoVisto.ts';
     (await import(/* @vite-ignore */ u)).olvidarLoDeViajes();

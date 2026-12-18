@@ -20,8 +20,9 @@ const { aplicarConfigViajes, reiniciarViajesParaTests, CONTRATO_VIAJES } = await
 const VIAJE = '0e000000-0000-4000-8000-000000000001';
 const persona = { first_name: 'Yo', last_name: null, username: null, eliminada: false };
 const viaje = {
+  destino_pais: null, moneda: 'MXN', monedas: [], dias_antes_en_inicio: 30,
   id: VIAJE, nombre: 'Cancún', fecha_desde: null, fecha_hasta: null, estado: 'abierto', creado_en: null, mi_miembro_id: 'm1',
-  miembros: [{ id: 'm1', ...persona, es_yo: true, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0 }],
+  miembros: [{ id: 'm1', ...persona, es_yo: true, monedas: [], puedo_quitar: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0 }],
   invitados: [], mi_balance_cents: 0, gasto_del_grupo_cents: 0, tickets: [], sin_repartir: [], transferencias: [],
   transferencias_pendientes: 0, color: 'azul', has_photo: true,
   hora_cierre: '23:59', puedo_cerrar: true, se_cierra_en: null,
@@ -43,11 +44,12 @@ const miApartado = {
 const limites = { entradas_por_miembro: 20, caracteres_nota: 500, items_por_lista: 30, caracteres_item: 80, caracteres_titulo: 80 };
 const pizarron = { viaje_id: VIAJE, nombre: 'Cancún', estado: 'abierto', cerrado_en: null, editable: true, total: 1,
   escribieron: 1, limites, apartados: [miApartado] };
-const enLista = { id: VIAJE, nombre: 'Cancún', fecha_desde: null, fecha_hasta: null, estado: 'abierto', personas: 1,
+const enLista = { destino_pais: null, moneda: 'MXN', monedas: [], id: VIAJE, nombre: 'Cancún', fecha_desde: null, fecha_hasta: null, estado: 'abierto', personas: 1,
   mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null, terminado_en: null, color: null, has_photo: false,
   hora_cierre: '23:59', dias_antes_en_inicio: 30 };
-const foto = { revision: 2, width: 512, height: 512, updated_at: '2026-10-10T03:00:00.000Z' };
+const foto = { revision: 'c0000000-0000-4000-8000-0000000000ab', width: 512, height: 512, updated_at: '2026-10-10T03:00:00.000Z' };
 const ticket = {
+  moneda: 'MXN',
   id: 't', lugar: 'Taxi', tipo_lugar: 'otro', fecha_ticket: null, hora_ticket: null, cargado_en: null, forma: 'iguales',
   monto_cents: 5000, pagado_por: 'm1', pagaste_tu: true, pagadores: [{ miembro_id: 'm1', monto_cents: 5000 }],
   items: [{ id: 'i', name: 'Taxi', price_cents: 5000, quantity: 1, line_cents: 5000, remaining_bps: 0, my_bps: 0, my_amount_cents: 0 }],
@@ -127,7 +129,7 @@ describe('fachada real · Viajes con App Backend 2.224.0', () => {
       `PATCH /api/viajes/${VIAJE}`, 'GET /api/viajes',
     ]);
     expect(pedidos.map((p) => p.url.searchParams.getAll('viaje_version')))
-      .toEqual([['13'], ['11'], ['11'], ['11'], ['11'], ['12']]);
+      .toEqual([['14'], ['14'], ['14'], ['14'], ['14'], ['14']]);
     expect(pedidos.at(-1)!.url.searchParams.getAll('estado')).toEqual(['abiertos']);
   });
 
@@ -156,6 +158,11 @@ describe('fachada real · Viajes con App Backend 2.224.0', () => {
     await api.editarViaje(VIAJE, { hora_cierre: '20:00' });
     expect(pedidos[1]!.method).toBe('PATCH');
     expect(pedidos[1]!.body).toEqual({ hora_cierre: '20:00' });
+  });
+
+  it.each([201, 200])('portada literal del dueño con UUID, HTTP %i', async status => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ foto }, status)));
+    await expect(api.subirFotoDeViaje(VIAJE, new Blob(['x'], { type: 'image/jpeg' }))).resolves.toEqual(foto);
   });
 
   it('🔴 D255 · la foto: PUT multipart con el campo `foto`, DELETE y GET por su ruta', async () => {
@@ -198,7 +205,7 @@ describe('fachada real · Viajes con App Backend 2.224.0', () => {
       `PUT /api/viajes/${VIAJE}/tickets/t/seleccion`, `PUT /api/viajes/${VIAJE}/tickets/t/presentes`,
       `PATCH /api/viajes/${VIAJE}/tickets/t`,
     ]);
-    for (const p of pedidos) expect(p.url.searchParams.getAll('viaje_version'), p.url.pathname).toEqual(['11']);
+    for (const p of pedidos) expect(p.url.searchParams.getAll('viaje_version'), p.url.pathname).toEqual(['14']);
     await api.getResumenDeViaje(VIAJE);
     for (const p of pedidos) expect(p.url.searchParams.getAll('ticket_crop_version'), p.url.pathname)
       .toEqual(bandera === '1' ? ['1'] : []);
@@ -264,28 +271,28 @@ describe('fachada real · Viajes con App Backend 2.224.0', () => {
     expect(pedidos[0]!.url.pathname).toBe(`/api/viajes/${VIAJE}/miembros/m%2F1/avatar`);
   });
 
-  it('🔴 D255-8 · «Agregar miembros» va a `POST /api/viajes/:id/miembros?viaje_version=11` con sólo `{ miembros }`', async () => {
+  it('🔴 D255-8 · «Agregar miembros» va a `POST /api/viajes/:id/miembros?viaje_version=14` con sólo `{ miembros }`', async () => {
     const v = await api.invitarAlViaje(VIAJE, [{ user_id: 'c1000000-0000-4000-8000-000000000001' }, { username: 'leo.paz' }]);
     expect(v.id).toBe(VIAJE);
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]!.method).toBe('POST');
     expect(pedidos[0]!.url.pathname).toBe(`/api/viajes/${VIAJE}/miembros`);
-    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['11']);
+    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['14']);
     expect(pedidos[0]!.body).toEqual({ miembros: [{ user_id: 'c1000000-0000-4000-8000-000000000001' }, { username: 'leo.paz' }] });
   });
 
-  it('🔴 D256 · eliminar va a `DELETE /api/viajes/:id/tickets/:tid?viaje_version=11`, sin cuerpo, y devuelve el viaje', async () => {
+  it('🔴 D256 · eliminar va a `DELETE /api/viajes/:id/tickets/:tid?viaje_version=14`, sin cuerpo, y devuelve el viaje', async () => {
     const v = await api.eliminarTicketDeViaje('a/b', 't/1');
     expect(v.id).toBe(VIAJE);
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]!.method).toBe('DELETE');
     expect(pedidos[0]!.url.pathname).toBe('/api/viajes/a%2Fb/tickets/t%2F1');
-    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['11']);
+    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['14']);
     expect([...pedidos[0]!.url.searchParams.keys()]).toEqual(['viaje_version']);
     expect(pedidos[0]!.body).toBeUndefined();
   });
 
-  it('🔴 D278-3 · corregir va a `PATCH /api/viajes/:id/tickets/:tid?viaje_version=11` con el pedido tal cual', async () => {
+  it('🔴 D278-3 · corregir va a `PATCH /api/viajes/:id/tickets/:tid?viaje_version=14` con el pedido tal cual', async () => {
     const pedido = { lugar: 'Matambre', items: [{ id: 'i', name: 'Taxi', price_cents: 6000, quantity: 1 }, { name: 'Propina', price_cents: 500, quantity: 1 }],
       pagadores: [{ miembro_id: 'm1', monto_cents: 6500 }] };
     const t = await api.corregirTicketDeViaje('a/b', 't/1', pedido);
@@ -293,7 +300,7 @@ describe('fachada real · Viajes con App Backend 2.224.0', () => {
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]!.method).toBe('PATCH');
     expect(pedidos[0]!.url.pathname).toBe('/api/viajes/a%2Fb/tickets/t%2F1');
-    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['11']);
+    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['14']);
     expect([...pedidos[0]!.url.searchParams.keys()]).toEqual(['viaje_version']);
     expect(pedidos[0]!.body).toEqual(pedido);
   });

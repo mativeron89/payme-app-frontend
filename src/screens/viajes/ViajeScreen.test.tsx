@@ -32,7 +32,7 @@ import {
 const IDS = { yo: 'm-ana', luis: 'm-luis', sofia: 'm-sofia', diego: 'm-diego' } as const;
 
 function miembro(id: string, first: string, last: string, extra: Partial<MiembroViaje> = {}): MiembroViaje {
-  return { id, first_name: first, last_name: last, username: null, eliminada: false, es_yo: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0, ...extra };
+  return { id, first_name: first, last_name: last, username: null, eliminada: false, es_yo: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, monedas: [], pagado_cents: 0, ...extra };
 }
 
 const MIEMBROS: MiembroViaje[] = [
@@ -46,7 +46,7 @@ function ticket(extra: Partial<TicketEnViaje>): TicketEnViaje {
   const t = {
     id: 'tk-1', lugar: 'Mariscos El Faro', tipo_lugar: 'restaurante', fecha_ticket: '2026-10-08', hora_ticket: '21:40',
     cargado_en: '2026-10-09T03:40:00.000Z', forma: 'consumo', pagado_por: IDS.luis, pagaste_tu: false,
-    te_toca_cents: 53000, falta_que_elija: 1, sin_repartir_cents: 56500, monto_cents: 159000, origen: 'escaneo',
+    te_toca_cents: 53000, falta_que_elija: 1, moneda: 'MXN', sin_repartir_cents: 56500, monto_cents: 159000, origen: 'escaneo',
     puede_eliminar: false, presentes: [], personal: false, servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, ...extra,
   } as const;
   // D278-2 · el total impreso, con la identidad del contrato.
@@ -57,16 +57,16 @@ function ticket(extra: Partial<TicketEnViaje>): TicketEnViaje {
 
 const TICKETS: TicketEnViaje[] = [
   ticket({}),
-  ticket({ id: 'tk-2', lugar: 'Café Caribe', tipo_lugar: 'cafe', fecha_ticket: '2026-10-07', pagado_por: IDS.diego, forma: 'total', te_toca_cents: 0, falta_que_elija: 0, sin_repartir_cents: 0, monto_cents: 38000 }),
-  ticket({ id: 'tk-3', lugar: null, tipo_lugar: 'bar', fecha_ticket: '2026-10-06', pagado_por: IDS.yo, pagaste_tu: true, forma: 'iguales', te_toca_cents: 24000, falta_que_elija: 0, sin_repartir_cents: 0, monto_cents: 96000, origen: 'manual' }),
+  ticket({ id: 'tk-2', lugar: 'Café Caribe', tipo_lugar: 'cafe', fecha_ticket: '2026-10-07', pagado_por: IDS.diego, forma: 'total', te_toca_cents: 0, falta_que_elija: 0, moneda: 'MXN', sin_repartir_cents: 0, monto_cents: 38000 }),
+  ticket({ id: 'tk-3', lugar: null, tipo_lugar: 'bar', fecha_ticket: '2026-10-06', pagado_por: IDS.yo, pagaste_tu: true, forma: 'iguales', te_toca_cents: 24000, falta_que_elija: 0, moneda: 'MXN', sin_repartir_cents: 0, monto_cents: 96000, origen: 'manual' }),
 ];
 
 function viaje(extra: Partial<DetalleViaje> = {}): DetalleViaje {
   return {
     id: 'v-1', nombre: 'Cancún 2026', fecha_desde: '2026-10-05', fecha_hasta: '2026-10-11', estado: 'abierto',
     creado_en: '2026-10-01T15:00:00.000Z', mi_miembro_id: IDS.yo, miembros: MIEMBROS, invitados: [],
-    mi_balance_cents: -54200, gasto_del_grupo_cents: 666000, tickets: TICKETS,
-    sin_repartir: [{ ticket_id: 'tk-1', lugar: 'Mariscos El Faro', fecha_ticket: '2026-10-08', monto_cents: 56500, faltan: [IDS.diego] }],
+    destino_pais: null, moneda: 'MXN', monedas: [], mi_balance_cents: -54200, gasto_del_grupo_cents: 666000, tickets: TICKETS,
+    sin_repartir: [{ moneda: 'MXN', ticket_id: 'tk-1', lugar: 'Mariscos El Faro', fecha_ticket: '2026-10-08', monto_cents: 56500, faltan: [IDS.diego] }],
     transferencias: [], transferencias_pendientes: 0, color: null, has_photo: false, hora_cierre: '23:59', puedo_cerrar: true, se_cierra_en: null,
     notas: { escribieron: 0, total: 4, nuevo: false }, ...extra,
   };
@@ -949,4 +949,21 @@ describe('quitar desde la lista de miembros', () => {
   ] as const)('explica %s %s para la persona elegida', (status, code, mensaje) => {
     expect(mensajeAlQuitarMiembro(new MockApiError(status, code), 'Luna Prado', (s, ...args) => traducir(s, 'es', ...args))).toBe(mensaje);
   });
+});
+
+it('balance del viaje con euros y pesos muestra ambas filas', () => {
+  const html = vista(listo(viaje({ moneda: 'EUR', monedas: [
+    { moneda: 'MXN', mi_balance_cents: -54200, gasto_del_grupo_cents: 666000 },
+    { moneda: 'EUR', mi_balance_cents: 938, gasto_del_grupo_cents: 1250 },
+  ] })));
+  expect(html).toContain('>€9.38<');
+  expect(html).toContain('>−$542<');
+  expect(html).toContain('Gasto del grupo €12.50');
+});
+
+it('cierre bloqueado por monedas sin opción de reintento', () => {
+  const html = renderToStaticMarkup(<HojaCerrarVista viaje={viaje()} preview={null} fallo={false}
+    monedas={['EUR', 'USD']} enviando={false} onConfirmar={nada} onRevisar={nada} onReintentar={nada} />);
+  expect(html).toContain('no se puede cerrar');
+  expect(html).not.toMatch(/Reintentar|personal/);
 });

@@ -1,3 +1,9 @@
+## 0.309.0 · 2026-12-18
+
+Viajes permite elegir destino y moneda, cargar o corregir cada gasto en su moneda y consultar los totales y saldos separados. El cierre avisa cuando faltan tipos de cambio. Contrato de Viajes v14 de AB 2.226.0.
+
+La foto del viaje se guardaba pero la app decía que había fallado.
+
 ## 0.308.2 · 2026-12-11
 
 Al tocar «Sumarme» desde Inicio o Avisos, la confirmación de ingreso, el aviso de mesa cerrada y el error al aceptar aparecen sobre la barra inferior.

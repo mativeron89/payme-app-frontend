@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 const CLAVE_ESTADO = 'payme.app.mock.viajes.estado.v1';
-const VF = { version: 11 } as const;
+const VF = { version: 14 } as const;
 const LUIS = 'c1000000-0000-4000-8000-000000000001';
 const SOFIA = 'c1000000-0000-4000-8000-000000000002';
 

@@ -1,3 +1,4 @@
+import { olvidarLoDeViajes } from '../../api/ultimoVisto';
 import { textoDeMonto } from '../../utils/textoDeMonto';
 import '../../ayuda/ayuda.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +10,8 @@ import { useToast } from '../../components/ui';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate } from '../../router';
 import { leerMonto } from '../../utils/montoEscrito';
-import { formatMXN } from '../../utils/format';
+import { SelectorDeMoneda } from './SelectorDeMoneda';
+import { formatMoneda } from '../../utils/format';
 import { primerNombre } from '../../utils/identity';
 import {
   avisoDeQuienPago,
@@ -59,6 +61,7 @@ export function CargaManualScreen({ viajeId }: { viajeId: string }) {
     setEnviando(true);
     try {
       const ticket = await api.cargarGastoDeViaje(viajeId, { ...pedido, idempotency_key: llave.current.key });
+      olvidarLoDeViajes();
       goBack('viaje', viajeId);
       // D276-3 · si quedé sólo yo y pagué yo, es un gasto personal.
       toast(ticket.personal ? t('Guardaste el gasto personal.') : t('Cargaste el gasto.'), { sobreLaBarra: true });
@@ -121,6 +124,7 @@ export function CargaManualVista({ viaje, enviando = false, onListo }: {
   onListo?: (pedido: Omit<GastoManualPedido, 'idempotency_key'>) => void;
 }) {
   const { t } = useIdioma();
+  const [moneda, setMoneda] = useState(viaje.moneda);
   const [descripcion, setDescripcion] = useState('');
   const [monto, setMonto] = useState('');
   const [ausentes, setAusentes] = useState<ReadonlySet<string>>(new Set());
@@ -133,7 +137,7 @@ export function CargaManualVista({ viaje, enviando = false, onListo }: {
   const reparto = repartoDeQuienPago(quienPago, opciones, cents);
   // D263 · con montos ajustados que no suman el total, «Listo» espera (el aviso lo dice arriba).
   const listo = descripcion.trim().length > 0 && cents !== null && reparto.valido;
-  const aviso = avisoDeQuienPago(reparto, cents, t);
+  const aviso = avisoDeQuienPago(reparto, cents, t, moneda);
   return (
     <>
       <div className="title-card">
@@ -163,7 +167,7 @@ export function CargaManualVista({ viaje, enviando = false, onListo }: {
               className="vjm-input vjm-monto"
               inputMode="decimal"
               value={monto}
-              placeholder="$0"
+              aria-describedby="moneda-gasto" placeholder={formatMoneda(0, moneda)}
               onChange={(e) => setMonto(textoDeMonto(e.target.value, monto))}
             />
           </label>
@@ -172,7 +176,8 @@ export function CargaManualVista({ viaje, enviando = false, onListo }: {
               {t('No sabemos si es con decimales o con miles. Escríbelo sin separador de miles: 1250 o 12.50.')}
             </p>
           )}
-          <SelectorDeQuienPago opciones={opciones} elegido={quienPago} total={cents} onCambio={setQuienPago} deshabilitado={enviando} />
+          <SelectorDeMoneda moneda={moneda} delViaje={viaje.moneda} enviando={enviando} cambiar={setMoneda} />
+          <SelectorDeQuienPago moneda={moneda} opciones={opciones} elegido={quienPago} total={cents} onCambio={setQuienPago} deshabilitado={enviando} />
         </section>
         <section className="vj-card">
           <h2 className="vjm-titulo">{t('¿Entre quiénes?')}</h2>
@@ -185,7 +190,7 @@ export function CargaManualVista({ viaje, enviando = false, onListo }: {
         </section>
       </div>
       <div className="vj-pie">
-        {cents !== null && <p className="vjm-resumen">{t('Total {0}', formatMXN(cents))}</p>}
+        {cents !== null && <p className="vjm-resumen">{t('Total {0}', formatMoneda(cents, moneda))}</p>}
         {aviso && <p className="vjq-aviso vjq-aviso--pie" role="status">{aviso}</p>}
         {!aviso && esGastoPersonal(candidatos, ausentes, reparto.pagadores) && (
           <p className="vjq-aviso vjq-aviso--pie vjt-personal" role="status">{t('Es un gasto personal: sólo lo ves tú y no suma al total del viaje.')}</p>
@@ -198,7 +203,7 @@ export function CargaManualVista({ viaje, enviando = false, onListo }: {
           onClick={() => {
             if (cents === null || !reparto.valido) return;
             onListo?.(conQuienPago(
-              { descripcion: descripcion.trim(), monto_cents: cents, presentes: idsPresentes(candidatos, ausentes) },
+              { moneda, descripcion: descripcion.trim(), monto_cents: cents, presentes: idsPresentes(candidatos, ausentes) },
               reparto,
             ));
           }}

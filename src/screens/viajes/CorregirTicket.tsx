@@ -5,7 +5,8 @@ import {
 } from '../../api/viajes';
 import { Icon } from '../../components/Icon';
 import { useIdioma } from '../../i18n/idioma';
-import { formatMXN } from '../../utils/format';
+import { SelectorDeMoneda } from './SelectorDeMoneda';
+import { formatMoneda } from '../../utils/format';
 import {
   agregarRenglon,
   avisoPrevio,
@@ -48,6 +49,7 @@ import { FilaDeTitulo } from '../../components/TarjetaDeTitulo';
  * «Guardar» manda sólo lo que cambió. La cuenta la hace `corregirTicketView.ts`.
  */
 export interface CorregirTicketVistaProps {
+  delViaje?: string;
   ticket: TicketDelViaje;
   origen: OrigenTicket;
   miembros: readonly MiembroViaje[];
@@ -59,23 +61,27 @@ export interface CorregirTicketVistaProps {
 }
 
 export function CorregirTicketVista({
-  ticket, origen, miembros, enviando, onGuardar, borradorInicial, montosInicialesDePagadores,
+  ticket, delViaje = ticket.moneda, origen, miembros, enviando, onGuardar, borradorInicial, montosInicialesDePagadores,
 }: CorregirTicketVistaProps) {
   const { t, idioma } = useIdioma();
+  const [moneda, setMoneda] = useState(ticket.moneda);
   const [borrador, setBorrador] = useState<Borrador>(() => borradorInicial ?? borradorDe(ticket, origen));
   const [montos, setMontos] = useState<readonly string[]>(() => montosInicialesDePagadores ?? montosIniciales(ticket));
   const nuevos = useRef(0);
-  const evaluacion = evaluarCorreccion(ticket, borrador);
-  const pagadores = evaluarPagadores(ticket, montos, evaluacion.total, miembros, t);
+  const base = evaluarCorreccion(ticket, borrador);
+  const cambioMoneda = moneda !== ticket.moneda;
+  const evaluacion = cambioMoneda && base.pedido
+    ? { ...base, cambios: true, pedido: { ...base.pedido, moneda } } : base;
+  const pagadores = evaluarPagadores(ticket, montos, evaluacion.total, miembros, t, moneda);
   const pedido = pedidoFinal(evaluacion, pagadores);
   // El pie: primero lo que impide guardar, después el aviso previo.
-  const mensaje = evaluacion.problema !== null ? textoDelProblema(evaluacion.problema, t)
+  const mensaje = evaluacion.problema !== null ? textoDelProblema(evaluacion.problema, t, moneda)
     : pagadores.aviso ?? avisoPrevio(ticket, borrador, t);
   const gasto = borrador.tipo === 'gasto';
   const fecha = fechaDelEscaneo(ticket.fecha_ticket ? { date: ticket.fecha_ticket, time: ticket.hora_ticket } : undefined, idioma);
   const sub = gasto ? ticket.lugar ?? '' : [nombreDelLugar(ticket.lugar, ticket.tipo_lugar, t), fecha].filter(Boolean).join(' · ');
   const bloqueDePagadores = pagadores.pide && evaluacion.total !== null && !pagadores.ausente && (
-    <MontosDePagadores
+    <MontosDePagadores moneda={moneda}
       ticket={ticket} miembros={miembros} montos={montos} total={evaluacion.total} evaluacion={pagadores} deshabilitado={enviando}
       onMontos={setMontos}
     />
@@ -89,10 +95,11 @@ export function CorregirTicketVista({
         </FilaDeTitulo>
       </div>
       <div className="scroll vj-scroll">
+        <SelectorDeMoneda moneda={moneda} delViaje={delViaje} inicial={ticket.moneda} enviando={enviando} cambiar={setMoneda} />
         {borrador.tipo === 'gasto' ? (
           <>
-            <CamposDelGasto
-              borrador={borrador} antes={evaluacion.cambiaTotal ? ticket.total_cents : null} deshabilitado={enviando}
+            <CamposDelGasto moneda={moneda}
+              borrador={borrador} antes={evaluacion.cambiaTotal || cambioMoneda ? formatMoneda(ticket.total_cents, ticket.moneda) : null} deshabilitado={enviando}
               onCambio={setBorrador}
             />
             {bloqueDePagadores}
@@ -100,18 +107,18 @@ export function CorregirTicketVista({
         ) : (
           <>
             <CamposDelLugar borrador={borrador} deshabilitado={enviando} onCambio={setBorrador} />
-            <Renglones
+            <Renglones moneda={moneda}
               borrador={borrador} deshabilitado={enviando} onCambio={setBorrador}
               onAgregar={() => setBorrador((b) => agregarRenglon(b as BorradorEscaneado, `nuevo-${++nuevos.current}`))}
             />
-            <Ajustes borrador={borrador} deshabilitado={enviando} onCambio={setBorrador} />
+            <Ajustes moneda={moneda} borrador={borrador} deshabilitado={enviando} onCambio={setBorrador} />
             <section className="vj-card vjt-totales">
-              {evaluacion.cuenta && <FilasDelTotal filas={filasDelTotal(evaluacion.cuenta)} />}
+              {evaluacion.cuenta && <FilasDelTotal moneda={moneda} filas={filasDelTotal(evaluacion.cuenta)} />}
               <div className="vjt-total-fila">
                 <span className="vjt-total-rotulo">{t('Total del ticket')}</span>
-                <span className="vjt-total-monto">{evaluacion.total !== null ? formatMXN(evaluacion.total) : '—'}</span>
+                <span className="vjt-total-monto">{evaluacion.total !== null ? formatMoneda(evaluacion.total, moneda) : '—'}</span>
               </div>
-              {evaluacion.cambiaTotal && <p className="vjr-antes">{t('Antes {0}', formatMXN(ticket.total_cents))}</p>}
+              {(evaluacion.cambiaTotal || cambioMoneda) && <p className="vjr-antes">{t('Antes {0}', formatMoneda(ticket.total_cents, ticket.moneda))}</p>}
             </section>
             {bloqueDePagadores}
           </>
@@ -135,9 +142,10 @@ export function CorregirTicketVista({
 
 type Cambio<B> = (b: B | ((x: B) => B)) => void;
 
-function CamposDelGasto({ borrador, antes, deshabilitado, onCambio }: {
+function CamposDelGasto({ moneda, borrador, antes, deshabilitado, onCambio }: {
+  moneda: string;
   borrador: BorradorGasto;
-  antes: number | null;
+  antes: string | null;
   deshabilitado: boolean;
   onCambio: Cambio<Borrador>;
 }) {
@@ -160,12 +168,12 @@ function CamposDelGasto({ borrador, antes, deshabilitado, onCambio }: {
           className="vjm-input vjm-monto"
           inputMode="decimal"
           value={borrador.monto}
-          placeholder="$0"
+          aria-describedby="moneda-gasto" placeholder={formatMoneda(0, moneda)}
           disabled={deshabilitado}
           onChange={(e) => onCambio({ ...borrador, monto: textoDeMonto(e.target.value, borrador.monto) })}
         />
       </label>
-      {antes !== null && <p className="vjr-antes">{t('Antes {0}', formatMXN(antes))}</p>}
+      {antes !== null && <p className="vjr-antes">{t('Antes {0}', antes)}</p>}
     </section>
   );
 }
@@ -247,7 +255,8 @@ function rotulosDelRenglon(r: RenglonEnEdicion, t: T) {
       precio: t('Precio de {0}', n), sacar: t('Sacar {0}', n) };
 }
 
-function Renglones({ borrador, deshabilitado, onCambio, onAgregar }: {
+function Renglones({ moneda, borrador, deshabilitado, onCambio, onAgregar }: {
+  moneda: string;
   borrador: BorradorEscaneado;
   deshabilitado: boolean;
   onCambio: Cambio<Borrador>;
@@ -311,12 +320,12 @@ function Renglones({ borrador, deshabilitado, onCambio, onAgregar }: {
                   className="vjm-input vjm-monto vjr-precio"
                   inputMode="decimal"
                   value={r.precio}
-                  placeholder="$0"
+                  aria-describedby="moneda-gasto" placeholder={formatMoneda(0, moneda)}
                   aria-label={rotulos.precio}
                   disabled={deshabilitado}
                   onChange={(e) => cambiar(r.clave, { precio: textoDeMonto(e.target.value, r.precio) })}
                 />
-                <span className="vjr-linea">{precio.tipo === 'ok' ? formatMXN(precio.cents * r.quantity) : ''}</span>
+                <span className="vjr-linea">{precio.tipo === 'ok' ? formatMoneda(precio.cents * r.quantity, moneda) : ''}</span>
               </div>
             </li>
           );
@@ -334,7 +343,8 @@ function Renglones({ borrador, deshabilitado, onCambio, onAgregar }: {
   );
 }
 
-function Ajustes({ borrador, deshabilitado, onCambio }: {
+function Ajustes({ moneda, borrador, deshabilitado, onCambio }: {
+  moneda: string;
   borrador: BorradorEscaneado;
   deshabilitado: boolean;
   onCambio: Cambio<Borrador>;
@@ -348,7 +358,7 @@ function Ajustes({ borrador, deshabilitado, onCambio }: {
         className="vjm-input vjm-monto"
         inputMode="decimal"
         value={borrador[clave]}
-        placeholder="$0"
+        aria-describedby="moneda-gasto" placeholder={formatMoneda(0, moneda)}
         disabled={deshabilitado}
         onChange={(e) => onCambio({ ...borrador, [clave]: textoDeMonto(e.target.value, borrador[clave]) })}
       />
@@ -368,7 +378,8 @@ function Ajustes({ borrador, deshabilitado, onCambio }: {
 }
 
 /** P2 · con dos o más pagadores y otro total: los montos nuevos, arrancando con los de antes, como «Ajustar montos». */
-function MontosDePagadores({ ticket, miembros, montos, total, evaluacion, deshabilitado, onMontos }: {
+function MontosDePagadores({ moneda, ticket, miembros, montos, total, evaluacion, deshabilitado, onMontos }: {
+  moneda: string;
   ticket: TicketDelViaje;
   miembros: readonly MiembroViaje[];
   montos: readonly string[];
@@ -383,7 +394,7 @@ function MontosDePagadores({ ticket, miembros, montos, total, evaluacion, deshab
     <section className="vj-card">
       <div className="vjq" role="group" aria-labelledby={id}>
         <h2 id={id} className="vjm-rotulo">{t('¿Cuánto pagó cada uno?')}</h2>
-        <p className="vjm-ayuda">{t('Cambió el total: escribe lo que pagó cada uno. Tienen que sumar {0}.', formatMXN(total))}</p>
+        <p className="vjm-ayuda">{t('Cambió el total: escribe lo que pagó cada uno. Tienen que sumar {0}.', formatMoneda(total, moneda))}</p>
         <div className="vjq-montos">
           {ticket.pagadores.map((p, i) => {
             const nombre = nombreDePagador(p.miembro_id, miembros, t);
@@ -403,7 +414,7 @@ function MontosDePagadores({ ticket, miembros, montos, total, evaluacion, deshab
             );
           })}
           <div className="vjq-pie">
-            {evaluacion.suma !== null && <p className="vjq-texto">{t('Suman {0} de {1}', formatMXN(evaluacion.suma), formatMXN(total))}</p>}
+            {evaluacion.suma !== null && <p className="vjq-texto">{t('Suman {0} de {1}', formatMoneda(evaluacion.suma, moneda), formatMoneda(total, moneda))}</p>}
             <button
               type="button"
               className="vjq-ajustar"

@@ -110,3 +110,17 @@ describe('inventario del contract-mirror', () => {
     expect(hashes[0]).toBe(inventario().commit);
   });
 });
+
+it('Viajes v14 remite al catálogo espejado y todos los destinos tienen moneda válida', () => {
+  const contrato = JSON.parse(espejo['/contract-mirror/contract/viajes-v1.json']!);
+  const nombre = 'contract/viajes-monedas-v1.json';
+  expect(contrato.negociaciones.viaje_version_14.catalogo).toContain(nombre);
+  const { paises, monedas } = JSON.parse(espejo['/contract-mirror/' + nombre]!);
+  expect(paises).toMatchObject({ FR: 'EUR', IT: 'EUR', ES: 'EUR', US: 'USD', JP: 'JPY', GB: 'GBP', MX: 'MXN' });
+  expect(new Set(monedas).size).toBe(monedas.length);
+  for (const [pais, moneda] of Object.entries(paises)) {
+    expect(pais).toMatch(/^[A-Z]{2}$/);
+    expect(moneda).toMatch(/^[A-Z]{3}$/);
+    expect(monedas).toContain(moneda);
+  }
+});

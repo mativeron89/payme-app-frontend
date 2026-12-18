@@ -15,7 +15,7 @@ const nada = () => undefined;
 
 const miembro = (id: string, first: string, extra: Partial<MiembroViaje> = {}): MiembroViaje => ({
   id, first_name: first, last_name: 'Pérez', username: null, eliminada: false, es_yo: false, balance_cents: 0, falta_elegir: 0,
-  has_avatar: false, pagado_cents: 0, ...extra,
+  has_avatar: false, monedas: [], pagado_cents: 0, ...extra,
 });
 const MIEMBROS = [miembro('m1', 'Mati', { es_yo: true }), miembro('m2', 'Luis')];
 const item = (id: string, name: string, price: number, extra: Partial<ItemDelTicket> = {}): ItemDelTicket => ({
@@ -26,7 +26,7 @@ const NATAMBRE: TicketDelViaje = {
   forma: 'consumo', monto_cents: 83500, pagado_por: 'm2', pagaste_tu: false,
   items: [item('i1', 'Pescado a la talla', 52500, { remaining_bps: 0 }), item('i2', 'Aguachile', 31000)],
   personas: [{ miembro_id: 'm1', ya_eligio: false, presente: true }, { miembro_id: 'm2', ya_eligio: true, presente: true }],
-  te_toca_cents: 0, sin_repartir_cents: 31000, puedo_elegir: true, puedo_marcar_presentes: true, personal: false,
+  te_toca_cents: 0, moneda: 'MXN', sin_repartir_cents: 31000, puedo_elegir: true, puedo_marcar_presentes: true, personal: false,
   pagadores: [{ miembro_id: 'm2', monto_cents: 83500 }], servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0,
   total_cents: 83500, te_toca_platos_cents: 0, puedo_corregir: true,
 };

@@ -111,7 +111,6 @@ export const EN_VIAJES_TICKET: Record<string, string> = {
     'The total changed: enter what each one paid. They have to add up to {0}.',
   'Cada renglón necesita un nombre.': 'Every line needs a name.',
   'Revisa los montos: escribe sólo números, como 120 o 120.50.': 'Check the amounts: enter numbers only, like 120 or 120.50.',
-  'El total tiene que ser mayor que $0 y de hasta $1,000,000.': 'The total has to be more than $0 and up to $1,000,000.',
   'Escribe una descripción.': 'Enter a description.',
   'Cambiaste el precio de {0}: quienes lo eligieron van a tener que volver a elegir.':
     'You changed the price of {0}: whoever chose it will have to choose again.',

@@ -938,3 +938,17 @@
   color: #fff;
   filter: drop-shadow(0 0 1px rgba(16, 30, 59, 0.8));
 }
+
+.vjv-monto[data-largo] { font-size: clamp(20px, 7vw, 32px); }
+.vjv-monto[data-secundario] { font-size: 24px; }
+.vjv-totales { text-align: center; color: var(--text-muted); font-weight: 600; font-size: 14px; }
+.vjb-consumo-monto, .vjb-cifra, .vjt-total-monto { overflow-wrap: anywhere; }
+.vjb-monto { max-width: 62%; }
+.vjv-codigo { color: var(--text-muted); font-size: 14px; font-weight: 500; margin-right: 8px; }
+
+/* El botón de carga queda por encima de la cámara también con tres filas a 320 × 568. */
+@media (max-height: 600px) {
+  .vjv-scroll-abierto:has(.vjv-totales) { gap: 6px; padding-top: 8px; }
+  .vjv-scroll-abierto:has(.vjv-totales) .vjv-monto { margin-bottom: 0; }
+}
+.vjv-monto, .vjv-totales { overflow-wrap: anywhere; }

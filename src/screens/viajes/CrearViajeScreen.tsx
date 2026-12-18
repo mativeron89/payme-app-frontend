@@ -44,10 +44,13 @@ import { FilaDeTitulo } from '../../components/TarjetaDeTitulo';
  * `features.username` encendida. De nadie se ve el correo.
  */
 
+import { DestinoYMoneda, sinDestino, type Destino } from './SelectorDeMoneda';
+
 export function CrearViajeScreen() {
   const { t } = useIdioma();
   const { session } = useAuth();
 
+  const [destino, setDestino] = useState(sinDestino);
   const [nombre, setNombre] = useState('');
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
@@ -77,7 +80,7 @@ export function CrearViajeScreen() {
 
   async function crear() {
     if (!puedeCrear({ nombre, agregados, desde, hasta, enviando, hora })) return;
-    const contenido = contenidoDelPedido(nombre, desde, hasta, agregados, hora);
+    const contenido = contenidoDelPedido(nombre, desde, hasta, agregados, hora, destino);
     const actual = llaveParaElPedido(llave.current, contenido, newIdempotencyKey);
     llave.current = actual;
     setEnviando(true);
@@ -116,6 +119,7 @@ export function CrearViajeScreen() {
       enviando={enviando}
       puedeCrear={puedeCrear({ nombre, agregados, desde, hasta, enviando, hora })}
       onVolver={() => goBack('home')}
+      destino={destino} onDestino={setDestino}
       onNombre={(v) => { cambio(); setNombre(v); }}
       onDesde={(v) => { cambio(); setDesde(v); }}
       onHasta={(v) => { cambio(); setHasta(v); }}
@@ -131,6 +135,8 @@ export function CrearViajeScreen() {
 // ─── La vista (pura: sin red ni estado) ────────────────────────────────────
 
 export interface CrearViajeVistaProps {
+  readonly destino?: Destino;
+  readonly onDestino?: (destino: Destino) => void;
   readonly nombreDePila?: string;
   readonly nombre: string;
   readonly desde: string;
@@ -225,6 +231,11 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
               {t('La fecha «Al» no puede ser antes de «Del».')}
             </p>
           )}
+        </section>
+
+        <section className="vj-card" aria-labelledby="vjc-destino">
+          <h2 className="vjc-etiqueta" id="vjc-destino">{t('Destino')}</h2>
+          <DestinoYMoneda valor={p.destino ?? sinDestino} cambiar={p.onDestino ?? (() => {})} guardando={p.enviando} />
         </section>
 
         <section className="vj-card" aria-labelledby="vjc-miembros">

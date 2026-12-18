@@ -40,7 +40,7 @@ function natambre(extra: Partial<TicketDelViaje> = {}): TicketDelViaje {
     id: 't', lugar: 'NATAMBRE', tipo_lugar: 'restaurante', fecha_ticket: '2026-10-08', hora_ticket: '21:40',
     cargado_en: '2026-10-09T03:40:00.000Z', forma: 'consumo', monto_cents: monto, pagado_por: 'm2', pagaste_tu: false, items,
     personas: [{ miembro_id: 'm1', ya_eligio: true, presente: true }, { miembro_id: 'm2', ya_eligio: true, presente: true }],
-    te_toca_cents: 45000, sin_repartir_cents: 16000, puedo_elegir: true, puedo_marcar_presentes: true,
+    te_toca_cents: 45000, moneda: 'MXN', sin_repartir_cents: 16000, puedo_elegir: true, puedo_marcar_presentes: true,
     pagadores: [{ miembro_id: 'm2', monto_cents: monto }], personal: false, servicio_cents: 0, descuentos_cents: 0,
     iva_aparte_cents: 0, total_cents: monto, te_toca_platos_cents: 45000, puedo_corregir: true, ...extra,
   };
@@ -56,7 +56,7 @@ function gasto(extra: Partial<TicketDelViaje> = {}): TicketDelViaje {
 
 const miembro = (id: string, first: string, extra: Partial<MiembroViaje> = {}): MiembroViaje => ({
   id, first_name: first, last_name: 'Pérez', username: null, eliminada: false, es_yo: false, balance_cents: 0, falta_elegir: 0,
-  has_avatar: false, pagado_cents: 0, ...extra,
+  has_avatar: false, monedas: [], pagado_cents: 0, ...extra,
 });
 const MIEMBROS = [miembro('m1', 'Mati', { es_yo: true }), miembro('m2', 'Luis')];
 

@@ -21,10 +21,10 @@ const VIAJE = decodeDetalleViaje({
   contract: CONTRATO_VIAJES,
   viaje: {
     id: '0e000000-0000-4000-8000-000000000001', nombre: 'Cancún 2026', fecha_desde: '2026-10-05', fecha_hasta: '2026-10-11',
-    estado: 'abierto', creado_en: null, mi_miembro_id: 'm1',
-    miembros: [{ id: 'm1', ...persona, es_yo: true, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0 }],
+    estado: 'abierto', dias_antes_en_inicio: 30, creado_en: null, mi_miembro_id: 'm1',
+    miembros: [{ id: 'm1', ...persona, monedas: [], puedo_quitar: false, es_yo: true, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0 }],
     invitados: [{ id: 'm2', first_name: 'Leo', last_name: 'Paz', username: null, eliminada: false }],
-    mi_balance_cents: 0, gasto_del_grupo_cents: 0, tickets: [], sin_repartir: [], transferencias: [], transferencias_pendientes: 0,
+    destino_pais: null, moneda: 'MXN', monedas: [], mi_balance_cents: 0, gasto_del_grupo_cents: 0, tickets: [], sin_repartir: [], transferencias: [], transferencias_pendientes: 0,
     color: null, has_photo: false, hora_cierre: '23:59', puedo_cerrar: true, se_cierra_en: null,
     notas: { escribieron: 0, total: 1, nuevo: false },
   },
@@ -96,8 +96,8 @@ describe('🔴 D255-8 · Configuración del viaje', () => {
 
   it('🔴 D255 · nombre y fechas, color y foto: cada uno abre su editor (cerrados al entrar)', () => {
     const html = render();
-    expect(texto(html)).toContain('Nombre y fechas Cancún 2026 · 5–11 oct Color Sin color Foto C');
-    expect(html.match(/<button type="button" class="vjcfg-fila" aria-expanded="false">/g)).toHaveLength(3);
+    expect(texto(html)).toContain('Nombre y fechas Cancún 2026 · 5–11 oct Destino y moneda MXN Color Sin color Foto C');
+    expect(html.match(/<button type="button" class="vjcfg-fila" aria-expanded="false">/g)).toHaveLength(4);
     expect(html).not.toContain('disabled=""><span class="vjcfg-fila-rotulo">');
     expect(html).not.toContain('vjcfg-editor');
   });

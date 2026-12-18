@@ -11,7 +11,7 @@ let cargas = 0;
 function tk(id: string, lugar: string | null, monto_cents: number, extra: Partial<TicketEnViaje> = {}): TicketEnViaje {
   cargas += 1;
   return {
-    id, lugar, tipo_lugar: 'restaurante', fecha_ticket: '2026-10-08', hora_ticket: null,
+    moneda: 'MXN', id, lugar, tipo_lugar: 'restaurante', fecha_ticket: '2026-10-08', hora_ticket: null,
     cargado_en: new Date(Date.parse('2026-10-09T03:40:00.000Z') - cargas * 60_000).toISOString(),
     forma: 'iguales', pagado_por: 'm1', pagaste_tu: true, te_toca_cents: 0, falta_que_elija: 0, sin_repartir_cents: 0,
     monto_cents, origen: 'escaneo', puede_eliminar: true, pagadores: [{ miembro_id: 'm1', monto_cents }], presentes: [],
@@ -167,4 +167,9 @@ describe('🔴 W-01 · Balance ordena por la visita, no por la carga (D281, D278
     // No cambia la lista que recibe.
     expect(lista).toEqual(copia);
   });
+});
+
+it('mismo lugar en dos monedas conserva dos filas independientes', () => {
+  const filas = agruparConsumos([tk('a', 'Café', 1250, { moneda: 'EUR' }), tk('b', 'Cafe', 2500, { moneda: 'USD' })]);
+  expect(filas.map(f => f.total_cents)).toEqual([1250, 2500]);
 });

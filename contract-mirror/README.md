@@ -1,4 +1,10 @@
-## Viajes · AF 0.304.0
+## Viajes · AF 0.309.0
+
+AB 2.226.0 publicó el inventario de contenido `4ba463eafc6abb052afaa38b317370dc6c438582` en `f2b19cc251b65fca11bb01f16bc8ed623043d65e`.
+Huella del inventario sha256 `c0cb42fbe3a61dfe15ba1ea45b2569c076a30580c16548c43d68cd1c2b751ace`. Hay **27 archivos espejados** y 158 fuentes por huella.
+Se incorporó el catálogo de países y monedas, se actualizó Viajes y se regeneraron 43 hechos de 14 fuentes.
+
+### Refresh anterior · Viajes · AF 0.304.0
 
 AB 2.225.0 publicó el inventario `111dd1228e50a838776d86ee912f4c05732ce00a` en `b8abce7d99ee48d96d0befac5661d1909128a4ed`. Huella del inventario: sha256 `41d9e04f9f103a4d2979b0850e5877a9bd32cbcbdbe56a7e142d5bc05e4b778a`. Incluye 26 contratos copiados y 157 fuentes por huella. Se regeneraron los 43 hechos del dueño.
 

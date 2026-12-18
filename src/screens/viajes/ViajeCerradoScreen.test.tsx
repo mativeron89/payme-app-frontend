@@ -338,9 +338,9 @@ it.each([
   [200, 404, 'Quitaste a Luna Prado del viaje.'],
 ] as const)('aviso y lista en cerrado al quitar con %i y releer con %i', async (respuesta, status, mensaje) => {
   const luna = { id: 'm-luna', first_name: 'Luna', last_name: 'Prado', username: null, es_yo: false,
-    eliminada: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0, puedo_quitar: true };
+    eliminada: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, monedas: [], pagado_cents: 0, puedo_quitar: true };
   const detalle: DetalleViaje = { ...OAXACA, id: 'oax', estado: 'cerrado', creado_en: null, mi_miembro_id: 'm-yo',
-    miembros: [luna], invitados: [], mi_balance_cents: 0, gasto_del_grupo_cents: 0, tickets: [], sin_repartir: [],
+    miembros: [luna], invitados: [], destino_pais: null, moneda: 'MXN', monedas: [], mi_balance_cents: 0, gasto_del_grupo_cents: 0, tickets: [], sin_repartir: [],
     transferencias: [], transferencias_pendientes: 0, color: null, has_photo: false, hora_cierre: '23:59',
     puedo_cerrar: false, se_cierra_en: null, notas: { escribieron: 0, total: 2, nuevo: false } };
   const leer = vi.spyOn(api, 'getViaje').mockResolvedValueOnce(detalle)

@@ -36,7 +36,7 @@ const tEn = (s: string, ...a: unknown[]) => traducir(s, 'en', ...a);
 
 const miembro = (id: string, first: string, last: string, extra: Partial<MiembroViaje> = {}): MiembroViaje => ({
   id, first_name: first, last_name: last, username: `${first.toLowerCase()}.${last.toLowerCase()}`, eliminada: false,
-  es_yo: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0, ...extra,
+  es_yo: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, monedas: [], pagado_cents: 0, ...extra,
 });
 const YO = miembro('m-ana', 'Ana', 'López', { es_yo: true, username: 'ana.lopez' });
 const LUIS = miembro('m-luis', 'Luis', 'Pérez', { username: 'luis.perez' });
@@ -55,7 +55,7 @@ function ticket(extra: Partial<TicketDelViaje> = {}): TicketDelViaje {
     id: 'tk', lugar: 'Mariscos El Faro', tipo_lugar: 'restaurante', fecha_ticket: '2026-10-08', hora_ticket: '21:40',
     cargado_en: '2026-10-09T03:40:00.000Z', forma: 'consumo', monto_cents: 220000, pagado_por: 'm-luis', pagaste_tu: false,
     items: [], personas: [persona('m-luis'), persona('m-ana'), persona('m-sofia'), persona('m-diego', false)],
-    te_toca_cents: 53000, sin_repartir_cents: 56500, puedo_elegir: true, puedo_marcar_presentes: false, personal: false,
+    te_toca_cents: 53000, moneda: 'MXN', sin_repartir_cents: 56500, puedo_elegir: true, puedo_marcar_presentes: false, personal: false,
     servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, te_toca_platos_cents: 53000, puedo_corregir: false, ...extra,
   } as const;
   // D278-2 · el total impreso, con la identidad del contrato.

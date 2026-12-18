@@ -23,7 +23,8 @@ import { useToast } from '../../components/ui';
 import { useHojaModal } from '../../components/useHojaModal';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
-import { formatMXN } from '../../utils/format';
+import { balancesVisibles } from './monedaView';
+import { formatMoneda, formatMonedaDicha, formatMXN } from '../../utils/format';
 import { primerNombre } from '../../utils/identity';
 import {
   avisosDeCierre,
@@ -176,7 +177,7 @@ export function useFotosDeMiembros(
 }
 
 type Hoja =
-  | { readonly tipo: 'cerrar'; readonly abiertaEn: number; readonly preview: VistaPreviaCierre | null; readonly fallo: boolean }
+  | { readonly tipo: 'cerrar'; readonly abiertaEn: number; readonly preview: VistaPreviaCierre | null; readonly fallo: boolean; readonly monedas?: string[] }
   | { readonly tipo: 'recibi'; readonly transferencia: TransferenciaViaje; readonly disparador: HTMLButtonElement; readonly abiertaEn: number }
   | { readonly tipo: 'salir'; readonly abiertaEn: number }
   | { readonly tipo: 'no_llego'; readonly transferencia: TransferenciaViaje; readonly disparador: HTMLButtonElement | null; readonly abiertaEn: number }
@@ -254,7 +255,9 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       .then((preview) => setHoja((h) => (h?.tipo === 'cerrar' ? { ...h, preview, fallo: false } : h)))
       .catch((err: unknown) => {
         const e = errorDeViaje(err);
-        if (e.tipo === 'no_abierto') yaSeCerro();
+        if (e.tipo === 'monedas_sin_cambio') {
+          setHoja(h => h?.tipo === 'cerrar' ? { ...h, preview: null, monedas: e.monedas } : h);
+        } else if (e.tipo === 'no_abierto') yaSeCerro();
         else if (e.tipo === 'no_disponible') {
           setHoja(null);
           noDisponible();
@@ -279,7 +282,9 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       if (v.estado !== 'cerrado') void refrescar();
     } catch (err) {
       const e = errorDeViaje(err);
-      if (e.tipo === 'no_abierto') yaSeCerro();
+      if (e.tipo === 'monedas_sin_cambio') {
+        setHoja(h => h?.tipo === 'cerrar' ? { ...h, preview: null, monedas: e.monedas } : h);
+      } else if (e.tipo === 'no_abierto') yaSeCerro();
       else if (e.tipo === 'no_disponible') {
         setHoja(null);
         noDisponible();
@@ -447,6 +452,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
             viaje={viaje}
             preview={hoja.preview}
             fallo={hoja.fallo}
+            monedas={hoja.monedas}
             enviando={enviando}
             inicial={inicial}
             onConfirmar={() => void confirmarCierre()}
@@ -797,7 +803,7 @@ function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onNotas, fotoDe, 
   const { t } = useIdioma();
   return (
     <>
-      <MontoDeBalance cents={v.mi_balance_cents} />
+      <Balances viaje={v} />
       <DesplegableMiembros miembros={v.miembros} fotoDe={fotoDe} viajeId={v.id} onRefrescar={onRefrescarMiembros} />
       {/* D250 · escanear es el círculo de la cámara de la barra; «Carga manual» queda sola, a todo el ancho. */}
       <div className="vjv-acciones vjv-acciones-una">
@@ -834,13 +840,28 @@ function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onNotas, fotoDe, 
  * ni «Estás a mano» a la vista; el color nunca va solo: el lector de pantalla
  * oye la misma frase que en la lista de viajes.
  */
-export function MontoDeBalance({ cents }: { cents: number }) {
+function Balances({ viaje }: { viaje: DetalleViaje }) {
   const { t } = useIdioma();
+  const balances = balancesVisibles(viaje);
+  return <>
+    {balances.map(({ cents, moneda }, i) => <MontoDeBalance key={moneda} cents={cents} moneda={moneda} secundario={i > 0} />)}
+    {viaje.monedas.some(f => f.moneda !== 'MXN') && (
+      <div className="vjv-totales">{viaje.monedas.map(f => (
+        <div key={f.moneda}>{t('Gasto del grupo {0}', formatMoneda(f.gasto_del_grupo_cents, f.moneda))}</div>
+      ))}</div>
+    )}
+  </>;
+}
+
+export function MontoDeBalance({ cents, moneda = 'MXN', secundario }: { cents: number; moneda?: string; secundario?: boolean }) {
+  const { t, idioma } = useIdioma();
   const tono = cents > 0 ? 'a-favor' : cents < 0 ? 'deuda' : 'cero';
-  const visible = cents < 0 ? `\u2212${formatMXN(-cents)}` : formatMXN(cents);
-  const dicho = textoDeMiBalance(cents, t, formatMXN);
+  const visible = cents < 0 ? `\u2212${formatMoneda(-cents, moneda)}` : formatMoneda(cents, moneda);
+  const dicho = textoDeMiBalance(cents, t, moneda === 'MXN' ? formatMXN : c => formatMonedaDicha(c, moneda, idioma));
   return (
-    <p data-guia="mi-balance" className={`vjv-monto vjv-monto-${tono}`}>
+    <p data-guia="mi-balance" className={`vjv-monto vjv-monto-${tono}`}
+      data-secundario={secundario || undefined} data-largo={visible.length > 11 || undefined}>
+      {secundario && ['MXN', 'EUR', 'GBP'].includes(moneda) && <span className="vjv-codigo" aria-hidden="true">{moneda}</span>}
       <span aria-hidden="true">{visible}</span>
       <span className="vj-oculto">{dicho}</span>
     </p>
@@ -1195,6 +1216,7 @@ function TransferenciaAMi({ tr, miembros, ocupado, enviando, onMarcar, onRecibir
 export function HojaCerrarVista({
   viaje,
   preview,
+  monedas,
   fallo,
   enviando,
   inicial,
@@ -1203,6 +1225,7 @@ export function HojaCerrarVista({
   onReintentar,
 }: {
   viaje: DetalleViaje;
+  monedas?: string[];
   preview: VistaPreviaCierre | null;
   fallo: boolean;
   enviando: boolean;
@@ -1212,6 +1235,16 @@ export function HojaCerrarVista({
   onReintentar: () => void;
 }) {
   const { t, idioma } = useIdioma();
+  if (monedas?.length) {
+    const nombres = new Intl.DisplayNames(idioma, { type: 'currency' });
+    const lista = new Intl.ListFormat(idioma).format(monedas.map(m => nombres.of(m) ?? m));
+    return <div className="vjv-hoja">
+      <h2 data-cabecera-hoja className="vjv-hoja-titulo">{t('¿Cerrar {0}?', viaje.nombre)}</h2>
+      <p className="vjv-hoja-texto" role="alert">{t('Este viaje tiene gastos en {0}. Todavía no podemos pasarlos a pesos, así que por ahora no se puede cerrar.', lista)}</p>
+      <p className="vjv-hoja-texto">{t('El viaje se queda abierto y puedes seguir cargando gastos.')}</p>
+      <button ref={inicial} type="button" className="btn btn-navy" onClick={onRevisar}>{t('Entendido')}</button>
+    </div>;
+  }
   const avisos = preview ? avisosDeCierre(preview, viaje, t, idioma, formatMXN) : [];
   const todos = preview !== null && (preview.todos_eligieron || preview.asignaciones.length === 0);
   return (

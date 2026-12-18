@@ -11,7 +11,7 @@ import {
   type TicketDelViaje,
   type TipoLugar,
 } from '../../api/viajes';
-import { formatMXN } from '../../utils/format';
+import { formatMoneda } from '../../utils/format';
 import { leerMonto, leerMontoOCero, type MontoLeido } from '../../utils/montoEscrito';
 import { montoParaEscribir, partesIguales } from './QuienPago';
 import type { ConAjustes } from './ticketView';
@@ -225,12 +225,12 @@ function evaluarEscaneado(ticket: TicketDelViaje, b: BorradorEscaneado): Evaluac
   };
 }
 
-export function textoDelProblema(p: ProblemaDeCorreccion, t: T): string {
+export function textoDelProblema(p: ProblemaDeCorreccion, t: T, moneda = 'MXN'): string {
   switch (p) {
     case 'renglon_sin_nombre': return t('Cada renglón necesita un nombre.');
     case 'monto_invalido': return t('Revisa los montos: escribe sólo números, como 120 o 120.50.');
     case 'monto_ambiguo': return t('No sabemos si es con decimales o con miles. Escríbelo sin separador de miles: 1250 o 12.50.');
-    case 'total_fuera_de_rango': return t('El total tiene que ser mayor que $0 y de hasta $1,000,000.');
+    case 'total_fuera_de_rango': return t('El total tiene que ser mayor que {0} y de hasta {1}.', formatMoneda(0, moneda), formatMoneda(100_000_000, moneda));
     case 'descripcion_vacia': return t('Escribe una descripción.');
   }
 }
@@ -316,6 +316,7 @@ export function evaluarPagadores(
   total: number | null,
   miembros: readonly MiembroViaje[],
   t: T,
+  moneda = ticket.moneda,
 ): EvaluacionDePagadores {
   if (total === null || ticket.pagadores.length < 2 || total === ticket.total_cents) return NO_SE_PIDEN;
   // Alguien que pagó salió del viaje o dio de baja su cuenta: el dueño no lo aceptaría como pagador (422).
@@ -332,9 +333,9 @@ export function evaluarPagadores(
   if (leidos.some((m) => m.tipo === 'ambiguo')) {
     aviso = t('No sabemos si es con decimales o con miles. Escríbelo sin separador de miles: 1250 o 12.50.');
   } else if (suma === null) {
-    aviso = t('Escribe cuánto pagó cada uno. Tienen que sumar {0}.', formatMXN(total));
+    aviso = t('Escribe cuánto pagó cada uno. Tienen que sumar {0}.', formatMoneda(total, moneda));
   } else if (!valido) {
-    aviso = t('Los montos tienen que sumar {0}. Ahora suman {1}.', formatMXN(total), formatMXN(suma));
+    aviso = t('Los montos tienen que sumar {0}. Ahora suman {1}.', formatMoneda(total, moneda), formatMoneda(suma, moneda));
   }
   return {
     pide: true, valido, suma, aviso, ausente: false,

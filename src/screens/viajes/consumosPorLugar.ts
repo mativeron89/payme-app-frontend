@@ -85,7 +85,7 @@ export function agruparConsumos(tickets: readonly TicketEnViaje[]): LugarConsumi
   for (const tk of ordenarPorVisita(tickets)) {
     const lugar = claveDelLugar(tk.lugar);
     // Sin lugar, la fila es del ticket; con lugar, de su clave, separando el personal.
-    const clave = lugar === null ? `ticket:${tk.id}` : `${tk.personal ? 'personal' : 'viaje'}:${lugar}`;
+    const clave = lugar === null ? `ticket:${tk.id}` : `${tk.personal ? 'personal' : 'viaje'}:${tk.moneda}:${lugar}`;
     const grupo = porClave.get(clave);
     if (grupo) grupo.push(tk);
     else {

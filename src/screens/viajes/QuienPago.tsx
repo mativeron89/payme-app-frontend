@@ -2,7 +2,7 @@ import { textoDeMonto } from '../../utils/textoDeMonto';
 import { useId } from 'react';
 import type { MiembroViaje, PagadorPedido } from '../../api/viajes';
 import { useIdioma } from '../../i18n/idioma';
-import { formatMXN } from '../../utils/format';
+import { formatMoneda } from '../../utils/format';
 import { leerMonto } from '../../utils/montoEscrito';
 import { nombreCompleto, type T } from './viajesView';
 import './viaje.css';
@@ -127,14 +127,14 @@ export function repartoDeQuienPago(elegido: QuienPagoElegido, opciones: readonly
  * El aviso junto al botón que queda apagado (D263: «la suma tiene que dar el total»), o `null` si se puede mandar o
  * si todavía no hay total.
  */
-export function avisoDeQuienPago(reparto: RepartoDeQuienPago, total: number | null, t: T): string | null {
+export function avisoDeQuienPago(reparto: RepartoDeQuienPago, total: number | null, t: T, moneda = 'MXN'): string | null {
   if (reparto.valido || !reparto.ajustado) return null;
   // F-03 · un monto como «1.250» no se adivina: se dice antes que la suma.
   if (reparto.ambiguo) return t('No sabemos si es con decimales o con miles. Escríbelo sin separador de miles: 1250 o 12.50.');
   if (total === null) return null;
   return reparto.suma === null
-    ? t('Escribe cuánto pagó cada uno. Tienen que sumar {0}.', formatMXN(total))
-    : t('Los montos tienen que sumar {0}. Ahora suman {1}.', formatMXN(total), formatMXN(reparto.suma));
+    ? t('Escribe cuánto pagó cada uno. Tienen que sumar {0}.', formatMoneda(total, moneda))
+    : t('Los montos tienen que sumar {0}. Ahora suman {1}.', formatMoneda(total, moneda), formatMoneda(reparto.suma, moneda));
 }
 
 /**
@@ -153,8 +153,9 @@ export function conQuienPago<P extends object>(pedido: P, reparto: RepartoDeQuie
   };
 }
 
-export function SelectorDeQuienPago({ opciones, elegido, total, onCambio, deshabilitado = false }: {
+export function SelectorDeQuienPago({ moneda = 'MXN', opciones, elegido, total, onCambio, deshabilitado = false }: {
   readonly opciones: readonly OpcionDeQuienPago[];
+  readonly moneda?: string;
   readonly elegido: QuienPagoElegido;
   /** El total a repartir; `null` mientras no se escribió. */
   readonly total: number | null;
@@ -191,7 +192,7 @@ export function SelectorDeQuienPago({ opciones, elegido, total, onCambio, deshab
               <span className="vjt-radio" aria-hidden="true" />
               <span className="vjt-crece vjt-opcion-titulo">{o.nombre}</span>
               {varios && marcado && !reparto.ajustado && typeof parte === 'number' && (
-                <span className="vjq-parte">{formatMXN(parte)}</span>
+                <span className="vjq-parte">{formatMoneda(parte, moneda)}</span>
               )}
             </button>
           );
@@ -227,7 +228,7 @@ export function SelectorDeQuienPago({ opciones, elegido, total, onCambio, deshab
           {/* Lo que suman, mientras se escribe. Si no da el total, el aviso va junto al botón (`avisoDeQuienPago`). */}
           <div className="vjq-pie">
             {reparto.suma !== null && total !== null && (
-              <p className="vjq-texto">{t('Suman {0} de {1}', formatMXN(reparto.suma), formatMXN(total))}</p>
+              <p className="vjq-texto">{t('Suman {0} de {1}', formatMoneda(reparto.suma, moneda), formatMoneda(total, moneda))}</p>
             )}
             <button type="button" className="vjq-ajustar" disabled={deshabilitado} onClick={() => onCambio({ marcados: new Set(marcados), montos: null })}>
               {t('Volver a partes iguales')}

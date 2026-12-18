@@ -103,9 +103,10 @@ const persona = (first: string, extra: Record<string, unknown> = {}) =>
   ({ first_name: first, last_name: 'X', username: null, eliminada: false, ...extra });
 
 /** D245 · lo que suma `viaje_version=2` a cada miembro. */
-const v2m = (extra: Record<string, unknown> = {}) => ({ has_avatar: false, pagado_cents: 0, ...extra });
+const v2m = (extra: Record<string, unknown> = {}) => ({ monedas: [], puedo_quitar: false, has_avatar: false, pagado_cents: 0, ...extra });
 
 const detalle = (cambios: Record<string, unknown> = {}) => ({
+  destino_pais: null, moneda: 'MXN', monedas: [], dias_antes_en_inicio: 30,
   id: 'v1', nombre: 'Cancún', fecha_desde: '2026-10-05', fecha_hasta: null, estado: 'abierto',
   creado_en: '2026-10-01T15:00:00.000Z', mi_miembro_id: 'm1',
   miembros: [
@@ -115,7 +116,7 @@ const detalle = (cambios: Record<string, unknown> = {}) => ({
   invitados: [], mi_balance_cents: -100, gasto_del_grupo_cents: 200,
   tickets: [{ id: 't1', lugar: null, tipo_lugar: 'bar', fecha_ticket: null, hora_ticket: null,
     cargado_en: '2026-10-02T00:00:00.000Z', forma: 'consumo', pagado_por: 'm2', pagaste_tu: false,
-    te_toca_cents: 100, falta_que_elija: 1, sin_repartir_cents: 0, monto_cents: 200, origen: 'escaneo', puede_eliminar: false,
+    te_toca_cents: 100, falta_que_elija: 1, moneda: 'MXN', sin_repartir_cents: 0, monto_cents: 200, origen: 'escaneo', puede_eliminar: false,
     pagadores: [{ miembro_id: 'm2', monto_cents: 200 }], presentes: ['m1', 'm2'], personal: false, servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, total_cents: 200 }],
   sin_repartir: [], transferencias: [], transferencias_pendientes: 0,
   color: null, has_photo: false,
@@ -127,6 +128,7 @@ const detalle = (cambios: Record<string, unknown> = {}) => ({
 });
 
 describe('C379 · detalle de lectura y respuestas de escritura', () => {
+  const sin = (o: object, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
   const anterior = detalle();
   const miembros = anterior.miembros.map((m) => ({ ...m, puedo_quitar: !m.es_yo }));
   const nuevo = { ...anterior, miembros, dias_antes_en_inicio: 7 };
@@ -135,29 +137,29 @@ describe('C379 · detalle de lectura y respuestas de escritura', () => {
   it('el detalle v13 exige el indicador por fila, la anticipación y sólo sus claves', () => {
     expect(CONTRATO.negociaciones.viaje_version_13.detalle_suma).toEqual(['puedo_quitar']);
     expect(decodeLecturaViaje(envolver(nuevo))).toMatchObject({ dias_antes_en_inicio: 7, miembros });
-    expect(() => decodeLecturaViaje(envolver({ ...nuevo, miembros: anterior.miembros }))).toThrow();
+    expect(() => decodeLecturaViaje(envolver({ ...nuevo, miembros: anterior.miembros.map(m => sin(m, 'puedo_quitar')) }))).toThrow();
     expect(() => decodeLecturaViaje(envolver({ ...nuevo, miembros: miembros.map((m) => ({ ...m, extra: true })) }))).toThrow();
     expect(() => decodeLecturaViaje(envolver({ ...nuevo, dias_antes_en_inicio: 8 }))).toThrow();
-    expect(() => decodeLecturaViaje(envolver(anterior))).toThrow();
-    expect(() => decodeDetalleViaje(envolver(nuevo))).toThrow();
-    expect(() => decodeDetalleViaje(envolver({ ...anterior, miembros }))).toThrow();
+    expect(() => decodeLecturaViaje(envolver(sin(anterior, 'dias_antes_en_inicio')))).toThrow();
+    expect(decodeDetalleViaje(envolver(nuevo))).toEqual(nuevo);
+    expect(() => decodeDetalleViaje(envolver(sin(nuevo, 'monedas')))).toThrow();
     expect(decodeDetalleViaje(envolver(anterior))).toEqual(anterior);
   });
 });
 
 describe('decodificadores · claves exactas, `contract` exacto, falla cerrado', () => {
-  it('el detalle de un viaje: las claves del contrato con `viaje_version=11`, ni una más', () => {
+  it('el detalle de un viaje: las claves del contrato con `viaje_version=14`, ni una más', () => {
     const claves = CONTRATO.rutas['GET /api/viajes/:id']!.respuestas['200']!.viaje as string[];
-    expect(Object.keys(detalle()).sort()).toEqual([...claves, ...V3.detalle_suma, ...V8.detalle_suma, ...V11.detalle_suma].sort());
+    expect(Object.keys(detalle()).sort()).toEqual([...claves, ...V3.detalle_suma, ...V8.detalle_suma, ...V11.detalle_suma, 'dias_antes_en_inicio', 'moneda', 'destino_pais', 'monedas'].sort());
     expect(V8.parametro).toBe('viaje_version=8');
     expect(V2.parametro).toBe('viaje_version=2');
     expect(V3.parametro).toBe('viaje_version=3');
     expect(V4.parametro).toBe('viaje_version=4');
-    expect(Object.keys(detalle().miembros[0]!).sort()).toEqual([...V2.miembro].sort());
+    expect(Object.keys(detalle().miembros[0]!).sort()).toEqual([...V2.miembro, 'puedo_quitar', 'monedas'].sort());
     expect(V5.parametro).toBe('viaje_version=5');
     expect(V6.parametro).toBe('viaje_version=6');
     expect(Object.keys(detalle().tickets[0]!).sort())
-      .toEqual([...V2.ticket, ...V4.ticket_suma, ...V5.ticket_suma, ...V6.ticket_suma, ...V9.ticket_suma].sort());
+      .toEqual([...V2.ticket, ...V4.ticket_suma, ...V5.ticket_suma, ...V6.ticket_suma, ...V9.ticket_suma, 'moneda'].sort());
     expect(V9.parametro).toBe('viaje_version=9');
     const v = decodeDetalleViaje({ contract: CONTRATO.id, viaje: detalle() });
     expect(v.miembros.map((m) => m.first_name)).toEqual(['Yo', 'Luis']);
@@ -200,9 +202,9 @@ describe('decodificadores · claves exactas, `contract` exacto, falla cerrado', 
   it('la lista: Abiertos no trae cerrados y lo que no aplica llega en null', () => {
     const item = { id: 'v', nombre: 'A', fecha_desde: null, fecha_hasta: null, estado: 'abierto', personas: 2,
       mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null, terminado_en: null,
-      color: null, has_photo: false, hora_cierre: '23:59', dias_antes_en_inicio: 30 };
+      color: null, has_photo: false, hora_cierre: '23:59', destino_pais: null, moneda: 'MXN', monedas: [], dias_antes_en_inicio: 30 };
     const claves = CONTRATO.rutas['GET /api/viajes']!.respuestas['200']!.viaje as string[];
-    expect(Object.keys(item).sort()).toEqual([...claves, ...V3.lista_suma, ...V8.lista_suma, ...CONTRATO.negociaciones.viaje_version_12.lista_suma].sort());
+    expect(Object.keys(item).sort()).toEqual([...claves, ...V3.lista_suma, ...V8.lista_suma, ...CONTRATO.negociaciones.viaje_version_12.lista_suma, 'moneda', 'destino_pais', 'monedas'].sort());
     const r = decodeListaDeViajes({ contract: CONTRATO.id, viajes: [item], counts: { abiertos: 1, cerrados: 0 } }, 'abiertos');
     expect(r.counts).toEqual({ abiertos: 1, cerrados: 0 });
     expect(() => decodeListaDeViajes({ contract: CONTRATO.id, viajes: [item], counts: { abiertos: 1, cerrados: 0 } }, 'cerrados')).toThrow();
@@ -214,12 +216,12 @@ describe('decodificadores · claves exactas, `contract` exacto, falla cerrado', 
       cargado_en: '2026-10-09T03:40:00.000Z', forma: 'consumo', monto_cents: 1000, pagado_por: 'm2', pagaste_tu: false,
       items: [{ id: 'i', name: 'Taco', price_cents: 500, quantity: 2, line_cents: 1000, remaining_bps: 5000, my_bps: 5000, my_amount_cents: 500 }],
       personas: [{ miembro_id: 'm1', ya_eligio: true, presente: true }],
-      te_toca_cents: 500, sin_repartir_cents: 500, puedo_elegir: true, puedo_marcar_presentes: false,
+      te_toca_cents: 500, moneda: 'MXN', sin_repartir_cents: 500, puedo_elegir: true, puedo_marcar_presentes: false,
       pagadores: [{ miembro_id: 'm2', monto_cents: 1000 }], personal: false, servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, total_cents: 1000, te_toca_platos_cents: 500, puedo_corregir: false };
     const claves = CONTRATO.rutas['GET /api/viajes/:id/tickets/:tid']!.respuestas['200']!.ticket as string[];
     expect(Object.keys(ticket).sort())
       .toEqual([...claves, ...V5.detalle_de_ticket_suma, ...V6.detalle_de_ticket_suma, ...V9.detalle_de_ticket_suma,
-        ...V10.detalle_de_ticket_suma].sort());
+        ...V10.detalle_de_ticket_suma, 'moneda'].sort());
     expect(decodeTicketDelViaje({ contract: CONTRATO.id, ticket }).items[0]!.my_amount_cents).toBe(500);
     const malo = { ...ticket, items: [{ ...ticket.items[0]!, remaining_bps: 10001 }] };
     expect(() => decodeTicketDelViaje({ contract: CONTRATO.id, ticket: malo })).toThrow();
@@ -281,7 +283,7 @@ describe('D244 · el gasto a mano: `POST …/gastos`', () => {
     cargado_en: '2026-10-09T17:00:00.000Z', forma: 'iguales', monto_cents: 90000, pagado_por: 'm1', pagaste_tu: true,
     items: [{ id: 'i', name: 'Gasolina', price_cents: 90000, quantity: 1, line_cents: 90000, remaining_bps: 0, my_bps: 0, my_amount_cents: 0 }],
     personas: [{ miembro_id: 'm1', ya_eligio: true, presente: true }, { miembro_id: 'm2', ya_eligio: true, presente: true }],
-    te_toca_cents: 45000, sin_repartir_cents: 0, puedo_elegir: false, puedo_marcar_presentes: true,
+    te_toca_cents: 45000, moneda: 'MXN', sin_repartir_cents: 0, puedo_elegir: false, puedo_marcar_presentes: true,
     pagadores: [{ miembro_id: 'm1', monto_cents: 90000 }], personal: false, servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, total_cents: 90000, te_toca_platos_cents: 45000, puedo_corregir: true,
   };
 
@@ -385,7 +387,7 @@ describe('🔴 D255 · `viaje_version=3`: color y foto del viaje (App Backend 2.
   const sinClave = (o: Record<string, unknown>, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
   const item = (cambios: Record<string, unknown> = {}) => ({ id: 'v', nombre: 'A', fecha_desde: null, fecha_hasta: null,
     estado: 'abierto', personas: 2, mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null,
-    terminado_en: null, color: null, has_photo: false, hora_cierre: '23:59', dias_antes_en_inicio: 30, ...cambios });
+    terminado_en: null, color: null, has_photo: false, hora_cierre: '23:59', destino_pais: null, moneda: 'MXN', monedas: [], dias_antes_en_inicio: 30, ...cambios });
   const lista = (i: Record<string, unknown>) => ({ contract: CONTRATO.id, viajes: [i], counts: { abiertos: 1, cerrados: 0 } });
 
   it('la paleta es la del contrato, con sus hex', () => {
@@ -415,9 +417,14 @@ describe('🔴 D255 · `viaje_version=3`: color y foto del viaje (App Backend 2.
 
   it('la foto subida: `{ foto: { revision, width, height, updated_at } }`, claves exactas', () => {
     const ruta = CONTRATO.rutas['PUT /api/viajes/:id/foto']!.respuestas['201']! as { foto: string[] };
-    const foto = { revision: 1, width: 512, height: 384, updated_at: '2026-10-10T03:00:00.000Z' };
+    const foto = { revision: 'c0000000-0000-4000-8000-0000000000ab', width: 512, height: 384, updated_at: '2026-10-10T03:00:00.000Z' };
     expect(Object.keys(foto).sort()).toEqual([...ruta.foto].sort());
     expect(decodeFotoDeViaje({ foto })).toEqual(foto);
+    const revision = foto.revision.toUpperCase();
+    expect(decodeFotoDeViaje({ foto: { ...foto, revision } }).revision).toBe(revision);
+    for (const valor of [1, '', 'abc', revision.replaceAll('-', ''), revision + ' ', revision.replace('-4', '-0')]) {
+      expect(() => decodeFotoDeViaje({ foto: { ...foto, revision: valor } })).toThrow();
+    }
     for (const malo of [{}, { foto, contract: CONTRATO.id }, { foto: { ...foto, extra: 1 } }, { foto: { ...foto, revision: -1 } },
       { foto: { ...foto, updated_at: 'ayer' } }]) {
       expect(() => decodeFotoDeViaje(malo), JSON.stringify(malo)).toThrow();
@@ -524,7 +531,7 @@ describe('🔴 D263 · `viaje_version=5`: varios pagadores (App Backend 2.177.0)
         id: 't', lugar: 'Gasolina', tipo_lugar: 'otro', fecha_ticket: null, hora_ticket: null, cargado_en: null,
         forma: 'iguales', monto_cents: 90000, pagado_por: 'm1', pagaste_tu,
         items: [{ id: 'i', name: 'Gasolina', price_cents: 90000, quantity: 1, line_cents: 90000, remaining_bps: 0, my_bps: 0, my_amount_cents: 0 }],
-        personas: [{ miembro_id: 'm1', ya_eligio: true, presente: true }], te_toca_cents: 0, sin_repartir_cents: 0,
+        personas: [{ miembro_id: 'm1', ya_eligio: true, presente: true }], te_toca_cents: 0, moneda: 'MXN', sin_repartir_cents: 0,
         puedo_elegir: false, puedo_marcar_presentes: true, pagadores, personal: false, servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, total_cents: 90000, te_toca_platos_cents: 0, puedo_corregir: true,
       },
     });
@@ -559,7 +566,7 @@ describe('🔴 D276 · `viaje_version=6`: quiénes estuvieron y el gasto persona
     cargado_en: '2026-10-09T03:40:00.000Z', forma: 'consumo', monto_cents: 1000, pagado_por: 'm1', pagaste_tu: true,
     items: [{ id: 'i', name: 'Taco', price_cents: 1000, quantity: 1, line_cents: 1000, remaining_bps: 10000, my_bps: 0, my_amount_cents: 0 }],
     personas: [{ miembro_id: 'm1', ya_eligio: false, presente: true }],
-    te_toca_cents: 1000, sin_repartir_cents: 0, puedo_elegir: false, puedo_marcar_presentes: true,
+    te_toca_cents: 1000, moneda: 'MXN', sin_repartir_cents: 0, puedo_elegir: false, puedo_marcar_presentes: true,
     pagadores: [{ miembro_id: 'm1', monto_cents: 1000 }], personal: true, servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, total_cents: 1000, te_toca_platos_cents: 1000, puedo_corregir: true, ...extra,
   });
 
@@ -623,7 +630,7 @@ describe('🔴 V-02 · `viaje_version=7` (App Backend 2.179.2): la 6 sin claves 
       cargado_en: '2026-10-09T03:40:00.000Z', forma: 'consumo', monto_cents: 1000, pagado_por: 'm2', pagaste_tu: false,
       items: [{ id: 'i', name: 'Taco', price_cents: 1000, quantity: 1, line_cents: 1000, remaining_bps: 0, my_bps: 10000, my_amount_cents: 1000 }],
       personas: [{ miembro_id: 'm1', ya_eligio: true, presente: true }],
-      te_toca_cents: 1000, sin_repartir_cents: 0, puedo_elegir: false, puedo_marcar_presentes: false,
+      te_toca_cents: 1000, moneda: 'MXN', sin_repartir_cents: 0, puedo_elegir: false, puedo_marcar_presentes: false,
       pagadores: [{ miembro_id: 'm2', monto_cents: 1000 }], personal: false, servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, total_cents: 1000, te_toca_platos_cents: 1000, puedo_corregir: false,
     };
     expect(decodeTicketDelViaje({ contract: CONTRATO.id, ticket })).toMatchObject({ puedo_elegir: false, te_toca_cents: 1000 });
@@ -636,7 +643,7 @@ describe('🔴 D279 · `viaje_version=8`: la hora de cierre, quién cierra y cu�
   const sinClave = (o: Record<string, unknown>, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
   const item = (cambios: Record<string, unknown> = {}) => ({ id: 'v', nombre: 'A', fecha_desde: null, fecha_hasta: null,
     estado: 'abierto', personas: 2, mi_balance_cents: 0, transferencias_pendientes: null, consumiste_cents: null,
-    terminado_en: null, color: null, has_photo: false, hora_cierre: '23:59', dias_antes_en_inicio: 30, ...cambios });
+    terminado_en: null, color: null, has_photo: false, hora_cierre: '23:59', destino_pais: null, moneda: 'MXN', monedas: [], dias_antes_en_inicio: 30, ...cambios });
   const lista = (i: Record<string, unknown>) => ({ contract: CONTRATO.id, viajes: [i], counts: { abiertos: 1, cerrados: 0 } });
   const viaje = (cambios: Record<string, unknown>) => decodeDetalleViaje({ contract: CONTRATO.id, viaje: detalle(cambios) });
 
@@ -702,7 +709,7 @@ describe('🔴 D278-2 · D284 · `viaje_version=9`: el servicio, los descuentos,
     cargado_en: '2026-10-09T03:40:00.000Z', forma: 'consumo', monto_cents: 10000, pagado_por: 'm2', pagaste_tu: false,
     items: [{ id: 'i', name: 'Taco', price_cents: 10000, quantity: 1, line_cents: 10000, remaining_bps: 0, my_bps: 5000, my_amount_cents: 5000 }],
     personas: [{ miembro_id: 'm1', ya_eligio: true, presente: true }],
-    te_toca_cents: 6050, sin_repartir_cents: 0, puedo_elegir: false, puedo_marcar_presentes: false,
+    te_toca_cents: 6050, moneda: 'MXN', sin_repartir_cents: 0, puedo_elegir: false, puedo_marcar_presentes: false,
     pagadores: [{ miembro_id: 'm2', monto_cents: 12100 }], personal: false, ...ajustes, te_toca_platos_cents: 5000, puedo_corregir: false, ...cambios,
   });
 
@@ -780,6 +787,7 @@ describe('🔴 D290 · `viaje_version=11`: el resumen del pizarrón de notas en 
 
   it('con el viaje cerrado también llega (las notas quedan para leer)', () => {
     const v = decodeDetalleViaje({ contract: CONTRATO.id, viaje: detalle({ estado: 'cerrado', puedo_cerrar: false,
+      miembros: detalle().miembros.map(m => m.es_yo ? m : { ...m, balance_cents: null, pagado_cents: null }),
       notas: { escribieron: 0, total: 2, nuevo: false } }) });
     expect(v.notas.total).toBe(2);
   });
@@ -791,7 +799,7 @@ describe('🔴 D278-3 · `viaje_version=10`: corregir un ticket ya cargado (App 
     cargado_en: '2026-10-09T03:40:00.000Z', forma: 'consumo', monto_cents: 10000, pagado_por: 'm2', pagaste_tu: false,
     items: [{ id: 'i', name: 'Taco', price_cents: 10000, quantity: 1, line_cents: 10000, remaining_bps: 0, my_bps: 5000, my_amount_cents: 5000 }],
     personas: [{ miembro_id: 'm1', ya_eligio: true, presente: true }],
-    te_toca_cents: 5000, sin_repartir_cents: 0, puedo_elegir: true, puedo_marcar_presentes: true,
+    te_toca_cents: 5000, moneda: 'MXN', sin_repartir_cents: 0, puedo_elegir: true, puedo_marcar_presentes: true,
     pagadores: [{ miembro_id: 'm2', monto_cents: 10000 }], personal: false, servicio_cents: 0, descuentos_cents: 0,
     iva_aparte_cents: 0, total_cents: 10000, te_toca_platos_cents: 5000, puedo_corregir: true, ...cambios,
   });
@@ -845,4 +853,23 @@ describe('🔴 D278-3 · `viaje_version=10`: corregir un ticket ya cargado (App 
     expect(errorAlCorregir(e(409, 'viaje_ticket_amount_invalid'))).toEqual({ tipo: 'reintentar' });
     expect(errorAlCorregir(e(422, 'viaje_total_limit'))).toEqual({ tipo: 'reintentar' });
   });
+});
+
+it('v14 exige el país válido, las monedas por miembro, por ticket y por pendiente, y oculta los importes ajenos al cerrar', () => {
+  const leer = (cambios: Record<string, unknown>) => decodeDetalleViaje({ contract: CONTRATO.id, viaje: detalle(cambios) });
+  const pendiente = { ticket_id: 't1', lugar: null, fecha_ticket: null, monto_cents: 100, faltan: ['m2'], moneda: 'EUR' };
+  expect(leer({ sin_repartir: [pendiente] }).sin_repartir[0]!.moneda).toBe('EUR');
+  for (const cambios of [
+    { destino_pais: 'ZZ' }, { moneda: 'eur' }, { monedas: null }, { estado: 'cerrado', puedo_cerrar: false },
+    { tickets: [{ ...detalle().tickets[0], moneda: undefined }] },
+    { sin_repartir: [{ ...pendiente, moneda: 'ZZZ' }] },
+    { monedas: [{ moneda: 'MXN', gasto_del_grupo_cents: 200, mi_balance_cents: -100 }] },
+  ]) expect(() => leer(cambios)).toThrow();
+});
+
+it('409 de tipos de cambio tiene aviso propio y descarta pesos', () => {
+  const codigo = 'viaje_currency_rates_required';
+  expect(errorDeViaje(new HttpError(409, { error: codigo, monedas: ['EUR', 'USD'] })))
+    .toEqual({ tipo: 'monedas_sin_cambio', monedas: ['EUR', 'USD'] });
+  expect(errorDeViaje(new MockApiError(409, codigo, { monedas: ['MXN'] })).tipo).not.toBe('monedas_sin_cambio');
 });

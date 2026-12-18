@@ -12,7 +12,7 @@ const nada = () => undefined;
 
 const miembro = (id: string, first: string, last: string, extra: Partial<MiembroViaje> = {}): MiembroViaje => ({
   id, first_name: first, last_name: last, username: `${first.toLowerCase()}.${last.toLowerCase()}`, eliminada: false,
-  es_yo: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, pagado_cents: 0, ...extra,
+  es_yo: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, monedas: [], pagado_cents: 0, ...extra,
 });
 const MIEMBROS = [
   miembro('m-ana', 'Ana', 'López', { es_yo: true, username: 'ana.lopez' }),
@@ -217,7 +217,7 @@ describe('AF-VIAJES · 1k · el ticket ya estaba en el viaje', () => {
   const tk = {
     id: 'tk', lugar: null, tipo_lugar: 'restaurante', fecha_ticket: '2026-10-08', hora_ticket: '21:40', cargado_en: instante,
     forma: 'consumo', monto_cents: 220000, pagado_por: 'm-luis', pagaste_tu: false, items: [], personas: [],
-    te_toca_cents: 0, sin_repartir_cents: 0, puedo_elegir: true, puedo_marcar_presentes: false, personal: false,
+    te_toca_cents: 0, moneda: 'MXN', sin_repartir_cents: 0, puedo_elegir: true, puedo_marcar_presentes: false, personal: false,
     pagadores: [{ miembro_id: 'm-luis', monto_cents: 220000 }],
     servicio_cents: 0, descuentos_cents: 0, iva_aparte_cents: 0, total_cents: 220000, te_toca_platos_cents: 0,
     puedo_corregir: false,
@@ -318,7 +318,7 @@ describe('🔴 D278-2 · D284 · Ticket nuevo con servicio e IVA aparte: el tota
       <DuplicadoVista viajeNombre="Cancún 2026" miMiembroId="m-ana" miembros={MIEMBROS} dup={dup}
         ticket={{ id: 'tk', lugar: null, tipo_lugar: 'restaurante', fecha_ticket: '2026-10-08', hora_ticket: '21:40', cargado_en: null,
           forma: 'consumo', monto_cents: 220000, pagado_por: 'm-luis', pagaste_tu: false, items: [], personas: [],
-          te_toca_cents: 0, sin_repartir_cents: 0, puedo_elegir: true, puedo_marcar_presentes: false, personal: false,
+          te_toca_cents: 0, moneda: 'MXN', sin_repartir_cents: 0, puedo_elegir: true, puedo_marcar_presentes: false, personal: false,
           servicio_cents: 22000, descuentos_cents: 0, iva_aparte_cents: 0, total_cents: 242000, te_toca_platos_cents: 0,
           pagadores: [{ miembro_id: 'm-luis', monto_cents: 242000 }], puedo_corregir: false }}
         onElegir={nada} onEscanearOtro={nada} />,

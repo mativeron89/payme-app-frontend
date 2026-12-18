@@ -5,6 +5,7 @@
     "Contrato OWNER (App Backend) de Viajes, v2.171.0: los gastos compartidos de un viaje. Decisión 242 de Mati, D240 punto 17, Roadmap n338.",
     "PayMe NO mueve dinero en Viajes: calcula quién le debe a quién; cada uno transfiere desde su banco y lo marca. Nunca la palabra «saldo».",
     "El front espeja: no calcula balances ni transferencias; las muestra. Claves EXACTAS en cada respuesta; todo importe en centavos enteros.",
+    "2.226.0 · D1158–D1165: destino y moneda del viaje, gastos y balances por moneda en la negociación 14.",
     "2.225.0 · D276, D1137 y D1138: el historial personal se conserva al quitar. En todas las versiones, el detalle, la lista, el resumen y el cupo sólo consideran historia compartida.",
     "La API nunca publica el id interno de una cuenta: cada miembro tiene un id propio del viaje (`miembros[].id`, `mi_miembro_id`)."
   ],
@@ -97,6 +98,22 @@
     "privacidad": "Las ven sólo los miembros activos del viaje. El texto nunca va a un log, al outbox, a OPS, a Estadísticas ni a un aviso (no hay aviso en la campana: el «nuevo» es el punto de la fila). Desde v2.183.0, un JSON mal formado en cualquier ruta se registra como «json_invalido», sin su texto (server.js)."
   },
   "negociaciones": {
+    "viaje_version_14": {
+      "since": "2.226.0",
+      "parametro": "viaje_version=14",
+      "rutas": "Lista, detalle de viaje, detalle de ticket y operaciones que devuelven un viaje o ticket. Cadena exacta una sola vez. Conserva los campos de la 13, puedo_quitar por miembro y dias_antes_en_inicio de la membresía activa.",
+      "catalogo": "contract/viajes-monedas-v1.json: paises es un objeto país → moneda y monedas es la lista admitida. Sólo códigos en mayúsculas. Un importe son centésimos enteros incluso en JPY.",
+      "configuracion": "POST /api/viajes y PATCH /api/viajes/:id aceptan destino_pais (opcional, nullable) y moneda (opcional). Un país elige su moneda y la moneda explícita tiene prioridad. Crear sin ninguno da null y MXN. Quitar el destino conserva la moneda. Mismos permisos y estados del PATCH. Los tickets existentes conservan moneda, importes y selecciones.",
+      "gastos": "POST tickets y gastos y PATCH de corrección de ambos aceptan moneda opcional. En la carga, omitirla da MXN. AF nueva manda la elegida en cada gasto. En corrección se conserva si se omite. Un cambio de moneda por sí solo conserva importes y selecciones. País o moneda fuera de catálogo da 400 validation_error. El hash de creación sólo incluye los campos nuevos presentes.",
+      "viaje": "Agrega destino_pais, moneda y monedas: [{moneda, gasto_del_grupo_cents, mi_balance_cents}], una fila por moneda con gasto compartido, MXN primero y el resto alfabético. Sin gastos compartidos, []. Los campos monetarios anteriores del viaje, de la lista y de los miembros sólo computan MXN. En la lista de Cerrados, monedas[].mi_balance_cents es null, igual que mi_balance_cents.",
+      "tope": "El tope del viaje se aplica por moneda, tanto al cargar como al corregir un gasto.",
+      "estadisticas": "Hasta C388, las visitas y Estadísticas cuentan sólo los tickets en pesos (MXN).",
+      "carga_anteriores": "Con una versión anterior a la 14, cargar un ticket escaneado o un gasto manual en otra moneda da 409 viaje_currency_not_supported.",
+      "miembros": "Cada miembro agrega monedas: [{moneda, balance_cents, pagado_cents}], en el mismo orden. En Cerrados ambos importes son null para los demás.",
+      "tickets": "El detalle y las filas de tickets y sin_repartir agregan moneda. Sus importes pertenecen a esa moneda. Los tickets personales se muestran sólo a su dueño y quedan fuera de los totales compartidos.",
+      "compatibilidad": "En versiones anteriores los tickets fuera de MXN quedan fuera de listas y totales. Detalle, selección, corrección y presentes de uno visible dan 409 viaje_currency_not_supported. Un personal ajeno conserva el 404. Borrar un ticket, revisar duplicados y consultar su foto mantienen las mismas reglas en todas las versiones. Para viajes íntegramente en MXN se conserva cada respuesta anterior.",
+      "cierre": "Hasta C388, GET /cierre y POST /cerrar de un viaje abierto con tickets compartidos fuera de MXN dan 409 {error: viaje_currency_rates_required, monedas: [códigos no MXN únicos en orden alfabético]}. Control bajo lock, con las autorizaciones vigentes. se_cierra_en es null y se omite el cierre automático. Los personales no figuran en monedas ni bloquean el cierre."
+    },
     "viaje_version_13": {
       "since": "2.224.0",
       "parametro": "viaje_version=13",
@@ -242,7 +259,7 @@
   "colores_nota": "v2.174.0 · D255: la paleta fija del color del viaje. Todos con contraste ≥ 4.5:1 contra texto blanco. Se guarda la clave; el front pinta con el hex.",
   "rutas": {
     "GET /api/viajes": {
-      "query": { "estado": "abiertos (por defecto) | cerrados", "viaje_version": "opcional; ver negociaciones.viaje_version_3 a viaje_version_12" },
+      "query": { "estado": "abiertos (por defecto) | cerrados", "viaje_version": "opcional; ver negociaciones.viaje_version_3 a viaje_version_12 y viaje_version_14" },
       "respuestas": {
         "200": {
           "claves": ["contract", "viajes", "counts"],

@@ -3,7 +3,8 @@ import type { DetalleViaje, TipoLugar, ViajeEnLista } from '../../api/viajes';
 import { Icon } from '../../components/Icon';
 import { useIdioma } from '../../i18n/idioma';
 import { navigate } from '../../router';
-import { formatMXN } from '../../utils/format';
+import { balancesVisibles } from './monedaView';
+import { formatMoneda, formatMonedaDicha, formatMXN } from '../../utils/format';
 import { InsigniaDelViaje, useFotosDeViajes } from './InsigniaDelViaje';
 import { etiquetaTipoLugar, parametroDeTicket, type T } from './viajesView';
 import './viajes.css';
@@ -21,9 +22,9 @@ import './inicio.css';
 export type TonoDelMonto = 'a-favor' | 'deuda' | 'cero';
 
 /** El monto de la burbuja: `formatMXN` (centavos sólo si los hay) y, si debes, el signo menos tipográfico (U+2212). */
-export function montoDeLaBurbuja(cents: number): { readonly tono: TonoDelMonto; readonly texto: string } {
-  if (cents < 0) return { tono: 'deuda', texto: `\u2212${formatMXN(-cents)}` };
-  return { tono: cents > 0 ? 'a-favor' : 'cero', texto: formatMXN(cents) };
+export function montoDeLaBurbuja(cents: number, moneda = 'MXN'): { readonly tono: TonoDelMonto; readonly texto: string } {
+  if (cents < 0) return { tono: 'deuda', texto: `\u2212${formatMoneda(-cents, moneda)}` };
+  return { tono: cents > 0 ? 'a-favor' : 'cero', texto: formatMoneda(cents, moneda) };
 }
 
 /**
@@ -85,9 +86,9 @@ function MontoDeLaBurbuja({ tono, texto }: { readonly tono: TonoDelMonto; readon
 }
 
 /** Lo que oye el lector de pantalla: «Holbox, te deben $10,565.68», «Holbox, debes $542», «Holbox, estás al día». */
-export function etiquetaDeLaBurbuja(nombre: string, cents: number, t: T): string {
-  if (cents < 0) return t('{0}, debes {1}', nombre, formatMXN(-cents));
-  if (cents > 0) return t('{0}, te deben {1}', nombre, formatMXN(cents));
+export function etiquetaDeLaBurbuja(nombre: string, cents: number, t: T, formato = formatMXN): string {
+  if (cents < 0) return t('{0}, debes {1}', nombre, formato(-cents));
+  if (cents > 0) return t('{0}, te deben {1}', nombre, formato(cents));
   return t('{0}, estás al día', nombre);
 }
 
@@ -177,7 +178,7 @@ export function ViajesAbiertosVista({ viajes, pendientes = null, fallo, onReinte
   onReintentar: () => void;
   fotoDe?: (viajeId: string) => string | null;
 }) {
-  const { t } = useIdioma();
+  const { t, idioma } = useIdioma();
   if (fallo) {
     return (
       <section className="home-viajes" aria-label={t('Tus viajes abiertos')}>
@@ -200,8 +201,13 @@ export function ViajesAbiertosVista({ viajes, pendientes = null, fallo, onReinte
   return (
     <section className="home-viajes" aria-label={t('Tus viajes abiertos')}>
       {viajes.map((v) => {
-        const cents = v.mi_balance_cents ?? 0;
-        const monto = montoDeLaBurbuja(cents);
+        const balances = balancesVisibles(v);
+        const { cents, moneda } = balances[0]!;
+        const principal = montoDeLaBurbuja(cents, moneda);
+        const monto = balances.length > 1 ? { ...principal, texto: `${principal.texto} +${balances.length - 1}` } : principal;
+        const etiqueta = balances.length === 1 && moneda === 'MXN'
+          ? etiquetaDeLaBurbuja(v.nombre, cents, t)
+          : balances.map(f => etiquetaDeLaBurbuja(v.nombre, f.cents, t, c => formatMonedaDicha(c, f.moneda, idioma))).join('. ');
         return (
           <div key={v.id} className="viaje-grupo">
             {/* D291 · «+ Gasto», opción 2a (`PANTALLA-burbuja-del-viaje.md` §1 bis): unido a la burbuja, a la derecha, en
@@ -212,7 +218,7 @@ export function ViajesAbiertosVista({ viajes, pendientes = null, fallo, onReinte
               <button
                 type="button"
                 className="viaje-burbuja"
-                aria-label={etiquetaDeLaBurbuja(v.nombre, cents, t)}
+                aria-label={etiqueta}
                 onClick={() => navigate('viaje', v.id)}
               >
                 <InsigniaDelViaje nombre={v.nombre} color={v.color} foto={v.has_photo ? fotoDe(v.id) : null} burbuja />

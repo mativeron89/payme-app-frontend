@@ -42,6 +42,7 @@ const ENCENDIDA = {
 const VIAJE = '0e000000-0000-4000-8000-000000000001';
 const TICKET = '0e000000-0000-4000-8000-0000000000t1';
 const ticket = {
+  moneda: 'MXN',
   id: TICKET, lugar: 'Mariscos', tipo_lugar: 'restaurante', fecha_ticket: null, hora_ticket: null, cargado_en: null, forma: 'consumo',
   monto_cents: 5000, pagado_por: 'm1', pagaste_tu: true, pagadores: [{ miembro_id: 'm1', monto_cents: 5000 }],
   items: [{ id: 'i', name: 'Ceviche', price_cents: 5000, quantity: 1, line_cents: 5000, remaining_bps: 10000, my_bps: 0, my_amount_cents: 0 }],
@@ -132,7 +133,7 @@ describe('D484 · con la foto Y las varias fotos encendidas', () => {
   it('el ticket y el detalle de un viaje negocian la v2', async () => {
     respuesta = () => json({ contract: CONTRATO_VIAJES, ticket: { ...ticket, ticket_image: { thumb: true, full: true, pages: 2 } } });
     const t = await api.getTicketDeViaje(VIAJE, TICKET);
-    expect(pedidos[0]!.url.search).toBe('?viaje_version=11&ticket_image_version=2');
+    expect(pedidos[0]!.url.search).toBe('?viaje_version=14&ticket_image_version=2');
     expect(t.ticket_image).toEqual({ thumb: true, full: true, pages: 2 });
     respuesta = () => json({ contract: CONTRATO_VIAJES, ticket: { ...ticket, ticket_image: { thumb: true, full: true } } });
     await expect(api.getTicketDeViaje(VIAJE, TICKET)).rejects.toThrow();

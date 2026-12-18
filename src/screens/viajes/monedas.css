@@ -1,0 +1,37 @@
+.vjm-opcion, .vjm-atajos button {
+  min-height: 48px;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  background: transparent;
+  cursor: pointer;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.vjm-opcion {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+}
+.vjm-opcion strong { color: var(--link); text-align: right; }
+.vjm-opcion small { display: block; color: var(--text-muted); }
+.vjm-opcion:disabled { opacity: .6; }
+.vjm-moneda, .vjm-atajos button {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 12px;
+  background: var(--surface);
+}
+.vjm-moneda { margin: 10px 0; }
+.sheet.vjm-hoja { display: flex; flex-direction: column; max-height: 85dvh; overflow: hidden; }
+.vjm-hoja .vjc-input { width: 100%; flex: none; font-size: 16px; }
+.vjm-opciones { overflow-y: auto; overscroll-behavior: contain; }
+.vjm-opciones h3 { font-size: 14px; color: var(--text-muted); margin: 16px 0 8px; }
+.vjm-atajos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.vjm-atajos button { font-weight: 600; background: var(--teal-l); }
+.vjm-opcion[aria-pressed="true"] { font-weight: 700; }

@@ -102,3 +102,18 @@ export function relTime(
 export function fold(s: string): string {
   return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
+
+/** El código identifica sin ambigüedad las monedas que comparten el signo de pesos. */
+export function formatMoneda(cents: number, moneda: string): string {
+  if (moneda === 'MXN') return formatMXN(cents);
+  const prefijo = moneda === 'EUR' ? '€' : moneda === 'GBP' ? '£' : moneda + '\u00a0';
+  return (cents < 0 ? '−' : '') + prefijo + formatMXN(Math.abs(cents)).slice(1);
+}
+
+export function formatMonedaDicha(cents: number, moneda: string, idioma: string): string {
+  const decimales = cents % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat(idioma, {
+    style: 'currency', currency: moneda, currencyDisplay: 'name',
+    minimumFractionDigits: decimales, maximumFractionDigits: decimales,
+  }).format(cents / 100);
+}

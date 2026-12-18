@@ -1,3 +1,4 @@
+import { olvidarLoDeViajes } from '../../api/ultimoVisto';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, newIdempotencyKey } from '../../api';
 import type { OcrResponse } from '../../api/types';
@@ -18,7 +19,8 @@ import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/ui';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
-import { formatMXN } from '../../utils/format';
+import { SelectorDeMoneda } from './SelectorDeMoneda';
+import { formatMoneda } from '../../utils/format';
 import { primerNombre } from '../../utils/identity';
 import {
   avisoDeQuienPago,
@@ -80,6 +82,7 @@ export function TicketNuevoScreen({ viajeId }: { viajeId: string }) {
   const { session } = useAuth();
   // Lo escaneado se lee una vez: una recarga lo pierde a propósito.
   const [ocr] = useState<OcrResponse | null>(() => ticketEscaneadoDe(viajeId));
+  const [monedaElegida, setMoneda] = useState<string | null>(null);
   const [viaje, setViaje] = useState<DetalleViaje | null>(null);
   const [fase, setFase] = useState<Fase>({ tipo: 'cargando' });
   const [tipo, setTipo] = useState<TipoLugar>('restaurante');
@@ -108,6 +111,11 @@ export function TicketNuevoScreen({ viajeId }: { viajeId: string }) {
 
   const cargar = useCallback(() => {
     setFase({ tipo: 'cargando' });
+    if (ocr && !ocr.items.length) {
+      olvidarTicketEscaneado();
+      replaceRoute('viaje-gasto', viajeId);
+      return;
+    }
     const leerViaje = api.getViaje(viajeId);
     if (!ocr || !ocr.receipt) {
       leerViaje.then((v) => { if (vivo.current) setViaje(v); }, () => undefined);
@@ -141,6 +149,8 @@ export function TicketNuevoScreen({ viajeId }: { viajeId: string }) {
   };
   const volverAlViaje = () => goBack('viaje', viajeId);
 
+  const moneda = monedaElegida ?? viaje?.moneda ?? 'MXN';
+
   async function compartir() {
     if (!ocr || enviando) return;
     // D255-6 · D263 · `pagado_por` sólo si pagó otro, `pagadores` si fueron varios; entran en la llave (otros
@@ -149,7 +159,7 @@ export function TicketNuevoScreen({ viajeId }: { viajeId: string }) {
     const reparto = repartoDeQuienPago(quienPago, opciones, totalDelEscaneo(ocr).total_cents);
     if (!reparto.valido) return;
     // D276-2 · quiénes estuvieron, SIEMPRE: va lo que se ve (plan OK del Bibliotecario). Entran en la llave.
-    const pedido = { ...conQuienPago(pedidoDeCarga(ocr, forma, tipo), reparto), presentes: idsPresentes(candidatos, ausentes) };
+    const pedido = { moneda, ...conQuienPago(pedidoDeCarga(ocr, forma, tipo), reparto), presentes: idsPresentes(candidatos, ausentes) };
     llave.current = llaveParaPedido(llave.current, pedido, newIdempotencyKey);
     setEnviando(true);
     try {
@@ -158,6 +168,7 @@ export function TicketNuevoScreen({ viajeId }: { viajeId: string }) {
         if (vivo.current) mostrarDuplicado(r.ya_cargado, r.ticket.id, r.ticket);
         return;
       }
+      olvidarLoDeViajes();
       olvidarTicketEscaneado();
       if (r.ticket.personal) {
         // D276-3 · es todo mío: no hay nada que elegir.
@@ -200,6 +211,7 @@ export function TicketNuevoScreen({ viajeId }: { viajeId: string }) {
       <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={volverAlViaje} />
       {fase.tipo === 'nuevo' && ocr && viaje ? (
         <TicketNuevoVista
+          moneda={moneda} delViaje={viaje.moneda} onMoneda={setMoneda}
           viajeNombre={viaje.nombre}
           opciones={opciones}
           quienPago={quienPago}
@@ -373,7 +385,7 @@ export function DuplicadoVista({ viajeNombre, miMiembroId, miembros, dup, ticket
                 <span className="vjt-sub">{subtituloDelTicket(ticket, miembros, idioma, t, false)}</span>
               </span>
               {/* D278-2 · el total impreso. */}
-              <span className="vjt-monto">{formatMXN(ticket.total_cents)}</span>
+              <span className="vjt-monto">{formatMoneda(ticket.total_cents, ticket.moneda)}</span>
             </div>
           )}
           <button type="button" className="btn btn-navy" onClick={onElegir}>{t('Elegir lo que consumí')}</button>
@@ -427,8 +439,12 @@ export function ListaDePresentes({ candidatos, ausentes, onAlternar, deshabilita
 
 /** 1h · el ticket recién escaneado, cómo se divide y quiénes estuvieron (D276: en las tres formas). */
 export function TicketNuevoVista({
+  moneda = 'MXN', delViaje = 'MXN', onMoneda,
   viajeNombre, opciones, quienPago, onQuienPago, ocr, tipo, forma, candidatos, ausentes, enviando, onTipo, onForma, onPresente, onCompartir,
 }: {
+  moneda?: string;
+  delViaje?: string;
+  onMoneda?: (codigo: string) => void;
   viajeNombre: string;
   /** D255-6 · D263 · «¿Quién pagó?». */
   opciones: readonly OpcionDeQuienPago[];
@@ -452,7 +468,7 @@ export function TicketNuevoVista({
   const escaneo = totalDelEscaneo(ocr);
   const total = escaneo.total_cents;
   const reparto = repartoDeQuienPago(quienPago, opciones, total);
-  const aviso = avisoDeQuienPago(reparto, total, t);
+  const aviso = avisoDeQuienPago(reparto, total, t, moneda);
   const personal = esGastoPersonal(candidatos, ausentes, reparto.pagadores);
   return (
     <>
@@ -465,13 +481,14 @@ export function TicketNuevoVista({
               <span className="vjt-lugar">{ocr.merchant?.name ?? etiquetaTipoLugar(tipo, t)}</span>
               {fecha && <span className="vjt-sub">{fecha}</span>}
             </span>
-            <span className="vjt-monto vjt-monto--grande">{formatMXN(total)}</span>
+            <span className="vjt-monto vjt-monto--grande">{formatMoneda(total, moneda)}</span>
           </div>
           {/* D278-2 · D284 · con servicio, descuentos o IVA aparte, cómo se llega al total. */}
-          <FilasDelTotal filas={filasDelTotal(escaneo)} />
+          {onMoneda && <SelectorDeMoneda moneda={moneda} delViaje={delViaje} enviando={enviando} cambiar={onMoneda} />}
+          <FilasDelTotal moneda={moneda} filas={filasDelTotal(escaneo)} />
           <hr className="vjt-div" />
           {/* D255-6 · reemplaza «quien escanea primero pagó» (D240-17): quien carga elige quién pagó. */}
-          <SelectorDeQuienPago opciones={opciones} elegido={quienPago} total={total} onCambio={onQuienPago} deshabilitado={enviando} />
+          <SelectorDeQuienPago moneda={moneda} opciones={opciones} elegido={quienPago} total={total} onCambio={onQuienPago} deshabilitado={enviando} />
           {/* Con varios, la parte de cada uno ya está a la vista. */}
           {reparto.pagadores.length === 1 && <p className="vjt-texto">{t('El pago completo queda a nombre de quien pagó.')}</p>}
           <h2 id="vjt-tipo-lugar" className="vjt-rotulo">{t('Tipo de lugar')}</h2>

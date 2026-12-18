@@ -20,10 +20,9 @@ import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/ui';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
-import { formatMXN } from '../../utils/format';
+import { formatMoneda } from '../../utils/format';
 import { primerNombre } from '../../utils/identity';
 import { bpsLabel } from '../mesaItemsView';
-import { montoDeDescuento } from '../desgloseDelTicket';
 import { etiquetaPorcion } from '../queConsumisteView';
 import { CorregirTicketVista } from './CorregirTicket';
 import { FilasDelTotal } from './FilasDelTotal';
@@ -265,7 +264,8 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
         toast(t('El total cambió: escribe cuánto pagó cada uno.'), { sobreLaBarra: true });
         cargar(true);
       } else if (e.tipo === 'monto_invalido') {
-        toast(t('El total tiene que ser mayor que $0 y de hasta $1,000,000.'), { sobreLaBarra: true });
+        const moneda = pedido.moneda ?? ticket.moneda;
+        toast(t('El total tiene que ser mayor que {0} y de hasta {1}.', formatMoneda(0, moneda), formatMoneda(100_000_000, moneda)), { sobreLaBarra: true });
       } else if (e.tipo === 'tope_del_viaje') {
         toast(t('Con este cambio el viaje pasaría su tope de gastos. Revisa los montos.'), { sobreLaBarra: true });
       } else {
@@ -289,6 +289,7 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
       />
       {enCorreccion ? (
         <CorregirTicketVista
+          delViaje={viaje.moneda}
           key={ticket.id}
           ticket={ticket}
           origen={origen}
@@ -523,17 +524,17 @@ function Totales({ ticket }: { ticket: TicketDelViaje }) {
   const filas = filasDelTotal(ticket);
   return (
     <section className="vj-card vjt-totales">
-      <FilasDelTotal filas={filas} />
+      <FilasDelTotal moneda={ticket.moneda} filas={filas} />
       <div className="vjt-total-fila">
         <span className="vjt-total-rotulo">{t('Total del ticket')}</span>
-        <span className="vjt-total-monto">{formatMXN(ticket.total_cents)}</span>
+        <span className="vjt-total-monto">{formatMoneda(ticket.total_cents, ticket.moneda)}</span>
       </div>
       <hr className="vjt-div" />
       <div className="vjt-total-fila vjt-total-fila--toca">
         <span className="vjt-total-rotulo">{t('Te toca')}</span>
-        <span className="vjt-total-monto">{formatMXN(ticket.te_toca_cents)}</span>
+        <span className="vjt-total-monto">{formatMoneda(ticket.te_toca_cents, ticket.moneda)}</span>
       </div>
-      {ticket.descuentos_cents > 0 && <p className="vjt-toca-detalle">{t('Este ticket tiene un descuento de {0} que se reparte entre todos.', formatMXN(ticket.descuentos_cents))}</p>}
+      {ticket.descuentos_cents > 0 && <p className="vjt-toca-detalle">{t('Este ticket tiene un descuento de {0} que se reparte entre todos.', formatMoneda(ticket.descuentos_cents, ticket.moneda))}</p>}
       {filas.length > 0 && <p className="vjt-toca-detalle">{detalleDeTeToca(ticket, t)}</p>}
     </section>
   );
@@ -542,8 +543,8 @@ function Totales({ ticket }: { ticket: TicketDelViaje }) {
 /** D278-2 · «Tus platos $X · Tu parte del resto $Y»: el resto (servicio, IVA y descuentos) puede ser negativo. */
 function detalleDeTeToca(ticket: TicketDelViaje, t: T): string {
   const resto = ticket.te_toca_cents - ticket.te_toca_platos_cents;
-  return t('Tus platos {0} · Tu parte del resto {1}', formatMXN(ticket.te_toca_platos_cents),
-    resto < 0 ? montoDeDescuento(-resto) : formatMXN(resto));
+  return t('Tus platos {0} · Tu parte del resto {1}', formatMoneda(ticket.te_toca_platos_cents, ticket.moneda),
+    resto < 0 ? '−' + formatMoneda(-resto, ticket.moneda) : formatMoneda(resto, ticket.moneda));
 }
 
 /** D263 · con varios, quiénes pagaron y cuánto cada uno. Con uno solo, ya lo dice la línea de arriba. */
@@ -557,7 +558,7 @@ function QuienesPagaron({ ticket, miembros }: { ticket: TicketDelViaje; miembros
         {pagadoresDelTicket(ticket, miembros, t).map((p) => (
           <li key={p.clave} className="vjt-total-fila">
             <span className="vjt-pagador">{p.nombre}</span>
-            <span className="vjt-total-monto">{formatMXN(p.monto_cents)}</span>
+            <span className="vjt-total-monto">{formatMoneda(p.monto_cents, ticket.moneda)}</span>
           </li>
         ))}
       </ul>
@@ -663,7 +664,7 @@ function ConsumoVista(props: TicketVistaProps) {
             <span className="vjt-crece">
               <span className="vjt-pie-rotulo">{t('Elegiste')}</span>
             </span>
-            <span className="vjt-monto vjt-monto--grande">{formatMXN(ticket.te_toca_platos_cents)}</span>
+            <span className="vjt-monto vjt-monto--grande">{formatMoneda(ticket.te_toca_platos_cents, ticket.moneda)}</span>
           </div>
         </div>
       )}
@@ -673,9 +674,9 @@ function ConsumoVista(props: TicketVistaProps) {
             <span className="vjt-crece">
               <span className="vjt-pie-rotulo">{t('Te toca')}</span>
               {/* D278-2 · el total impreso. */}
-              <span className="vjt-sub">{t('Total del ticket {0}', formatMXN(ticket.total_cents))}</span>
+              <span className="vjt-sub">{t('Total del ticket {0}', formatMoneda(ticket.total_cents, ticket.moneda))}</span>
             </span>
-            <span className="vjt-monto vjt-monto--grande">{formatMXN(teTocaConSeleccion(ticket, seleccion))}</span>
+            <span className="vjt-monto vjt-monto--grande">{formatMoneda(teTocaConSeleccion(ticket, seleccion), ticket.moneda)}</span>
           </div>
           <button
             type="button"
@@ -739,7 +740,7 @@ function LoQueElegisteDelViaje({ ticket, viajeId }: Pick<TicketVistaProps, 'tick
                 {f.cantidad && <span className="eleccion-fila-cant">{f.cantidad} </span>}
                 {f.nombre}
               </span>
-              <span className="eleccion-fila-monto">{formatMXN(f.montoCents)}</span>
+              <span className="eleccion-fila-monto">{formatMoneda(f.montoCents, ticket.moneda)}</span>
             </li>
           ))}
         </ul>
@@ -840,7 +841,7 @@ function ListaParaElegir({ ticket, viajeId, seleccion, abierto, guardando, onTom
                 ) : (
                   <span className="qc-pildora qc-pildora--fija">{etiqueta}</span>
                 )}
-                <span className="qc-parte">{formatMXN(montoDelPlato(i, bps))}</span>
+                <span className="qc-parte">{formatMoneda(montoDelPlato(i, bps), ticket.moneda)}</span>
               </div>
             </div>
           );
@@ -858,7 +859,7 @@ function ListaParaElegir({ ticket, viajeId, seleccion, abierto, guardando, onTom
                   {titulo('qc-nombre qc-nombre--otro')}
                   <span className="qc-etiqueta">{tag}</span>
                 </span>
-                <span className="qc-precio qc-precio--otro">{formatMXN(i.line_cents)}</span>
+                <span className="qc-precio qc-precio--otro">{formatMoneda(i.line_cents, ticket.moneda)}</span>
               </div>
             </div>
           );
@@ -870,7 +871,7 @@ function ListaParaElegir({ ticket, viajeId, seleccion, abierto, guardando, onTom
             <span className="qc-circulo" aria-hidden="true" />
             {titulo('qc-nombre')}
             {queda && <span className="qc-pildora qc-pildora--queda">{queda}</span>}
-            <span className="qc-precio">{formatMXN(i.line_cents)}</span>
+            <span className="qc-precio">{formatMoneda(i.line_cents, ticket.moneda)}</span>
           </>
         );
         return (
@@ -932,7 +933,7 @@ function FotoDelTicketDelViaje({ session, viajeId, ticket, miembros }: {
             origen,
             foto: ticket.ticket_image,
             titulo: lugar,
-            monto: formatMXN(ticket.total_cents),
+            monto: formatMoneda(ticket.total_cents, ticket.moneda),
             detalle: [subtituloDelTicket(ticket, miembros, idioma, t)],
           }]}
           indiceInicial={0}
