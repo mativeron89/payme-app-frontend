@@ -19,7 +19,7 @@ afterEach(() => {
 it('cada contenedor inferior tiene exactamente una manija común como primer hijo', () => {
   const nombres = ['DiagnosticoPantalla', 'GuiaAgregarAInicio', 'HojaDeDecision', 'HojaDeLaMesa',
     'InformacionDeAmigo', 'AvisosScreen', 'MesaDetailView', 'MesasScreen', 'SocialScreen',
-    'HojaParaQueViaje', 'NotasScreen', 'ViajeScreen'];
+    'HojaParaQueViaje', 'NotasScreen', 'SelectorDeMoneda', 'ViajeScreen'];
   const hojas = execFileSync('git', ['ls-files', 'src/**/*.tsx'], { encoding: 'utf8' }).trim().split('\n')
     .filter(p => !p.endsWith('.test.tsx'))
     .map(p => ({ nombre: basename(p, '.tsx'), codigo: readFileSync(p, 'utf8') }))

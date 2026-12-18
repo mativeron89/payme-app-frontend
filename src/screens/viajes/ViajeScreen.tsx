@@ -853,6 +853,8 @@ function Balances({ viaje }: { viaje: DetalleViaje }) {
   </>;
 }
 
+const monedasConSimbolo = ['MXN', 'EUR', 'GBP'];
+
 export function MontoDeBalance({ cents, moneda = 'MXN', secundario }: { cents: number; moneda?: string; secundario?: boolean }) {
   const { t, idioma } = useIdioma();
   const tono = cents > 0 ? 'a-favor' : cents < 0 ? 'deuda' : 'cero';
@@ -861,7 +863,7 @@ export function MontoDeBalance({ cents, moneda = 'MXN', secundario }: { cents: n
   return (
     <p data-guia="mi-balance" className={`vjv-monto vjv-monto-${tono}`}
       data-secundario={secundario || undefined} data-largo={visible.length > 11 || undefined}>
-      {secundario && ['MXN', 'EUR', 'GBP'].includes(moneda) && <span className="vjv-codigo" aria-hidden="true">{moneda}</span>}
+      {secundario && monedasConSimbolo.includes(moneda) && <span className="vjv-codigo" aria-hidden="true">{moneda}</span>}
       <span aria-hidden="true">{visible}</span>
       <span className="vj-oculto">{dicho}</span>
     </p>
