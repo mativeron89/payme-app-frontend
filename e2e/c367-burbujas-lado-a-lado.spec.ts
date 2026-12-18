@@ -10,20 +10,16 @@ async function medir(page: Page) {
   return page.evaluate(() => {
     const caja = (el: Element) => {
       const { left, right, top, bottom, width, height } = el.getBoundingClientRect();
-      // C381 verifica el hundimiento. Para comparar la fila descontamos sólo
-      // su traslación vertical, incluso a mitad de la transición de lectura.
-      const transform = el.matches('.unirse-burbuja') ? getComputedStyle(el).transform : 'none';
-      const dy = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
-      return { left, right, top: top - dy, bottom: bottom - dy, width, height };
+      return { left, right, top, bottom, width, height };
     };
     const tarjeta = caja(document.querySelector('.mounted-card')!);
-    const burbujas = Array.from(document.querySelectorAll('.unirse-burbuja'), caja);
+    const burbujas = Array.from(document.querySelectorAll('.home-accesos-mesa > .launch'), caja);
     const doc = document.documentElement;
     return { tarjeta, burbujas, ancho: doc.clientWidth, contenido: doc.scrollWidth };
   });
 }
 
-async function verificarFormato(page: Page, columna: boolean) {
+async function verificarFormato(page: Page, desplegado: boolean) {
   const { tarjeta, burbujas, ancho, contenido } = await medir(page);
   expect(burbujas).toHaveLength(2);
   const [codigo, qr] = burbujas;
@@ -36,14 +32,17 @@ async function verificarFormato(page: Page, columna: boolean) {
   // individual aun cuando las dos burbujas se achiquen por igual.
   expect(Math.abs(codigo.left - tarjeta.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(qr.right - tarjeta.right)).toBeLessThanOrEqual(1);
-  if (columna) {
-    expect(qr.top).toBeGreaterThan(codigo.bottom);
-    for (const caja of burbujas) expect(Math.abs(caja.width - tarjeta.width)).toBeLessThanOrEqual(1);
-  } else {
-    expect(qr.left).toBeGreaterThan(codigo.right);
-    expect(Math.abs(qr.top - codigo.top)).toBeLessThanOrEqual(1);
-    expect(Math.abs(qr.width - codigo.width)).toBeLessThanOrEqual(1);
-    expect(Math.abs(qr.height - codigo.height)).toBeLessThanOrEqual(1);
+  expect(qr.left - codigo.right).toBe(1);
+  expect(qr.top).toBe(codigo.top);
+  expect(qr.width).toBe(codigo.width);
+  expect(qr.height).toBe(codigo.height);
+  const cuerpo = page.locator('.home-accesos-mesa > .unirse-cuerpo:visible');
+  await expect(cuerpo).toHaveCount(desplegado ? 1 : 0);
+  if (desplegado) {
+    const rect = (await cuerpo.boundingBox())!;
+    expect(rect.y).toBe(codigo.bottom);
+    expect(rect.x).toBe(tarjeta.left);
+    expect(rect.width).toBe(tarjeta.width);
   }
 }
 
@@ -106,7 +105,7 @@ for (const [width, height] of [[320, 568], [360, 800], [375, 812], [390, 844]]) 
         await expect(page.locator('.unirse-input')).toBeHidden();
         await verificarFormato(page, false);
       });
-      await test.step('el error del QR apila los accesos hasta la próxima lectura', async () => {
+      await test.step('el error del QR ocupa la fila inferior hasta la próxima lectura', async () => {
         await qr.click();
         const camara = page.locator('input[data-camara]');
         await camara.setInputFiles({ name: 'ilegible.png', mimeType: 'image/png', buffer: Buffer.from('ilegible') });
@@ -122,7 +121,7 @@ for (const [width, height] of [[320, 568], [360, 800], [375, 812], [390, 844]]) 
         try {
           await page.locator('.escanear-qr .btn-secondary').click();
           await camara.setInputFiles({ name: 'sin-qr.png', mimeType: 'image/png', buffer: Buffer.from(sinQr, 'base64') });
-          await expect(page.locator('.escanear-qr .unirse-cabecera')).toBeDisabled();
+          await expect(page.locator('.unirse-qr')).toBeDisabled();
           await expect(error).toBeHidden();
           await verificarFormato(page, false);
         } finally { liberar(); }

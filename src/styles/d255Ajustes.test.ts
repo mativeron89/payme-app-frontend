@@ -70,14 +70,14 @@ describe('🔴 D255 · los ajustes de CSS', () => {
     expect(efectivo(regla(VIAJE, '.vjv-pie-abierto'), 'margin-top')).toBe('auto');
     expect(efectivo(regla(VIAJE, '.has-appbar .scroll.vjv-scroll-abierto'), 'padding-bottom'))
       .toBe('calc(56px + var(--appbar-pie) + 26px + var(--sp-3))');
-    const cerrar = regla(VIAJE, '.vjv-cerrar');
+    const cerrar = regla(VIAJE, '.vjv-pie-abierto .vjv-cerrar');
     expect(efectivo(cerrar, 'background')).toBe('var(--red-l)');
     expect(efectivo(cerrar, 'color')).toBe('var(--danger)');
   });
 });
 
 it('D1168 · el relieve se limita al pie de Configuración', () => {
-  for (const selector of ['.vjv-cerrar', '.vjv-pie-abierto .vjv-salir']) {
+  for (const selector of ['.vjv-pie-abierto .vjv-cerrar', '.vjv-pie-abierto .vjv-salir']) {
     expect(efectivo(regla(VIAJE, selector), 'box-shadow')).toContain('0 3px 0');
     expect(efectivo(regla(VIAJE, selector + ':active'), 'transform')).toBe('translateY(2px)');
   }

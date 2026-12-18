@@ -10,14 +10,15 @@ for (const idioma of ['es', 'en']) {
     }
     const pago = page.getByRole('tab', { name: idioma === 'es' ? 'Pago' : 'Pay', exact: true });
     await expect(pago).toHaveAttribute('aria-selected', 'true');
-    const botones = page.locator('.mounted-card .home-accesos-mesa > .unirse-burbuja');
+    const botones = page.locator('.mounted-card .launch-pair.home-accesos-mesa > .launch');
     await expect(botones).toHaveCount(2);
     await expect(page.locator('.mounted-card .home-tab-panel').getByRole('button')).toHaveCount(2);
-    await expect(page.locator('.unirse-burbuja')).toHaveCount(2);
+    await expect(page.locator('.unirse-cabecera')).toHaveCount(2);
     await expect(botones.locator('.launch-label')).toHaveText(idioma === 'es'
       ? ['Unirme con código', 'Unirme con QR'] : ['Join with a code', 'Join with QR']);
-    for (const opcion of await botones.all()) await expect(opcion).toHaveCSS('box-shadow', /0px 3px 0px 0px/);
+    for (const opcion of await botones.all()) await expect(opcion).toHaveCSS('box-shadow', 'none');
     await page.getByRole('tab').nth(1).click();
-    await expect(page.locator('.unirse-burbuja')).toHaveCount(0);
+    await expect(botones).toHaveCount(2);
+    for (const opcion of await botones.all()) await expect(opcion).toBeHidden();
   });
 }

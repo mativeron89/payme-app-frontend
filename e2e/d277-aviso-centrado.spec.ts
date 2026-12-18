@@ -122,7 +122,7 @@ for (const ancho of [375, 390]) {
             expect(libreArriba).toBeGreaterThan(AIRE);
           } else if (caso.viajes) {
             expect(await page.locator('.scroll').first().evaluate(el => el.scrollTop)).toBe(0);
-            const [codigo, qr] = await page.locator('.unirse-burbuja').evaluateAll(accesos =>
+            const [codigo, qr] = await page.locator('.home-accesos-mesa > .launch').evaluateAll(accesos =>
               accesos.map(el => el.getBoundingClientRect().bottom));
             expect(Math.abs(codigo - qr), 'borde inferior común de las dos burbujas').toBeLessThanOrEqual(1);
             expect(m.aviso.arriba - Math.max(codigo, qr)).toBeGreaterThanOrEqual(AIRE);

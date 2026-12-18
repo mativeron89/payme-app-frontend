@@ -116,7 +116,8 @@ test.describe('los accesos de las pestañas de Inicio llegan a su pantalla', () 
     const asociadas = page.locator('.home-tab-panel-empty');
     await expect(asociadas.getByText('Todavía no está disponible', { exact: true })).toBeVisible();
     const accesos = page.locator('.home-accesos-mesa');
-    await expect(accesos).toHaveCount(0);
+    await expect(accesos).toHaveCount(1);
+    await expect(accesos).toBeHidden();
     // D326: la guía vive fuera del panel; Asociadas sigue sin accesos propios.
     await expect(asociadas.getByRole('button')).toHaveCount(0);
   });

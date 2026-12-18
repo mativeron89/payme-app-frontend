@@ -15,7 +15,7 @@ async function sinDesborde(page: Page) {
   const medidas = await page.evaluate(() => ({
     pagina: document.documentElement.scrollWidth,
     ancho: innerWidth,
-    borde: document.querySelector('.unirse-burbuja.unirse')!.getBoundingClientRect().right,
+    borde: document.querySelector('.home-accesos-mesa')!.getBoundingClientRect().right,
     ultimaCelda: document.querySelector('.unirse-celda:last-of-type')?.getBoundingClientRect().right ?? 0,
   }));
   expect(medidas.pagina).toBeLessThanOrEqual(medidas.ancho);
@@ -32,17 +32,17 @@ async function medirFormato(burbuja: Locator) {
       ancho: el.closest('.home-accesos-mesa')!.getBoundingClientRect().width, otroAncho: otra.width, x: caja.left, otraX: otra.left,
       aire: caja.top - otra.top, radio: getComputedStyle(el).borderRadius,
       sombra: getComputedStyle(el).boxShadow, sombraTarjeta: getComputedStyle(tarjeta).boxShadow,
-      alto: el.querySelector('button')!.getBoundingClientRect().height,
+      alto: caja.height,
       aireInvitacion: invitacion ? invitacion.getBoundingClientRect().top - caja.bottom : null,
       antesDeMesa: !!(el.compareDocumentPosition(document.querySelector('[aria-label="Tu mesa abierta"], [aria-label="Your open table"]')!) & Node.DOCUMENT_POSITION_FOLLOWING),
     };
   });
   expect(Math.abs(m.ancho - m.otroAncho)).toBeLessThanOrEqual(1);
   expect(Math.abs(m.x - m.otraX)).toBeLessThanOrEqual(1);
-  expect(Math.abs(m.aire - 8)).toBeLessThanOrEqual(1);
-  expect(m.radio).toBe('22px');
+  expect(Math.abs(m.aire)).toBeLessThanOrEqual(1);
+  expect(m.radio).toBe('0px');
   expect(m.sombraTarjeta).toBe('rgba(16, 30, 59, 0.1) 0px 4px 16px 0px');
-  expect(m.sombra).toBe(`rgb(203, 213, 225) 0px 3px 0px 0px, ${m.sombraTarjeta}`);
+  expect(m.sombra).toBe('none');
   expect(m.alto).toBeGreaterThanOrEqual(84);
   expect(m.antesDeMesa).toBe(true);
   expect(m.aireInvitacion).toBeGreaterThanOrEqual(16);
@@ -67,7 +67,8 @@ for (const ancho of [375, 390]) {
         for (const [i, pestaña] of textos.pestañas.entries()) {
           await page.getByRole('tab', { name: pestaña, exact: true }).click();
           if (i > 0) {
-            await expect(page.locator('.home-accesos-mesa')).toHaveCount(0);
+            await expect(page.locator('.home-accesos-mesa')).toHaveCount(1);
+            await expect(page.locator('.home-accesos-mesa')).toBeHidden();
             await expect(boton).toHaveCount(0);
             await page.getByRole('tab', { name: textos.pestañas[0], exact: true }).click();
           }
@@ -76,7 +77,7 @@ for (const ancho of [375, 390]) {
           await expect(boton.locator('.launch-label')).toHaveText(textos.unirme);
           await expect(boton.locator('.launch-ico svg path')).toHaveCount(4);
           await expect(page.locator('section[aria-label="Te invitaron"], section[aria-label="You\'ve been invited"]')).toBeVisible();
-          await medirFormato(page.locator('.unirse-burbuja.unirse'));
+          await medirFormato(page.locator('.launch.unirse'));
           await sinDesborde(page);
           await captura(page, `${ancho}-${idioma}-inicio-${i}-cerrada`);
           await boton.click();
@@ -109,7 +110,8 @@ for (const ancho of [375, 390]) {
         for (const lista of await listas.all()) {
           await lista.click();
           await expect(page.locator('.vj-inicio-lista')).toBeVisible();
-          await expect(page.locator('.unirse-burbuja')).toHaveCount(0);
+          await expect(page.locator('.home-accesos-mesa > .launch')).toHaveCount(2);
+          await expect(page.locator('.home-accesos-mesa')).toBeHidden();
           await lista.click();
         }
         await page.getByRole('tab', { name: idiomas[idioma].pestañas[0], exact: true }).click();
@@ -192,7 +194,7 @@ test('meses con teclado, recuerdo al volver, reinicio al recargar y movimiento r
   await expect(panel).toBeHidden();
   await segundo.press('Space');
   await irEnLaApp(page, '/home');
-  await expect(page.locator('.unirse-burbuja.unirse')).toBeVisible();
+  await expect(page.locator('.launch.unirse')).toBeVisible();
   await irEnLaApp(page, '/mesas');
   await expect(primero).toHaveAttribute('aria-expanded', 'false');
   await expect(segundo).toHaveAttribute('aria-expanded', 'true');
@@ -247,7 +249,7 @@ test('vaciar la cuenta reinicia sólo al mes más reciente, en Mesas y al volver
   });
   await expect.poll(estados).toEqual(iniciales);
   await irEnLaApp(page, '/home');
-  await expect(page.locator('.unirse-burbuja.unirse')).toBeVisible();
+  await expect(page.locator('.launch.unirse')).toBeVisible();
   await irEnLaApp(page, '/mesas');
   await expect.poll(estados).toEqual(iniciales);
 });

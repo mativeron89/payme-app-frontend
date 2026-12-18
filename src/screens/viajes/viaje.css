@@ -830,7 +830,7 @@
   gap: var(--sp-2);
 }
 /* «Cerrar viaje», burbuja rojo clarito (Mati, D255-8). D1168 · labio derivado del mismo rojo para distinguir el cierre de la salida. */
-.vjv-cerrar {
+.vjv-pie-abierto .vjv-cerrar {
   width: 100%;
   min-height: 52px;
   --labio-cierre: color-mix(in srgb, var(--danger) 25%, var(--red-l));
@@ -854,7 +854,7 @@
   box-shadow: 0 3px 0 var(--gray-b), var(--sh-mounted);
 }
 .vjv-pie-abierto :is(.vjv-cerrar, .vjv-salir) { -webkit-tap-highlight-color: transparent; }
-.vjv-cerrar:active {
+.vjv-pie-abierto .vjv-cerrar:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--labio-cierre), var(--sh-1);
 }

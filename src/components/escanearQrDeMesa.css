@@ -1,62 +1,47 @@
-/* El aviso comparte la tipografía y los colores de Unirme con código. */
-.escanear-qr .escanear-qr-aviso {
-  margin: 0 0 var(--sp-2);
+/* D1172 · las acciones conservan la fila de Inicio al abrir cualquiera de los paneles. */
+.home-accesos-mesa[hidden] {
+  display: none;
 }
 
-.home-accesos-mesa {
-  --burbuja-labio: var(--gray-b);
+.launch-pair.home-accesos-mesa:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
-  /* D1171 · la tarjeta de pestañas ya aporta el margen lateral. */
-  margin: 0;
-  padding-block: var(--sp-2);
+  column-gap: 1px;
+  grid-template-rows: minmax(116px, auto);
 }
 
-.home-accesos-mesa > .unirse-burbuja {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  border: 1px solid var(--border);
-  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
-  box-shadow: 0 3px 0 var(--burbuja-labio), var(--sh-mounted);
-  -webkit-tap-highlight-color: transparent;
+.home-accesos-mesa > .launch {
+  grid-row: 1;
 }
 
-.home-accesos-mesa:has(> .unirse--abierto),
-.home-accesos-mesa:has(> .escanear-qr--error) {
-  grid-template-columns: minmax(0, 1fr);
+/* El campo separa los botones en el DOM. El divisor no forma parte del borde del botón. */
+.home-accesos-mesa > .unirse-qr {
+  position: relative;
 }
 
-.home-accesos-mesa > .unirse-burbuja:not(.unirse--abierto):not(.escanear-qr--error):has(> .unirse-cabecera:active:not(:disabled)),
-.home-accesos-mesa > .unirse-burbuja:not(.unirse--abierto):not(.escanear-qr--error):has(> .unirse-cabecera:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--burbuja-labio), var(--sh-1);
-  background: var(--surface-2);
+.home-accesos-mesa > .unirse-qr::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  border-left: 1px solid var(--border);
+}
+
+.home-accesos-mesa > .unirse-cuerpo {
+  grid-column: 1 / -1;
 }
 
 .home-accesos-mesa .unirse-cabecera:disabled {
   cursor: progress;
 }
 
-.home-accesos-mesa > .unirse--abierto > .unirse-cabecera:active,
-.home-accesos-mesa > .escanear-qr--error > .unirse-cabecera:active:not(:disabled) {
-  background: var(--surface-2);
+.escanear-qr .escanear-qr-aviso {
+  margin: 0 0 var(--sp-2);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .home-accesos-mesa > .unirse-burbuja {
-    transition: transform var(--mo-fast, 120ms) ease-out, box-shadow var(--mo-fast, 120ms) ease-out;
+/* En pantallas angostas el código puede ocupar dos líneas. Alinear los íconos. */
+@media (max-width: 359px) {
+  .home-accesos-mesa .launch-label {
+    min-height: 2lh;
+    text-wrap: balance;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-accesos-mesa > .unirse-burbuja:not(.unirse--abierto):not(.escanear-qr--error):has(> .unirse-cabecera:is(:active:not(:disabled), :disabled)) {
-    transform: none;
-  }
-}
-
-.home-accesos-mesa:not(:has(> .unirse--abierto, > .escanear-qr--error)) > .unirse-burbuja > .unirse-cabecera {
-  padding-block: var(--sp-3);
-  justify-content: flex-start;
 }

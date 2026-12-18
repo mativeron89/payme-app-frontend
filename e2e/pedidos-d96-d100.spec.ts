@@ -80,7 +80,7 @@ test.describe('D1167 · Pago y navegación a Mesas y Más', () => {
     await expect(codigo).toBeVisible();
     await expect(qr).toBeVisible();
     await expect(page.getByRole('button', { name: 'Ver tarjetas', exact: true })).toHaveCount(0);
-    await expect(page.locator('.home-accesos-mesa.home-tab-panel > *')).toHaveCount(2);
+    await expect(page.locator('.launch-pair.home-tab-panel > button.launch')).toHaveCount(2);
     const [a, b] = await Promise.all([codigo.boundingBox(), qr.boundingBox()]);
     expect(Math.abs(a!.width - b!.width)).toBeLessThanOrEqual(1);
     expect(Math.abs(a!.height - b!.height)).toBeLessThanOrEqual(1);

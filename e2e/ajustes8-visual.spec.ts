@@ -33,7 +33,7 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
     const tabsWithoutClipping = await tabs.evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth));
     expect(tabsWithoutClipping).toBe(true);
 
-    const cuentaHeight = await page.locator('.home-tab-panel').evaluate((node) => node.getBoundingClientRect().height);
+    const cuentaHeight = await page.locator('.home-tab-panel:visible').evaluate((node) => node.getBoundingClientRect().height);
     await capturar(page, 'v01-v02-cuenta-mobile');
 
     await page.goto('/#/mesas');
@@ -73,7 +73,7 @@ test.describe('AF-AJUSTES8 · correcciones visuales y acto explícito', () => {
     expect((longSaludoBox?.x ?? 0) + (longSaludoBox?.width ?? 0)).toBeLessThanOrEqual(bellInicioBox?.x ?? 0);
 
     await page.getByRole('tab', { name: 'Asociadas' }).click();
-    const asociadasHeight = await page.locator('.home-tab-panel').evaluate((node) => node.getBoundingClientRect().height);
+    const asociadasHeight = await page.locator('.home-tab-panel:visible').evaluate((node) => node.getBoundingClientRect().height);
     expect(Math.abs(cuentaHeight - asociadasHeight)).toBeLessThanOrEqual(1);
     await capturar(page, 'v01-v02-asociadas-mobile');
 

@@ -3,9 +3,9 @@ import inicio from './HomeScreen.tsx?raw';
 import mesas from './MesasScreen.tsx?raw';
 
 describe('C332 · Unirme con código y la memoria de Mesas', () => {
-  it('D1171 · sólo Pago monta las dos burbujas una vez', () => {
+  it('D1171 · los accesos se montan una sola vez y sólo se muestran en Pago', () => {
     expect(inicio).toContain("import { UnirmeConCodigo } from '../components/UnirmeConCodigo'");
-    expect(inicio).toMatch(/tab === 'cuenta' && \(\s*<div className="home-accesos-mesa home-tab-panel">\s*<UnirmeConCodigo\s*\/>\s*<EscanearQrDeMesa\s*\/>\s*<\/div>/);
+    expect(inicio).toMatch(/<div className="launch-pair home-tab-panel home-accesos-mesa" hidden=\{tab !== 'cuenta'\}>\s*<UnirmeConCodigo\s*\/>\s*<EscanearQrDeMesa\s*\/>\s*<\/div>/);
     expect(inicio.match(/<EscanearQrDeMesa\s*\/>/g)).toHaveLength(1);
     expect(inicio.match(/<UnirmeConCodigo\s*\/>/g)).toHaveLength(1);
   });

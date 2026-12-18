@@ -57,15 +57,15 @@ export function EscanearQrDeMesa() {
 
   const error = estado === 'ajeno' || estado === 'ilegible';
   return (
-    <section className={`unirse-burbuja escanear-qr${error ? ' escanear-qr--error' : ''}`}>
-      <button type="button" className="launch unirse-cabecera" disabled={estado === 'leyendo'} onClick={abrir}>
+    <>
+      <button type="button" className="launch unirse-cabecera unirse-qr" disabled={estado === 'leyendo'} onClick={abrir}>
         <span className="launch-ico" aria-hidden="true"><Icon name="qr" size={22} /></span>
         <span className="launch-label" aria-live="polite">{estado === 'leyendo' ? t('Leyendo el QR…') : t('Unirme con QR')}</span>
       </button>
-      {error && <div className="unirse-cuerpo">
+      {error && <div className="unirse-cuerpo escanear-qr">
         <p className="unirse-aviso escanear-qr-aviso" role="alert">{estado === 'ajeno' ? t('Ese QR no es de una mesa de PayMe.') : t('No pudimos leer el QR. Saca otra foto con el QR entero y buena luz.')}</p>
         <button type="button" className="btn btn-secondary" onClick={abrir}>{t('Probar de nuevo')}</button>
       </div>}
-    </section>
+    </>
   );
 }

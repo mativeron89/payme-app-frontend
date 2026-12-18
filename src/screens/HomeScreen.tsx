@@ -378,13 +378,11 @@ export function HomeScreen() {
         {/* La tarjeta cuadra la esquina que coincide con una pestaña extrema;
             la pestaña central conserva ambos radios (§5 bis · B). */}
         <MountedCard seam={tab === TABS[0]!.id ? 'left' : tab === (conViajes ? 'viajes' : TABS.at(-1)!.id) ? 'right' : undefined}>
-          {/* D1167 y D1171 · los accesos de mesa viven sólo en Pago. */}
-          {tab === 'cuenta' && (
-            <div className="home-accesos-mesa home-tab-panel">
-              <UnirmeConCodigo />
-              <EscanearQrDeMesa />
-            </div>
-          )}
+          {/* D1172 · ocultar sin desmontar conserva las cifras y el sondeo de la solicitud. */}
+          <div className="launch-pair home-tab-panel home-accesos-mesa" hidden={tab !== 'cuenta'}>
+            <UnirmeConCodigo />
+            <EscanearQrDeMesa />
+          </div>
 
           {tab === 'estadisticas' && (
             <div className="launch-pair home-tab-panel">

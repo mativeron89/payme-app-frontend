@@ -1,3 +1,9 @@
+## 0.310.1 · 2026-12-18
+
+En Inicio, «Unirme con código» y «Unirme con QR» vuelven a tener el formato de los demás botones de la pestaña Pago. El campo y los avisos se abren debajo de ambos botones.
+
+Si cambias de pestaña, se conserva lo que escribiste y entras a la mesa en cuanto aceptan tu solicitud.
+
 ## 0.310.0 · 2026-12-18
 
 El saludo queda en Inicio, Mesas, Amigos y Más. En Inicio, la pestaña Pago reúne «Unirme con código» y «Unirme con QR». Desde la barra inferior se llega a Mesas y Más.

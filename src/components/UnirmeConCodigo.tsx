@@ -20,7 +20,7 @@ import { useToast } from './ui';
 
 /**
  * D219 · D223 · «Unirme con código», para quien quiere sumarse a una mesa sin
- * tener el link. En Inicio (D1047), debajo de sus pestañas, como una burbuja
+ * tener el link. En Inicio › Pago (D1172), como un lanzador
  * que se abre EN EL LUGAR (turno 2 · 2.1–2.8). Todos los estados viven adentro:
  * el campo, enviando, código equivocado, demasiados intentos, la espera y «no
  * se pudo». Aceptado entra directo a la mesa (turno 1 · 7).
@@ -33,7 +33,7 @@ import { useToast } from './ui';
  *   espera sólo el código que escribió (X04), el estado y el vencimiento, que
  *   sale de `expires_at` (X03). Los decoders rechazan cualquier clave de más.
  * - **La respuesta:** se consulta `GET /api/join-requests/:id` cada 10 s
- *   mientras la espera está a la vista, al volver a la app y cuando el contador
+ *   mientras Inicio está a la vista, al volver a la app y cuando el contador
  *   llega a cero (C, aprobado). Nunca en segundo plano. El contador es
  *   orientativo: en cero consulta, no decide.
  * - **Sin optimismo:** cancelar no afirma nada antes del 200; con 409 decide un
@@ -263,10 +263,10 @@ export function UnirmeConCodigo() {
   const completo = cifras.length === CIFRAS_DEL_CODIGO;
 
   return (
-    <section className={`unirse-burbuja unirse${abierto ? ' unirse--abierto' : ''}`}>
+    <>
       <button
         type="button"
-        className="launch unirse-cabecera"
+        className="launch unirse-cabecera unirse"
         aria-expanded={abierto}
         aria-controls={regionId}
         onClick={() => setAbierto((a) => !a)}
@@ -395,6 +395,6 @@ export function UnirmeConCodigo() {
           </div>
         )}
       </div>
-    </section>
+    </>
   );
 }
