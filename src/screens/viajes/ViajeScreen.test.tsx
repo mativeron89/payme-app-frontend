@@ -535,6 +535,20 @@ describe('🔴 D281 · Balance › Consumos: el mismo lugar en una fila que se a
     expect(visitas[1]).toContain('deslizable');
   });
 
+  it('en un viaje en MXN, el total del lugar y las dos visitas en EUR conservan los euros', () => {
+    const lugar = agruparConsumos([
+      ticket({ moneda: 'EUR' }),
+      { ...OTRA_VEZ, moneda: 'EUR' },
+    ])[0]!;
+    const html = renderToStaticMarkup(
+      <LugarAgrupado lugar={lugar} monedaViaje="MXN" abierto onAlternar={nada} onAbrirTicket={nada} />,
+    );
+    const [total, ...visitas] = html.split('<li>').map(texto);
+    expect(total).toContain('€2,000');
+    expect(visitas).toEqual(['8 oct Falta que elija 1 €1,590', '5 oct €410']);
+    expect(texto(html)).not.toContain('$');
+  });
+
   it('el personal lleva su chip en la fila del lugar', () => {
     // W-01 · con la misma visita, desempata la carga: «Oxxo» se cargó después, así que es el más reciente y nombra la fila.
     const personales = [ticket({ id: 'p1', lugar: 'Oxxo', personal: true, falta_que_elija: 0, monto_cents: 5000, cargado_en: '2026-10-09T04:00:00.000Z' }),
@@ -959,6 +973,11 @@ it('balance del viaje con euros y pesos muestra ambas filas', () => {
   expect(html).toContain('>€9.38<');
   expect(html).toContain('>−$542<');
   expect(html).toContain('Gasto del grupo €12.50');
+});
+
+it('el balance secundario en libras muestra el chip con el código GBP', () => {
+  const html = renderToStaticMarkup(<MontoDeBalance cents={1250} moneda="GBP" secundario />);
+  expect(html).toContain('<span class="vjv-codigo" aria-hidden="true">GBP</span>');
 });
 
 it('cierre bloqueado por monedas sin opción de reintento', () => {

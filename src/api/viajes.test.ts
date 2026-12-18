@@ -399,6 +399,9 @@ describe('🔴 D255 · `viaje_version=3`: color y foto del viaje (App Backend 2.
     expect(leer([fila]).viajes[0]!.monedas).toEqual([fila]);
     expect(() => leer([{ ...fila, mi_balance_cents: 0 }])).toThrow();
     expect(() => leer([fila, fila])).toThrow();
+    const eur = { ...fila, moneda: 'EUR' };
+    expect(leer([fila, eur]).viajes[0]!.monedas).toEqual([fila, eur]);
+    expect(() => leer([fila, eur, eur])).toThrow();
     expect(() => leer([{ ...fila, moneda: 'USD' }, { ...fila, moneda: 'EUR' }])).toThrow();
   });
 
