@@ -1,8 +1,8 @@
 ## Viajes · AF 0.312.0
 
-AB 2.229.0 registra el inventario de contenido `5b16ebd55a2f17773deeddd6e807ea3a54defcb9` en `a58dfaf0815d1d2d45417a3e981cac8c43fa406c`.
-Huella del inventario sha256 `a2c5ab0857f06bf900c6d796e1106c3764ac2fc46934b65988401716d73b44b2`. Se cotejaron 187 entradas, **27 archivos espejados** y 160 fuentes por huella. Se regeneraron 43 hechos de 14 fuentes.
-El contrato de Viajes incorpora el motivo `only_present_in_ticket` al salir y al quitar a un miembro de un viaje abierto.
+AB 2.229.1 registra el inventario de contenido `53baf227f19565789587700c5cfbb927b64874f5` en `2274c40dc3423a3808a91fc0fcc44f9ef5a7c715`.
+Huella del inventario sha256 `aa31249ea853934d98be6f802383707042036941d5e3f714bbeb17b17599ab90`. Se cotejaron 187 entradas, **27 archivos espejados** y 160 fuentes por huella. Se regeneraron 43 hechos de 14 fuentes.
+En un viaje abierto, sólo se considera presente a otro miembro si su cuenta está activa al evaluar `only_present_in_ticket` para salir, quitar y `puedo_quitar`.
 
 ### Refresh anterior · Viajes · AF 0.311.0
 

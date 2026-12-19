@@ -1,7 +1,7 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "5b16ebd55a2f17773deeddd6e807ea3a54defcb9",
+  "commit": "53baf227f19565789587700c5cfbb927b64874f5",
   "total": 187,
   "archivos": [
     {
@@ -163,8 +163,8 @@
     {
       "origen": "contract/viajes-v1.json",
       "destino": "contract/viajes-v1.json",
-      "sha256": "fa37b20652188446b76f0e0f7de402efa3ea19f4894badb0bac4500ee1e47f17",
-      "bytes": 90588
+      "sha256": "ef02ba033d0b3007dbd74824ca2e8ef8e4e34d1ed8c5397e2385090a571ece7a",
+      "bytes": 91336
     },
     {
       "origen": "db/migrate_abono_spei_v2.8.sql",
@@ -1069,8 +1069,8 @@
     {
       "origen": "services/viajes.js",
       "destino": "services/viajes.js",
-      "sha256": "783c5940ca5089d377485ce7b9b4af187751ad7135d026be24425c7e943a9844",
-      "bytes": 173807
+      "sha256": "c77b056c8da4de5913ba254aa3ee2afcfb8a9037f8f3ebdd99558286e7b85dc9",
+      "bytes": 173974
     },
     {
       "origen": "services/viajesCalculo.js",
