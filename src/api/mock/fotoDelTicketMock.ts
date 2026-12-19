@@ -162,7 +162,7 @@ export async function mockFotoDelTicketDeViaje(viajeId: string, ticketId: string
     throw new MockApiError(404, 'not_found');
   }
   // El mismo acceso que el detalle del ticket: si no lo ve, el 404 del ticket.
-  const raw = await mockVerTicket(viajeId, ticketId, { version: 14 }) as { ticket?: TicketCrudo };
+  const raw = await mockVerTicket(viajeId, ticketId, { version: 15 }) as { ticket?: TicketCrudo };
   const ticket = raw.ticket;
   // D484 · los tickets de los viajes del mock tienen una sola foto: otra parte es el 404.
   if (!ticket || !conFoto(ticket) || parte > 0) noEsta();
@@ -231,7 +231,7 @@ export async function conFotoEnLasVisitasMock(raw: unknown, v2 = false): Promise
   const visitas = await Promise.all((cuerpo.visitas as Array<{ ticket_id: string; viaje: { id: string } }>).map(async (v) => {
     let tiene = false;
     try {
-      const detalle = await mockVerTicket(v.viaje.id, v.ticket_id, { version: 14 }) as { ticket?: TicketCrudo };
+      const detalle = await mockVerTicket(v.viaje.id, v.ticket_id, { version: 15 }) as { ticket?: TicketCrudo };
       tiene = !!detalle.ticket && conFoto(detalle.ticket);
     } catch {
       // Sin acceso al ticket: sin foto, como el dueño.

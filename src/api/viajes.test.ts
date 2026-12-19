@@ -6,6 +6,7 @@ import {
   COLORES_VIAJE,
   decodeCapacidadViajes,
   decodeDetalleViaje,
+  decodeVistaPreviaCierre,
   decodeLecturaViaje,
   decodeFotoDeViaje,
   decodeGastoCargado,
@@ -124,6 +125,7 @@ const detalle = (cambios: Record<string, unknown> = {}) => ({
   hora_cierre: '23:59', puedo_cerrar: (cambios.estado ?? 'abierto') === 'abierto', se_cierra_en: null,
   // D290 · v11: el resumen del pizarrón de notas.
   notas: { escribieron: 1, total: 2, nuevo: false },
+  ...(cambios.estado && cambios.estado !== 'abierto' ? { tipos_de_cambio: [] } : {}),
   ...cambios,
 });
 
@@ -148,7 +150,7 @@ describe('C379 · detalle de lectura y respuestas de escritura', () => {
 });
 
 describe('decodificadores · claves exactas, `contract` exacto, falla cerrado', () => {
-  it('el detalle de un viaje: las claves del contrato con `viaje_version=14`, ni una más', () => {
+  it('el detalle de un viaje: las claves del contrato con `viaje_version=15`, ni una más', () => {
     const claves = CONTRATO.rutas['GET /api/viajes/:id']!.respuestas['200']!.viaje as string[];
     expect(Object.keys(detalle()).sort()).toEqual([...claves, ...V3.detalle_suma, ...V8.detalle_suma, ...V11.detalle_suma, 'dias_antes_en_inicio', 'moneda', 'destino_pais', 'monedas'].sort());
     expect(V8.parametro).toBe('viaje_version=8');
@@ -910,4 +912,41 @@ it('v14 · en cerrado, sólo la fila propia conserva saldo y pago por moneda', (
   expect(() => leer({ ...ajena, balance_cents: 100 })).toThrow();
   expect(() => leer({ ...ajena, pagado_cents: 200 })).toThrow();
   expect(() => leer({ ...ajena, balance_cents: 0, pagado_cents: 0 })).toThrow();
+});
+
+describe('v15 · contrato de cierre', () => {
+  const eur = { moneda: 'EUR', tasa: '21.3959', fuente: 'bce', fecha: '2026-12-18' };
+  const usd = { ...eur, moneda: 'USD', tasa: '17.829917' };
+  const gbp = { moneda: 'GBP', tasa: null, fecha: null, fuente: null };
+  const previa = { todos_eligieron: true, tickets: 2, asignaciones: [], balances: [], transferencias: [] };
+  const hoja = { contract: CONTRATO.id, tipos_de_cambio: [eur, usd], vista_previa: previa };
+  it('exige las claves del espejo, códigos estrictamente crecientes y vista sólo con todas las tasas', () => {
+    const v15 = CONTRATO.rutas['GET /api/viajes/:id/cierre']!.respuestas['200']!.version_15 as { claves: string[] };
+    expect(Object.keys(hoja)).toEqual(v15.claves);
+    expect(decodeVistaPreviaCierre(hoja)).toEqual({ tipos_de_cambio: [eur, usd], vista_previa: previa });
+    expect(decodeVistaPreviaCierre({ ...hoja, tipos_de_cambio: [eur, gbp], vista_previa: null }).vista_previa).toBeNull();
+    for (const cambio of [
+      { extra: true }, { vista_previa: { ...previa, contract: CONTRATO.id } }, { vista_previa: null },
+      { tipos_de_cambio: [eur, gbp] }, { tipos_de_cambio: [usd, eur] }, { tipos_de_cambio: [eur, eur] },
+      ...[{ moneda: 'MXN' }, { moneda: 'GBP' }, { tasa: 21 }, { tasa: '1,2' }, { fecha: null }, { fecha: '2026-02-31' }, { fuente: 'manual' },
+        { tasa: '0' }, { tasa: '100000.000001' }, { editado: false }].map(f => ({ tipos_de_cambio: [{ ...eur, ...f }] })),
+      { tipos_de_cambio: [{ ...gbp, fuente: 'bce' }], vista_previa: null },
+    ]) expect(() => decodeVistaPreviaCierre({ ...hoja, ...cambio })).toThrow();
+    expect(errorDeViaje(new MockApiError(422, 'viaje_currency_rates_invalid'))).toEqual({ tipo: 'tipos_invalidos' });
+  });
+  it('exige tipos sólo fuera de abierto y valida cada combinación de origen, fecha y edición', () => {
+    const a = { ...eur, editado: false };
+    const b = { ...usd, fuente: 'manual', fecha: null, editado: true };
+    const espera = detalle({ estado: 'esperando_pagos', tipos_de_cambio: [a, b] });
+    const leer = (viaje: object) => decodeDetalleViaje({ contract: CONTRATO.id, viaje });
+    expect(leer(espera).tipos_de_cambio).toEqual([a, b]);
+    expect(leer({ ...espera, tipos_de_cambio: [] }).tipos_de_cambio).toEqual([]);
+    const sin = Object.fromEntries(Object.entries(espera).filter(([k]) => k !== 'tipos_de_cambio'));
+    expect(() => leer(sin)).toThrow();
+    expect(() => leer(detalle({ tipos_de_cambio: [] }))).toThrow();
+    for (const filas of [[a, a], [b, a], [{ ...a, editado: true }], [{ ...b, editado: false }],
+      [{ ...b, fecha: a.fecha }], [{ ...a, fecha: null }], [gbp], [{ ...a, tasa: '0' }]]) {
+      expect(() => leer({ ...espera, tipos_de_cambio: filas })).toThrow();
+    }
+  });
 });

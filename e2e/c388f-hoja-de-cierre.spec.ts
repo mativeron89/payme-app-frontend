@@ -1,0 +1,96 @@
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { ingresar, relojFueraDeLasFechasDeLosViajes } from './_app';
+
+const id = 'd1000000-0000-4000-8000-000000000001';
+const seam = 'payme.app.mock.viajes.cambio.v1';
+
+async function iniciar(page: Page, idioma: string, monedas: string[], modo: string) {
+  await page.addInitScript(() => {
+    localStorage.setItem('payme.app.mock.viajes.v1', 'encendido');
+    localStorage.setItem('payme.app.mock.latencia.v1', '0');
+  });
+  await relojFueraDeLasFechasDeLosViajes(page);
+  await ingresar(page);
+  await page.evaluate(async ({ id, idioma, monedas, modo, seam }) => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const v = await api.getViaje(id);
+    for (const moneda of monedas) {
+      await api.cargarGastoDeViaje(id, { descripcion: 'Metro', monto_cents: 1150, moneda,
+        presentes: v.miembros.map(m => m.id), idempotency_key: 'cambio-ejemplo-' + moneda });
+    }
+    localStorage.setItem('payme.app.idioma.v1', idioma);
+    localStorage.setItem(seam, modo);
+  }, { id, idioma, monedas, modo, seam });
+  await page.goto('/viaje/' + id);
+  await page.getByRole('button', { name: idioma === 'es' ? 'Configuración del viaje' : 'Trip settings' }).click();
+  await page.getByRole('button', { name: idioma === 'es' ? 'Cerrar viaje' : 'Close trip', exact: true }).click();
+}
+
+async function medir(page: Page, info: TestInfo, escena: string) {
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const filas = page.locator('.vj-cambio, .vjv-hoja-botones button');
+  const errores = await filas.evaluateAll(nodos => {
+    const rects = nodos.map(el => el.getBoundingClientRect());
+    return nodos.flatMap((el, i) => {
+      const r = rects[i]!;
+      const solapa = rects.slice(0, i).some(a => Math.min(r.right, a.right) - Math.max(r.left, a.left) > 1
+        && Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top) > 1);
+      const corte = [el, ...el.querySelectorAll('input, label, p, span')].some(n => {
+        const b = n.getBoundingClientRect();
+        return b.left < -1 || b.right > innerWidth + 1 || n.scrollWidth > n.clientWidth + 1
+          || (n.tagName === 'INPUT' && b.height < 44);
+      });
+      return solapa || corte ? [{ i, solapa, corte }] : [];
+    });
+  });
+  expect(errores).toEqual([]);
+  await page.screenshot({ path: info.outputPath(escena + '.png'), animations: 'disabled', caret: 'initial' });
+}
+
+for (const idioma of ['es', 'en']) for (const width of [320, 390]) {
+  const es = idioma === 'es';
+  const prefijo = idioma + '-' + width + '-';
+  for (const caso of ['eur', 'dos', 'sin_bce']) {
+    test(prefijo + caso, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      await iniciar(page, idioma, caso === 'dos' ? ['USD', 'EUR'] : ['EUR'], caso === 'dos' ? '422' : caso);
+      const hoja = page.getByRole('dialog');
+      const cerrar = hoja.getByRole('button', { name: es ? 'Cerrar viaje' : 'Close trip', exact: true });
+      const eur = hoja.getByLabel(es ? 'Tipo de cambio de EUR' : 'EUR exchange rate');
+      await expect(eur).toHaveValue(caso === 'sin_bce' ? '' : '21.3959');
+      if (caso === 'sin_bce') {
+        await expect(hoja).toContainText(es ? 'Escríbelo tú.' : 'Enter it yourself.');
+        await expect(cerrar).toBeDisabled();
+        await medir(page, info, prefijo + caso);
+        await eur.fill('20,5');
+        await expect(cerrar).toBeEnabled();
+        return;
+      }
+      await expect(cerrar).toBeEnabled();
+      await expect(hoja).toContainText(es ? 'BCE del 18 dic 2026.' : 'ECB exchange rate of Dec 18, 2026.');
+      await medir(page, info, prefijo + caso);
+      if (caso === 'eur') return;
+      const usd = hoja.getByLabel(es ? 'Tipo de cambio de USD' : 'USD exchange rate');
+      await expect(usd).toHaveValue('17.829917');
+      await expect(hoja).toContainText(es ? 'calculado con el euro.' : 'calculated via the euro.');
+      await usd.fill('20,5');
+      await expect(usd).toBeFocused();
+      await expect(hoja).toContainText(es ? 'Manual (editado)' : 'Manual (edited)');
+      await medir(page, info, prefijo + 'editado');
+      // La hoja descarta el doble toque de apertura durante 350 ms.
+      await page.waitForTimeout(360);
+      await cerrar.click();
+      await expect(hoja).toContainText(es ? 'Algo cambió en el viaje.' : 'Something changed in the trip.');
+      await expect(usd).toHaveValue('20,5');
+      await page.waitForTimeout(360);
+      await cerrar.click();
+      const tarjeta = page.locator('.vj-card.vj-cambio');
+      await expect(tarjeta).toContainText('1 USD = $20.5 MXN');
+      await expect(tarjeta).toContainText('1 EUR = $21.3959 MXN');
+      await expect(tarjeta).toContainText('Manual');
+      await tarjeta.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await medir(page, info, prefijo + 'esperando');
+    });
+  }
+}

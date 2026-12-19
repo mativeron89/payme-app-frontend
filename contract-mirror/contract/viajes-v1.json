@@ -98,6 +98,15 @@
     "privacidad": "Las ven sólo los miembros activos del viaje. El texto nunca va a un log, al outbox, a OPS, a Estadísticas ni a un aviso (no hay aviso en la campana: el «nuevo» es el punto de la fila). Desde v2.183.0, un JSON mal formado en cualquier ruta se registra como «json_invalido», sin su texto (server.js)."
   },
   "negociaciones": {
+    "viaje_version_15": {
+      "since": "2.227.0",
+      "parametro": "viaje_version=15",
+      "rutas": "Cadena exacta una sola vez. Hereda la 14. La lista sigue separada por moneda. GET /cierre, POST /cerrar y el detalle de viaje suman el cierre en pesos.",
+      "monedas": "Sólo tickets compartidos no MXN, códigos únicos en orden alfabético. Los personales no figuran ni se convierten. No hay cierre automático si se requieren tasas.",
+      "tasa": "Texto decimal positivo de hasta seis decimales, máximo 100000 MXN por unidad. EUR usa la referencia MXN del Banco Central Europeo y USD se deriva de MXN dividido por USD con redondeo a seis decimales, mitad hacia arriba. Fecha del boletín, no de la consulta.",
+      "conversion": "Cada total impreso se redondea una vez al centavo, mitad hacia arriba. Reparto por mayor resto para consumo, asignaciones y pagadores. Transferencias y avisos en MXN.",
+      "detalle": "En esperando_pagos y cerrado se agrega tipos_de_cambio para todos los miembros activos. Gasto y balances generales del detalle, y pagado_cents de miembros, en MXN convertidos. Cada ticket y monedas[] conservan su moneda. Se mantiene la privacidad de Cerrados y la exclusión de otras monedas de Estadísticas, visitas y análisis."
+    },
     "viaje_version_14": {
       "since": "2.226.0",
       "parametro": "viaje_version=14",
@@ -112,7 +121,7 @@
       "miembros": "Cada miembro agrega monedas: [{moneda, balance_cents, pagado_cents}], en el mismo orden. En Cerrados ambos importes son null para los demás.",
       "tickets": "El detalle y las filas de tickets y sin_repartir agregan moneda. Sus importes pertenecen a esa moneda. Los tickets personales se muestran sólo a su dueño y quedan fuera de los totales compartidos.",
       "compatibilidad": "En versiones anteriores los tickets fuera de MXN quedan fuera de listas y totales. Detalle, selección, corrección y presentes de uno visible dan 409 viaje_currency_not_supported. Un personal ajeno conserva el 404. Borrar un ticket, revisar duplicados y consultar su foto mantienen las mismas reglas en todas las versiones. Para viajes íntegramente en MXN se conserva cada respuesta anterior.",
-      "cierre": "Hasta C388, GET /cierre y POST /cerrar de un viaje abierto con tickets compartidos fuera de MXN dan 409 {error: viaje_currency_rates_required, monedas: [códigos no MXN únicos en orden alfabético]}. Control bajo lock, con las autorizaciones vigentes. se_cierra_en es null y se omite el cierre automático. Los personales no figuran en monedas ni bloquean el cierre."
+      "cierre": "Con la 14 y anteriores, GET /cierre y POST /cerrar de un viaje abierto con tickets compartidos fuera de MXN dan 409 {error: viaje_currency_rates_required, monedas: [códigos no MXN únicos en orden alfabético]}. Control bajo lock, con las autorizaciones vigentes. se_cierra_en es null y se omite el cierre automático. Los personales no figuran en monedas ni bloquean el cierre."
     },
     "viaje_version_13": {
       "since": "2.224.0",
@@ -259,7 +268,7 @@
   "colores_nota": "v2.174.0 · D255: la paleta fija del color del viaje. Todos con contraste ≥ 4.5:1 contra texto blanco. Se guarda la clave; el front pinta con el hex.",
   "rutas": {
     "GET /api/viajes": {
-      "query": { "estado": "abiertos (por defecto) | cerrados", "viaje_version": "opcional; ver negociaciones.viaje_version_3 a viaje_version_12 y viaje_version_14" },
+      "query": { "estado": "abiertos (por defecto) | cerrados", "viaje_version": "opcional; ver negociaciones.viaje_version_3 a viaje_version_12, viaje_version_14 y viaje_version_15" },
       "respuestas": {
         "200": {
           "claves": ["contract", "viajes", "counts"],
@@ -299,6 +308,7 @@
       }
     },
     "GET /api/viajes/:id": {
+      "version_15": "Al cerrar incluye tipos_de_cambio: [{moneda, tasa, fuente, fecha, editado}]. bce con fecha YYYY-MM-DD y editado false, o manual con fecha null y editado true. Sin conversión, [].",
       "respuestas": {
         "200": {
           "claves": ["contract", "viaje"],
@@ -575,6 +585,11 @@
     "GET /api/viajes/:id/cierre": {
       "respuestas": {
         "200": {
+          "version_15": {
+            "claves": ["contract", "tipos_de_cambio", "vista_previa"],
+            "tipos_de_cambio": "[{moneda, tasa, fuente, fecha}]. Sólo EUR y USD con fuente bce y fecha YYYY-MM-DD. Sin dato o para cualquier otra moneda, tasa, fuente y fecha son null.",
+            "vista_previa": "null si falta una tasa. Si están todas, objeto con todos_eligieron, tickets, asignaciones, balances y transferencias, importes en MXN."
+          },
           "claves": ["contract", "todos_eligieron", "tickets", "asignaciones", "balances", "transferencias"],
           "asignacion": ["ticket_id", "lugar", "fecha_ticket", "miembro_id", "monto_cents"],
           "balance": ["miembro_id", "balance_cents"],
@@ -582,15 +597,17 @@
           "nota": "La hoja de cierre (1m): lo que se le asigna a quien no eligió, con nombre, lugar, fecha y monto."
         },
         "404": { "cuerpo": { "error": "viaje_not_found" } },
-        "409": { "error": "viaje_not_open" }
+        "409": { "hasta_14": "viaje_currency_rates_required con monedas pendientes si hay tickets compartidos fuera de MXN", "error": "viaje_not_open" }
       }
     },
     "POST /api/viajes/:id/cerrar": {
+      "version_15": "Cuerpo {tipos_de_cambio: [{moneda, tasa}]} con cada moneda pendiente exactamente una vez. Sin pendientes se admite omitir la lista. El servidor compara con el boletín y guarda la fuente en la misma transacción del cierre.",
       "respuestas": {
         "200": { "claves": ["contract", "viaje"], "nota": "D242-3, con aviso a todos los demás. v2.180.0 · D279: sólo quien creó el viaje. Sin transferencias, pasa directo a Cerrados." },
+        "422": { "version": 15, "error": "viaje_currency_rates_invalid", "cuando": "Moneda faltante, sobrante o repetida, o tasa inválida." },
         "403": { "error": "viaje_not_creator", "cuando": "v2.180.0 · D279: no sos quien creó el viaje, en todas las versiones. Después del 404 de n325 y antes del 409." },
         "404": { "cuerpo": { "error": "viaje_not_found" } },
-        "409": { "error": "viaje_not_open", "claves": ["error", "estado"] }
+        "409": { "hasta_14": "viaje_currency_rates_required con monedas pendientes si hay tickets compartidos fuera de MXN", "error": "viaje_not_open", "claves": ["error", "estado"] }
       }
     },
     "POST /api/viajes/:id/transferencias/:trid/{pague|deshacer|recibi|no-llego}": {

@@ -27,6 +27,17 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Cerrar viaje': 'Close trip',
   'Salir del viaje': 'Leave trip',
   // 1m · cerrar.
+  'Tipo de cambio': 'Exchange rate',
+  'No pudimos obtener el tipo de cambio. Escríbelo tú.': "We couldn't get the exchange rate. Enter it yourself.",
+  'Tipo de cambio del BCE del {0}.': 'ECB exchange rate of {0}.',
+  'Tipo de cambio del BCE del {0}, calculado con el euro.': 'ECB exchange rate of {0}, calculated via the euro.',
+  'Manual (editado)': 'Manual (edited)',
+  'Escribe un número mayor que 0.': 'Enter a number greater than 0.',
+  'Usa hasta 6 decimales.': 'Use up to 6 decimals.',
+  'El máximo es 100000.': 'The maximum is 100000.',
+  'Al cerrar, PayMe pasa los gastos a pesos con estos tipos de cambio.': 'When you close, PayMe converts the expenses to pesos with these exchange rates.',
+  'Tipo de cambio de {0}': '{0} exchange rate',
+  'Algo cambió en el viaje. Revisa los tipos de cambio.': 'Something changed in the trip. Check the exchange rates.',
   '¿Cerrar {0}?': 'Close {0}?',
   'Ya no se pueden cargar tickets. PayMe calcula lo que debe cada uno y sugiere quién le transfiere a quién.':
     "No more tickets can be added. PayMe works out what each person owes and suggests who transfers to whom.",

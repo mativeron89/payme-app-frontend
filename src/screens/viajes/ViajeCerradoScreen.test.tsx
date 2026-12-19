@@ -374,3 +374,13 @@ it.each([
     vi.unstubAllGlobals();
   }
 });
+
+it('v15 · muestra las tasas del detalle después del resumen y antes de Notas', () => {
+  const h = renderToStaticMarkup(<VistaDelViajeCerrado carga={{ estado: 'listo', resumen: OAXACA }}
+    t={(s, ...a) => traducir(s, 'es', ...a)} idioma="es" abiertos={new Set()} onAlternar={nada}
+    onReintentar={nada} onVerViajes={nada} onNotas={nada} tipos={[
+      { moneda: 'EUR', tasa: '20.5', fuente: 'manual', editado: true, fecha: null },
+      { moneda: 'USD', tasa: '17.829917', fuente: 'bce', editado: false, fecha: '2026-12-18' },
+    ]} />);
+  expect(texto(h)).toMatch(/Consumiste .*Tipo de cambio 1 EUR = \$20.5 MXN Manual 1 USD = \$17.829917 MXN Tipo de cambio del BCE del 18 dic 2026, calculado con el euro\. Notas/);
+});

@@ -1001,3 +1001,60 @@
 @media (prefers-reduced-motion: reduce) {
   .visor-foto-viaje .visor-ticket-foto { transition: none; }
 }
+
+/* Cambio del viaje. El campo puede ceder espacio sin desplazar los códigos. */
+.vj-cambio {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow-wrap: anywhere;
+}
+.vj-cambio h2, .vj-cambio strong, .vj-cambio-fila {
+  margin: 0;
+  font: 700 16px/1.4 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.vj-cambio p { margin: 2px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.4; }
+.vj-cambio p.vj-cambio-error { color: var(--danger); }
+.vj-cambio-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+.vj-cambio input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  padding: 6px 2px;
+}
+.vj-cambio input:focus { outline: 2px solid var(--action); }
+.vj-cambio input[aria-invalid="true"] { border-color: var(--danger); }
+
+@media (max-height: 640px) {
+  .sheet.vjv-sheet:has(.vj-cambio-fila) {
+    max-height: 96dvh;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .vjv-hoja:has(.vj-cambio-fila) { gap: 8px; }
+  .vjv-hoja .vj-cambio { gap: 2px; }
+  .vjv-hoja:has(.vj-cambio-fila) .vjv-hoja-botones {
+    flex-direction: row;
+    margin-top: 0;
+  }
+  .vjv-hoja:has(.vj-cambio-fila) .btn {
+    min-height: 44px;
+    min-width: 0;
+    padding: 8px 4px;
+    overflow-wrap: anywhere;
+  }
+}

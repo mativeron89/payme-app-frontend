@@ -110,7 +110,7 @@ describe('🔴 sin la capacidad (el backend de hoy): la app de siempre, byte por
     aplicarConfigFotoDelTicket({ features: {} });
     respuesta = () => json({ contract: CONTRATO_VIAJES, ticket });
     const t = await api.getTicketDeViaje(VIAJE, TICKET);
-    expect(pedidos[0]!.url.search).toBe('?viaje_version=14');
+    expect(pedidos[0]!.url.search).toBe('?viaje_version=15');
     expect('ticket_image' in t).toBe(false);
     respuesta = () => json({ contract: CONTRATO_VIAJES, ticket: { ...ticket, ticket_image: { thumb: true, full: true } } });
     await expect(api.getTicketDeViaje(VIAJE, TICKET)).rejects.toThrow();
@@ -165,7 +165,7 @@ describe('D466 · con la capacidad encendida', () => {
   it('el ticket de un viaje la negocia; ausente se tolera, mal formada rompe', async () => {
     respuesta = () => json({ contract: CONTRATO_VIAJES, ticket: { ...ticket, ticket_image: { thumb: true, full: true } } });
     const t = await api.getTicketDeViaje(VIAJE, TICKET);
-    expect(pedidos[0]!.url.search).toBe('?viaje_version=14&ticket_image_version=1');
+    expect(pedidos[0]!.url.search).toBe('?viaje_version=15&ticket_image_version=1');
     expect(t.ticket_image).toEqual({ thumb: true, full: true });
     respuesta = () => json({ contract: CONTRATO_VIAJES, ticket });
     expect('ticket_image' in await api.getTicketDeViaje(VIAJE, TICKET)).toBe(false);

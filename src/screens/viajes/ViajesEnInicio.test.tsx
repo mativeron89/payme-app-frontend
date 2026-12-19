@@ -345,7 +345,7 @@ describe('🔴 D265 · D271 · el cableado en Inicio', () => {
     despues(fuente('./CrearViajeScreen.tsx'), 'await api.crearViaje(');
     despues(fuente('../AvisosScreen.tsx'), 'await api.aceptarViaje(viajeId);');
     despues(fuente('./ViajeScreen.tsx'), 'await api.salirDeViaje(viajeId);');
-    despues(fuente('./ViajeScreen.tsx'), 'await api.cerrarViaje(viajeId);');
+    despues(fuente('./ViajeScreen.tsx'), 'await api.cerrarViaje(viajeId, tipos);');
   });
 });
 

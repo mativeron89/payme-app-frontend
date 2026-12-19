@@ -707,6 +707,10 @@ function montarPrueba(component: () => unknown, initial: unknown) {
 const microtareas = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
 afterEach(() => { vi.restoreAllMocks(); avisosPrueba.mockClear(); idiomaPrueba = 'es'; });
+const hojaPesos = { tipos_de_cambio: [], vista_previa: {
+  todos_eligieron: true, tickets: 1, asignaciones: [], balances: [], transferencias: [],
+} };
+
 describe('K1 · cerrar y salir: espera y un solo POST por confirmación', () => {
   for (const accion of ['cerrar', 'salir'] as const) it(accion, async () => {
     let ahora = 1000;
@@ -714,7 +718,7 @@ describe('K1 · cerrar y salir: espera y un solo POST por confirmación', () => 
     const enviar = accion === 'cerrar'
       ? vi.spyOn(api, 'cerrarViaje').mockImplementation(() => new Promise<DetalleViaje>(() => {}))
       : vi.spyOn(api, 'salirDeViaje').mockImplementation(() => new Promise<void>(() => {}));
-    vi.spyOn(api, 'getCierreDeViaje').mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(api, 'getCierreDeViaje').mockResolvedValue(hojaPesos);
     const m = montarPrueba(() => ViajeScreen({ viajeId: 'v-1' }), listo(viaje()));
     if (accion === 'cerrar') {
       (m.componente(ViajeVista).props.onConfiguracion as () => void)(); m.render();
@@ -723,7 +727,7 @@ describe('K1 · cerrar y salir: espera y un solo POST por confirmación', () => 
       (m.componente(ViajeVista).props.onConfiguracion as () => void)(); m.render();
       (m.nodos().find((n) => typeof n.type === 'function' && n.type.name === 'ConfiguracionDelViaje')!.props.onSalirDelViaje as () => void)();
     }
-    m.render();
+    await microtareas(); m.render();
     const confirmar = m.componente(accion === 'cerrar' ? HojaCerrarVista : HojaSalirVista).props.onConfirmar as () => void;
     ahora = 1349; confirmar(); expect(enviar).not.toHaveBeenCalled();
     ahora = 1350; confirmar(); confirmar();
@@ -738,7 +742,7 @@ it.each([
   let ahora = 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => ahora);
   vi.spyOn(api, 'getViaje').mockResolvedValue(viaje());
-  vi.spyOn(api, 'getCierreDeViaje').mockImplementation(() => new Promise(() => {}));
+  vi.spyOn(api, 'getCierreDeViaje').mockResolvedValue(hojaPesos);
   if (caso === 'salida') vi.spyOn(api, 'salirDeViaje').mockResolvedValue(undefined);
   else vi.spyOn(api, 'cerrarViaje').mockRejectedValue(caso === 'cerrado'
     ? new MockApiError(409, 'viaje_not_open') : new MockApiError(403, 'viaje_not_creator'));
@@ -748,7 +752,7 @@ it.each([
   m.render();
   const config = m.componente(ConfiguracionDelViaje);
   (config.props[caso === 'salida' ? 'onSalirDelViaje' : 'onCerrarViaje'] as () => void)();
-  m.render();
+  await microtareas(); m.render();
   ahora += 350;
   (m.componente(caso === 'salida' ? HojaSalirVista : HojaCerrarVista).props.onConfirmar as () => void)();
   await microtareas();
@@ -759,14 +763,14 @@ describe('reintento tras fallar al cerrar o salir del viaje', () => {
   it.each(['cerrar', 'salir'] as const)('%s libera el envío después del error', async accion => {
     let ahora = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => ahora);
-    vi.spyOn(api, 'getCierreDeViaje').mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(api, 'getCierreDeViaje').mockResolvedValue(hojaPesos);
     const enviar = vi.spyOn(api, accion === 'cerrar' ? 'cerrarViaje' : 'salirDeViaje').mockRejectedValue(new Error('red'));
     const m = montarPrueba(() => ViajeScreen({ viajeId: 'v-1' }), listo(viaje()));
     (m.componente(ViajeVista).props.onConfiguracion as () => void)();
     m.render();
     const configuracion = m.nodos().find(n => typeof n.type === 'function' && n.type.name === 'ConfiguracionDelViaje')!;
     (configuracion.props[accion === 'cerrar' ? 'onCerrarViaje' : 'onSalirDelViaje'] as () => void)();
-    m.render();
+    await microtareas(); m.render();
     ahora = 1350;
     for (const intento of [1, 2]) {
       (m.componente(accion === 'cerrar' ? HojaCerrarVista : HojaSalirVista).props.onConfirmar as () => void)();
@@ -993,7 +997,7 @@ it.each(['vista previa', 'confirmación'])('409 por moneda al cerrar en %s conse
   const error = new MockApiError(409, 'viaje_currency_rates_required', { monedas: ['EUR', 'GBP'] });
   const previa = vi.spyOn(api, 'getCierreDeViaje');
   if (paso === 'vista previa') previa.mockRejectedValue(error);
-  else previa.mockResolvedValue({ todos_eligieron: true, tickets: 1, asignaciones: [], balances: [], transferencias: [] });
+  else previa.mockResolvedValue(hojaPesos);
   const enviar = vi.spyOn(api, 'cerrarViaje').mockRejectedValue(error);
   const m = montarPrueba(() => ViajeScreen({ viajeId: 'v-1' }), listo(viaje()));
   (m.componente(ViajeVista).props.onConfiguracion as () => void)();
@@ -1056,3 +1060,73 @@ for (const idioma of ['es', 'en'] as const) {
     }
   });
 }
+
+const eurBce = { moneda: 'EUR', tasa: '21.3959', fuente: 'bce', fecha: '2026-12-18' } as const;
+const usdBce = { ...eurBce, moneda: 'USD', tasa: '17.829917' } as const;
+const sinReferencia = { moneda: 'EUR', fuente: null, tasa: null, fecha: null } as const;
+
+async function abrirCambio(sinBce = false) {
+  let ahora = 1000;
+  vi.spyOn(performance, 'now').mockImplementation(() => ahora);
+  const pedir = vi.spyOn(api, 'getCierreDeViaje').mockResolvedValue(sinBce
+    ? { tipos_de_cambio: [sinReferencia], vista_previa: null }
+    : { ...hojaPesos, tipos_de_cambio: [eurBce, usdBce] });
+  const enviar = vi.spyOn(api, 'cerrarViaje').mockImplementation(() => new Promise(() => {}));
+  const m = montarPrueba(() => ViajeScreen({ viajeId: 'v-1' }), listo(viaje()));
+  (m.componente(ViajeVista).props.onConfiguracion as () => void)();
+  m.render();
+  (m.componente(ConfiguracionDelViaje).props.onCerrarViaje as () => void)();
+  await microtareas();
+  const hoja = () => { m.render(); return m.componente(HojaCerrarVista).props; };
+  const escribir = (moneda: string, texto: string) => (hoja().onEscribir as (m: string, t: string) => void)(moneda, texto);
+  const confirmar = () => { ahora += 350; (hoja().onConfirmar as () => void)(); };
+  return { pedir, enviar, hoja, escribir, confirmar };
+}
+
+it('v15 · envía las dos sugerencias como texto íntegro en el orden de la hoja', async () => {
+  const { enviar, confirmar } = await abrirCambio();
+  confirmar();
+  expect(enviar).toHaveBeenCalledExactlyOnceWith('v-1', [
+    { moneda: 'EUR', tasa: '21.3959' }, { moneda: 'USD', tasa: '17.829917' },
+  ]);
+});
+
+it('v15 · conserva sólo las monedas vigentes tras el 422, sin aviso genérico', async () => {
+  const { pedir, enviar, hoja, escribir, confirmar } = await abrirCambio();
+  escribir('USD', '20,5');
+  escribir('EUR', '21.39590');
+  enviar.mockRejectedValueOnce(new MockApiError(422, 'viaje_currency_rates_invalid'));
+  pedir.mockResolvedValueOnce({ tipos_de_cambio: [{ ...sinReferencia, moneda: 'GBP' }, usdBce], vista_previa: null });
+  confirmar();
+  expect(enviar).toHaveBeenCalledExactlyOnceWith('v-1', [
+    { moneda: 'EUR', tasa: '21.3959' }, { moneda: 'USD', tasa: '20.5' },
+  ]);
+  await microtareas();
+  expect(pedir).toHaveBeenCalledTimes(2);
+  expect(hoja().escritos).toEqual({ GBP: '', USD: '20,5' });
+  expect(hoja().revisar).toBe(true);
+  expect(avisosPrueba).not.toHaveBeenCalled();
+  confirmar();
+  expect(enviar).toHaveBeenCalledTimes(1);
+});
+
+it('v15 · sin referencia no hay valor de relleno ni envío inválido', async () => {
+  const { enviar, hoja, escribir, confirmar } = await abrirCambio(true);
+  expect(hoja().escritos).toEqual({ EUR: '' });
+  for (const texto of ['', '0', 'abc', '€21', '1e2', '.5', '1.', '1.0000001', '100000.000001']) {
+    escribir('EUR', texto);
+    confirmar();
+  }
+  expect(enviar).not.toHaveBeenCalled();
+  escribir('EUR', ' $ 21,30 ');
+  confirmar();
+  expect(enviar).toHaveBeenCalledExactlyOnceWith('v-1', [{ moneda: 'EUR', tasa: '21.3' }]);
+});
+
+it.each(['pendiente', 'pagada'] as const)('v15 · antes de Notas con mi transferencia %s', estado => {
+  const v = viaje({ estado: 'esperando_pagos', transferencias_pendientes: 1, sin_repartir: [],
+    tipos_de_cambio: [{ ...eurBce, editado: false }, { moneda: 'USD', tasa: '20.5', fecha: null, fuente: 'manual', editado: true }],
+    transferencias: [tr('t1', IDS.yo, IDS.luis, 54200, estado, 'debo'), tr('t2', IDS.sofia, IDS.luis, 23000, 'pendiente', null)] });
+  expect(texto(vista(listo(v)))).toContain('Tipo de cambio 1 EUR = $21.3959 MXN Tipo de cambio del BCE del 18 dic 2026. 1 USD = $20.5 MXN Manual Notas');
+  expect(texto(vista(listo({ ...v, tipos_de_cambio: [] })))).not.toContain('Tipo de cambio');
+});

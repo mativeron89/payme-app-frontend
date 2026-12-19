@@ -60,7 +60,7 @@ async function visitas(values: Map<string, string>) {
     throw new Error('el cursor no termina');
   };
   const verTicket = async (viaje: string, ticket: string) =>
-    v.decodeTicketDelViaje(await m.mockVerTicket(viaje, ticket, { version: 14 }));
+    v.decodeTicketDelViaje(await m.mockVerTicket(viaje, ticket, { version: 15 }));
   const como = async <T>(userId: string, fn: () => Promise<T>): Promise<T> => {
     const antes = state.user;
     state.user = { ...antes, id: userId };

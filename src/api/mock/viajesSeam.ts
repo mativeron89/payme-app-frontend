@@ -148,3 +148,10 @@ export function seamDeVisitasMock(): 'error' | 'muchas' | null {
   const v = leer(CLAVE_VISITAS_MOCK);
   return v === 'error' || v === 'muchas' ? v : null;
 }
+
+export const CLAVE_CAMBIO_MOCK = 'payme.app.mock.viajes.cambio.v1';
+export function seamDeCambioMock(valor: 'sin_bce' | '422'): boolean {
+  if (leer(CLAVE_CAMBIO_MOCK) !== valor) return false;
+  if (valor === '422') localStorage.removeItem(CLAVE_CAMBIO_MOCK);
+  return true;
+}

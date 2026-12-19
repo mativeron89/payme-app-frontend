@@ -129,7 +129,8 @@ import {
   type SeleccionPedido,
   type TicketCargado,
   type TicketDelViaje,
-  type VistaPreviaCierre,
+  type HojaDeCierre,
+  type TipoEnviado,
 } from './viajes';
 import * as mockViajes from './mock/viajes';
 import {
@@ -787,13 +788,13 @@ export interface Api {
   /** D255 · `PATCH /api/viajes/:id`: nombre, fechas y color (cualquier miembro, con el viaje abierto). */
   editarViaje(id: string, cambios: EditarViajePedido): Promise<DetalleViaje>;
   /**
-   * D256 · `DELETE /api/viajes/:id/tickets/:tid` (App Backend 2.175.0; hoy con `viaje_version=14`): elimina un ticket o un
+   * D256 · `DELETE /api/viajes/:id/tickets/:tid` (App Backend 2.175.0; hoy con `viaje_version=15`): elimina un ticket o un
    * gasto.
    * Pueden quien lo cargó o quien pagó, con el viaje abierto; devuelve el viaje con la cuenta recalculada.
    */
   eliminarTicketDeViaje(id: string, ticketId: string): Promise<DetalleViaje>;
   /**
-   * D278-3 · D282-2 · `PATCH /api/viajes/:id/tickets/:tid` (App Backend 2.182.0; hoy con `viaje_version=14`): corrige un
+   * D278-3 · D282-2 · `PATCH /api/viajes/:id/tickets/:tid` (App Backend 2.182.0; hoy con `viaje_version=15`): corrige un
    * ticket o un gasto ya cargado y devuelve el ticket corregido. Sin clave de idempotencia: el dueño es idempotente por contenido.
    */
   corregirTicketDeViaje(id: string, ticketId: string, pedido: CorreccionDeTicket): Promise<TicketDelViaje>;
@@ -819,8 +820,8 @@ export interface Api {
   getTicketDeViaje(id: string, ticketId: string): Promise<TicketDelViaje>;
   elegirEnTicketDeViaje(id: string, ticketId: string, req: SeleccionPedido): Promise<TicketDelViaje>;
   marcarPresentesEnTicket(id: string, ticketId: string, presentes: readonly string[]): Promise<TicketDelViaje>;
-  getCierreDeViaje(id: string): Promise<VistaPreviaCierre>;
-  cerrarViaje(id: string): Promise<DetalleViaje>;
+  getCierreDeViaje(id: string): Promise<HojaDeCierre>;
+  cerrarViaje(id: string, tipos?: readonly TipoEnviado[]): Promise<DetalleViaje>;
   marcarTransferenciaDeViaje(id: string, transferenciaId: string, accion: AccionTransferencia): Promise<MarcaDeTransferencia>;
   getResumenDeViaje(id: string): Promise<ResumenDeViaje>;
   /**
@@ -1608,7 +1609,7 @@ const realApi: Api = {
     assertViajesHabilitado();
     // D276-1 · la cuenta se fija al pedir: lo que llega de otra no queda para la cámara de Nueva.
     const turno = ultimoVisto.turno();
-    const l = decodeListaDeViajes(await httpRequest<unknown>('GET', `/viajes?estado=${encodeURIComponent(estado)}&viaje_version=14`), estado);
+    const l = decodeListaDeViajes(await httpRequest<unknown>('GET', `/viajes?estado=${encodeURIComponent(estado)}&viaje_version=15`), estado);
     if (estado === 'abiertos') recordarViajesAbiertos(turno, l.viajes);
     return l;
   },
@@ -1618,30 +1619,30 @@ const realApi: Api = {
   },
   crearViaje: async (req) => {
     assertViajesHabilitado();
-    return decodeDetalleViaje(await httpRequest<unknown>('POST', '/viajes?viaje_version=14', req), 'viajes.crear');
+    return decodeDetalleViaje(await httpRequest<unknown>('POST', '/viajes?viaje_version=15', req), 'viajes.crear');
   },
   invitarAlViaje: async (id, miembros) => {
     assertViajesHabilitado();
     return decodeDetalleViaje(await httpRequest<unknown>(
-      'POST', `/viajes/${encodeURIComponent(id)}/miembros?viaje_version=14`, { miembros },
+      'POST', `/viajes/${encodeURIComponent(id)}/miembros?viaje_version=15`, { miembros },
     ), 'viajes.invitar');
   },
   editarViaje: async (id, cambios) => {
     assertViajesHabilitado();
     return decodeDetalleViaje(await httpRequest<unknown>(
-      'PATCH', `/viajes/${encodeURIComponent(id)}?viaje_version=14`, cambios,
+      'PATCH', `/viajes/${encodeURIComponent(id)}?viaje_version=15`, cambios,
     ), 'viajes.editar');
   },
   eliminarTicketDeViaje: async (id, ticketId) => {
     assertViajesHabilitado();
     return decodeDetalleViaje(await httpRequest<unknown>(
-      'DELETE', `/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}?viaje_version=14`,
+      'DELETE', `/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}?viaje_version=15`,
     ), 'viajes.eliminarTicket');
   },
   corregirTicketDeViaje: async (id, ticketId, pedido) => {
     assertViajesHabilitado();
     return decodeTicketCorregido(await httpRequest<unknown>(
-      'PATCH', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}?viaje_version=14`), pedido,
+      'PATCH', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}?viaje_version=15`), pedido,
     ));
   },
   subirFotoDeViaje: async (id, foto) => {
@@ -1665,14 +1666,14 @@ const realApi: Api = {
     // sin interpolar, como el ticket del viaje).
     const foto = negociacionDeFoto();
     return decodeLecturaViaje(await httpRequest<unknown>(
-      'GET', `/viajes/${encodeURIComponent(id)}?viaje_version=14`
+      'GET', `/viajes/${encodeURIComponent(id)}?viaje_version=15`
         + (foto === 2 ? '&ticket_image_version=2' : foto ? '&ticket_image_version=1' : ''),
     ), foto);
   },
   aceptarViaje: async (id) => {
     assertViajesHabilitado();
     return decodeDetalleViaje(await httpRequest<unknown>(
-      'POST', `/viajes/${encodeURIComponent(id)}/aceptar?viaje_version=14`,
+      'POST', `/viajes/${encodeURIComponent(id)}/aceptar?viaje_version=15`,
     ), 'viajes.aceptar');
   },
   rechazarViaje: async (id) => {
@@ -1699,11 +1700,11 @@ const realApi: Api = {
   },
   cargarTicketDeViaje: async (id, req) => {
     assertViajesHabilitado();
-    return decodeTicketCargado(await httpRequest<unknown>('POST', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets?viaje_version=14`), req));
+    return decodeTicketCargado(await httpRequest<unknown>('POST', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets?viaje_version=15`), req));
   },
   cargarGastoDeViaje: async (id, req) => {
     assertViajesHabilitado();
-    return decodeGastoCargado(await httpRequest<unknown>('POST', negociarRecorte(`/viajes/${encodeURIComponent(id)}/gastos?viaje_version=14`), req), req);
+    return decodeGastoCargado(await httpRequest<unknown>('POST', negociarRecorte(`/viajes/${encodeURIComponent(id)}/gastos?viaje_version=15`), req), req);
   },
   getAvatarDeMiembroDeViaje: async (id, miembroId, expectedSession) => {
     assertViajesHabilitado();
@@ -1717,30 +1718,30 @@ const realApi: Api = {
     // D464 · D466 · la foto del ticket, sólo con la capacidad encendida (strings fijos, sin interpolar).
     const foto = negociacionDeFoto();
     return decodeTicketDelViaje(await httpRequest<unknown>(
-      'GET', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}?viaje_version=14`
+      'GET', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}?viaje_version=15`
         + (foto === 2 ? '&ticket_image_version=2' : foto ? '&ticket_image_version=1' : '')),
     ), 'viajes.ticket', foto);
   },
   elegirEnTicketDeViaje: async (id, ticketId, req) => {
     assertViajesHabilitado();
     return decodeTicketDelViaje(await httpRequest<unknown>(
-      'PUT', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}/seleccion?viaje_version=14`), req,
+      'PUT', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}/seleccion?viaje_version=15`), req,
     ), 'viajes.seleccion');
   },
   marcarPresentesEnTicket: async (id, ticketId, presentes) => {
     assertViajesHabilitado();
     return decodeTicketDelViaje(await httpRequest<unknown>(
-      'PUT', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}/presentes?viaje_version=14`), { presentes },
+      'PUT', negociarRecorte(`/viajes/${encodeURIComponent(id)}/tickets/${encodeURIComponent(ticketId)}/presentes?viaje_version=15`), { presentes },
     ), 'viajes.presentes');
   },
   getCierreDeViaje: async (id) => {
     assertViajesHabilitado();
-    return decodeVistaPreviaCierre(await httpRequest<unknown>('GET', `/viajes/${encodeURIComponent(id)}/cierre`));
+    return decodeVistaPreviaCierre(await httpRequest<unknown>('GET', `/viajes/${encodeURIComponent(id)}/cierre?viaje_version=15`));
   },
-  cerrarViaje: async (id) => {
+  cerrarViaje: async (id, tipos) => {
     assertViajesHabilitado();
     return decodeDetalleViaje(await httpRequest<unknown>(
-      'POST', `/viajes/${encodeURIComponent(id)}/cerrar?viaje_version=14`,
+      'POST', `/viajes/${encodeURIComponent(id)}/cerrar?viaje_version=15`, tipos?.length ? { tipos_de_cambio: tipos } : undefined,
     ), 'viajes.cerrar');
   },
   marcarTransferenciaDeViaje: async (id, transferenciaId, accion) => {
@@ -2143,7 +2144,7 @@ const mockApi: Api = {
   getViajes: async (estado) => {
     assertViajesHabilitado();
     const turno = ultimoVisto.turno();
-    const l = decodeListaDeViajes(await mockViajes.mockListarViajes(estado, { version: 14 }), estado);
+    const l = decodeListaDeViajes(await mockViajes.mockListarViajes(estado, { version: 15 }), estado);
     if (estado === 'abiertos') recordarViajesAbiertos(turno, l.viajes);
     return l;
   },
@@ -2153,23 +2154,23 @@ const mockApi: Api = {
   },
   crearViaje: async (req) => {
     assertViajesHabilitado();
-    return decodeDetalleViaje(await mockViajes.mockCrearViaje(req, { version: 14 }), 'viajes.crear');
+    return decodeDetalleViaje(await mockViajes.mockCrearViaje(req, { version: 15 }), 'viajes.crear');
   },
   invitarAlViaje: async (id, miembros) => {
     assertViajesHabilitado();
-    return decodeDetalleViaje(await mockViajes.mockInvitarAlViaje(id, { miembros }, { version: 14 }), 'viajes.invitar');
+    return decodeDetalleViaje(await mockViajes.mockInvitarAlViaje(id, { miembros }, { version: 15 }), 'viajes.invitar');
   },
   editarViaje: async (id, cambios) => {
     assertViajesHabilitado();
-    return decodeDetalleViaje(await mockViajes.mockEditarViaje(id, cambios, { version: 14 }), 'viajes.editar');
+    return decodeDetalleViaje(await mockViajes.mockEditarViaje(id, cambios, { version: 15 }), 'viajes.editar');
   },
   eliminarTicketDeViaje: async (id, ticketId) => {
     assertViajesHabilitado();
-    return decodeDetalleViaje(await mockViajes.mockEliminarTicket(id, ticketId, { version: 14 }), 'viajes.eliminarTicket');
+    return decodeDetalleViaje(await mockViajes.mockEliminarTicket(id, ticketId, { version: 15 }), 'viajes.eliminarTicket');
   },
   corregirTicketDeViaje: async (id, ticketId, pedido) => {
     assertViajesHabilitado();
-    return decodeTicketCorregido(await mockViajes.mockCorregirTicket(id, ticketId, pedido, { version: 14 }));
+    return decodeTicketCorregido(await mockViajes.mockCorregirTicket(id, ticketId, pedido, { version: 15 }));
   },
   subirFotoDeViaje: async (id, foto) => {
     assertViajesHabilitado();
@@ -2187,12 +2188,12 @@ const mockApi: Api = {
   getViaje: async (id) => {
     assertViajesHabilitado();
     const foto = negociacionDeFoto();
-    const raw = await mockViajes.mockDetalleViaje(id, { version: 14 });
+    const raw = await mockViajes.mockDetalleViaje(id, { version: 15 });
     return decodeLecturaViaje(foto ? conFotoEnLosTicketsDelViajeMock(raw, foto === 2) : raw, foto);
   },
   aceptarViaje: async (id) => {
     assertViajesHabilitado();
-    return decodeDetalleViaje(await mockViajes.mockAceptarViaje(id, { version: 14 }), 'viajes.aceptar');
+    return decodeDetalleViaje(await mockViajes.mockAceptarViaje(id, { version: 15 }), 'viajes.aceptar');
   },
   rechazarViaje: async (id) => {
     assertViajesHabilitado();
@@ -2216,11 +2217,11 @@ const mockApi: Api = {
   },
   cargarTicketDeViaje: async (id, req) => {
     assertViajesHabilitado();
-    return decodeTicketCargado(await mockViajes.mockCargarTicket(id, req, { version: 14 }));
+    return decodeTicketCargado(await mockViajes.mockCargarTicket(id, req, { version: 15 }));
   },
   cargarGastoDeViaje: async (id, req) => {
     assertViajesHabilitado();
-    return decodeGastoCargado(await mockViajes.mockCargarGasto(id, req, { version: 14 }), req);
+    return decodeGastoCargado(await mockViajes.mockCargarGasto(id, req, { version: 15 }), req);
   },
   getAvatarDeMiembroDeViaje: async (id, miembroId) => {
     assertViajesHabilitado();
@@ -2229,24 +2230,24 @@ const mockApi: Api = {
   getTicketDeViaje: async (id, ticketId) => {
     assertViajesHabilitado();
     const foto = negociacionDeFoto();
-    const raw = await mockViajes.mockVerTicket(id, ticketId, { version: 14 });
+    const raw = await mockViajes.mockVerTicket(id, ticketId, { version: 15 });
     return decodeTicketDelViaje(foto ? conFotoDelTicketDeViajeMock(raw, foto === 2) : raw, 'viajes.ticket', foto);
   },
   elegirEnTicketDeViaje: async (id, ticketId, req) => {
     assertViajesHabilitado();
-    return decodeTicketDelViaje(await mockViajes.mockElegirEnTicket(id, ticketId, req, { version: 14 }), 'viajes.seleccion');
+    return decodeTicketDelViaje(await mockViajes.mockElegirEnTicket(id, ticketId, req, { version: 15 }), 'viajes.seleccion');
   },
   marcarPresentesEnTicket: async (id, ticketId, presentes) => {
     assertViajesHabilitado();
-    return decodeTicketDelViaje(await mockViajes.mockMarcarPresentes(id, ticketId, { presentes }, { version: 14 }), 'viajes.presentes');
+    return decodeTicketDelViaje(await mockViajes.mockMarcarPresentes(id, ticketId, { presentes }, { version: 15 }), 'viajes.presentes');
   },
   getCierreDeViaje: async (id) => {
     assertViajesHabilitado();
-    return decodeVistaPreviaCierre(await mockViajes.mockVistaPreviaCierre(id));
+    return decodeVistaPreviaCierre(await mockViajes.mockVistaPreviaCierre(id, { version: 15 }));
   },
-  cerrarViaje: async (id) => {
+  cerrarViaje: async (id, tipos) => {
     assertViajesHabilitado();
-    return decodeDetalleViaje(await mockViajes.mockCerrarViaje(id, { version: 14 }), 'viajes.cerrar');
+    return decodeDetalleViaje(await mockViajes.mockCerrarViaje(id, { version: 15, tipos }), 'viajes.cerrar');
   },
   marcarTransferenciaDeViaje: async (id, transferenciaId, accion) => {
     assertViajesHabilitado();
