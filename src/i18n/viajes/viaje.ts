@@ -27,6 +27,7 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Cerrar viaje': 'Close trip',
   'Salir del viaje': 'Leave trip',
   // 1m · cerrar.
+  'MXN': 'MXN',
   'Tipo de cambio': 'Exchange rate',
   'No pudimos obtener el tipo de cambio. Escríbelo tú.': "We couldn't get the exchange rate. Enter it yourself.",
   'Tipo de cambio del BCE del {0}.': 'ECB exchange rate of {0}.',

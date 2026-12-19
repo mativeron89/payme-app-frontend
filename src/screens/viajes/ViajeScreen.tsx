@@ -1265,7 +1265,7 @@ export function TiposAplicados({ tipos }: { tipos?: readonly TipoAplicado[] }) {
   return <section className="vj-card vj-cambio">
     <h2>{t('Tipo de cambio')}</h2>
     {tipos.map(f => <div key={f.moneda}>
-      <strong>1 {f.moneda} = ${f.tasa} MXN</strong>
+      <strong>1 {f.moneda} = ${f.tasa} {t('MXN')}</strong>
       <p><FuenteDelTipo fila={f} /></p>
     </div>)}
   </section>;
@@ -1284,7 +1284,7 @@ function CampoDeTipo({ fila, texto, enviando, escribir }: {
       <input inputMode="decimal" autoComplete="off" disabled={enviando} value={texto}
         aria-label={t('Tipo de cambio de {0}', fila.moneda)} aria-describedby={ayuda}
         aria-invalid={!!error} onChange={event => escribir(event.currentTarget.value)} />
-      <span>MXN</span>
+      <span>{t('MXN')}</span>
     </label>
     <div id={ayuda}>
       <p><FuenteDelTipo fila={fila} texto={texto} /></p>
