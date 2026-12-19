@@ -1,7 +1,7 @@
 ## Viajes · AF 0.312.0
 
-AB 2.229.1 registra el inventario de contenido `53baf227f19565789587700c5cfbb927b64874f5` en `2274c40dc3423a3808a91fc0fcc44f9ef5a7c715`.
-Huella del inventario sha256 `aa31249ea853934d98be6f802383707042036941d5e3f714bbeb17b17599ab90`. Se cotejaron 187 entradas, **27 archivos espejados** y 160 fuentes por huella. Se regeneraron 43 hechos de 14 fuentes.
+AB 2.229.1 registra el inventario de contenido `e517f90dcc4802a957235930e12cde7e0bc5ac06` en `7a4f5d6b68002e19aa71b1a0c5177bd39f4e8f8e`.
+Huella del inventario sha256 `0a6c01b76f2c8f8469dbaa2fa962f8baaa8e7aa8d9d2e2b011a0072d13670d16`. Se cotejaron 187 entradas, **27 archivos espejados** y 160 fuentes por huella. Se regeneraron 43 hechos de 14 fuentes.
 En un viaje abierto, sólo se considera presente a otro miembro si su cuenta está activa al evaluar `only_present_in_ticket` para salir, quitar y `puedo_quitar`.
 
 ### Refresh anterior · Viajes · AF 0.311.0

@@ -1,7 +1,7 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "53baf227f19565789587700c5cfbb927b64874f5",
+  "commit": "e517f90dcc4802a957235930e12cde7e0bc5ac06",
   "total": 187,
   "archivos": [
     {
@@ -1069,8 +1069,8 @@
     {
       "origen": "services/viajes.js",
       "destino": "services/viajes.js",
-      "sha256": "c77b056c8da4de5913ba254aa3ee2afcfb8a9037f8f3ebdd99558286e7b85dc9",
-      "bytes": 173974
+      "sha256": "eaba11692a123ab73dc9be7c80eb6453e3508106cdd76bd571bafeaccc5a3dd2",
+      "bytes": 174063
     },
     {
       "origen": "services/viajesCalculo.js",
