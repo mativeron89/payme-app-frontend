@@ -1335,7 +1335,7 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
   });
 
   for (const accion of ['salir', 'quitar'] as const) {
-    it.each(['unico', 'otro', 'baja', 'ausente', 'selection', 'paid_ticket', 'present_in_equal_split',
+    it.each(['unico', 'otro', 'baja', 'baja_y_activo', 'ausente', 'selection', 'paid_ticket', 'present_in_equal_split',
       'esperando_pagos', 'cerrado'] as const)('único presente · ' + accion + ' · %s', async caso => {
       const { m, viaje, persona, guardar } = await ejemplo('cancun');
       const { state } = await subject();
@@ -1343,10 +1343,10 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
       const base = viaje.tickets[0]!;
       const titular = viaje.creado_por;
       const fila = { ...base.personas[0]!, user_id: u, presente: caso !== 'ausente', listo_en: null };
-      const otra = { ...fila, user_id: titular, presente: ['otro', 'ausente'].includes(caso) };
+      const otra = { ...fila, user_id: titular, presente: ['otro', 'baja_y_activo', 'ausente'].includes(caso) };
       const ticket: TicketMock = { ...base, forma: 'consumo', cargado_por: titular, pagado_por: titular,
         pagadores: undefined, personas: [fila, otra], selecciones: [] };
-      if (caso === 'baja') {
+      if (caso === 'baja' || caso === 'baja_y_activo') {
         const baja = viaje.miembros.find(x => x.user_id !== titular && x.user_id !== u)!;
         baja.eliminada = true;
         ticket.personas.push({ ...fila, user_id: baja.user_id });
@@ -1365,11 +1365,11 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
           personas: [fila, { ...otra, presente: true }] });
       }
       guardar();
-      const reason = caso === 'unico' ? 'only_present_in_ticket'
+      const reason = caso === 'unico' || caso === 'baja' ? 'only_present_in_ticket'
         : ['selection', 'paid_ticket', 'present_in_equal_split'].includes(caso) ? caso : null;
       if (accion === 'quitar') {
         const detalle = (await m.mockDetalleViaje(viaje.id, VF)).viaje;
-        expect(detalle.miembros.find(x => x.id === persona.id)?.puedo_quitar).toBe(!reason);
+        expect.soft(detalle.miembros.find(x => x.id === persona.id)?.puedo_quitar).toBe(!reason);
       } else state.user = { ...state.user, id: u };
       const post = accion === 'salir' ? m.mockSalirDeViaje(viaje.id) : m.mockQuitarMiembro(viaje.id, persona.id);
       if (reason) {

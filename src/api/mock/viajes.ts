@@ -1066,16 +1066,16 @@ export function mockActualizarAnticipacion(id: string, dias: number) {
   });
 }
 
-function motivoDeConsumos(tickets: readonly TicketMock[], u: string, abierto: boolean) {
+function motivoDeConsumos(v: ViajeMock, tickets: readonly TicketMock[], u: string) {
   if (tickets.some((t) => t.selecciones.some((s) => s.user_id === u))) return 'selection';
   if (tickets.some((t) => esPagador(t, u))) return 'paid_ticket';
   if (tickets.some((t) => t.forma === 'iguales' && t.personas.some((p) => p.user_id === u && p.presente))) {
     return 'present_in_equal_split';
   }
-  // Cuenta toda la foto, incluso cuentas dadas de baja. Un ticket personal propio ya dio paid_ticket.
-  if (abierto && tickets.some(t => {
+  // Sólo otra cuenta vigente puede recibir el consumo sin repartir.
+  if (v.estado === 'abierto' && tickets.some(t => {
     if (t.forma !== 'consumo') return false;
-    const presentes = t.personas.filter(p => p.presente);
+    const presentes = t.personas.filter(p => p.presente && vivoUser(v, p.user_id));
     return presentes.length === 1 && presentes[0]!.user_id === u;
   })) return 'only_present_in_ticket';
   return null;
@@ -1097,7 +1097,7 @@ export function impedimentosParaQuitar(v: ViajeMock) {
       impedimentos.set(u, transferencia);
       continue;
     }
-    const reason = motivoDeConsumos(compartidos, u, v.estado === 'abierto');
+    const reason = motivoDeConsumos(v, compartidos, u);
     if (reason) impedimentos.set(u, conflicto('viaje_member_cannot_be_removed', { reason }));
   }
   return impedimentos;
@@ -1119,7 +1119,7 @@ export function mockSalirDeViaje(id: string) {
     const v = miViaje(id);
     const actual = v.miembros.find((m) => m.user_id === yo())!;
     if (v.estado === 'abierto') {
-      const reason = motivoDeConsumos(v.tickets, actual.user_id, true);
+      const reason = motivoDeConsumos(v, v.tickets, actual.user_id);
       if (reason) throw conflicto('viaje_member_cannot_leave', { reason });
     } else {
       const impedimento = impedimentoDeTransferencias(v, actual.user_id);
