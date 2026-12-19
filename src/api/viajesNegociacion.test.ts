@@ -75,6 +75,8 @@ beforeEach(() => {
     const url = new URL(String(input), 'http://localhost');
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body;
     pedidos.push({ method: init?.method ?? 'GET', url, body });
+    if (url.pathname.endsWith('/cierre')) return json({ contract: CONTRATO_VIAJES, tipos_de_cambio: [],
+      vista_previa: { todos_eligieron: true, tickets: 0, asignaciones: [], balances: [], transferencias: [] } });
     if (url.pathname.endsWith('/gastos')) return json({ contract: CONTRATO_VIAJES, ticket, ya_cargado: null }, 201);
     if (url.pathname.endsWith('/resumen')) return json({ contract: CONTRATO_VIAJES, resumen: {
       viaje_id: VIAJE, nombre: 'Viaje', fecha_desde: null, fecha_hasta: null, personas: 1, consumiste_cents: 0,
@@ -114,7 +116,21 @@ afterEach(() => {
   reiniciarViajesParaTests();
 });
 
-describe('fachada real · Viajes con App Backend 2.224.0', () => {
+describe('fachada real · Viajes con App Backend 2.227.0', () => {
+  it('negocia la hoja una sola vez y envía sólo las tasas como texto, sin lista en pesos', async () => {
+    expect((await api.getCierreDeViaje(VIAJE)).tipos_de_cambio).toEqual([]);
+    const tipos = [{ moneda: 'EUR', tasa: '21.3959' }, { moneda: 'USD', tasa: '17.829917' }];
+    await api.cerrarViaje(VIAJE, tipos);
+    await api.cerrarViaje(VIAJE, []);
+    await api.cerrarViaje(VIAJE);
+    expect(pedidos.map(p => [p.method, p.url.pathname + p.url.search, p.body])).toEqual([
+      ['GET', `/api/viajes/${VIAJE}/cierre?viaje_version=15`, undefined],
+      ['POST', `/api/viajes/${VIAJE}/cerrar?viaje_version=15`, { tipos_de_cambio: tipos }],
+      ['POST', `/api/viajes/${VIAJE}/cerrar?viaje_version=15`, undefined],
+      ['POST', `/api/viajes/${VIAJE}/cerrar?viaje_version=15`, undefined],
+    ]);
+  });
+
   it('🔴 D256 · la lista, el detalle y las escrituras negocian su versión exacta', async () => {
     const v = await api.getViaje(VIAJE);
     expect(v).toMatchObject({ color: 'azul', has_photo: true });
@@ -129,7 +145,7 @@ describe('fachada real · Viajes con App Backend 2.224.0', () => {
       `PATCH /api/viajes/${VIAJE}`, 'GET /api/viajes',
     ]);
     expect(pedidos.map((p) => p.url.searchParams.getAll('viaje_version')))
-      .toEqual([['14'], ['14'], ['14'], ['14'], ['14'], ['14']]);
+      .toEqual([['15'], ['15'], ['15'], ['15'], ['15'], ['15']]);
     expect(pedidos.at(-1)!.url.searchParams.getAll('estado')).toEqual(['abiertos']);
   });
 
@@ -205,7 +221,7 @@ describe('fachada real · Viajes con App Backend 2.224.0', () => {
       `PUT /api/viajes/${VIAJE}/tickets/t/seleccion`, `PUT /api/viajes/${VIAJE}/tickets/t/presentes`,
       `PATCH /api/viajes/${VIAJE}/tickets/t`,
     ]);
-    for (const p of pedidos) expect(p.url.searchParams.getAll('viaje_version'), p.url.pathname).toEqual(['14']);
+    for (const p of pedidos) expect(p.url.searchParams.getAll('viaje_version'), p.url.pathname).toEqual(['15']);
     await api.getResumenDeViaje(VIAJE);
     for (const p of pedidos) expect(p.url.searchParams.getAll('ticket_crop_version'), p.url.pathname)
       .toEqual(bandera === '1' ? ['1'] : []);
@@ -271,28 +287,28 @@ describe('fachada real · Viajes con App Backend 2.224.0', () => {
     expect(pedidos[0]!.url.pathname).toBe(`/api/viajes/${VIAJE}/miembros/m%2F1/avatar`);
   });
 
-  it('🔴 D255-8 · «Agregar miembros» va a `POST /api/viajes/:id/miembros?viaje_version=14` con sólo `{ miembros }`', async () => {
+  it('🔴 D255-8 · «Agregar miembros» va a `POST /api/viajes/:id/miembros?viaje_version=15` con sólo `{ miembros }`', async () => {
     const v = await api.invitarAlViaje(VIAJE, [{ user_id: 'c1000000-0000-4000-8000-000000000001' }, { username: 'leo.paz' }]);
     expect(v.id).toBe(VIAJE);
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]!.method).toBe('POST');
     expect(pedidos[0]!.url.pathname).toBe(`/api/viajes/${VIAJE}/miembros`);
-    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['14']);
+    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['15']);
     expect(pedidos[0]!.body).toEqual({ miembros: [{ user_id: 'c1000000-0000-4000-8000-000000000001' }, { username: 'leo.paz' }] });
   });
 
-  it('🔴 D256 · eliminar va a `DELETE /api/viajes/:id/tickets/:tid?viaje_version=14`, sin cuerpo, y devuelve el viaje', async () => {
+  it('🔴 D256 · eliminar va a `DELETE /api/viajes/:id/tickets/:tid?viaje_version=15`, sin cuerpo, y devuelve el viaje', async () => {
     const v = await api.eliminarTicketDeViaje('a/b', 't/1');
     expect(v.id).toBe(VIAJE);
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]!.method).toBe('DELETE');
     expect(pedidos[0]!.url.pathname).toBe('/api/viajes/a%2Fb/tickets/t%2F1');
-    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['14']);
+    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['15']);
     expect([...pedidos[0]!.url.searchParams.keys()]).toEqual(['viaje_version']);
     expect(pedidos[0]!.body).toBeUndefined();
   });
 
-  it('🔴 D278-3 · corregir va a `PATCH /api/viajes/:id/tickets/:tid?viaje_version=14` con el pedido tal cual', async () => {
+  it('🔴 D278-3 · corregir va a `PATCH /api/viajes/:id/tickets/:tid?viaje_version=15` con el pedido tal cual', async () => {
     const pedido = { lugar: 'Matambre', items: [{ id: 'i', name: 'Taxi', price_cents: 6000, quantity: 1 }, { name: 'Propina', price_cents: 500, quantity: 1 }],
       pagadores: [{ miembro_id: 'm1', monto_cents: 6500 }] };
     const t = await api.corregirTicketDeViaje('a/b', 't/1', pedido);
@@ -300,7 +316,7 @@ describe('fachada real · Viajes con App Backend 2.224.0', () => {
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]!.method).toBe('PATCH');
     expect(pedidos[0]!.url.pathname).toBe('/api/viajes/a%2Fb/tickets/t%2F1');
-    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['14']);
+    expect(pedidos[0]!.url.searchParams.getAll('viaje_version')).toEqual(['15']);
     expect([...pedidos[0]!.url.searchParams.keys()]).toEqual(['viaje_version']);
     expect(pedidos[0]!.body).toEqual(pedido);
   });

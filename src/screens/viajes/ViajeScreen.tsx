@@ -12,7 +12,7 @@ import {
   type MiembroViaje,
   type PersonaViaje,
   type TransferenciaViaje,
-  type VistaPreviaCierre,
+  type VistaPreviaCierre, type TipoAplicado, type TipoSugerido, type TipoEnviado,
 } from '../../api/viajes';
 import { FotosDeMiembrosDeViaje } from '../../api/fotosDeMiembrosDeViaje';
 import { useAuth } from '../../auth/AuthContext';
@@ -23,6 +23,7 @@ import { useToast } from '../../components/ui';
 import { useHojaModal } from '../../components/useHojaModal';
 import { useIdioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
+import { leerTipo, micros } from './tipoDeCambio';
 import { balancesVisibles } from './monedaView';
 import { formatMoneda, formatMonedaDicha, formatMXN } from '../../utils/format';
 import { primerNombre } from '../../utils/identity';
@@ -41,6 +42,7 @@ import {
   type PorQueNoPuedeSalir,
 } from './viajeView';
 import {
+  fechaCortaViaje,
   iniciales,
   nombreDeMiembro,
   parametroDeTicket,
@@ -177,7 +179,9 @@ export function useFotosDeMiembros(
 }
 
 type Hoja =
-  | { readonly tipo: 'cerrar'; readonly abiertaEn: number; readonly preview: VistaPreviaCierre | null; readonly fallo: boolean; readonly monedas?: string[] }
+  | { readonly tipo: 'cerrar'; readonly abiertaEn: number; readonly preview: VistaPreviaCierre | null;
+      readonly fallo: boolean; readonly monedas?: string[]; readonly tipos?: readonly TipoSugerido[];
+      readonly escritos: Escritos; readonly revisar: boolean; readonly pedido: symbol }
   | { readonly tipo: 'recibi'; readonly transferencia: TransferenciaViaje; readonly disparador: HTMLButtonElement; readonly abiertaEn: number }
   | { readonly tipo: 'salir'; readonly abiertaEn: number }
   | { readonly tipo: 'no_llego'; readonly transferencia: TransferenciaViaje; readonly disparador: HTMLButtonElement | null; readonly abiertaEn: number }
@@ -248,31 +252,40 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
     setHoja({ tipo: 'salir', abiertaEn: performance.now() });
   };
 
-  const pedirCierre = useCallback((boton?: HTMLButtonElement) => {
+  const pedirCierre = useCallback((boton?: HTMLButtonElement, conservar?: Escritos) => {
+    const pedido = Symbol();
     if (boton) origenDeViaje.current = boton;
-    setHoja({ tipo: 'cerrar', abiertaEn: performance.now(), preview: null, fallo: false });
+    setHoja({ tipo: 'cerrar', abiertaEn: performance.now(), preview: null, fallo: false,
+      pedido, escritos: conservar ?? {}, revisar: conservar !== undefined });
     api.getCierreDeViaje(viajeId)
-      .then((preview) => setHoja((h) => (h?.tipo === 'cerrar' ? { ...h, preview, fallo: false } : h)))
+      .then(({ tipos_de_cambio: tipos, vista_previa: preview }) => setHoja(h => {
+        if (h?.tipo !== 'cerrar' || h.pedido !== pedido) return h;
+        const escritos = Object.fromEntries(tipos.map(f => [f.moneda, h.escritos[f.moneda] ?? f.tasa ?? '']));
+        return { ...h, tipos, preview, escritos };
+      }))
       .catch((err: unknown) => {
         const e = errorDeViaje(err);
         if (e.tipo === 'monedas_sin_cambio') {
-          setHoja(h => h?.tipo === 'cerrar' ? { ...h, preview: null, monedas: e.monedas } : h);
+          setHoja(h => h?.tipo === 'cerrar' && h.pedido === pedido ? { ...h, preview: null, monedas: e.monedas } : h);
         } else if (e.tipo === 'no_abierto') yaSeCerro();
         else if (e.tipo === 'no_disponible') {
           setHoja(null);
           noDisponible();
-        } else setHoja((h) => (h?.tipo === 'cerrar' ? { ...h, fallo: true } : h));
+        } else setHoja((h) => (h?.tipo === 'cerrar' && h.pedido === pedido ? { ...h, fallo: true } : h));
       });
   }, [noDisponible, viajeId, yaSeCerro]);
 
   async function confirmarCierre() {
     if (hoja?.tipo !== 'cerrar' || duenoEnvio.current || enviando) return;
     if (performance.now() - hoja.abiertaEn < ESPERA_RECIBI_MS) return;
+    if (!hoja.tipos || hoja.monedas || hoja.fallo) return;
+    const tipos = paraEnviar(hoja.tipos, hoja.escritos);
+    if (!tipos) return;
     const propio = Symbol();
     duenoEnvio.current = propio;
     setEnviando(true);
     try {
-      const v = await api.cerrarViaje(viajeId);
+      const v = await api.cerrarViaje(viajeId, tipos);
       // D265 · su burbuja de Inicio pasa a «Esperando pagos».
       olvidarLoDeViajes();
       setHoja(null);
@@ -282,7 +295,9 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       if (v.estado !== 'cerrado') void refrescar();
     } catch (err) {
       const e = errorDeViaje(err);
-      if (e.tipo === 'monedas_sin_cambio') {
+      if (e.tipo === 'tipos_invalidos') {
+        pedirCierre(undefined, hoja.escritos);
+      } else if (e.tipo === 'monedas_sin_cambio') {
         setHoja(h => h?.tipo === 'cerrar' ? { ...h, preview: null, monedas: e.monedas } : h);
       } else if (e.tipo === 'no_abierto') yaSeCerro();
       else if (e.tipo === 'no_disponible') {
@@ -451,13 +466,18 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
           <HojaCerrarVista
             viaje={viaje}
             preview={hoja.preview}
+            tipos={hoja.tipos}
+            escritos={hoja.escritos}
+            revisar={hoja.revisar}
+            onEscribir={(moneda, texto) => setHoja(h => h?.tipo === 'cerrar' && h.pedido === hoja.pedido
+              ? { ...h, escritos: { ...h.escritos, [moneda]: texto } } : h)}
             fallo={hoja.fallo}
             monedas={hoja.monedas}
             enviando={enviando}
             inicial={inicial}
             onConfirmar={() => void confirmarCierre()}
             onRevisar={cerrarHoja}
-            onReintentar={() => pedirCierre()}
+            onReintentar={() => pedirCierre(undefined, hoja.revisar ? hoja.escritos : undefined)}
           />
         </HojaModal>
       )}
@@ -1035,6 +1055,7 @@ function EsperandoPagos({ viaje: v, marcando, onMarcar, onRecibir, onSalir, onNo
         <p className="vjv-pie-texto">{t('Cuando todas estén pagadas, el viaje pasa a Cerrados.')}</p>
         <NotaNoMueveDinero />
         {/* D290 · esperando pagos, las notas quedan para leer: la fila, antes de «Salir del viaje». */}
+        <TiposAplicados tipos={v.tipos_de_cambio} />
         <FilaDeNotas resumen={v.notas} onAbrir={onNotas} />
         <BotonSalir onSalir={onSalir} />
       </>
@@ -1085,6 +1106,7 @@ function EsperandoPagos({ viaje: v, marcando, onMarcar, onRecibir, onSalir, onNo
         </>
       )}
       <NotaNoMueveDinero />
+      <TiposAplicados tipos={v.tipos_de_cambio} />
       <FilaDeNotas resumen={v.notas} onAbrir={onNotas} />
       <BotonSalir onSalir={onSalir} />
     </>
@@ -1214,10 +1236,72 @@ function TransferenciaAMi({ tr, miembros, ocupado, enviando, onMarcar, onRecibir
 
 // ─── Las hojas ────────────────────────────────────────────────────────────
 
+type Escritos = Readonly<Record<string, string>>;
+
+function paraEnviar(tipos: readonly TipoSugerido[], escritos: Escritos): TipoEnviado[] | null {
+  const salida: TipoEnviado[] = [];
+  for (const { moneda } of tipos) {
+    const lectura = leerTipo(escritos[moneda] ?? '');
+    if ('error' in lectura) return null;
+    salida.push({ moneda, tasa: lectura.tasa });
+  }
+  return salida;
+}
+
+function FuenteDelTipo({ fila, texto }: { fila: TipoSugerido | TipoAplicado; texto?: string }) {
+  const { t, idioma } = useIdioma();
+  if (fila.fuente === 'manual') return <>{t('Manual')}</>;
+  if (fila.fuente === null) return <>{t('No pudimos obtener el tipo de cambio. Escríbelo tú.')}</>;
+  const lectura = texto === undefined ? null : leerTipo(texto);
+  if (lectura && ('error' in lectura || lectura.valor !== micros(fila.tasa))) return <>{t('Manual (editado)')}</>;
+  const fecha = fechaCortaViaje(fila.fecha, idioma, true);
+  return <>{fila.moneda === 'EUR' ? t('Tipo de cambio del BCE del {0}.', fecha)
+    : t('Tipo de cambio del BCE del {0}, calculado con el euro.', fecha)}</>;
+}
+
+export function TiposAplicados({ tipos }: { tipos?: readonly TipoAplicado[] }) {
+  const { t } = useIdioma();
+  if (!tipos?.length) return null;
+  return <section className="vj-card vj-cambio">
+    <h2>{t('Tipo de cambio')}</h2>
+    {tipos.map(f => <div key={f.moneda}>
+      <strong>1 {f.moneda} = ${f.tasa} {t('MXN')}</strong>
+      <p><FuenteDelTipo fila={f} /></p>
+    </div>)}
+  </section>;
+}
+
+function CampoDeTipo({ fila, texto, enviando, escribir }: {
+  fila: TipoSugerido; texto: string; enviando: boolean; escribir: (texto: string) => void;
+}) {
+  const { t } = useIdioma();
+  const lectura = leerTipo(texto);
+  const error = 'error' in lectura ? lectura.error : null;
+  const ayuda = 'tipo-' + fila.moneda;
+  return <div className="vj-cambio">
+    <label className="vj-cambio-fila">
+      <span>1 {fila.moneda} = $</span>
+      <input inputMode="decimal" autoComplete="off" disabled={enviando} value={texto}
+        aria-label={t('Tipo de cambio de {0}', fila.moneda)} aria-describedby={ayuda}
+        aria-invalid={!!error} onChange={event => escribir(event.currentTarget.value)} />
+      <span>{t('MXN')}</span>
+    </label>
+    <div id={ayuda}>
+      <p><FuenteDelTipo fila={fila} texto={texto} /></p>
+      {error && <p className="vj-cambio-error" role="alert">{error === 'decimales' ? t('Usa hasta 6 decimales.')
+        : error === 'maximo' ? t('El máximo es 100000.') : t('Escribe un número mayor que 0.')}</p>}
+    </div>
+  </div>;
+}
+
 /** 1m · «¿Cerrar Cancún 2026?» con quién no eligió y cuánto se le asigna. */
 export function HojaCerrarVista({
   viaje,
   preview,
+  tipos = [],
+  escritos = {},
+  revisar,
+  onEscribir,
   monedas,
   fallo,
   enviando,
@@ -1229,6 +1313,10 @@ export function HojaCerrarVista({
   viaje: DetalleViaje;
   monedas?: string[];
   preview: VistaPreviaCierre | null;
+  tipos?: readonly TipoSugerido[];
+  escritos?: Escritos;
+  revisar?: boolean;
+  onEscribir?: (moneda: string, texto: string) => void;
   fallo: boolean;
   enviando: boolean;
   inicial?: RefObject<HTMLButtonElement>;
@@ -1246,7 +1334,10 @@ export function HojaCerrarVista({
       <button ref={inicial} type="button" className="btn btn-navy" onClick={onRevisar}>{t('Entendido')}</button>
     </div>;
   }
-  const avisos = preview ? avisosDeCierre(preview, viaje, t, idioma, formatMXN) : [];
+  const cargando = preview === null && tipos.length === 0;
+  const envio = paraEnviar(tipos, escritos);
+  const vigente = envio !== null && tipos.every((f, i) => micros(f.tasa) === micros(envio[i]!.tasa));
+  const avisos = vigente && preview ? avisosDeCierre(preview, viaje, t, idioma, formatMXN) : [];
   const todos = preview !== null && (preview.todos_eligieron || preview.asignaciones.length === 0);
   return (
     <div className="vjv-hoja">
@@ -1254,6 +1345,9 @@ export function HojaCerrarVista({
       <p className="vjv-hoja-texto">
         {t('Ya no se pueden cargar tickets. PayMe calcula lo que debe cada uno y sugiere quién le transfiere a quién.')}
       </p>
+      {revisar && <p className="vjv-hoja-texto" role="alert">{t('Algo cambió en el viaje. Revisa los tipos de cambio.')}</p>}
+      {tipos.map(f => <CampoDeTipo key={f.moneda} fila={f} texto={escritos[f.moneda] ?? ''}
+        enviando={enviando} escribir={texto => onEscribir?.(f.moneda, texto)} />)}
       {fallo ? (
         <div className="state-error">
           <div className="state-error-row">
@@ -1264,11 +1358,13 @@ export function HojaCerrarVista({
             {t('Reintentar')}
           </button>
         </div>
-      ) : preview === null ? (
+      ) : cargando ? (
         <div aria-busy="true" aria-label={t('Cargando…')}>
           <span className="sk-line w100" />
           <span className="sk-line w70" />
         </div>
+      ) : !vigente ? (
+        <p className="vjv-hoja-texto">{t('Al cerrar, PayMe pasa los gastos a pesos con estos tipos de cambio.')}</p>
       ) : (
         avisos.map((a, i) => (
           <p key={i} className={todos ? 'vjv-hoja-aviso ok' : 'vjv-hoja-aviso'}>
@@ -1279,7 +1375,7 @@ export function HojaCerrarVista({
       )}
       <p className="vjv-hoja-pie">{t('Les avisamos a todos que cerraste el viaje.')}</p>
       <div className="vjv-hoja-botones">
-        <button type="button" className="btn btn-navy" disabled={preview === null || enviando} onClick={onConfirmar}>
+        <button type="button" className="btn btn-navy" disabled={cargando || fallo || !envio || enviando} onClick={onConfirmar}>
           {t('Cerrar viaje')}
         </button>
         <button ref={inicial} type="button" className="btn btn-ghost" disabled={enviando} onClick={onRevisar}>

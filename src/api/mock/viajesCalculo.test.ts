@@ -92,3 +92,25 @@ describe('balanceDelViaje', () => {
     expect(b.gasto).toBe(1000);
   });
 });
+
+it('v15 · mitad arriba una vez, mayor resto también para pagadores y asignaciones, sin convertir personales', () => {
+  const t: TicketParaCalculo = { id: 'eur', forma: 'consumo', moneda: 'EUR', pagado_por: 'a',
+    monto_cents: 101, items: [{ id: 'i', line_cents: 101 }], personas: [persona('a'), persona('b', { listo: false })],
+    selecciones: [{ user_id: 'a', item_id: 'i', fraction_bps: 5000 }],
+    pagadores: [{ user_id: 'a', monto_cents: 51 }, { user_id: 'b', monto_cents: 50 }] };
+  const personal = { ...t, id: 'privado', moneda: 'GBP', personas: [persona('a')], pagadores: undefined };
+  const b = balanceDelViaje(['a', 'b'], [t, personal], { cierre: true, tasas: new Map([['EUR', 1500000n]]) });
+  expect(b.gasto).toBe(152);
+  expect([...b.pagado.values()]).toEqual([77, 75]);
+  expect([...b.consumido.values()]).toEqual([77, 75]);
+  expect(b.porTicket.get('eur')!.asignado.get('b')).toBe(75);
+  expect(b.porTicket.get('privado')!.consumo.get('a')).toBe(101);
+});
+
+it('el cálculo del mock no se importa desde producto', () => {
+  const fuentes = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/api/mock/**', '!/src/**/*.test.*'],
+    { eager: true, query: '?raw', import: 'default' });
+  expect(Object.keys(fuentes).length).toBeGreaterThan(100);
+  expect(Object.entries(fuentes).filter(([, texto]) => /(?:from\s*|import\s*\(\s*|import\s*)['"][^'"]*viajesCalculo(?:\.ts)?['"]/.test(String(texto)))
+    .map(([ruta]) => ruta)).toEqual([]);
+});

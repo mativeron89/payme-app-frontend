@@ -1,4 +1,5 @@
-import { esMoneda, paises } from '../viajes';
+import { decimal, micros } from '../../screens/viajes/tipoDeCambio';
+import { esMoneda, paises, type TipoAplicado, type TipoEnviado, type TipoSugerido } from '../viajes';
 import type { AppNotification } from '../types';
 import { INFORMATIVE_FRACTION_BPS } from '../types';
 import { formatMXN } from '../../utils/format';
@@ -15,7 +16,7 @@ import {
 import { persist as persistirStore, state as store } from './store';
 import {
   avisoEliminadoMock, CLAVE_ESTADO_VIAJES_MOCK, limiteDeViajesMock, seamDeCorregirMock, seamDeEliminarMock, seamDeGastoMock,
-  seamDeNotasMock, seamDeSeleccionMock, seamDeVisitasMock, viajesMockEncendido,
+  seamDeCambioMock, seamDeNotasMock, seamDeSeleccionMock, seamDeVisitasMock, viajesMockEncendido,
 } from './viajesSeam';
 import {
   ajustesDeRecibo,
@@ -69,9 +70,9 @@ interface OpcionesDeVersion {
    *  11: la 10 más `notas` en el detalle del viaje; en la lista y en el detalle de un ticket, como la 10 (D290, 2.183.0). */
   readonly version?: number;
 }
-/** Las rutas de escritura y de ticket sólo negocian las versiones 2 a 11 y 14. */
+/** Las rutas de escritura y de ticket sólo negocian las versiones 2 a 11, 14 y 15. */
 function versionComun(version = 1): number {
-  return Number.isInteger(version) && ((version >= 2 && version <= 11) || version === 14) ? version : 1;
+  return Number.isInteger(version) && ((version >= 2 && version <= 11) || version === 14 || version === 15) ? version : 1;
 }
 
 /** D255 · la paleta del contrato (`colores`): se guarda la clave. */
@@ -146,6 +147,7 @@ export interface TransferenciaMock {
 }
 
 export interface ViajeMock {
+  tipos_de_cambio?: TipoAplicado[];
   destino_pais?: string | null;
   moneda?: string;
   id: string;
@@ -383,6 +385,7 @@ const lineaDe = (i: { price_cents: number; quantity: number }) => i.price_cents 
 function paraCalculo(v: ViajeMock, t: TicketMock): TicketParaCalculo {
   return {
     id: t.id,
+    moneda: monedaDe(t),
     forma: t.forma,
     pagado_por: t.pagado_por,
     ...(t.cargado_por && { cargado_por: t.cargado_por }),
@@ -527,7 +530,7 @@ function comprobarTope(v: ViajeMock, moneda: string, incremento: number) {
 }
 
 function saldos(v: ViajeMock, u: string, version: number, ocultar = false) {
-  const codigos = version === 14 ? [...new Set(v.tickets.map(monedaDe))].filter(c => c !== 'MXN').sort() : [];
+  const codigos = version >= 14 ? [...new Set(v.tickets.map(monedaDe))].filter(c => c !== 'MXN').sort() : [];
   const grupos = ['MXN', ...codigos].map(moneda => {
     const tickets = v.tickets.filter(t => monedaDe(t) === moneda);
     const calculo = balance({ ...v, tickets });
@@ -537,7 +540,7 @@ function saldos(v: ViajeMock, u: string, version: number, ocultar = false) {
   });
   const compartidos = grupos.filter(g => g.compartido);
   const porTicket = new Map(grupos.flatMap(g => [...g.calculo.porTicket]));
-  const campos = version === 14 ? {
+  const campos = version >= 14 ? {
     destino_pais: v.destino_pais ?? null, moneda: v.moneda ?? 'MXN',
     monedas: compartidos.map(({ moneda, calculo }) => ({
       moneda, gasto_del_grupo_cents: calculo.gasto, mi_balance_cents: ocultar ? null : calculo.balance.get(u) ?? 0,
@@ -550,7 +553,12 @@ function vistaViaje(v: ViajeMock, u: string, version = 1) {
   const est = estadoEfectivo(v);
   const cerrado = est === 'cerrado';
   const { campos, compartidos, pesos, porTicket } = saldos(v, u, version);
-  const b = pesos.calculo;
+  const tipos = version === 15 && est !== 'abierto' ? v.tipos_de_cambio ?? [] : undefined;
+  const b = tipos?.length ? {
+    ...balanceDelViaje(miembrosEnOrden(v).map(m => m.user_id), ticketsEnOrden(v).map(t => paraCalculo(v, t)),
+      { cierre: true, tasas: tasasDe(tipos), congelados: porTicket }),
+    congelado: true,
+  } : pesos.calculo;
   const ids = idPublico(v);
   const faltaElegir = new Map<string, number>();
   if (!b.congelado) {
@@ -560,7 +568,7 @@ function vistaViaje(v: ViajeMock, u: string, version = 1) {
   const tickets = ticketsEnOrden(v).filter((t) => porTicket.has(t.id) && loVe(v, t, u)).map((t) => {
     const r = porTicket.get(t.id)!;
     return {
-      ...(version === 14 && { moneda: monedaDe(t) }),
+      ...(version >= 14 && { moneda: monedaDe(t) }),
       id: t.id, lugar: t.lugar, tipo_lugar: t.tipo_lugar, fecha_ticket: t.fecha_ticket, hora_ticket: t.hora_ticket,
       cargado_en: t.created_at, forma: t.forma, pagado_por: ids.get(t.pagado_por) ?? null, pagaste_tu: esPagador(t, u),
       te_toca_cents: r.consumo.get(u) ?? 0,
@@ -584,20 +592,21 @@ function vistaViaje(v: ViajeMock, u: string, version = 1) {
   // D276: sin los personales, que no son del viaje.
   const impedimentos = version >= 13 && v.creado_por === u && esActivo(v, u) ? impedimentosParaQuitar(v) : null;
   const sinRepartir = b.congelado ? [] : ticketsEnOrden(v).filter((t) => (porTicket.get(t.id)?.sinRepartir ?? 0) > 0).map((t) => ({
-    ...(version === 14 && { moneda: monedaDe(t) }),
+    ...(version >= 14 && { moneda: monedaDe(t) }),
     ticket_id: t.id, lugar: t.lugar, fecha_ticket: t.fecha_ticket,
     monto_cents: porTicket.get(t.id)!.sinRepartir,
     faltan: porTicket.get(t.id)!.faltan.map((x) => ids.get(x) ?? null),
   }));
   return {
     ...campos,
+    ...(tipos && { tipos_de_cambio: tipos }),
     id: v.id, nombre: v.nombre, fecha_desde: v.fecha_desde, fecha_hasta: v.fecha_hasta, estado: est,
     creado_en: v.created_at, mi_miembro_id: ids.get(u),
     miembros: porOrden(miembrosVisibles(v), (m) => m.user_id).map((m) => ({
       id: m.id, ...persona(m), es_yo: m.user_id === u,
       ...(version >= 13 && { puedo_quitar: impedimentos !== null && m.estado === 'activo' && !m.eliminada
         && m.user_id !== u && !impedimentos.has(m.user_id) }),
-      ...(version === 14 && { monedas: compartidos.map(({ moneda, calculo, pagado }) => ({
+      ...(version >= 14 && { monedas: compartidos.map(({ moneda, calculo, pagado }) => ({
         moneda,
         balance_cents: cerrado && m.user_id !== u ? null : calculo.balance.get(m.user_id) ?? 0,
         pagado_cents: cerrado && m.user_id !== u ? null : pagado(m.user_id),
@@ -607,7 +616,7 @@ function vistaViaje(v: ViajeMock, u: string, version = 1) {
       ...(version >= 2 && {
         has_avatar: !m.eliminada && CON_FOTO.has(m.user_id),
         // Cerrado (D240-17): de los demás, nada, como el balance.
-        pagado_cents: cerrado && m.user_id !== u ? null : pesos.pagado(m.user_id),
+        pagado_cents: cerrado && m.user_id !== u ? null : tipos?.length ? b.pagado.get(m.user_id) ?? 0 : pesos.pagado(m.user_id),
       }),
     })),
     invitados: miembrosEnOrden(v).filter((m) => m.estado === 'invitado' && !m.eliminada).map((m) => ({ id: m.id, ...persona(m) })),
@@ -643,7 +652,7 @@ function vistaTicket(v: ViajeMock, t: TicketMock, u: string, version = 1) {
   const estuve = t.personas.some((p) => p.user_id === u && p.presente);
   const personal = esPersonalMock(v, t);
   return {
-    ...(version === 14 && { moneda }),
+    ...(version >= 14 && { moneda }),
     id: t.id, lugar: t.lugar, tipo_lugar: t.tipo_lugar, fecha_ticket: t.fecha_ticket, hora_ticket: t.hora_ticket,
     cargado_en: t.created_at, forma: t.forma, monto_cents: t.monto_cents,
     pagado_por: ids.get(t.pagado_por) ?? null, pagaste_tu: esPagador(t, u),
@@ -1553,20 +1562,50 @@ export function mockMarcarPresentes(id: string, tid: string, body: unknown, opci
 
 // ─── Cierre y transferencias ──────────────────────────────────────────────
 
-function planDeCierre(v: ViajeMock) {
+function sugerencia(moneda: string): TipoSugerido {
+  if (seamDeCambioMock('sin_bce') || (moneda !== 'EUR' && moneda !== 'USD')) {
+    return { moneda, tasa: null, fuente: null, fecha: null };
+  }
+  return { moneda, tasa: moneda === 'EUR' ? '21.3959' : '17.829917', fuente: 'bce', fecha: '2026-12-18' };
+}
+
+function tasasDe(tipos: readonly TipoEnviado[]) {
+  return new Map(tipos.map(f => [f.moneda, micros(f.tasa)!]));
+}
+
+function validarTipos(monedas: string[], tipos: readonly TipoEnviado[] = []): TipoAplicado[] {
+  const invalido = () => new Respuesta(422, 'viaje_currency_rates_invalid');
+  if (seamDeCambioMock('422') || !Array.isArray(tipos) || tipos.length !== monedas.length) throw invalido();
+  return monedas.map(moneda => {
+    const valor = micros(tipos.find(f => f?.moneda === moneda)?.tasa);
+    if (valor === null) throw invalido();
+    const ref = sugerencia(moneda);
+    if (ref.fuente === 'bce' && valor === micros(ref.tasa)) return { ...ref, editado: false };
+    return { moneda, tasa: decimal(valor), fuente: 'manual', fecha: null, editado: true };
+  });
+}
+
+function planDeCierre(v: ViajeMock, tasas?: ReadonlyMap<string, bigint>) {
   const monedas = pendientesDeCambio(v);
-  if (monedas.length) throw conflicto('viaje_currency_rates_required', { monedas });
+  if (!tasas && monedas.length) throw conflicto('viaje_currency_rates_required', { monedas });
   const orden = miembrosEnOrden(v).map((m) => m.user_id);
-  const b = balanceDelViaje(orden, ticketsEnOrden(v).map((t) => paraCalculo(v, t)), { cierre: true });
+  const b = balanceDelViaje(orden, ticketsEnOrden(v).map((t) => paraCalculo(v, t)), { cierre: true, tasas });
   const transferencias = transferenciasMinimas(orden.map((x) => ({ id: x, cents: b.balance.get(x) ?? 0 })));
   return { b, transferencias };
 }
 
-export function mockVistaPreviaCierre(id: string) {
+export function mockVistaPreviaCierre(id: string, opciones: OpcionesDeVersion = {}) {
   return ruta(() => {
     const v = miViaje(id);
     if (v.estado !== 'abierto') throw conflicto('viaje_not_open', { estado: estadoEfectivo(v) });
-    const { b, transferencias } = planDeCierre(v);
+    const tipos = pendientesDeCambio(v).map(sugerencia);
+    const v15 = opciones.version === 15;
+    const respuesta = (vista_previa: object | null) => v15
+      ? { contract: CONTRATO, tipos_de_cambio: tipos, vista_previa }
+      : { contract: CONTRATO, ...vista_previa };
+    const completas = tipos.filter(f => f.tasa !== null);
+    if (v15 && completas.length !== tipos.length) return respuesta(null);
+    const { b, transferencias } = planDeCierre(v, v15 ? tasasDe(completas) : undefined);
     const ids = idPublico(v);
     const asignaciones = [];
     for (const t of ticketsEnOrden(v)) {
@@ -1574,15 +1613,14 @@ export function mockVistaPreviaCierre(id: string) {
         asignaciones.push({ ticket_id: t.id, lugar: t.lugar, fecha_ticket: t.fecha_ticket, miembro_id: ids.get(x) ?? null, monto_cents: c });
       }
     }
-    return {
-      contract: CONTRATO,
+    return respuesta({
       todos_eligieron: asignaciones.length === 0,
       // D276 · sin los personales, que no son del viaje.
       tickets: v.tickets.filter((t) => !esPersonalMock(v, t)).length,
       asignaciones,
       balances: miembrosEnOrden(v).filter((m) => m.estado === 'activo').map((m) => ({ miembro_id: m.id, balance_cents: b.balance.get(m.user_id) ?? 0 })),
       transferencias: transferencias.map((x) => ({ de: ids.get(x.de) ?? null, a: ids.get(x.a) ?? null, monto_cents: x.monto_cents })),
-    };
+    });
   });
 }
 
@@ -1599,10 +1637,13 @@ function terminarSiCorresponde(v: ViajeMock): boolean {
 }
 
 /** El cierre: congela lo consumido, crea las transferencias y pasa a esperando pagos. */
-function cerrarInterno(v: ViajeMock): void {
-  const { b, transferencias } = planDeCierre(v);
+function cerrarInterno(v: ViajeMock, tipos?: TipoAplicado[]): void {
+  const tasas = tipos && tasasDe(tipos);
+  const { b, transferencias } = planDeCierre(v, tasas);
+  if (tipos) v.tipos_de_cambio = tipos;
   for (const t of v.tickets) {
-    const r = b.porTicket.get(t.id)!;
+    // Como el dueño, se congela el consumo original. El detalle conserva la moneda del ticket.
+    const r = tasas?.has(monedaDe(t)) ? consumoDelTicket(paraCalculo(v, t), { cierre: true }) : b.porTicket.get(t.id)!;
     for (const p of t.personas) {
       p.consumo_final_cents = r.consumo.get(p.user_id) ?? 0;
       p.asignado_cierre_cents = r.asignado.get(p.user_id) ?? 0;
@@ -1848,14 +1889,15 @@ export function mockCorregirTicket(id: string, tid: string, body: unknown, opcio
   });
 }
 
-export function mockCerrarViaje(id: string, opciones: OpcionesDeVersion = {}) {
+export function mockCerrarViaje(id: string, opciones: OpcionesDeVersion & { tipos?: readonly TipoEnviado[] } = {}) {
   const version = versionComun(opciones.version);
   return ruta(() => {
     const v = miViaje(id);
     // D279 · cierra sólo quien lo creó, en todas las versiones: después del 404 y antes del 409.
     if (v.creado_por !== yo()) throw new Respuesta(403, 'viaje_not_creator');
     if (v.estado !== 'abierto') throw conflicto('viaje_not_open', { estado: v.estado });
-    cerrarInterno(v);
+    const tipos = version === 15 ? validarTipos(pendientesDeCambio(v), opciones.tipos) : undefined;
+    cerrarInterno(v, tipos);
     terminarSiCorresponde(v);
     return { contract: CONTRATO, viaje: vistaViaje(v, yo(), version) };
   });

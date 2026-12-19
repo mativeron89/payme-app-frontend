@@ -36,6 +36,7 @@ export function restanteDe(declarado: number): number {
 }
 
 export interface TicketParaCalculo {
+  readonly moneda?: string;
   readonly id: string;
   readonly forma: 'consumo' | 'iguales' | 'total';
   readonly pagado_por: string;
@@ -228,25 +229,56 @@ export interface BalanceDelViaje {
   readonly porTicket: Map<string, ConsumoDelTicket>;
 }
 
-export function balanceDelViaje(miembros: readonly string[], tickets: readonly TicketParaCalculo[], { cierre = false } = {}): BalanceDelViaje {
+// Sólo mock. AB 2.227.0 (169ff68d), services/tiposDeCambio.js y services/viajesCalculo.js.
+// El total impreso se redondea una vez. repartirPorMayorResto conserva el orden para los empates.
+function mitadArriba(numerador: bigint, denominador: bigint) {
+  return (numerador + denominador / 2n) / denominador;
+}
+
+function convertirTicket(t: TicketParaCalculo, original: ConsumoDelTicket, tasa: bigint) {
+  const total = Number(mitadArriba(BigInt(totalDelTicket(t)) * tasa, 1000000n));
+  if (!Number.isSafeInteger(total)) throw new Error('viaje_totales_invalidos');
+  const pagadores = pagadoresDe(t);
+  const pagos = repartirPorMayorResto(total, pagadores.map(p => p.monto_cents));
+  const orden = t.forma === 'total' ? pagadores : t.personas;
+  const partes = repartirPorMayorResto(total, orden.map(p => original.consumo.get(p.user_id) ?? 0));
+  const consumo = new Map<string, number>();
+  const asignado = new Map<string, number>();
+  orden.forEach(({ user_id }, i) => {
+    sumar(consumo, user_id, partes[i]!);
+    const pendiente = original.asignado.get(user_id) ?? 0;
+    if (!pendiente) return;
+    const bruto = original.platos.get(user_id)!;
+    const [automatico] = repartirPorMayorResto(partes[i]!, [pendiente, bruto - pendiente]);
+    sumar(asignado, user_id, automatico!);
+  });
+  return { total, pagos, reparto: { ...original, consumo, asignado } };
+}
+
+export function balanceDelViaje(miembros: readonly string[], tickets: readonly TicketParaCalculo[], {
+  cierre = false, tasas, congelados,
+}: { cierre?: boolean; tasas?: ReadonlyMap<string, bigint>; congelados?: ReadonlyMap<string, ConsumoDelTicket> } = {}): BalanceDelViaje {
   const balance = new Map(miembros.map((m) => [m, 0]));
   const pagado = new Map<string, number>();
   const consumido = new Map<string, number>();
   const porTicket = new Map<string, ConsumoDelTicket>();
   let gasto = 0;
   for (const t of tickets) {
-    const r = consumoDelTicket(t, { cierre });
+    const original = congelados?.get(t.id) ?? consumoDelTicket(t, { cierre });
+    const cambio = cierre && tasas && t.moneda && t.moneda !== 'MXN' && !original.personal
+      ? convertirTicket(t, original, tasas.get(t.moneda)!) : null;
+    const r = cambio?.reparto ?? original;
     porTicket.set(t.id, r);
     // D276: el personal no suma al gasto del grupo ni mueve balances.
     if (r.personal) continue;
     // v2.181.0 · D278-2: el gasto y lo pagado son el total impreso.
-    const total = totalDelTicket(t);
+    const total = cambio?.total ?? totalDelTicket(t);
     gasto += total;
     // A quien pagó se le acredita lo asignado: en vivo, lo no elegido no es de nadie.
     const acreditado = total - r.sinRepartir;
     // D263: con varios, en proporción a lo que pagó cada uno.
     const pagadores = pagadoresDe(t);
-    const partes = repartirProporcional(acreditado, pagadores.map((p) => p.monto_cents));
+    const partes = cambio?.pagos ?? repartirProporcional(acreditado, pagadores.map((p) => p.monto_cents));
     pagadores.forEach((p, i) => {
       sumar(pagado, p.user_id, partes[i]!);
       balance.set(p.user_id, (balance.get(p.user_id) ?? 0) + partes[i]!);
@@ -258,6 +290,7 @@ export function balanceDelViaje(miembros: readonly string[], tickets: readonly T
   }
   const suma = [...balance.values()].reduce((x, c) => x + c, 0);
   if (suma !== 0 || ![...balance.values()].every(Number.isSafeInteger)) throw new Error('viaje_balance_no_cuadra');
+  if (![gasto, ...pagado.values(), ...consumido.values()].every(Number.isSafeInteger)) throw new Error('viaje_totales_invalidos');
   return { balance, pagado, consumido, gasto, porTicket };
 }
 

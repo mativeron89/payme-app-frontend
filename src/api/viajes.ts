@@ -1,3 +1,4 @@
+import { micros } from '../screens/viajes/tipoDeCambio';
 import { separarRecorte, type CajaDelTicket } from './recortePorConsumo';
 import { useSyncExternalStore } from 'react';
 import { extractApiError } from './errors';
@@ -316,6 +317,7 @@ export interface ResumenDeNotas {
 }
 
 export interface DetalleViaje extends MonedasDelViaje {
+  readonly tipos_de_cambio?: readonly TipoAplicado[];
   readonly dias_antes_en_inicio?: number;
   readonly id: string;
   readonly nombre: string;
@@ -424,6 +426,16 @@ export interface TicketCargado {
   readonly ticket: TicketDelViaje;
   /** `null` si se cargó ahora (o es el reintento del mismo pedido). */
   readonly ya_cargado: YaCargado | null;
+}
+
+export type TipoEnviado = { readonly moneda: string; readonly tasa: string };
+type Referencia = TipoEnviado & { readonly fuente: 'bce'; readonly fecha: string };
+export type TipoSugerido = Referencia | { readonly moneda: string; readonly tasa: null; readonly fecha: null; readonly fuente: null };
+export type TipoAplicado = (Referencia & { readonly editado: false })
+  | (TipoEnviado & { readonly fuente: 'manual'; readonly fecha: null; readonly editado: true });
+export interface HojaDeCierre {
+  readonly tipos_de_cambio: readonly TipoSugerido[];
+  readonly vista_previa: VistaPreviaCierre | null;
 }
 
 export interface VistaPreviaCierre {
@@ -717,7 +729,7 @@ function viajeEnLista(raw: unknown): ViajeEnLista {
 }
 
 /**
- * `GET /api/viajes?estado=…&viaje_version=14` → `{ contract, viajes, counts }`; cada viaje con `color` y `has_photo` (D255)
+ * `GET /api/viajes?estado=…&viaje_version=15` → `{ contract, viajes, counts }`; cada viaje con `color` y `has_photo` (D255)
  * y `hora_cierre` (D279).
  */
 export function decodeListaDeViajes(raw: unknown, estado: 'abiertos' | 'cerrados'): ListaDeViajes {
@@ -766,10 +778,11 @@ function decodeResumenDeNotas(raw: unknown, e: string): ResumenDeNotas {
 
 function viajeDetalle(raw: unknown, e: string, conFoto: NegociacionDeFoto = false): DetalleViaje {
   const versionFoto = versionDeLaNegociacion(conFoto);
+  const conTipos = plainObject(raw) && (raw.estado === 'esperando_pagos' || raw.estado === 'cerrado');
   const o = objeto(raw, ['id', 'nombre', 'fecha_desde', 'fecha_hasta', 'estado', 'creado_en', 'mi_miembro_id',
     'miembros', 'invitados', 'mi_balance_cents', 'gasto_del_grupo_cents', 'tickets', 'sin_repartir',
     'transferencias', 'transferencias_pendientes', 'color', 'has_photo', 'hora_cierre', 'puedo_cerrar', 'se_cierra_en',
-    'notas', 'dias_antes_en_inicio', ...clavesMoneda], e);
+    'notas', 'dias_antes_en_inicio', ...clavesMoneda, ...(conTipos ? ['tipos_de_cambio'] : [])], e);
   const datos = monedasDelViaje(o, e, false);
   exigir(anticipacionValida(o.dias_antes_en_inicio), e);
   exigir(texto(o.id) && texto(o.nombre) && fechaONull(o.fecha_desde) && fechaONull(o.fecha_hasta)
@@ -861,11 +874,12 @@ function viajeDetalle(raw: unknown, e: string, conFoto: NegociacionDeFoto = fals
     puedo_cerrar: o.puedo_cerrar as boolean,
     se_cierra_en: o.se_cierra_en as string | null,
     notas: decodeResumenDeNotas(o.notas, e),
+    ...(conTipos && { tipos_de_cambio: tiposDeCambio(o.tipos_de_cambio, e, true) }),
     ...datos, dias_antes_en_inicio: o.dias_antes_en_inicio as number,
   };
 }
 
-/** Respuesta de escritura del viaje, negociada en la versión 14. */
+/** Respuesta de escritura del viaje, negociada en la versión 15. */
 export function decodeDetalleViaje(raw: unknown, endpoint = 'viajes.detalle', conFoto: NegociacionDeFoto = false): DetalleViaje {
   const b = cuerpo(raw, ['viaje'], endpoint);
   return viajeDetalle(b.viaje, endpoint, conFoto);
@@ -1044,10 +1058,44 @@ export function decodeGastoCargado(
   return t;
 }
 
-/** `GET …/cierre` → la hoja 1m. */
-export function decodeVistaPreviaCierre(raw: unknown): VistaPreviaCierre {
+function tiposDeCambio(raw: unknown, e: string, aplicado: true): TipoAplicado[];
+function tiposDeCambio(raw: unknown, e: string, aplicado: false): TipoSugerido[];
+function tiposDeCambio(raw: unknown, e: string, aplicado: boolean): (TipoAplicado | TipoSugerido)[] {
+  let anterior = '';
+  return lista(raw, e, x => {
+    const f = objeto(x, ['moneda', 'tasa', 'fuente', 'fecha', ...(aplicado ? ['editado'] : [])], e);
+    if (!esMoneda(f.moneda) || f.moneda === 'MXN' || !(anterior < f.moneda)) throw new ViajesResponseError(e);
+    anterior = f.moneda;
+    if (f.tasa === null) {
+      exigir(!aplicado && f.fuente === null && f.fecha === null, e);
+      return { moneda: f.moneda, tasa: null, fuente: null, fecha: null };
+    }
+    if (typeof f.tasa !== 'string' || micros(f.tasa) === null) throw new ViajesResponseError(e);
+    const par = { moneda: f.moneda, tasa: f.tasa };
+    if (aplicado && f.fuente === 'manual') {
+      exigir(f.fecha === null && f.editado === true, e);
+      return { ...par, fuente: 'manual', fecha: null, editado: true };
+    }
+    exigir((f.moneda === 'EUR' || f.moneda === 'USD') && f.fuente === 'bce'
+      && typeof f.fecha === 'string' && FECHA.test(f.fecha) && Number.isFinite(Date.parse(f.fecha))
+      && new Date(f.fecha).toISOString().slice(0, 10) === f.fecha && (!aplicado || f.editado === false), e);
+    const referencia: Referencia = { ...par, fuente: 'bce', fecha: f.fecha as string };
+    return aplicado ? { ...referencia, editado: false } : referencia;
+  });
+}
+
+/** GET …/cierre, negociación 15. La ausencia de una tasa invalida toda la vista previa. */
+export function decodeVistaPreviaCierre(raw: unknown): HojaDeCierre {
   const e = 'viajes.cierre';
-  const b = cuerpo(raw, ['todos_eligieron', 'tickets', 'asignaciones', 'balances', 'transferencias'], e);
+  const hoja = cuerpo(raw, ['tipos_de_cambio', 'vista_previa'], e);
+  const tipos_de_cambio = tiposDeCambio(hoja.tipos_de_cambio, e, false);
+  exigir((hoja.vista_previa === null) === tipos_de_cambio.some(f => f.tasa === null), e);
+  if (hoja.vista_previa === null) return { tipos_de_cambio, vista_previa: null };
+  return { tipos_de_cambio, vista_previa: leerPrevia(hoja.vista_previa, e) };
+}
+
+function leerPrevia(raw: unknown, e: string): VistaPreviaCierre {
+  const b = objeto(raw, ['todos_eligieron', 'tickets', 'asignaciones', 'balances', 'transferencias'], e);
   exigir(typeof b.todos_eligieron === 'boolean' && noNegativo(b.tickets), e);
   const asignaciones = lista(b.asignaciones, e, (x) => {
     const a = objeto(x, ['ticket_id', 'lugar', 'fecha_ticket', 'miembro_id', 'monto_cents'], e);
@@ -1118,6 +1166,7 @@ export function decodeResumenDeViaje(raw: unknown, viajeId: string): ResumenDeVi
  * miembro» no se distinguen, y la pantalla tampoco los distingue.
  */
 export type ErrorDeViaje =
+  | { readonly tipo: 'tipos_invalidos' }
   | { readonly tipo: 'monedas_sin_cambio'; readonly monedas: string[] }
   | { readonly tipo: 'no_disponible' }
   | { readonly tipo: 'no_abierto' }
@@ -1212,6 +1261,7 @@ export function errorAlCorregir(err: unknown): ErrorAlCorregir {
 
 export function errorDeViaje(err: unknown): ErrorDeViaje {
   const { code, extra, status } = extractApiError(err);
+  if (status === 422 && code === 'viaje_currency_rates_invalid') return { tipo: 'tipos_invalidos' };
   if (status === 409 && code === 'viaje_currency_rates_required' && Array.isArray(extra.monedas)
     && extra.monedas.length > 0 && extra.monedas.every(esMoneda) && !extra.monedas.includes('MXN')) {
     return { tipo: 'monedas_sin_cambio', monedas: extra.monedas };

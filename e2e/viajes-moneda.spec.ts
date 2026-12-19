@@ -162,10 +162,10 @@ for (const width of [320, 390]) for (const n of [1, 2, 3]) {
       await ir(page, viaje);
       await page.getByRole('button', { name: /Configuración/ }).click();
       await boton(page, 'Cerrar viaje').click();
-      await expect(page.getByRole('dialog').getByRole('alert')).toContainText('no se puede cerrar');
-      const codigos = n === 2 ? 'EUR' : 'EUR y USD';
-      await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
-        'Este viaje tiene gastos en ' + codigos + '. Todavía no se pueden pasar a pesos, así que por ahora no se puede cerrar.');
+      await expect(page.getByLabel('Tipo de cambio de EUR')).toHaveValue('21.3959');
+      await expect(page.getByRole('dialog').getByRole('textbox')).toHaveCount(n - 1);
+      if (n === 3) await expect(page.getByLabel('Tipo de cambio de USD')).toHaveValue('17.829917');
+      await expect(page.getByRole('dialog').getByRole('button', { name: 'Cerrar viaje' })).toBeEnabled();
       await expect(boton(page, 'Reintentar')).toHaveCount(0);
       await medir('cierre', '.vjv-hoja-texto');
     }
