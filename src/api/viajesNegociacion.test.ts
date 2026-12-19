@@ -223,6 +223,8 @@ describe('fachada real · Viajes con App Backend 2.227.0', () => {
     ]);
     for (const p of pedidos) expect(p.url.searchParams.getAll('viaje_version'), p.url.pathname).toEqual(['15']);
     await api.getResumenDeViaje(VIAJE);
+    const resumen = pedidos.filter(p => p.url.pathname === `/api/viajes/${VIAJE}/resumen`);
+    expect(resumen.map(p => p.url.searchParams.getAll('viaje_version'))).toEqual([['15']]);
     for (const p of pedidos) expect(p.url.searchParams.getAll('ticket_crop_version'), p.url.pathname)
       .toEqual(bandera === '1' ? ['1'] : []);
   });

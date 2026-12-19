@@ -1752,7 +1752,7 @@ const realApi: Api = {
   },
   getResumenDeViaje: async (id) => {
     assertViajesHabilitado();
-    return decodeResumenDeViaje(await httpRequest<unknown>('GET', negociarRecorte(`/viajes/${encodeURIComponent(id)}/resumen`)), id);
+    return decodeResumenDeViaje(await httpRequest<unknown>('GET', negociarRecorte(`/viajes/${encodeURIComponent(id)}/resumen?viaje_version=15`)), id);
   },
   getNotasDeViaje: async (id) => {
     assertViajesHabilitado();

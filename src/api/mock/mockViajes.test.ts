@@ -152,6 +152,7 @@ describe('mock · Viajes (App Backend 2.171.0)', () => {
     expect(r.consumiste_cents).toBe(48000 + 32000 + 61000 + 50000 + 32000);
     const tlayudas = r.lugares.find((l) => l.lugar === 'Tlayudas Libres')!;
     expect(tlayudas.pagaste_tu).toBe(true);
+    expect(r.lugares.every(l => l.moneda === 'MXN')).toBe(true);
     expect(tlayudas.items.map((i) => [i.name, i.fraction_bps, i.amount_cents])).toEqual([
       ['Tlayuda', 10000, 21000], ['Mezcal', 10000, 26000], ['Chapulines', 5000, 14000],
     ]);
@@ -961,7 +962,8 @@ describe('🔴 mock · V-02 · App Backend 2.179.2: el ticket de un viaje en Cer
     const id = m.VIAJES_SEMILLA.oaxaca;
     const resumen = d.decodeResumenDeViaje(await m.mockResumenDeViaje(id), id);
     expect(resumen.lugares.length).toBeGreaterThan(0);
-    const tid = (resumen.lugares[0] as { ticket_id: string }).ticket_id;
+    expect(resumen.lugares[0]!.moneda).toBe('MXN');
+    const tid = resumen.lugares[0]!.ticket_id;
     const t = d.decodeTicketDelViaje(await m.mockVerTicket(id, tid, VF));
     expect(t).toMatchObject({ id: tid, puedo_elegir: false, puedo_marcar_presentes: false, sin_repartir_cents: 0 });
     expect(await rechazo(m.mockVerTicket(id, tid, { version: 6 }))).toMatchObject({ status: 409, error: 'viaje_closed' });
@@ -1429,4 +1431,31 @@ it('v15 · aísla divisas, conserva v11, v13 y el bloqueo de la 14 para comparti
   expect(cerrado.gasto_del_grupo_cents).toBe(antes.gasto_del_grupo_cents + 25625);
   expect(cerrado.tickets.find(t => t.id === ticket.id)).toMatchObject({ total_cents: 1250, moneda: 'USD' });
   expect((await leer()).tipos_de_cambio).toEqual(cerrado.tipos_de_cambio);
+});
+
+it('C388G · cierre sin transferencias, sólo lo compartido y con el tipo guardado', async () => {
+  vi.resetModules();
+  const valores = storage();
+  const { m, d } = await subject();
+  const id = m.VIAJES_SEMILLA.cancun;
+  const v = d.decodeDetalleViaje(await m.mockDetalleViaje(id, VF));
+  const clave = 'payme.app.mock.viajes.estado.v1';
+  const datos: EstadoViajesMock = JSON.parse(valores.get(clave)!);
+  datos.viajes.find(x => x.id === id)!.tickets = [];
+  valores.set(clave, JSON.stringify(datos));
+  m.olvidarViajesMockParaTests();
+  const presentes = v.miembros.map(x => x.id);
+  await m.mockCargarGasto(id, { descripcion: 'Metro', monto_cents: 5000, moneda: 'EUR', presentes,
+    pagadores: presentes.map(miembro_id => ({ miembro_id })), idempotency_key: 'resumen-compartido' }, VF);
+  await m.mockCargarGasto(id, { descripcion: 'Libro', monto_cents: 1700, moneda: 'EUR',
+    presentes: [v.mi_miembro_id], idempotency_key: 'resumen-personal' }, VF);
+  const cerrado = d.decodeDetalleViaje(await m.mockCerrarViaje(id, { ...VF, tipos: [{ moneda: 'EUR', tasa: '20.5' }] }));
+  expect(cerrado).toMatchObject({ estado: 'cerrado', transferencias: [] });
+  m.olvidarViajesMockParaTests();
+  const r = d.decodeResumenDeViaje(await m.mockResumenDeViaje(id), id);
+  expect(r).toMatchObject({ consumiste_cents: 25625, pagaste_en_tickets_cents: 25625,
+    por_tipo_de_lugar: [{ tipo_lugar: 'otro', monto_cents: 25625 }],
+    lugares: [{ moneda: 'EUR', lugar: 'Metro', mi_monto_cents: 1250 }] });
+  const lista = d.decodeListaDeViajes(await m.mockListarViajes('cerrados', VF), 'cerrados');
+  expect(lista.viajes.find(x => x.id === id)?.consumiste_cents).toBe(r.consumiste_cents);
 });

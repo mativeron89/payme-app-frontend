@@ -546,19 +546,22 @@ function saldos(v: ViajeMock, u: string, version: number, ocultar = false) {
       moneda, gasto_del_grupo_cents: calculo.gasto, mi_balance_cents: ocultar ? null : calculo.balance.get(u) ?? 0,
     })),
   } : {};
-  return { campos, compartidos, pesos: grupos[0]!, porTicket };
+  // AB 2.228.0 · el detalle, la lista y el resumen comparten los totales en pesos.
+  // El reparto congelado de cada ticket conserva los centavos de su moneda.
+  const tipos = version === 15 && estadoEfectivo(v) !== 'abierto' ? v.tipos_de_cambio ?? [] : undefined;
+  const pesos = grupos[0]!;
+  const totales = tipos?.length ? {
+    ...balanceDelViaje(miembrosEnOrden(v).map(m => m.user_id), ticketsEnOrden(v).map(t => paraCalculo(v, t)),
+      { cierre: true, tasas: tasasDe(tipos), congelados: porTicket }),
+    congelado: true,
+  } : pesos.calculo;
+  return { campos, compartidos, pesos, porTicket, tipos, totales };
 }
 
 function vistaViaje(v: ViajeMock, u: string, version = 1) {
   const est = estadoEfectivo(v);
   const cerrado = est === 'cerrado';
-  const { campos, compartidos, pesos, porTicket } = saldos(v, u, version);
-  const tipos = version === 15 && est !== 'abierto' ? v.tipos_de_cambio ?? [] : undefined;
-  const b = tipos?.length ? {
-    ...balanceDelViaje(miembrosEnOrden(v).map(m => m.user_id), ticketsEnOrden(v).map(t => paraCalculo(v, t)),
-      { cierre: true, tasas: tasasDe(tipos), congelados: porTicket }),
-    congelado: true,
-  } : pesos.calculo;
+  const { campos, compartidos, pesos, porTicket, tipos, totales: b } = saldos(v, u, version);
   const ids = idPublico(v);
   const faltaElegir = new Map<string, number>();
   if (!b.congelado) {
@@ -683,8 +686,7 @@ function vistaTicket(v: ViajeMock, t: TicketMock, u: string, version = 1) {
 
 function vistaEnLista(v: ViajeMock, u: string, version: number) {
   const est = estadoEfectivo(v);
-  const { campos, pesos } = saldos(v, u, version, est === 'cerrado');
-  const b = pesos.calculo;
+  const { campos, totales: b } = saldos(v, u, version, est === 'cerrado');
   return {
     ...campos,
     id: v.id, nombre: v.nombre, fecha_desde: v.fecha_desde, fecha_hasta: v.fecha_hasta, estado: est,
@@ -1937,20 +1939,21 @@ export function mockResumenDeViaje(id: string) {
     if (v.estado === 'esperando_pagos' && estadoEfectivo(v) === 'cerrado') terminarSiCorresponde(v);
     if (estadoEfectivo(v) !== 'cerrado') throw conflicto('viaje_not_closed', { estado: estadoEfectivo(v) });
     const u = yo();
-    const b = balance(v);
+    const { totales: b, porTicket, tipos } = saldos(v, u, 15);
     const porTipo = new Map<string, number>(TIPOS_LUGAR.map((t) => [t, 0]));
     const lugares = [];
     // D276 · decisión B: el personal no entra al resumen (ni a sus totales ni a `lugares`).
-    for (const t of ticketsEnOrden(v).filter((x) => !esPersonalMock(v, x))) {
-      const mio = b.porTicket.get(t.id)!.consumo.get(u) ?? 0;
+    for (const t of ticketsEnOrden(v)) {
+      if (esPersonalMock(v, t) || (!tipos?.length && monedaDe(t) !== 'MXN')) continue;
+      const mio = porTicket.get(t.id)!.consumo.get(u) ?? 0;
       const pague = esPagador(t, u);
       if (!mio && !pague) continue;
-      porTipo.set(t.tipo_lugar, porTipo.get(t.tipo_lugar)! + mio);
+      porTipo.set(t.tipo_lugar, porTipo.get(t.tipo_lugar)! + (b.porTicket.get(t.id)!.consumo.get(u) ?? 0));
       const { mio: platos } = mioPorPlato(t, u);
       lugares.push({
         ticket_id: t.id, lugar: t.lugar, tipo_lugar: t.tipo_lugar, fecha_ticket: t.fecha_ticket, forma: t.forma,
-        pagaste_tu: pague, mi_monto_cents: mio,
-        asignado_al_cierre_cents: b.porTicket.get(t.id)!.asignado.get(u) ?? 0,
+        moneda: monedaDe(t), pagaste_tu: pague, mi_monto_cents: mio,
+        asignado_al_cierre_cents: porTicket.get(t.id)!.asignado.get(u) ?? 0,
         items: t.forma === 'consumo' ? t.items.filter((i) => platos.has(i.id)).map((i) => ({
           name: i.nombre, fraction_bps: platos.get(i.id)!.bps, amount_cents: platos.get(i.id)!.monto })) : [],
       });

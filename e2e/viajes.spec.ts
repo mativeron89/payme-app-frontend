@@ -565,6 +565,7 @@ for (const idioma of ['es', 'en'] as const) for (const descuento of [0, 150]) {
       const resumen = await api.getResumenDeViaje(id);
       const viaje = await api.getViaje(id);
       const ticketId = resumen.lugares[0]!.ticket_id;
+      if (resumen.lugares[0]!.moneda !== 'MXN') throw new Error('Oaxaca · MXN');
       api.getResumenDeViaje = async () => ({ ...resumen, lugares: resumen.lugares.map((l: { ticket_id: string }) => ({ ...l,
         asignado_al_cierre_cents: l.ticket_id === ticketId ? 1350 : 0 })) });
       api.getViaje = async () => ({ ...viaje, tickets: viaje.tickets.map((ticket: { id: string }) => ({ ...ticket,

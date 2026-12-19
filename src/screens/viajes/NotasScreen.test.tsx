@@ -199,7 +199,7 @@ describe('D290 · la fila «Notas» (PANTALLA §1)', () => {
     // El cerrado, pintado: la fila va enseguida de la lista de lugares.
     const r = { viaje_id: 'v', nombre: 'Oaxaca', fecha_desde: null, fecha_hasta: null, personas: 5, consumiste_cents: 0,
       pagaste_en_tickets_cents: 0, te_transfirieron_cents: 0, transferiste_cents: 0, por_tipo_de_lugar: [],
-      lugares: [{ ticket_id: 't', lugar: 'La Olla', tipo_lugar: 'restaurante' as const, fecha_ticket: null, forma: 'iguales' as const,
+      lugares: [{ ticket_id: 't', moneda: 'MXN', lugar: 'La Olla', tipo_lugar: 'restaurante' as const, fecha_ticket: null, forma: 'iguales' as const,
         pagaste_tu: false, mi_monto_cents: 100, asignado_al_cierre_cents: 0, items: [] }] };
     const cerrado = renderToStaticMarkup(
       <VistaDelViajeCerrado carga={{ estado: 'listo', resumen: r }} t={(x, ...a) => traducir(x, 'es', ...a)} idioma="es"

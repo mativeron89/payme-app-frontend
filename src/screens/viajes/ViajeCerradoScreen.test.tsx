@@ -44,15 +44,15 @@ const OAXACA: ResumenDeViaje = {
   ],
   lugares: [
     { ticket_id: 't1', lugar: null, tipo_lugar: 'restaurante', fecha_ticket: '2026-08-14', forma: 'iguales',
-      pagaste_tu: false, mi_monto_cents: 48000, asignado_al_cierre_cents: 0, items: [] },
+      moneda: 'MXN', pagaste_tu: false, mi_monto_cents: 48000, asignado_al_cierre_cents: 0, items: [] },
     { ticket_id: 't2', lugar: 'Tlayudas Libres', tipo_lugar: 'restaurante', fecha_ticket: '2026-08-15', forma: 'consumo',
-      pagaste_tu: true, mi_monto_cents: 61000, asignado_al_cierre_cents: 0, items: [
+      moneda: 'MXN', pagaste_tu: true, mi_monto_cents: 61000, asignado_al_cierre_cents: 0, items: [
         { name: 'Tlayuda', fraction_bps: 10000, amount_cents: 21000 },
         { name: 'Mezcal', fraction_bps: 10000, amount_cents: 26000 },
         { name: 'Chapulines', fraction_bps: 5000, amount_cents: 14000 },
       ] },
     { ticket_id: 't3', lugar: 'Mariscos', tipo_lugar: 'bar', fecha_ticket: null, forma: 'consumo',
-      pagaste_tu: false, mi_monto_cents: 56500, asignado_al_cierre_cents: 56500, items: [] },
+      moneda: 'MXN', pagaste_tu: false, mi_monto_cents: 56500, asignado_al_cierre_cents: 56500, items: [] },
   ],
 };
 

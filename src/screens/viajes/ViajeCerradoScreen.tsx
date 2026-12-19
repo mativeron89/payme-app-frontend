@@ -10,7 +10,7 @@ import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/ui';
 import { useIdioma, type Idioma } from '../../i18n/idioma';
 import { goBack, navigate, replaceRoute } from '../../router';
-import { formatMXN } from '../../utils/format';
+import { formatMXN, formatMoneda } from '../../utils/format';
 import { primerNombre } from '../../utils/identity';
 import { etiquetaPorcion } from '../queConsumisteView';
 import { anchoDeBarra, lineaDelViaje } from './listasView';
@@ -371,7 +371,7 @@ function RenglonDeLugar({ lugar: l, viajeId, t, idioma, abierto, onAlternar }: {
           </span>
         )}
       </span>
-      <span className="vjd-lugar-monto">{formatMXN(l.mi_monto_cents)}</span>
+      <span className="vjd-lugar-monto">{formatMoneda(l.mi_monto_cents, l.moneda)}</span>
       {desplegable ? (
         <span className="vjd-lugar-chevron" aria-hidden="true">
           <Icon name="chevron-down" size={18} />
@@ -399,13 +399,13 @@ function RenglonDeLugar({ lugar: l, viajeId, t, idioma, abierto, onAlternar }: {
                 {nombreDePlato(i.name)}
                 {i.fraction_bps < 10000 && ` · ${etiquetaPorcion(i.fraction_bps, t)}`}
               </span>
-              <span className="vjd-item-monto">{formatMXN(i.amount_cents)}</span>
+              <span className="vjd-item-monto">{formatMoneda(i.amount_cents, l.moneda)}</span>
             </li>
           ))}
         </ul>
       )}
       {l.asignado_al_cierre_cents > 0 && (
-        <p className="vjd-asignado">{t('Incluye {0} que se te asignó al cerrar.', formatMXN(l.asignado_al_cierre_cents))}</p>
+        <p className="vjd-asignado">{t('Incluye {0} que se te asignó al cerrar.', formatMoneda(l.asignado_al_cierre_cents, l.moneda))}</p>
       )}
     </li>
   );

@@ -94,3 +94,54 @@ for (const idioma of ['es', 'en']) for (const width of [320, 390]) {
     });
   }
 }
+
+for (const idioma of ['es', 'en']) for (const width of [320, 390]) for (const moneda of ['EUR', 'MXN']) {
+  test(`C388G cerrado ${moneda} ${width} ${idioma}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem('payme.app.mock.viajes.v1', 'encendido');
+      localStorage.setItem('payme.app.mock.latencia.v1', '0');
+    });
+    await relojFueraDeLasFechasDeLosViajes(page);
+    await ingresar(page);
+    const estado = await page.evaluate(async ({ id, moneda, idioma }) => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const mock = '/src/api/mock/viajes.ts';
+      const { olvidarViajesMockParaTests } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/viajes');
+      const viaje = await api.getViaje(id);
+      const clave = 'payme.app.mock.viajes.estado.v1';
+      const datos: import('../src/api/mock/viajes').EstadoViajesMock = JSON.parse(localStorage.getItem(clave)!);
+      const ejemplo = datos.viajes.find(v => v.id === id)!;
+      ejemplo.tickets = [];
+      ejemplo.moneda = moneda;
+      ejemplo.fecha_desde = null;
+      ejemplo.fecha_hasta = null;
+      ejemplo.nombre = moneda === 'EUR' ? 'Madrid' : 'Oaxaca';
+      localStorage.setItem(clave, JSON.stringify(datos));
+      olvidarViajesMockParaTests();
+      const presentes = viaje.miembros.map(m => m.id);
+      await api.cargarGastoDeViaje(id, { descripcion: 'Metro', monto_cents: 5000, moneda, presentes,
+        pagadores: presentes.map(miembro_id => ({ miembro_id })), idempotency_key: 'resumen-ejemplo-1' });
+      const cerrado = await api.cerrarViaje(id, moneda === 'EUR' ? [{ moneda, tasa: '20.5' }] : undefined);
+      localStorage.setItem('payme.app.idioma.v1', idioma);
+      return [cerrado.estado, cerrado.transferencias.length];
+    }, { id, moneda, idioma });
+    expect(estado).toEqual(['cerrado', 0]);
+    await page.goto('/viaje-cerrado/' + id);
+    const total = moneda === 'EUR' ? '$256.25' : '$12.50';
+    await expect(page.locator('.vjd-resumen dd')).toHaveText([total, total]);
+    await expect(page.locator('.vjd-tipo-monto')).toHaveText(total);
+    await expect(page.locator('.vjd-lugar-nombre')).toHaveText('Metro');
+    await expect(page.locator('.vjd-lugar-monto')).toHaveText(moneda === 'EUR' ? '€12.50' : '$12.50');
+    await expect(page.locator('.vj-cambio')).toHaveCount(moneda === 'EUR' ? 1 : 0);
+    await expect(page.locator('.vjd-fila--total dt')).toHaveText(idioma === 'es' ? 'Consumiste' : 'You consumed');
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    await page.locator('.vjd-resumen').evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    // En el teléfono chico, deja la fila del lugar por encima del botón central de la barra.
+    if (width === 320) await page.locator('.vj-scroll').evaluate(el => el.scrollBy({ top: 10, behavior: 'instant' }));
+    await expect(page.locator('.vjd-lugar-monto')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.vjd-fila--total dd')).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath(`cerrado-${moneda}-${width}-${idioma}.png`), animations: 'disabled' });
+  });
+}

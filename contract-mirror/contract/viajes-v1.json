@@ -101,10 +101,14 @@
     "viaje_version_15": {
       "since": "2.227.0",
       "parametro": "viaje_version=15",
-      "rutas": "Cadena exacta una sola vez. Hereda la 14. La lista sigue separada por moneda. GET /cierre, POST /cerrar y el detalle de viaje suman el cierre en pesos.",
+      "rutas": "Cadena exacta una sola vez. Hereda la 14. Desde 2.228.0, la lista y el resumen de un viaje no abierto con tipos guardados usan MXN convertidos. GET /cierre, POST /cerrar y el detalle de viaje suman el cierre en pesos.",
       "monedas": "Sólo tickets compartidos no MXN, códigos únicos en orden alfabético. Los personales no figuran ni se convierten. No hay cierre automático si se requieren tasas.",
       "tasa": "Texto decimal positivo de hasta seis decimales, máximo 100000 MXN por unidad. EUR usa la referencia MXN del Banco Central Europeo y USD se deriva de MXN dividido por USD con redondeo a seis decimales, mitad hacia arriba. Fecha del boletín, no de la consulta.",
       "conversion": "Cada total impreso se redondea una vez al centavo, mitad hacia arriba. Reparto por mayor resto para consumo, asignaciones y pagadores. Transferencias y avisos en MXN.",
+      "lista_suma": [],
+      "lista": "Sin claves nuevas. Con tipos guardados, mi_balance_cents en esperando_pagos y consumiste_cents en cerrado usan el cierre convertido a MXN. monedas[] conserva las unidades originales.",
+      "resumen_suma": ["lugares[].moneda"],
+      "resumen": "Con tipos guardados, consumiste_cents, pagaste_en_tickets_cents y por_tipo_de_lugar[].monto_cents en MXN convertidos. Cada lugar conserva mi_monto_cents, asignado_al_cierre_cents e items en su moneda. Sólo gastos compartidos propios.",
       "detalle": "En esperando_pagos y cerrado se agrega tipos_de_cambio para todos los miembros activos. Gasto y balances generales del detalle, y pagado_cents de miembros, en MXN convertidos. Cada ticket y monedas[] conservan su moneda. Se mantiene la privacidad de Cerrados y la exclusión de otras monedas de Estadísticas, visitas y análisis."
     },
     "viaje_version_14": {
@@ -274,7 +278,7 @@
           "claves": ["contract", "viajes", "counts"],
           "counts": ["abiertos", "cerrados"],
           "viaje": ["id", "nombre", "fecha_desde", "fecha_hasta", "estado", "personas", "mi_balance_cents", "transferencias_pendientes", "consumiste_cents", "terminado_en"],
-          "nota": "`mi_balance_cents` mientras no está cerrado (positivo = te deben); `transferencias_pendientes` sólo esperando pagos; `consumiste_cents` sólo cerrado. Lo que no aplica, null."
+          "nota": "`mi_balance_cents` mientras no está cerrado (positivo = te deben); `transferencias_pendientes` sólo esperando pagos; `consumiste_cents` sólo cerrado. Lo que no aplica, null. Con la 15 y tipos guardados, ambos importes en MXN convertidos. monedas[] conserva su moneda y oculta el balance en Cerrados."
         },
         "400": { "error": "validation_error" }
       }
@@ -601,7 +605,7 @@
       }
     },
     "POST /api/viajes/:id/cerrar": {
-      "version_15": "Cuerpo {tipos_de_cambio: [{moneda, tasa}]} con cada moneda pendiente exactamente una vez. Sin pendientes se admite omitir la lista. El servidor compara con el boletín y guarda la fuente en la misma transacción del cierre.",
+      "version_15": "Cuerpo {tipos_de_cambio: [{moneda, tasa}]} con cada moneda pendiente exactamente una vez. Sin pendientes se admite omitir la lista. Un null explícito da 422. La consulta al BCE se hace antes del lock. El servidor compara por valor con el boletín vigente y el inmediatamente anterior que conserva en memoria, también si falla la descarga. Guarda bce con la fecha coincidente y editado falso, o manual con fecha null y editado verdadero, en la misma transacción del cierre.",
       "respuestas": {
         "200": { "claves": ["contract", "viaje"], "nota": "D242-3, con aviso a todos los demás. v2.180.0 · D279: sólo quien creó el viaje. Sin transferencias, pasa directo a Cerrados." },
         "422": { "version": 15, "error": "viaje_currency_rates_invalid", "cuando": "Moneda faltante, sobrante o repetida, o tasa inválida." },
@@ -618,6 +622,7 @@
       }
     },
     "GET /api/viajes/:id/resumen": {
+      "query": { "viaje_version": "opcional, sólo la cadena exacta 15 cambia esta respuesta" },
       "respuestas": {
         "200": {
           "claves": ["contract", "resumen"],
@@ -625,7 +630,8 @@
           "por_tipo_de_lugar": ["tipo_lugar", "monto_cents"],
           "lugar": ["ticket_id", "lugar", "tipo_lugar", "fecha_ticket", "forma", "pagaste_tu", "mi_monto_cents", "asignado_al_cierre_cents", "items"],
           "item": ["name", "fraction_bps", "amount_cents"],
-          "nota": "Cerrados (1s, D240-17): sólo lo propio."
+          "lugar_suma_15": ["moneda"],
+          "nota": "Cerrados (1s, D240-17), sólo lo propio. La 15 incluye moneda en cada lugar, incluso MXN. Con tipos guardados usa los totales en pesos del cierre y los lugares en la moneda del ticket."
         },
         "404": { "cuerpo": { "error": "viaje_not_found" } },
         "409": { "error": "viaje_not_closed" }

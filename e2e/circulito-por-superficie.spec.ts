@@ -85,6 +85,7 @@ async function preparar(page: Page, corte = true, grupo: 'parcial' | 'completo' 
     const resumen = api.getResumenDeViaje;
     api.getResumenDeViaje = async (...args) => {
       const r = await resumen(...args);
+      if (r.lugares.some(l => l.moneda !== 'MXN')) throw new Error('Oaxaca · MXN');
       return { ...r, lugares: r.lugares.map(l => ({ ...l, items: l.items.map((i, n) => ({ ...i, ticket_crop: cajas[n] })) })) };
     };
   }, grupo);

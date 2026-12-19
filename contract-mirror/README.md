@@ -1,4 +1,9 @@
-## Viajes · C388F
+## Viajes · C388G
+
+AB 2.228.0 registra el inventario de contenido `bd0a306d743ef26a2d724be058c235378cab97c1` en `2ebafc3560d10ca218fe1f5cf981014998de82f6`.
+Huella del inventario sha256 `f5b84fcf5df8dcad11aa54131cabb92825c2dcca758ebbd79d5bea5e6cd8fcd9`. Se cotejaron 187 entradas, **27 archivos espejados** y 160 fuentes por huella. Se regeneraron 43 hechos de 14 fuentes. El resumen con la 15 incluye la moneda de cada lugar.
+
+### Refresh anterior · Viajes · C388F
 
 AB 2.227.0 identifica el contenido del inventario con `169ff68d15bac26e2a5ecb1c606b2d5696140899`. El candidato de publicación es `9a16006ca79fc7a1d6c3ed539ab64a9e4e10735d`.
 Huella del inventario sha256 `253613deec400999294487c5cc52cf9ca1feb7a517fc7d61a246b5e69d21815e`. Se cotejaron 187 entradas, **27 archivos espejados** y 160 fuentes por huella. Viajes negocia la versión 15. Se regeneraron 43 hechos de 14 fuentes.

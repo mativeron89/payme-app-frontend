@@ -84,7 +84,7 @@ it('negocia, decodifica y vence los recortes según el contrato espejado', () =>
 it('el resumen de Viajes conserva la caja del renglón fraccionado', () => {
   vi.stubEnv('VITE_TICKET_CROP_ENABLED', '1');
   const item = { name: 'Agua', fraction_bps: 5000, amount_cents: 50, ticket_crop: caja };
-  const lugar = { ticket_id: 'ticket', lugar: 'Café', tipo_lugar: 'restaurante', fecha_ticket: null,
+  const lugar = { ticket_id: 'ticket', moneda: 'MXN', lugar: 'Café', tipo_lugar: 'restaurante', fecha_ticket: null,
     forma: 'consumo', pagaste_tu: true, mi_monto_cents: 50, asignado_al_cierre_cents: 50, items: [item] };
   const resumen = { viaje_id: 'viaje', nombre: 'Viaje', personas: 1, fecha_desde: null, fecha_hasta: null,
     consumiste_cents: 50, pagaste_en_tickets_cents: 50, te_transfirieron_cents: 0, transferiste_cents: 0,

@@ -470,6 +470,7 @@ export interface ResumenDeViaje {
   readonly transferiste_cents: number;
   readonly por_tipo_de_lugar: ReadonlyArray<{ readonly tipo_lugar: TipoLugar; readonly monto_cents: number }>;
   readonly lugares: ReadonlyArray<{
+    readonly moneda: string;
     readonly ticket_id: string;
     readonly lugar: string | null;
     readonly tipo_lugar: TipoLugar;
@@ -1142,8 +1143,8 @@ export function decodeResumenDeViaje(raw: unknown, viajeId: string): ResumenDeVi
   }, TIPOS_LUGAR.length);
   const lugares = lista(r.lugares, e, (x) => {
     const l = objeto(x, ['ticket_id', 'lugar', 'tipo_lugar', 'fecha_ticket', 'forma', 'pagaste_tu', 'mi_monto_cents',
-      'asignado_al_cierre_cents', 'items'], e);
-    exigir(texto(l.ticket_id) && textoONull(l.lugar) && esTipo(l.tipo_lugar) && fechaONull(l.fecha_ticket)
+      'asignado_al_cierre_cents', 'items', 'moneda'], e);
+    exigir(esMoneda(l.moneda) && texto(l.ticket_id) && textoONull(l.lugar) && esTipo(l.tipo_lugar) && fechaONull(l.fecha_ticket)
       && esForma(l.forma) && typeof l.pagaste_tu === 'boolean' && noNegativo(l.mi_monto_cents)
       && noNegativo(l.asignado_al_cierre_cents), e);
     const items = lista(l.items, e, (y) => {

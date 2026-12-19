@@ -1,7 +1,7 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "169ff68d15bac26e2a5ecb1c606b2d5696140899",
+  "commit": "bd0a306d743ef26a2d724be058c235378cab97c1",
   "total": 187,
   "archivos": [
     {
@@ -163,8 +163,8 @@
     {
       "origen": "contract/viajes-v1.json",
       "destino": "contract/viajes-v1.json",
-      "sha256": "e83d61f5ed82e38479810aecd6247d375d31692d0097b779898d47027d26fd09",
-      "bytes": 88481
+      "sha256": "49ebf894c49bdd0c7ffecddac60e0a77d68d4f08b96865556226a0c90997bce9",
+      "bytes": 89729
     },
     {
       "origen": "db/migrate_abono_spei_v2.8.sql",
@@ -739,8 +739,8 @@
     {
       "origen": "routes/viajes.js",
       "destino": "routes/viajes.js",
-      "sha256": "f4afc452c07c3bce9d7529ccae4dea471e97fa41954a36f10c232f2a98ff4e08",
-      "bytes": 17296
+      "sha256": "ced30fbeb9e164142f14fc94ba580174faa208fc64d272fe5bafceb3b9681fef",
+      "bytes": 17310
     },
     {
       "origen": "routes/webhooks.js",
@@ -1057,8 +1057,8 @@
     {
       "origen": "services/tiposDeCambio.js",
       "destino": "services/tiposDeCambio.js",
-      "sha256": "a2c6f2422d10275826c0490a45c22ba7800801fb9274d7791355704bb648c6da",
-      "bytes": 4309
+      "sha256": "98fa6cff279199f4b2259e0b5f243d96779587d9f92ca3aeaf80864dbac1c8c2",
+      "bytes": 5123
     },
     {
       "origen": "services/topupProcessor.js",
@@ -1069,8 +1069,8 @@
     {
       "origen": "services/viajes.js",
       "destino": "services/viajes.js",
-      "sha256": "4a39156601dedfeacb3ba6a6fb3eb0aafc5bc957817c1b5087cfecac2fa2c140",
-      "bytes": 170279
+      "sha256": "bf2339086ebbb8ffd93b899343e2153deba2db69ed99ed87cbc9593508d35eac",
+      "bytes": 172940
     },
     {
       "origen": "services/viajesCalculo.js",
