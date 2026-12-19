@@ -1,3 +1,7 @@
+## 0.310.2 · 2026-12-19
+
+Actualizamos Vite de 6.4.5 a 6.4.6 para corregir la alerta crítica de Dependabot #12 (GHSA-p4f5-76q4-ffq7) en el servidor de desarrollo. El único paquete actualizado es `vite`.
+
 ## 0.310.1 · 2026-12-18
 
 En Inicio, «Unirme con código» y «Unirme con QR» vuelven a tener el formato de los demás botones de la pestaña Pago. El campo y los avisos se abren debajo de ambos botones.
