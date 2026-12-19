@@ -1178,7 +1178,7 @@ export type ErrorDeViaje =
   | { readonly tipo: 'miembro_no_encontrado'; readonly username: string | null }
   | { readonly tipo: 'limite_miembros' }
   | { readonly tipo: 'demasiadas_invitaciones' }
-  | { readonly tipo: 'no_puede_salir'; readonly motivo: 'selection' | 'paid_ticket' | 'present_in_equal_split' }
+  | { readonly tipo: 'no_puede_salir'; readonly motivo: (typeof MOTIVOS_SALIDA)[number] }
   /** H02 · App Backend 2.172.1: esperando pagos o cerrado, con transferencias propias sin confirmar. */
   | { readonly tipo: 'transferencias_pendientes'; readonly pendientes: number }
   | { readonly tipo: 'fraccion_excede'; readonly itemId: string | null }
@@ -1201,7 +1201,7 @@ export type ErrorDeViaje =
   | { readonly tipo: 'foto_invalida' }
   | { readonly tipo: 'reintentar' };
 
-const MOTIVOS_SALIDA = ['selection', 'paid_ticket', 'present_in_equal_split'] as const;
+const MOTIVOS_SALIDA = ['selection', 'paid_ticket', 'present_in_equal_split', 'only_present_in_ticket'] as const;
 
 /** `PUT /api/viajes/:id/foto` → `{ foto: { revision, width, height, updated_at } }` (sin `contract`). */
 export function decodeFotoDeViaje(raw: unknown): FotoDeViaje {

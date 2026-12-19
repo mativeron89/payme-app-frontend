@@ -896,8 +896,9 @@ export function MontoDeBalance({ cents, moneda = 'MXN', secundario }: { cents: n
  * si no, sus iniciales.
  */
 export function mensajeAlQuitarMiembro(err: unknown, nombre: string, t: T): string {
-  const { status, code } = extractApiError(err);
+  const { status, code, extra } = extractApiError(err);
   if (status === 409 && code === 'viaje_member_cannot_be_removed') {
+    if (extra.reason === 'only_present_in_ticket') return t('{0} es la única persona en un ticket.', nombre);
     return t('No puedes quitar a {0} porque ya tiene consumos o pagos en este viaje.', nombre);
   }
   if (status === 409 && code === 'viaje_member_transfers_pending') {

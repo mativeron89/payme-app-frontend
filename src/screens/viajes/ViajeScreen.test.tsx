@@ -331,6 +331,12 @@ describe('salir y 1q', () => {
       .toBe('¿Salir de Cancún 2026? Ya no vas a ver los tickets de este viaje. Salir del viaje Cancelar');
   });
 
+  it('la hoja de salir explica que eres la única persona en un ticket', () => {
+    const razon = { tipo: 'motivo', motivo: 'only_present_in_ticket' } as const;
+    expect(texto(renderToStaticMarkup(<HojaNoPuedeSalirVista viaje={viaje()} razon={razon} onEntendido={nada} />)))
+      .toBe('Todavía no puedes salir de Cancún 2026 Eres la única persona en un ticket. Pide que marquen a alguien más. Entendido');
+  });
+
   it('1q: «Todavía no puedes salir de Cancún 2026» con el motivo del dueño', () => {
     const tickets = [ticket({ id: 'a' }), ticket({ id: 'b' }), ticket({ id: 'c' }), ticket({ id: 'd' })];
     const razon = { tipo: 'motivo', motivo: 'selection' } as const;
@@ -930,6 +936,22 @@ describe('U11 · nombre accesible del saldo del viaje', () => {
 });
 
 describe('quitar desde la lista de miembros', () => {
+  it('al quitar al único presente el aviso queda sobre la barra y relee la lista', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    onTestFinished(() => { vi.unstubAllGlobals(); });
+    const luna = miembro('m-luna', 'Luna', 'Prado', { puedo_quitar: true });
+    const refrescar = vi.fn();
+    vi.spyOn(api, 'quitarMiembro').mockRejectedValue(new MockApiError(409, 'viaje_member_cannot_be_removed',
+      { reason: 'only_present_in_ticket' }));
+    const lista = montarPrueba(() => DesplegableMiembros({ viajeId: 'v-1', miembros: [luna], onRefrescar: refrescar }), true);
+    (lista.componente(FilaDeslizable).props.onEliminar as () => void)();
+    lista.render();
+    (lista.boton('Quitar').props.onClick as () => void)();
+    await microtareas();
+    expect(avisosPrueba).toHaveBeenCalledExactlyOnceWith('Luna Prado es la única persona en un ticket.', { sobreLaBarra: true });
+    expect(refrescar).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     [200, '', 'Quitaste a Luna Prado del viaje.'],
     [404, 'viaje_member_not_found', 'No pudimos quitar a Luna Prado. Prueba de nuevo.'],

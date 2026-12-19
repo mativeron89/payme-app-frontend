@@ -354,6 +354,21 @@ describe('errorDeViaje · lo que dice la pantalla', () => {
     expect(errorDeViaje(new HttpError(404, { error: 'viaje_not_found' }))).toEqual({ tipo: 'no_disponible' });
   });
 
+  it('salir reconoce sólo los motivos declarados por el dueño en el 409', () => {
+    const motivos = ['selection', 'paid_ticket', 'present_in_equal_split', 'only_present_in_ticket'];
+    for (const ruta of ['POST /api/viajes/:id/salir', 'POST /api/viajes/:id/miembros/:miembroId/quitar']) {
+      const r = CONTRATO.rutas[ruta]!;
+      expect(r.respuestas['409']!.reason).toEqual(motivos);
+    }
+    for (const reason of [...motivos, 'otro', undefined]) {
+      const error = 'viaje_member_cannot_leave';
+      for (const err of [new HttpError(409, { error, reason }), new MockApiError(409, error, { reason })]) {
+        expect(errorDeViaje(err)).toEqual(reason && motivos.includes(reason)
+          ? { tipo: 'no_puede_salir', motivo: reason } : { tipo: 'reintentar' });
+      }
+    }
+  });
+
   it('salir con consumos dice por qué; un motivo desconocido no se inventa', () => {
     expect(errorDeViaje(new MockApiError(409, 'viaje_member_cannot_leave', { reason: 'selection' })))
       .toEqual({ tipo: 'no_puede_salir', motivo: 'selection' });

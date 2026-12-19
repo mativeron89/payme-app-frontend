@@ -1,6 +1,7 @@
 import type { Idioma } from '../../i18n/idioma';
 import type {
   DetalleViaje,
+  ErrorDeViaje,
   MiembroViaje,
   TicketEnViaje,
   TransferenciaViaje,
@@ -80,7 +81,7 @@ export function fechaDelTicket(
 
 // ─── 1q · por qué no puedo salir ──────────────────────────────────────────
 
-export type MotivoSalida = 'selection' | 'paid_ticket' | 'present_in_equal_split';
+export type MotivoSalida = Extract<ErrorDeViaje, { tipo: 'no_puede_salir' }>['motivo'];
 
 /** Por qué el dueño no deja salir: abierto, con consumos (1q); esperando pagos o cerrado, transferencias sin confirmar (H02). */
 export type PorQueNoPuedeSalir =
@@ -112,6 +113,8 @@ export function textoNoPuedeSalir(motivo: MotivoSalida, tickets: readonly Ticket
     }
     case 'paid_ticket':
       return t('Pagaste un ticket de este viaje. Podrás salir cuando se cierre el viaje y quede todo pagado.');
+    case 'only_present_in_ticket':
+      return t('Eres la única persona en un ticket. Pide que marquen a alguien más.');
     case 'present_in_equal_split':
       return t('Estás entre los que estuvieron en un ticket en partes iguales. Podrás salir cuando se cierre el viaje y quede todo pagado.');
   }

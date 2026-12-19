@@ -229,7 +229,7 @@ export interface BalanceDelViaje {
   readonly porTicket: Map<string, ConsumoDelTicket>;
 }
 
-// Sólo mock. AB 2.227.0 (169ff68d), services/tiposDeCambio.js y services/viajesCalculo.js.
+// Sólo mock. AB 2.229.0 (5b16ebd5), services/tiposDeCambio.js y services/viajesCalculo.js.
 // El total impreso se redondea una vez. repartirPorMayorResto conserva el orden para los empates.
 function mitadArriba(numerador: bigint, denominador: bigint) {
   return (numerador + denominador / 2n) / denominador;

@@ -1,4 +1,4 @@
-/** AB 2.227.0 · services/tiposDeCambio.js (169ff68d), sólo la tasa, nunca importes. */
+/** AB 2.229.0 · services/tiposDeCambio.js (5b16ebd5), sólo la tasa, nunca importes. */
 const ESCALA = 1000000n;
 const MAXIMO = 100000n * ESCALA;
 

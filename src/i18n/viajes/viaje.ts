@@ -14,6 +14,7 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Ya no verá el viaje. Puedes volver a invitar a {0} cuando quieras.': 'They will no longer see the trip. You can invite {0} again anytime.',
   'Quitaste a {0} del viaje.': 'You removed {0} from the trip.',
   'No pudimos quitar a {0}. Prueba de nuevo.': "We couldn't remove {0}. Try again.",
+  '{0} es la única persona en un ticket.': '{0} is the only person on a ticket.',
   'No puedes quitar a {0} porque ya tiene consumos o pagos en este viaje.': 'You cannot remove {0} because they already have expenses or payments on this trip.',
   'No puedes quitar a {0} hasta que se resuelvan sus transferencias.': 'You cannot remove {0} until their transfers are settled.',
 
@@ -68,6 +69,8 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
     'You have 1 unconfirmed transfer. You can leave once it is confirmed.',
   'Tienes {0} transferencias sin confirmar. Podrás salir cuando todas estén confirmadas.':
     'You have {0} unconfirmed transfers. You can leave once they are all confirmed.',
+  'Eres la única persona en un ticket. Pide que marquen a alguien más.':
+    "You're the only person on a ticket. Ask someone to mark another person.",
   'Pagaste un ticket de este viaje. Podrás salir cuando se cierre el viaje y quede todo pagado.':
     "You paid a ticket on this trip. You'll be able to leave once the trip is closed and everything is paid.",
   'Estás entre los que estuvieron en un ticket en partes iguales. Podrás salir cuando se cierre el viaje y quede todo pagado.':

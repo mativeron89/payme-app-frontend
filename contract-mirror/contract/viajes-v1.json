@@ -5,6 +5,7 @@
     "Contrato OWNER (App Backend) de Viajes, v2.171.0: los gastos compartidos de un viaje. Decisión 242 de Mati, D240 punto 17, Roadmap n338.",
     "PayMe NO mueve dinero en Viajes: calcula quién le debe a quién; cada uno transfiere desde su banco y lo marca. Nunca la palabra «saldo».",
     "El front espeja: no calcula balances ni transferencias; las muestra. Claves EXACTAS en cada respuesta; todo importe en centavos enteros.",
+    "2.229.0 · D1157: en un viaje abierto, el único presente de un ticket compartido por consumo no puede salir ni ser quitado, aunque ya esté todo elegido. Cuenta cada fila presente, incluso de una cuenta dada de baja. Quien cargó o pagó el ticket puede marcar presente a otro miembro de la foto con PUT /api/viajes/:id/tickets/:tid/presentes o eliminar el ticket.",
     "2.226.0 · D1158–D1165: destino y moneda del viaje, gastos y balances por moneda en la negociación 14.",
     "2.225.0 · D276, D1137 y D1138: el historial personal se conserva al quitar. En todas las versiones, el detalle, la lista, el resumen y el cupo sólo consideran historia compartida.",
     "La API nunca publica el id interno de una cuenta: cada miembro tiene un id propio del viaje (`miembros[].id`, `mi_miembro_id`)."
@@ -131,7 +132,7 @@
       "since": "2.224.0",
       "parametro": "viaje_version=13",
       "rutas": ["GET /api/viajes/:id"],
-      "regla": "La cadena exacta, una sola vez. El detalle de la versión 12 suma un booleano en cada fila de miembros. En cualquier estado del viaje, vale true sólo para el creador con membresía activa cuando la fila corresponde a otra membresía activa cuya cuenta conserva el alta y a quien se puede quitar según las obligaciones del POST.",
+      "regla": "La cadena exacta, una sola vez. El detalle de la versión 12 suma un booleano en cada fila de miembros. En cualquier estado del viaje, vale true sólo para el creador con membresía activa cuando la fila corresponde a otra membresía activa cuya cuenta conserva el alta y a quien se puede quitar según las obligaciones del POST, incluida en abierto la de no dejar un ticket compartido por consumo sin presentes.",
       "detalle_suma": ["puedo_quitar"]
     },
     "viaje_version_12": {
@@ -352,21 +353,21 @@
       }
     },
     "POST /api/viajes/:id/miembros/:miembroId/quitar": {
-      "puedo_quitar": "En la versión 13 el indicador anticipa las mismas obligaciones que comprueba el POST bajo el lock. En cualquier estado cuentan las selecciones, los pagos (también como copagador) y la presencia en partes iguales de tickets compartidos. En no abierto tienen prioridad las transferencias sin resolver entre cuentas no eliminadas. Los tickets personales quedan intactos al quitar.",
+      "puedo_quitar": "Desde la versión 13 el indicador anticipa las mismas obligaciones que comprueba el POST bajo el lock. En cualquier estado cuentan las selecciones, los pagos (también como copagador) y la presencia en partes iguales de tickets compartidos. En no abierto tienen prioridad las transferencias sin resolver entre cuentas no eliminadas. En abierto tampoco se puede quitar al único presente de un ticket compartido por consumo. Los personales de quien se quita quedan intactos. En abierto, los personales ajenos pierden la fila presente=false de quien se quita.",
       "request": "Sin cuerpo. miembroId es el id público de una membresía del viaje.",
       "respuestas": {
         "200": { "claves": ["contract", "viaje_id", "miembro_id", "estado"], "estado": "salio" },
         "400": { "error": "validation_error" },
         "403": { "errores": ["viaje_not_creator", "user_suspended"] },
         "404": { "errores": ["viaje_not_found", "viaje_member_not_found"] },
-        "409": { "errores": ["viaje_cannot_remove_self", "viaje_member_cannot_be_removed", "viaje_member_transfers_pending"], "regla": "Fuera de abierto se responde primero por transferencias pendientes. Si no las hay, o en abierto, se devuelve el primer motivo aplicable de un ticket compartido, en el orden de reason.", "reason": ["selection", "paid_ticket", "present_in_equal_split"], "viaje_member_transfers_pending": ["error", "pendientes"] }
+        "409": { "errores": ["viaje_cannot_remove_self", "viaje_member_cannot_be_removed", "viaje_member_transfers_pending"], "regla": "Fuera de abierto se responde primero por transferencias pendientes. Si no las hay, o en abierto, se devuelve el primer motivo aplicable de un ticket compartido, en el orden de reason. only_present_in_ticket sólo aplica en abierto (D1157).", "reason": ["selection", "paid_ticket", "present_in_equal_split", "only_present_in_ticket"], "viaje_member_transfers_pending": ["error", "pendientes"] }
       }
     },
     "POST /api/viajes/:id/salir": {
       "respuestas": {
         "200": { "claves": ["contract", "viaje_id", "estado"], "estado": "salio" },
         "404": { "cuerpo": { "error": "viaje_not_found" } },
-        "409": { "errores": ["viaje_member_cannot_leave", "viaje_member_transfers_pending"], "reason": ["selection", "paid_ticket", "present_in_equal_split"], "viaje_member_transfers_pending": ["error", "pendientes"], "nota": "D242-2. Abierto: sólo sin consumos (viaje_member_cannot_leave, diseño 1q). Esperando pagos o cerrado (v2.172.1, H02): sólo sin transferencias propias sin resolver, como deudor o como acreedor; resuelta es «pagada» (confirmada con «Recibí», D242-1; «Ya pagué» solo no alcanza) o «anulada_por_baja». Si falta alguna: viaje_member_transfers_pending con cuántas faltan." }
+        "409": { "errores": ["viaje_member_cannot_leave", "viaje_member_transfers_pending"], "reason": ["selection", "paid_ticket", "present_in_equal_split", "only_present_in_ticket"], "viaje_member_transfers_pending": ["error", "pendientes"], "nota": "D242-2. Abierto: sólo sin consumos (viaje_member_cannot_leave, diseño 1q). Se usa el primer reason aplicable. D1157 agrega al final ser el único presente de un ticket compartido por consumo. Esperando pagos o cerrado (v2.172.1, H02): sólo sin transferencias propias sin resolver, como deudor o como acreedor; resuelta es «pagada» (confirmada con «Recibí», D242-1; «Ya pagué» solo no alcanza) o «anulada_por_baja». Si falta alguna: viaje_member_transfers_pending con cuántas faltan." }
       },
       "despues": "Salir no borra nada: los montos, los tickets y las transferencias quedan. Para quien sale, el viaje deja de aparecer en Abiertos, en Cerrados y en GET /:id (el 404 de n325). Con el viaje en esperando pagos o cerrado, los demás lo siguen viendo en `miembros` (las mismas claves) si tiene montos o transferencias; así su balance, sus transferencias y su resumen no cambian."
     },

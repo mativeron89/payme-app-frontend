@@ -109,6 +109,13 @@ describe('1q · por qué no puedo salir', () => {
       'Ya elegiste consumos en este viaje. Podrás salir cuando se cierre el viaje y tus transferencias estén confirmadas.');
   });
 
+  it('único presente sin revelar otra persona ni el ticket', () => {
+    expect(textoNoPuedeSalir('only_present_in_ticket', consumo(1), es))
+      .toBe('Eres la única persona en un ticket. Pide que marquen a alguien más.');
+    expect(textoNoPuedeSalir('only_present_in_ticket', [], en))
+      .toBe("You're the only person on a ticket. Ask someone to mark another person.");
+  });
+
   it('paid_ticket y present_in_equal_split', () => {
     expect(textoNoPuedeSalir('paid_ticket', [], es)).toBe(
       'Pagaste un ticket de este viaje. Podrás salir cuando se cierre el viaje y quede todo pagado.');

@@ -1334,6 +1334,51 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
     }
   });
 
+  for (const accion of ['salir', 'quitar'] as const) {
+    it.each(['unico', 'otro', 'baja', 'ausente', 'selection', 'paid_ticket', 'present_in_equal_split',
+      'esperando_pagos', 'cerrado'] as const)('único presente · ' + accion + ' · %s', async caso => {
+      const { m, viaje, persona, guardar } = await ejemplo('cancun');
+      const { state } = await subject();
+      const u = persona.user_id;
+      const base = viaje.tickets[0]!;
+      const titular = viaje.creado_por;
+      const fila = { ...base.personas[0]!, user_id: u, presente: caso !== 'ausente', listo_en: null };
+      const otra = { ...fila, user_id: titular, presente: ['otro', 'ausente'].includes(caso) };
+      const ticket: TicketMock = { ...base, forma: 'consumo', cargado_por: titular, pagado_por: titular,
+        pagadores: undefined, personas: [fila, otra], selecciones: [] };
+      if (caso === 'baja') {
+        const baja = viaje.miembros.find(x => x.user_id !== titular && x.user_id !== u)!;
+        baja.eliminada = true;
+        ticket.personas.push({ ...fila, user_id: baja.user_id });
+      }
+      viaje.tickets = [ticket];
+      if (caso === 'esperando_pagos' || caso === 'cerrado') {
+        viaje.estado = caso;
+        fila.consumo_final_cents = ticket.monto_cents;
+        fila.asignado_cierre_cents = ticket.monto_cents;
+      }
+      if (caso === 'selection') ticket.selecciones.push({ item_id: ticket.items[0]!.id, user_id: u,
+        fraction_bps: 10000, created_at: ticket.created_at });
+      if (caso === 'paid_ticket' || caso === 'present_in_equal_split') {
+        viaje.tickets.push({ ...ticket, id: 'f2000000-0000-4000-8000-000000000022',
+          forma: caso === 'paid_ticket' ? 'consumo' : 'iguales', pagado_por: caso === 'paid_ticket' ? u : titular,
+          personas: [fila, { ...otra, presente: true }] });
+      }
+      guardar();
+      const reason = caso === 'unico' ? 'only_present_in_ticket'
+        : ['selection', 'paid_ticket', 'present_in_equal_split'].includes(caso) ? caso : null;
+      if (accion === 'quitar') {
+        const detalle = (await m.mockDetalleViaje(viaje.id, VF)).viaje;
+        expect(detalle.miembros.find(x => x.id === persona.id)?.puedo_quitar).toBe(!reason);
+      } else state.user = { ...state.user, id: u };
+      const post = accion === 'salir' ? m.mockSalirDeViaje(viaje.id) : m.mockQuitarMiembro(viaje.id, persona.id);
+      if (reason) {
+        const error = accion === 'salir' ? 'viaje_member_cannot_leave' : 'viaje_member_cannot_be_removed';
+        expect(await rechazo(post)).toEqual({ status: 409, error, extra: { reason } });
+      } else await expect(post).resolves.toMatchObject({ estado: 'salio' });
+    });
+  }
+
   it('Salir en abierto cuenta el ticket personal de la misma sesión', async () => {
     const { m, viaje, guardar } = await ejemplo('cancun');
     const u = viaje.creado_por;

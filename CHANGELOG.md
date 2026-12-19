@@ -1,3 +1,7 @@
+## 0.312.0 · 2026-12-19
+
+En un viaje abierto, si eres la única persona presente en un ticket compartido por consumo, la app te explica por qué no puedes salir y cómo resolverlo. Quien intenta quitarte del viaje también recibe un aviso.
+
 ## 0.311.0 · 2026-12-19
 
 Al cerrar un viaje con gastos compartidos en euros o dólares, puedes revisar y corregir el tipo de cambio que sugiere PayMe con datos del Banco Central Europeo (BCE). Para las demás monedas, o si no hay una sugerencia disponible, escribe el tipo de cambio a mano.

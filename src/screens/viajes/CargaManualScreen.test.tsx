@@ -151,3 +151,14 @@ describe('C379 · quitar miembros del viaje', () => {
       (s, ...args) => traducir(s, 'es', ...args))).toBe(textoEsperado);
   });
 });
+
+it('quitar distingue al único presente y conserva el aviso anterior para los demás motivos', () => {
+  for (const reason of ['selection', 'paid_ticket', 'present_in_equal_split', 'otro', undefined, 'only_present_in_ticket']) {
+    const err = new MockApiError(409, 'viaje_member_cannot_be_removed', { reason });
+    const mensaje = (idioma: 'es' | 'en') => mensajeAlQuitarMiembro(err, 'Luna Prado', (s, ...args) => traducir(s, idioma, ...args));
+    expect(mensaje('es')).toBe(reason === 'only_present_in_ticket' ? 'Luna Prado es la única persona en un ticket.'
+      : 'No puedes quitar a Luna Prado porque ya tiene consumos o pagos en este viaje.');
+    expect(mensaje('en')).toBe(reason === 'only_present_in_ticket' ? 'Luna Prado is the only person on a ticket.'
+      : 'You cannot remove Luna Prado because they already have expenses or payments on this trip.');
+  }
+});
