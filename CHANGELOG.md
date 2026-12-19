@@ -1,3 +1,9 @@
+## 0.311.0 · 2026-12-19
+
+Al cerrar un viaje con gastos compartidos en euros o dólares, puedes revisar y corregir el tipo de cambio que sugiere PayMe con datos del Banco Central Europeo (BCE). Para las demás monedas, o si no hay una sugerencia disponible, escribe el tipo de cambio a mano.
+
+Después del cierre, todos los integrantes del viaje pueden ver qué tipo de cambio se usó para cada moneda.
+
 ## 0.310.2 · 2026-12-19
 
 Actualizamos Vite de 6.4.5 a 6.4.6 para corregir la alerta crítica de Dependabot #12 (GHSA-p4f5-76q4-ffq7) en el servidor de desarrollo. El único paquete actualizado es `vite`.
