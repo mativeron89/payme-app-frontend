@@ -35,8 +35,9 @@ export const queVisitarMock: typeof queVisitar = async (id, { idioma }, signal) 
   if (modo === 'no_disponible') throw new MockApiError(503, 'que_visitar_no_disponible');
   const usados = usos.get(clave) ?? 0;
   if (modo === 'cupo' || usados >= 5) throw new MockApiError(429, 'que_visitar_cupo_diario', { restantes_hoy: 0, renueva_en });
-  usos.set(clave, usados + 1);
   if (modo === '504') throw new MockApiError(504, 'que_visitar_tiempo_agotado');
+  // El proveedor respondió 2xx, incluso si luego falla la validación.
+  usos.set(clave, usados + 1);
   if (modo === '502') throw new MockApiError(502, 'que_visitar_respuesta_invalida');
   const paradas = ejemplos.slice(0, modo === 'una' ? 1 : 5).map(([nombre, es, en], i) => ({
     nombre: modo === 'largas' ? '東'.repeat(75) + (i + 1) : nombre,

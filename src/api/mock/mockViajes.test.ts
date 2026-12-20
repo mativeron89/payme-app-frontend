@@ -1539,3 +1539,32 @@ it('C388G · cierre sin transferencias, sólo lo compartido y con el tipo guarda
   const lista = d.decodeListaDeViajes(await m.mockListarViajes('cerrados', VF), 'cerrados');
   expect(lista.viajes.find(x => x.id === id)?.consumiste_cents).toBe(r.consumiste_cents);
 });
+
+it('el plazo agotado devuelve el cupo y una respuesta inválida del proveedor cuenta', async () => {
+  vi.resetModules();
+  storage();
+  const { m, d } = await subject();
+  const { queVisitarMock, simularRecorrido } = await import('./queVisitar');
+  d.aplicarConfigViajes({ features: { viajes: { supported: true, enabled: true } } });
+  const pedir = () => queVisitarMock(m.VIAJES_SEMILLA.cancun,
+    { ciudad: 'Cancún', idioma: 'es', como: 'a_pie', momento: 'tarde', intereses: [] });
+  try {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-05T18:00:00Z'));
+    for (const error of ['504', '502'] as const) {
+      simularRecorrido(error);
+      const r = rechazo(pedir());
+      await vi.advanceTimersByTimeAsync(500);
+      expect((await r).status).toBe(Number(error));
+    }
+    simularRecorrido('una');
+    const r = pedir();
+    await vi.advanceTimersByTimeAsync(500);
+    expect((await r).restantes_hoy).toBe(3);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    d.reiniciarViajesParaTests();
+    vi.resetModules();
+  }
+});
