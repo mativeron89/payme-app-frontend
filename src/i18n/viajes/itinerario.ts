@@ -39,6 +39,8 @@ export const EN_ITINERARIO: Record<string, string> = {
   'Prueba otra vez con mejor señal.': 'Try again with a better connection.',
   'Muchos intentos seguidos': 'Too many attempts',
   'Prueba de nuevo en unos minutos.': 'Try again in a few minutes.',
+  'Esa fecha no se pudo usar. Elige otra.': "That date couldn't be used. Choose another one.",
+  'No pude guardarlo. Prueba de nuevo.': "I couldn't save it. Try again.",
   'Pasó demasiado tiempo. Sube el archivo otra vez.': 'Too much time has passed. Upload the file again.',
   'El itinerario llega a 300 actividades. Quita filas de la planilla y vuelve a importarla.':
     'The itinerary has a limit of 300 activities. Remove rows from the spreadsheet and import it again.',

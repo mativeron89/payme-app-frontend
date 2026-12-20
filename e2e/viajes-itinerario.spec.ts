@@ -458,9 +458,10 @@ test('Fecha en corrección filtra años parciales y conserva la vista ante un 40
     };
   });
   await campo.fill('2026-10-06');
-  await expect(p.locator('.iti-scroll .state-error')).toHaveText('No pudimos guardarlo. Prueba de nuevo.');
+  await expect(p.locator('.iti-scroll .state-error')).toHaveText('Esa fecha no se pudo usar. Elige otra.');
   await titulo(p, 'Tu itinerario');
   await expect(campo).toHaveValue('2026-10-06');
+  await expect(campo).toHaveAttribute('aria-invalid', 'true');
   await expect(p.locator('.iti-dia').first()).toContainText('Vuelo MEX–CUN');
   await expect(p.locator('.iti-scroll')).toContainText('17:30');
   await expect(p.getByText('Elegir otro archivo')).toHaveCount(0);
@@ -608,6 +609,7 @@ for (const [idioma, width, height] of [['es', 320, 568], ['es', 390, 844], ['en'
     await duda.getByRole('button').nth(2).click();
     await expect(retry(p)).toBeVisible();
     await expect(p.locator('.iti-dia').first()).toContainText('Ejemplo de referencia');
+    await expect(p.locator('.iti-scroll .state-error strong')).toHaveText(en ? "I couldn't save it. Try again." : 'No pude guardarlo. Prueba de nuevo.');
     await medir(p, info, 'reintento');
     await retry(p).click();
     await expect(agregar(p)).toBeEnabled();
@@ -701,7 +703,7 @@ for (const salir of [false, true]) {
     await expect(columnas(p).first()).toHaveValue('fecha');
     await pie(p).click();
     await p.locator('.iti-duda input').fill('2026-10-06');
-    await expect(p.locator('.iti-scroll .state-error')).toHaveText('No pudimos guardarlo. Prueba de nuevo.');
+    await expect(p.locator('.iti-scroll .state-error')).toHaveText('Esa fecha no se pudo usar. Elige otra.');
     await expect(retry(p)).toHaveCount(0);
     await atras(p);
     await titulo(p, 'Esto encontré');
@@ -736,7 +738,7 @@ test('Salir directamente tras el 400 también limpia el aviso sin pasar por Volv
   await expect(columnas(p).first()).toHaveValue('fecha');
   await pie(p).click();
   await p.locator('.iti-duda input').fill('2026-10-06');
-  await expect(p.locator('.iti-scroll .state-error')).toHaveText('No pudimos guardarlo. Prueba de nuevo.');
+  await expect(p.locator('.iti-scroll .state-error')).toHaveText('Esa fecha no se pudo usar. Elige otra.');
   await p.evaluate(() => (window as unknown as { salirDelPlan: () => void }).salirDelPlan());
   await expect(fila(p)).toBeVisible();
   expect((await conteo(p)).canceladas).toBe(1);
@@ -769,4 +771,76 @@ test('Reintentar conserva el modo reemplazar sin duplicar actividades', async ({
   expect((await conteo(p)).subidas).toBe(2);
   await fila(p).click();
   await expect(p.locator('.iti-item')).toHaveCount(4);
+});
+
+for (const [idioma, width, height] of [['es', 320, 568], ['es', 390, 844], ['en', 320, 568], ['en', 390, 844]] as const) {
+  test('Fecha rechazada marca sólo su campo ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    const en = idioma === 'en';
+    await p.setViewportSize({ width, height });
+    await iniciar(p, en);
+    await ir(p, '/viaje-nuevo');
+    await simular(p, 'previa', 400, 2);
+    await p.evaluate(async () => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const previa = api.previsualizarItinerario;
+      api.previsualizarItinerario = async (...args) => {
+        const vista = await previa(...args);
+        vista.filas_con_dudas.push({ fila: 5, columna: 0, motivo: 'fecha_sin_anio' });
+        return vista;
+      };
+    });
+    await subir(p, 'dudas.xlsx');
+    await columnas(p).last().selectOption('notas');
+    await pie(p).click();
+    const campos = p.locator('.iti-duda input[type=date]');
+    await expect(campos).toHaveCount(2);
+    const campo = campos.first();
+    await campo.fill('2026-10-06');
+    const aviso = p.locator('.iti-scroll .state-error');
+    await expect(aviso).toHaveText(en ? "That date couldn't be used. Choose another one." : 'Esa fecha no se pudo usar. Elige otra.');
+    await expect(campo).toHaveAttribute('aria-invalid', 'true');
+    await expect(campo).toHaveAccessibleDescription(await aviso.innerText());
+    await expect(campos.last()).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(retry(p)).toHaveCount(0);
+    await expect(campo).toHaveValue('2026-10-06');
+    await medir(p, info, 'fecha-rechazada');
+    await campo.evaluate(e => e.scrollIntoView({ block: 'center' }));
+    await expect(campo).toBeInViewport({ ratio: 1 });
+    await medir(p, info, 'campo-rechazado');
+    // La nueva selección debe desmarcar el mismo control antes de la respuesta.
+    await p.clock.install({ time: new Date('2026-10-05T12:10:00Z') });
+    await p.clock.pauseAt(new Date('2026-10-05T12:10:05Z'));
+    await campo.fill('2026-10-05');
+    await expect(campos).toHaveCount(2);
+    await expect(campo).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(campo).not.toHaveAttribute('aria-describedby', /.+/);
+    await expect(aviso).toHaveCount(0);
+    await p.clock.fastForward(500);
+    await expect(campos).toHaveCount(1);
+    const { previas } = await pedidos(p);
+    expect(previas).toHaveLength(3);
+    const rechazado = JSON.parse(previas[1]!)[1];
+    expect(rechazado).toMatchObject({ mapeo: { 7: 'notas' }, resoluciones: [
+      { fila: 3, columna: 0, accion: 'usar_fecha', fecha: '2026-10-06' },
+    ] });
+    expect(JSON.parse(previas[2]!)[1]).toEqual({ ...rechazado, resoluciones: [
+      { fila: 3, columna: 0, accion: 'usar_fecha', fecha: '2026-10-05' },
+    ] });
+    expect((await conteo(p)).subidas).toBe(1);
+  });
+}
+
+test('Un 400 al corregir hora no marca una fecha ajena', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, '/viaje-nuevo');
+  await simular(p, 'previa', 400, 2);
+  await subir(p, 'dudas.xlsx');
+  await expect(columnas(p).first()).toHaveValue('fecha');
+  await pie(p).click();
+  await p.getByRole('button', { name: 'Es hora' }).click();
+  await expect(p.locator('.iti-scroll .state-error')).toHaveText('No pudimos guardarlo. Prueba de nuevo.');
+  await expect(p.locator('.iti-duda input')).toHaveCount(1);
+  await expect(p.locator('.iti-duda input')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(retry(p)).toHaveCount(0);
 });

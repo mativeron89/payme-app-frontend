@@ -15,8 +15,9 @@ import { cantidad, Dias, FilaPlan, TituloPlan } from './Itinerario';
 import type { T } from './viajesView';
 
 type Paso = 'inicio' | 'leyendo' | 'columnas' | 'previa' | 'fallo';
+type CampoFecha = Pick<Duda, 'fila' | 'columna'>;
 type Reintento =
-  | { paso: 'previa'; pedido: PedidoPrevio; avanzar: boolean }
+  | { paso: 'previa'; pedido: PedidoPrevio; avanzar: boolean; fecha?: CampoFecha }
   | { paso: 'confirmar'; viajeId: string; pedido: Confirmacion; nuevo: boolean };
 
 interface Opciones {
@@ -64,7 +65,8 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
   const [seleccion, elegir] = useState<Seleccion>({ mapeo: {}, resoluciones: [] });
   const [repetidas, marcar] = useState<number[]>([]);
   const [fallo, setFallo] = useState<string[]>([]);
-  const [errorCorreccion, setErrorCorreccion] = useState(false);
+  const [errorCorreccion, setErrorCorreccion] = useState<false | 'general' | CampoFecha>(false);
+  const fechaRechazada = typeof errorCorreccion === 'object' ? errorCorreccion : undefined;
   const [reintento, ofrecer] = useState<Reintento>();
   const [revisando, revisar] = useState(false);
   const [enviando, enviar] = useState(false);
@@ -181,10 +183,10 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     setPrevio(undefined);
     elegir({ mapeo: { ...seleccion.mapeo, [i]: tipo }, resoluciones: [] });
   }
-  function pedirPrevia(s: Seleccion, avanzar: boolean) {
-    return previsualizar(moneda ? { ...s, moneda } : s, avanzar);
+  function pedirPrevia(s: Seleccion, avanzar: boolean, fecha?: CampoFecha) {
+    return previsualizar(moneda ? { ...s, moneda } : s, avanzar, fecha);
   }
-  async function previsualizar(pedido: PedidoPrevio, avanzar: boolean) {
+  async function previsualizar(pedido: PedidoPrevio, avanzar: boolean, fecha?: CampoFecha) {
     if (!vista) return;
     ofrecer(undefined);
     detener();
@@ -202,9 +204,9 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     } catch (err) {
       if (c.signal.aborted) return;
       if (reintentable(err)) {
-        mostrarReintento(err, { paso: 'previa', pedido, avanzar });
+        mostrarReintento(err, { paso: 'previa', pedido, avanzar, fecha });
       } else if (!avanzar && extractApiError(err).status === 400) {
-        setErrorCorreccion(true);
+        setErrorCorreccion(fecha ?? 'general');
         scroll.current?.scrollTo(0, 0);
       } else error(err);
     } finally {
@@ -214,23 +216,26 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
   function resolver(r: Resolucion) {
     const resoluciones = corregir(dudas, seleccion.resoluciones, r);
     if (resoluciones === seleccion.resoluciones) return;
-    aplicar({ ...seleccion, resoluciones });
+    // La fecha heredada puede enviarse en la fila de origen. Se marca la que se editó.
+    const fecha = r.accion === 'usar_fecha' ? { fila: r.fila, columna: r.columna }
+      : r.accion === 'dejar_fuera' && r.fila === fechaRechazada?.fila ? undefined : fechaRechazada;
+    aplicar({ ...seleccion, resoluciones }, fecha);
   }
-  function aplicar(s: Seleccion) {
+  function aplicar(s: Seleccion, fecha?: CampoFecha) {
     detener();
     ofrecer(undefined);
     setErrorCorreccion(false);
     elegir(s);
     revisar(true);
-    demora.current = window.setTimeout(() => void pedirPrevia(s, false), 350);
+    demora.current = window.setTimeout(() => void pedirPrevia(s, false, fecha), 350);
   }
   function mostrarReintento(err: unknown, intento: Reintento) {
-    setFallo(extractApiError(err).status === 429 ? mensajePlan(err, t) : [t('No pudimos guardarlo. Prueba de nuevo.')]);
+    setFallo(extractApiError(err).status === 429 ? mensajePlan(err, t) : [t('No pude guardarlo. Prueba de nuevo.')]);
     ofrecer(intento);
     scroll.current?.scrollTo(0, 0);
   }
   function repetir(intento: Reintento) {
-    if (intento.paso === 'previa') void previsualizar(intento.pedido, intento.avanzar);
+    if (intento.paso === 'previa') void previsualizar(intento.pedido, intento.avanzar, intento.fecha);
     else void confirmar(intento.viajeId, intento.pedido, intento.nuevo);
   }
   async function confirmar(viajeId: string, pedido: Confirmacion, nuevo = false) {
@@ -320,10 +325,12 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
       {vacio && <div className="state-warn" role="alert">{t('No encontré actividades. Revisa las columnas.')}</div>}
       {previa && <>
         {revisando && <div role="status">{t('Revisando los cambios…')}</div>}
-        {errorCorreccion && <div role="alert" className="state-error">{t('No pudimos guardarlo. Prueba de nuevo.')}</div>}
-        <DudasPlan dudas={dudas} resolver={resolver} omitir={columna => {
+        {errorCorreccion && <div role="alert" className="state-error" id="iti-error-correccion">
+          {fechaRechazada ? t('Esa fecha no se pudo usar. Elige otra.') : t('No pudimos guardarlo. Prueba de nuevo.')}
+        </div>}
+        <DudasPlan dudas={dudas} resolver={resolver} fechaRechazada={fechaRechazada} omitir={columna => {
           setDudas(dudas.filter(d => d.columna !== columna));
-          aplicar(omitirColumna(seleccion, columna));
+          aplicar(omitirColumna(seleccion, columna), fechaRechazada?.columna === columna ? undefined : fechaRechazada);
         }} />
       </>}
       {columnas && vista && <>

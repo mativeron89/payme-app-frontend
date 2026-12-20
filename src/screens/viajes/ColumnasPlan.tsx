@@ -50,8 +50,10 @@ export function ColumnasPlan({ vista, mapeo, repetidas, cambiar, hoja }: {
 const tipos = ['hora', 'monto'] as const;
 
 export function DudasPlan({
-  dudas, resolver, omitir,
-}: { dudas: Duda[]; resolver: (r: Resolucion) => void; omitir: (columna: number) => void }) {
+  dudas, resolver, omitir, fechaRechazada,
+}: {
+  fechaRechazada?: Pick<Duda, 'fila' | 'columna'>;
+  dudas: Duda[]; resolver: (r: Resolucion) => void; omitir: (columna: number) => void }) {
   const { t } = useIdioma();
   const n = new Set(dudas.map(d => d.fila)).size;
   if (!n) return null;
@@ -65,12 +67,14 @@ export function DudasPlan({
       {dudas.map(d => {
         const { fila, columna } = d;
         const opciones = opcionesDeDuda(d);
+        const invalida = fechaRechazada?.fila === fila && fechaRechazada.columna === columna;
         const mostrarValor = d.valor && d.motivo !== 'fecha_invalida' && d.motivo !== 'hora_o_monto';
         return <div key={[fila, columna, d.motivo].join('-')} className="iti-duda" role="group" aria-label={t('Fila {0}', fila)}>
           <strong>{t('Fila {0}', fila)}</strong>
           <p>{mostrarValor && <bdi>{d.valor} · </bdi>}{explicar(d, t)}</p>
           <div className="iti-acciones">
             {opciones.includes('usar_fecha') && <input type="date" min="1900-01-01" className="input vjc-input" aria-label={t('Fecha de la fila {0}', fila)}
+              aria-invalid={invalida || undefined} aria-describedby={invalida ? 'iti-error-correccion' : undefined}
               onChange={e => {
                 const fecha = e.target.value;
                 if (fecha && Number(fecha.split('-')[0]) >= 1000) resolver({ fila, columna, accion: 'usar_fecha', fecha });

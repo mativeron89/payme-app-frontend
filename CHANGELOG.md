@@ -2,7 +2,7 @@
 
 Al importar tu plan en Crear viaje, se conservan el nombre y las fechas que ya escribiste. Si un dato puede ser hora o monto, también puedes dejar la celda vacía o excluir toda la columna.
 
-Si se interrumpe la vista previa o la confirmación, puedes reintentar sin subir el archivo otra vez. Corregimos los recorridos con lugares que incluyen una barra vertical.
+Si se interrumpe la vista previa o la confirmación, puedes reintentar sin subir el archivo otra vez. Si una fecha corregida se rechaza, señalamos el campo para que elijas otra. Corregimos los recorridos con lugares que incluyen una barra vertical.
 
 ## 0.313.1 · 2026-12-20
 

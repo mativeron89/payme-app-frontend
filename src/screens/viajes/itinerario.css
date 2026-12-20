@@ -5,7 +5,9 @@
 .iti-scroll .vjc-nombre, .iti-scroll .vjc-arroba { display: block; }
 .iti-scroll .vjc-nombre, .iti-dia .vjc-arroba { white-space: normal; overflow-wrap: anywhere; }
 .iti-columna .vjcfg-anticipacion { flex: none; width: 154px; }
-.iti-scroll .iti-candidata, .iti-scroll select[aria-invalid] { border-color: var(--warning); }
+.iti-scroll .iti-candidata, .iti-scroll select[aria-invalid],
+.iti-scroll .iti-duda input[aria-invalid="true"] { border-color: var(--warning); }
+.iti-scroll .iti-duda input[aria-invalid="true"]:focus { box-shadow: 0 0 0 1px var(--warning); }
 .iti-columna { border-bottom: 1px solid var(--border); padding-block: var(--sp-2); }
 .iti-duda { padding-block: var(--sp-3); border-bottom: 1px solid var(--border); }
 .iti-duda:last-child { border-bottom: none; }
