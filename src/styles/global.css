@@ -7099,6 +7099,7 @@ button.qc-circulo::after {
   color: var(--navy);
 }
 .unirse-celdas {
+  min-width: 0;
   position: relative;
   display: flex;
   gap: 6px;

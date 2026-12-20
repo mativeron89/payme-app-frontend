@@ -477,6 +477,28 @@ test.describe('C · la espera se consulta cada 10 s a la vista, y nunca en segun
     await expect(espera(page).locator('.unirse-vence')).toHaveText(/^Vence en 14:(4\d|5\d)$/);
   });
 
+  for (const fin of ['cancelar', 'aceptar']) {
+    test('deja de consultar al ' + fin, async ({ page }) => {
+      await page.clock.install();
+      if (fin === 'aceptar') await costura(page, { estado: 'accepted', tras: 1, mesa: 'PA-4520' });
+      await enInicio(page);
+      await abrirYEscribir(page, '12345');
+      await solicitar(page).click();
+      await expect(espera(page)).toBeVisible();
+      await page.clock.runFor(10_500);
+      await expect.poll(async () => (await contar(page)).consultas).toBe(1);
+      if (fin === 'cancelar') {
+        await espera(page).getByRole('button', { name: 'Cancelar', exact: true }).click();
+        await expect(campo(page)).toHaveValue('');
+      } else {
+        await expect(page).toHaveURL(/\/mesa\/PA-4520$/);
+      }
+      await expect(espera(page)).toHaveCount(0);
+      await page.clock.runFor(31_000);
+      expect((await contar(page)).consultas).toBe(1);
+    });
+  }
+
   test('🔴 en segundo plano no consulta', async ({ page }) => {
     await page.clock.install();
     await enInicio(page);

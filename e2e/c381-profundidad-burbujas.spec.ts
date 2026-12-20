@@ -25,6 +25,7 @@ test('los dos lanzadores son planos y el divisor es de un píxel', async ({ page
   const burbujas = accesos(page);
   await expect(burbujas).toHaveCount(2);
   const divisor = await burbujas.last().evaluate(el => getComputedStyle(el, '::before').borderLeft);
+  expect(await burbujas.last().evaluate(el => getComputedStyle(el, '::before').content)).not.toBe('none');
   expect(divisor).toBe('1px solid rgb(227, 233, 240)');
   for (const burbuja of await burbujas.all()) {
     await expect(burbuja).toHaveCSS('box-shadow', 'none');

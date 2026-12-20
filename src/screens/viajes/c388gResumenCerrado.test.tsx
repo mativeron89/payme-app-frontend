@@ -43,3 +43,14 @@ it.each([
     expect(html).toContain(`class="vjd-item-monto">${item}</span>`);
     expect(html).toContain(`Incluye ${asignado} que se te asignó al cerrar.`);
   });
+
+it('con un lugar en euros, las transferencias recibidas y enviadas se ven en pesos', () => {
+  const resumen = { ...leer({ ...lugar, moneda: 'EUR' }), te_transfirieron_cents: 12345, transferiste_cents: 6789 };
+  const nada = () => undefined;
+  const html = renderToStaticMarkup(<VistaDelViajeCerrado carga={{ estado: 'listo', resumen }}
+    idioma="es" t={(s, ...a) => traducir(s, 'es', ...a)} abiertos={new Set(['t'])}
+    onAlternar={nada} onReintentar={nada} onVerViajes={nada} />);
+  expect(html).toContain('<dt>Te transfirieron</dt><dd>$123.45</dd>');
+  expect(html).toContain('<dt>Transferiste</dt><dd>$67.89</dd>');
+  expect(html).toContain('€12.50');
+});

@@ -1,6 +1,10 @@
+## 0.312.1 · 2026-12-20
+
+Corrige la celda del código a 320 px y refuerza pruebas.
+
 ## 0.312.0 · 2026-12-19
 
-En un viaje abierto, si eres la única persona presente en un ticket compartido por consumo, la app te explica por qué no puedes salir y cómo resolverlo. Quien intenta quitarte del viaje también recibe un aviso.
+En un viaje abierto, si eres la única persona presente en un ticket compartido por consumo, la app te explica por qué no puedes salir y cómo resolverlo.
 
 ## 0.311.0 · 2026-12-19
 
@@ -16,7 +20,7 @@ Actualizamos Vite de 6.4.5 a 6.4.6 para corregir la alerta crítica de Dependabo
 
 ## 0.310.1 · 2026-12-18
 
-En Inicio, «Unirme con código» y «Unirme con QR» vuelven a tener el formato de los demás botones de la pestaña Pago. El campo y los avisos se abren debajo de ambos botones.
+En Inicio, «Unirme con código» y «Unirme con QR» vuelven a tener el formato de los demás accesos de Inicio, como «Ver mis estadísticas». El campo y los avisos se abren debajo de ambos botones.
 
 Si cambias de pestaña, se conserva lo que escribiste y entras a la mesa en cuanto aceptan tu solicitud.
 
@@ -36,7 +40,7 @@ La foto del viaje se guardaba pero la app decía que había fallado.
 
 ## 0.308.2 · 2026-12-11
 
-Al tocar «Sumarme» desde Inicio o Avisos, la confirmación de ingreso, el aviso de mesa cerrada y el error al aceptar aparecen sobre la barra inferior.
+Al tocar «Sumarme» desde Inicio o Avisos, el aviso de mesa cerrada y el error al aceptar aparecen sobre la barra inferior. Si la invitación se acepta, aparece una confirmación al entrar a la mesa.
 
 Interno: agregamos pruebas de posición para estos tres avisos y para los ocho de Configuración del viaje.
 
@@ -48,7 +52,7 @@ Interno: ampliamos las pruebas de los avisos y de la altura de la cabecera de la
 
 ## 0.308.0 · 2026-12-10
 
-En Mesas, Configuración y las demás pantallas con título montado, la tarjeta queda a la altura de la pestaña activa de Inicio.
+En Mesas, Configuración y Mis permisos, la tarjeta queda a la altura de la pestaña activa de Inicio.
 
 ## 0.307.1 · 2026-12-10
 

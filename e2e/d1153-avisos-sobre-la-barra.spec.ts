@@ -229,6 +229,7 @@ for (const origen of ['Inicio', 'Avisos']) {
     await info.attach('medida', { body: JSON.stringify({ texto, ...medida, continuar: await continuar.boundingBox() }),
       contentType: 'application/json' });
     expect(medida.pantalla).toEqual([320, 568]);
+    expect(medida.pantalla[1]! - medida.aviso.bottom).toBe(104);
     await expect(aviso).toBeInViewport({ ratio: 1 });
   });
 }

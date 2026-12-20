@@ -1152,3 +1152,38 @@ it.each(['pendiente', 'pagada'] as const)('v15 · antes de Notas con mi transfer
   expect(texto(vista(listo(v)))).toContain('Tipo de cambio 1 EUR = $21.3959 MXN Tipo de cambio del BCE del 18 dic 2026. 1 USD = $20.5 MXN Manual Notas');
   expect(texto(vista(listo({ ...v, tipos_de_cambio: [] })))).not.toContain('Tipo de cambio');
 });
+
+it('reintentar tras el 422 y la lectura fallida conserva el cambio y su aviso', async () => {
+  const { pedir, enviar, hoja, escribir, confirmar } = await abrirCambio();
+  escribir('USD', '20,50');
+  enviar.mockRejectedValueOnce(new MockApiError(422, 'viaje_currency_rates_invalid'));
+  pedir.mockRejectedValueOnce(new Error('sin conexión'));
+  confirmar();
+  await microtareas();
+  expect(hoja().fallo).toBe(true);
+  (hoja().onReintentar as () => void)();
+  await microtareas();
+  expect(pedir).toHaveBeenCalledTimes(3);
+  const actual = hoja() as unknown as Parameters<typeof HojaCerrarVista>[0];
+  expect(actual.fallo).toBe(false);
+  expect(actual.escritos).toEqual({ EUR: '21.3959', USD: '20,50' });
+  expect(texto(renderToStaticMarkup(<IdiomaProvider><HojaCerrarVista {...actual} /></IdiomaProvider>)))
+    .toContain('Algo cambió en el viaje. Revisa los tipos de cambio.');
+});
+
+it('una lectura de cierre anterior no pisa la hoja más reciente', async () => {
+  const { pedir, hoja, escribir } = await abrirCambio();
+  let entregar!: (datos: Awaited<ReturnType<typeof api.getCierreDeViaje>>) => void;
+  pedir.mockImplementationOnce(() => new Promise(resolve => { entregar = resolve; }))
+    .mockResolvedValueOnce({ ...hojaPesos, tipos_de_cambio: [usdBce] });
+  const reintentar = hoja().onReintentar as () => void;
+  reintentar();
+  reintentar();
+  await microtareas();
+  expect(hoja().tipos).toEqual([usdBce]);
+  escribir('USD', '18,4');
+  entregar({ ...hojaPesos, tipos_de_cambio: [eurBce] });
+  await microtareas();
+  expect(hoja().tipos).toEqual([usdBce]);
+  expect(hoja().escritos).toEqual({ USD: '18,4' });
+});

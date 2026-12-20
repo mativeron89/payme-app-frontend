@@ -109,10 +109,19 @@ test.describe('E173-2 · diagnóstico de pantalla (5 toques en el logo)', () => 
   test('🔴 sólo lee: abrir, volver a medir, copiar y cerrar no hacen ningún pedido de red', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await ingresar(page);
+    // Importar dentro de Vite: la versión del bundle se define al compilar.
+    const version = await page.evaluate(async () => {
+      const ruta = '/src/api/versionPublicada.ts';
+      const { RUTA_VERSION_PUBLICADA } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/versionPublicada');
+      return new URL(RUTA_VERSION_PUBLICADA, location.origin).href;
+    });
     const pedidos: string[] = [];
     page.on('request', (r) => {
+      if (r.method() === 'GET' && r.url() === version) return;
       if (['fetch', 'xhr', 'websocket', 'eventsource', 'ping'].includes(r.resourceType())) pedidos.push(r.url());
     });
+    // Forzar la coincidencia con la revisión de fondo sin depender de su horario.
+    await page.evaluate(url => fetch(url, { cache: 'no-store' }).then(() => undefined), version);
     await tocarLogo(page, 5);
     await expect(panel(page)).toBeVisible();
     await panel(page).getByRole('button', { name: 'Volver a medir' }).click();

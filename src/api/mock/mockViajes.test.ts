@@ -1335,7 +1335,7 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
   });
 
   for (const accion of ['salir', 'quitar'] as const) {
-    it.each(['unico', 'otro', 'baja', 'baja_y_activo', 'ausente', 'selection', 'paid_ticket', 'present_in_equal_split',
+    it.each(['unico', 'total', 'otro', 'baja', 'baja_y_activo', 'ausente', 'selection', 'paid_ticket', 'present_in_equal_split',
       'esperando_pagos', 'cerrado'] as const)('único presente · ' + accion + ' · %s', async caso => {
       const { m, viaje, persona, guardar } = await ejemplo('cancun');
       const { state } = await subject();
@@ -1344,7 +1344,7 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
       const titular = viaje.creado_por;
       const fila = { ...base.personas[0]!, user_id: u, presente: caso !== 'ausente', listo_en: null };
       const otra = { ...fila, user_id: titular, presente: ['otro', 'baja_y_activo', 'ausente'].includes(caso) };
-      const ticket: TicketMock = { ...base, forma: 'consumo', cargado_por: titular, pagado_por: titular,
+      const ticket: TicketMock = { ...base, forma: caso === 'total' ? 'total' : 'consumo', cargado_por: titular, pagado_por: titular,
         pagadores: undefined, personas: [fila, otra], selecciones: [] };
       if (caso === 'baja' || caso === 'baja_y_activo') {
         const baja = viaje.miembros.find(x => x.user_id !== titular && x.user_id !== u)!;
@@ -1378,6 +1378,41 @@ describe('C379 · negociación y membresía del viaje de ejemplo', () => {
       } else await expect(post).resolves.toMatchObject({ estado: 'salio' });
     });
   }
+
+  it('el cierre asigna lo no elegido en euros y convierte sólo el total a pesos', async () => {
+    const { m, viaje, guardar } = await ejemplo('cancun');
+    const { d } = await subject();
+    const base = viaje.tickets[0]!;
+    const usuarios = [viaje.creado_por, viaje.miembros.find(x => x.user_id !== viaje.creado_por)!.user_id];
+    viaje.tickets = [{ ...base, forma: 'consumo', moneda: 'EUR', monto_cents: 2000, servicio_cents: 0,
+      descuentos_cents: 0, iva_aparte_cents: 0, pagado_por: viaje.creado_por, cargado_por: viaje.creado_por,
+      pagadores: usuarios.map(user_id => ({ user_id, monto_cents: 1000 })),
+      personas: usuarios.map(user_id => ({ user_id, presente: true, listo_en: null,
+        consumo_final_cents: null, asignado_cierre_cents: null })),
+      items: [{ ...base.items[0]!, price_cents: 2000, quantity: 1 }], selecciones: [] }];
+    guardar();
+    const cierre = await m.mockCerrarViaje(viaje.id, { ...VF, tipos: [{ moneda: 'EUR', tasa: '20.5' }] });
+    expect(cierre.viaje.estado).toBe('cerrado');
+    const resumen = d.decodeResumenDeViaje(await m.mockResumenDeViaje(viaje.id), viaje.id);
+    expect(resumen).toMatchObject({ consumiste_cents: 20500,
+      lugares: [{ moneda: 'EUR', mi_monto_cents: 1000, asignado_al_cierre_cents: 1000 }] });
+  });
+
+  it('quitar con otra cuenta como única presente de un consumo compartido', async () => {
+    const { m, viaje, persona, guardar } = await ejemplo('cancun');
+    const base = viaje.tickets[0]!;
+    const tercero = viaje.miembros.find(x => x.user_id !== viaje.creado_por && x.user_id !== persona.user_id)!;
+    // Quien pagó no es quien estuvo presente, así que el ticket no es personal.
+    viaje.tickets = [{ ...base, forma: 'consumo', cargado_por: viaje.creado_por, pagado_por: viaje.creado_por,
+      pagadores: undefined, selecciones: [], personas: [
+        { ...base.personas[0]!, user_id: tercero.user_id, presente: true, listo_en: null },
+        { ...base.personas[0]!, user_id: persona.user_id, presente: false, listo_en: null },
+      ] }];
+    guardar();
+    const detalle = (await m.mockDetalleViaje(viaje.id, VF)).viaje;
+    expect.soft(detalle.miembros.find(x => x.id === persona.id)?.puedo_quitar).toBe(true);
+    await expect(m.mockQuitarMiembro(viaje.id, persona.id)).resolves.toMatchObject({ estado: 'salio' });
+  });
 
   it('Salir en abierto cuenta el ticket personal de la misma sesión', async () => {
     const { m, viaje, guardar } = await ejemplo('cancun');

@@ -311,6 +311,23 @@ function montarViajeCerrado(viajeId: string) {
   return { actualizar, vista };
 }
 
+function detalleCerrado(miembros: DetalleViaje['miembros']): DetalleViaje {
+  return { ...OAXACA, id: 'oax', estado: 'cerrado', creado_en: null, mi_miembro_id: 'm-yo',
+    miembros, invitados: [], destino_pais: null, moneda: 'MXN', monedas: [], mi_balance_cents: 0, gasto_del_grupo_cents: 0, tickets: [], sin_repartir: [],
+    transferencias: [], transferencias_pendientes: 0, color: null, has_photo: false, hora_cierre: '23:59',
+    puedo_cerrar: false, se_cierra_en: null, notas: { escribieron: 0, total: 2, nuevo: false } };
+}
+
+it('el detalle del viaje cerrado lleva sus tasas al resumen', async () => {
+  const tipos = [{ moneda: 'EUR', tasa: '20.5', fuente: 'manual', editado: true, fecha: null }] as const;
+  vi.spyOn(api, 'getViaje').mockResolvedValueOnce({ ...detalleCerrado([]), tipos_de_cambio: [...tipos] });
+  vi.spyOn(api, 'getResumenDeViaje').mockResolvedValueOnce(OAXACA);
+  const { actualizar, vista } = montarViajeCerrado(OAXACA.viaje_id);
+  await actualizar();
+  expect(vista().tipos).toEqual(tipos);
+  expect(texto(renderToStaticMarkup(<VistaDelViajeCerrado {...vista()} />))).toContain('1 EUR = $20.5 MXN');
+});
+
 it('mantiene el viaje indisponible cuando llega el resumen pendiente después del 404', async () => {
   const id = OAXACA.viaje_id;
   let entregarResumen!: (resumen: ResumenDeViaje) => void;
@@ -339,10 +356,7 @@ it.each([
 ] as const)('aviso y lista en cerrado al quitar con %i y releer con %i', async (respuesta, status, mensaje) => {
   const luna = { id: 'm-luna', first_name: 'Luna', last_name: 'Prado', username: null, es_yo: false,
     eliminada: false, balance_cents: 0, falta_elegir: 0, has_avatar: false, monedas: [], pagado_cents: 0, puedo_quitar: true };
-  const detalle: DetalleViaje = { ...OAXACA, id: 'oax', estado: 'cerrado', creado_en: null, mi_miembro_id: 'm-yo',
-    miembros: [luna], invitados: [], destino_pais: null, moneda: 'MXN', monedas: [], mi_balance_cents: 0, gasto_del_grupo_cents: 0, tickets: [], sin_repartir: [],
-    transferencias: [], transferencias_pendientes: 0, color: null, has_photo: false, hora_cierre: '23:59',
-    puedo_cerrar: false, se_cierra_en: null, notas: { escribieron: 0, total: 2, nuevo: false } };
+  const detalle = detalleCerrado([luna]);
   const leer = vi.spyOn(api, 'getViaje').mockResolvedValueOnce(detalle)
     .mockRejectedValueOnce(new MockApiError(status, status === 404 ? 'viaje_not_found' : 'internal'));
   vi.spyOn(api, 'getResumenDeViaje').mockResolvedValue(OAXACA);

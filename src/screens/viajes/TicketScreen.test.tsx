@@ -1,9 +1,13 @@
+import * as React from 'react';
+import * as foto from '../../api/fotoDelTicket';
+import * as fotos from '../../api/fotosDeTickets';
+import * as visor from '../../components/VisorDelTicket';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { ItemDelTicket, MiembroViaje, PersonaDelTicket, TicketDelViaje } from '../../api/viajes';
 import { IdiomaProvider, traducir } from '../../i18n/idioma';
-import { avisoDelTicket, textoYaEligio, TicketEstadoVista, TicketVista, type TicketVistaProps } from './TicketScreen';
+import { avisoDelTicket, textoYaEligio, TicketScreen, TicketEstadoVista, TicketVista, type TicketVistaProps } from './TicketScreen';
 import { ausentesDelTicket, seleccionGuardada } from './ticketView';
 
 const nada = () => undefined;
@@ -439,4 +443,36 @@ it('el total del ticket conserva la moneda del escaneo', () => {
   const html = render({ ...MARISCOS, moneda: 'EUR', puedo_elegir: false });
   expect(html).toContain('class="vjt-total-monto">€2,200<');
   expect(render({ ...MARISCOS, moneda: 'EUR' })).toContain('Total del ticket €2,200');
+});
+
+vi.mock('react', async original => ({ ...await original<typeof import('react')>() }));
+vi.mock('../../auth/AuthContext', async original => ({
+  ...await original<typeof import('../../auth/AuthContext')>(), useAuth: () => ({ session: null }),
+}));
+
+it('el visor recibe el total en la moneda del ticket, incluido el servicio', () => {
+  const ticket = { ...MARISCOS, moneda: 'EUR', servicio_cents: 150, total_cents: 220150,
+    ticket_image: { thumb: true, full: true } };
+  const viaje = { estado: 'abierto', miembros: MIEMBROS, tickets: [], moneda: 'MXN' };
+  const ver = vi.spyOn(visor, 'VisorDelTicket').mockReturnValue(null);
+  vi.spyOn(foto, 'useCapacidadFotoDelTicket').mockReturnValue({
+    modo: 'full_retained', guardaCompleta: true, diasDeLaCompleta: 90,
+  });
+  vi.spyOn(fotos, 'useFotoDelTicket').mockReturnValue({ url: null, estado: 'lista', reintentar: nada });
+  // Renderizar sólo la foto que la pantalla entrega a la vista, con el visor abierto.
+  function FotoAbierta() {
+    const estado = vi.spyOn(React, 'useState');
+    estado.mockReturnValueOnce([{ fase: 'listo', ticket, viaje }, nada]);
+    const pantalla = TicketScreen({ viajeId: 'viaje', ticketId: ticket.id });
+    const vista = React.Children.toArray(pantalla.props.children)
+      .find((el): el is React.ReactElement<TicketVistaProps> => React.isValidElement(el) && el.type === TicketVista);
+    estado.mockReturnValueOnce([true, nada]);
+    return <>{vista?.props.foto}</>;
+  }
+  try {
+    renderToStaticMarkup(<IdiomaProvider><FotoAbierta /></IdiomaProvider>);
+    expect(ver.mock.calls[0]?.[0].tickets).toMatchObject([{ clave: ticket.id, monto: '€2,201.50' }]);
+  } finally {
+    vi.restoreAllMocks();
+  }
 });

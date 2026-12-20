@@ -5,7 +5,11 @@ function estilo(boton: Locator) {
   return boton.evaluate(el => {
     const css = getComputedStyle(el);
     const texto = getComputedStyle(el.querySelector('.launch-label')!);
+    const icono = el.querySelector('.launch-ico svg')!;
+    const rect = icono.getBoundingClientRect();
     return {
+      gap: css.gap, alineacion: css.justifyContent, colorIcono: getComputedStyle(icono).color,
+      anchoIcono: rect.width, altoIcono: rect.height, y: rect.y - el.getBoundingClientRect().y,
       fondo: css.background, borde: css.border, radio: css.borderRadius, sombra: css.boxShadow,
       relleno: css.padding, alto: css.height, fuente: texto.fontFamily, peso: texto.fontWeight,
       tamano: texto.fontSize, linea: texto.lineHeight, color: texto.color,
@@ -24,7 +28,12 @@ for (const width of [320, 390]) {
     await page.getByRole('tab', { name: 'Estadísticas' }).click();
     const referencia = await estilo(page.getByRole('button', { name: 'Ver mis estadísticas' }));
     console.log(JSON.stringify({ width, opciones, referencia }));
-    expect(opciones).toEqual([referencia, referencia]);
+    for (const opcion of opciones) {
+      // A 320 el rótulo reserva dos líneas y el conjunto centrado sube media línea.
+      const y = referencia.y - (width === 320 ? parseFloat(referencia.linea) / 2 : 0);
+      expect(opcion.y).toBeCloseTo(y, 1);
+      expect(opcion).toEqual({ ...referencia, y: opcion.y });
+    }
     await page.getByRole('tab', { name: 'Pago' }).click();
     const panel = page.locator('.launch-pair.home-tab-panel:visible');
     await expect(panel.locator('button.launch')).toHaveCount(2);
@@ -38,6 +47,12 @@ for (const width of [320, 390]) {
     expect(await Promise.all([codigo.boundingBox(), qr.boundingBox()])).toEqual(fila);
     const cuerpo = (await panel.locator('.unirse-cuerpo').boundingBox())!;
     const caja = (await panel.boundingBox())!;
+    const ultima = (await panel.locator('.unirse-celda').last().boundingBox())!;
+    const borde = ultima.x + ultima.width;
+    console.log(JSON.stringify({ width, ultima, caja, desborde: borde - (caja.x + caja.width) }));
+    const capturas = process.env.PAYME_E2E_CAPTURAS;
+    if (capturas) await page.screenshot({ path: `${capturas}/codigo-${width}.png`, animations: 'disabled' });
+    expect(borde).toBeLessThanOrEqual(caja.x + caja.width);
     expect(cuerpo.width).toBe(caja.width);
     expect(cuerpo.x).toBe(caja.x);
     expect(cuerpo.y).toBe(fila[0]!.y + fila[0]!.height);

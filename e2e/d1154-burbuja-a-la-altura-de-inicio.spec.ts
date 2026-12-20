@@ -62,3 +62,19 @@ for (const [width, height] of [[375, 812], [320, 568]] as const) {
     });
   });
 }
+
+for (const top of [47, 59]) {
+  test('la banda y el título respetan el área segura de ' + top + ' px', async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top } });
+    await ingresar(page);
+    const activa = await cajaEnReposo(page.getByRole('tab', { selected: true, name: 'Pago' }));
+    for (const ruta of ['/mesas', '/avisos']) {
+      await irEnLaApp(page, ruta);
+      const titulo = await cajaEnReposo(page.locator('.screen > .title-card'));
+      const banda = await cajaEnReposo(page.locator('.screen > .hdr'));
+      expect(banda.height).toBe(114 + top);
+      expect(Math.abs(titulo.y - activa.y)).toBeLessThanOrEqual(2);
+    }
+  });
+}

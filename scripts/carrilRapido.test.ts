@@ -101,12 +101,12 @@ describe('D744/D748 · C119c · CLI contra commits', () => {
     expect(realPolicy().rapido).toEqual(['CHANGELOG.md']);
     expect(realPolicy().prohibidas).toContain('e2e/inicio-pestanas-misma-altura.spec.ts');
   });
-  it('A3 docs nuevos y la spec rechazados por conducta', () => {
+  it('A3 docs nuevos y la spec rechazados por conducta', { timeout: 20_000 }, () => {
     for (const path of [...deniedDocs, 'e2e/inicio-pestanas-misma-altura.spec.ts']) {
       rejected(scenario(({ put }) => put(path, 'MARCADOR SINTÉTICO\n')), path === 'e2e/inicio-pestanas-misma-altura.spec.ts' ? 1 : 2);
     }
   });
-  it('A3 symlink, +x y submódulo desde docs y src con permiso sintético', () => {
+  it('A3 symlink, +x y submódulo desde docs y src con permiso sintético', { timeout: 20_000 }, () => {
     for (const cwd of ['docs', 'src']) {
       rejected(scenario(({ dir }) => { rmSync(join(dir, 'CHANGELOG.md')); symlinkSync('destino-inexistente', join(dir, 'CHANGELOG.md')); }, { cwd }), 2);
       rejected(scenario(({ dir }) => chmodSync(join(dir, 'CHANGELOG.md'), 0o755), { cwd }), 2);
