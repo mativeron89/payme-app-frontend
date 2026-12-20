@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { decodeVista, decodePrevio, decodeResumen, decodeItinerario } from './viajesItinerario';
+import { decodeDudas, decodeVista, decodePrevio, decodeResumen, decodeItinerario } from './viajesItinerario';
 import { httpRequest } from './http';
 import { saveSession } from './storage';
 import { api } from './index';
@@ -99,4 +99,38 @@ it.each([401, 429])('no repite el archivo tras %i y conserva la espera legible',
   expect(fetcher.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
     '/api/viajes/itinerario/importaciones', ...(status === 401 ? ['/api/auth/refresh'] : []),
   ]);
+});
+
+it('rechaza valor en cualquier error y conserva la duda sin valor', () => {
+  const d = { fila: 3, columna: 0, motivo: 'fecha_invalida' };
+  expect(decodeDudas([d], true)).toEqual([d]);
+  for (const valor of ['x', '', 'x'.repeat(61)]) {
+    expect(() => decodeDudas([{ ...d, valor }], true)).toThrow(/viajes_response_invalid/);
+  }
+});
+
+const leerDudas = [
+  (d: object) => decodeVista({ ...vista, filas_total: 3, filas_con_dudas: [d] }).filas_con_dudas,
+  (d: object) => decodePrevio({ ...previo, filas_con_dudas: [d] }).filas_con_dudas,
+];
+
+it('una duda heredada exige una fila anterior válida y nunca admite valor', () => {
+  const d = { fila: 4, columna: 0, motivo: 'fecha_heredada' };
+  const correcta = { ...d, fila_fecha: 2 };
+  for (const leer of [...leerDudas, (d: object) => decodeDudas([d], true)]) {
+    expect(leer(correcta)).toEqual([correcta]);
+    expect(() => leer(d)).toThrow(/viajes_response_invalid/);
+    expect(() => leer({ ...correcta, valor: 'x' })).toThrow(/viajes_response_invalid/);
+    for (const fila_fecha of [null, 0, -1, 4, 5, 1.5, '2']) {
+      expect(() => leer({ ...d, fila_fecha })).toThrow(/viajes_response_invalid/);
+    }
+  }
+});
+
+it('limita el valor a sesenta caracteres en las dos vistas del titular', () => {
+  const d = { fila: 3, columna: 0, motivo: 'fecha_invalida', valor: 'ñ'.repeat(60) };
+  for (const leer of leerDudas) {
+    expect(leer(d)).toEqual([d]);
+    expect(() => leer({ ...d, valor: d.valor + 'x' })).toThrow(/viajes_response_invalid/);
+  }
 });

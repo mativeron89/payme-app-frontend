@@ -29,7 +29,8 @@ export function resumenProximo(items: Actividad[], ahora: Date, idioma: Idioma, 
   siguiente.setDate(ahora.getDate() + 1);
   const a = items.find(x => x.fecha >= hoy);
   if (!a) return cantidad(items.length, t);
-  const cuando = a.fecha === hoy ? t('Hoy') : a.fecha === fechaLocal(siguiente) ? t('Mañana') : null;
+  const manana = idioma === 'en' ? 'Tomorrow' : 'Mañana';
+  const cuando = a.fecha === hoy ? t('Hoy') : a.fecha === fechaLocal(siguiente) ? manana : null;
   const hora = a.hora && idioma === 'en' ? a.hora.replace(/^0/, '') : a.hora;
   return (cuando ? cuando + (hora ? ' ' + hora : '') : fechaCortaViaje(a.fecha, idioma)) + ' · ' + a.titulo;
 }

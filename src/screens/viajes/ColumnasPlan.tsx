@@ -41,7 +41,7 @@ export function ColumnasPlan({ vista, mapeo, repetidas, cambiar, hoja }: {
             {error && <p className="vjc-error" role="alert">{t('Elige un solo tipo por columna de fecha, hora, lugar, link o monto.')}</p>}
           </div>;
         })}
-        {!usar && <p className="vjc-nota">{t('Lo que no se usa no se guarda.')}</p>}
+        {!usar && <p className="vjc-nota">{t('Lo que no se usa no se agrega al viaje.')}</p>}
       </section>;
     })}
   </>;
@@ -68,8 +68,11 @@ export function DudasPlan({ dudas, resolver }: { dudas: Duda[]; resolver: (r: Re
           <strong>{t('Fila {0}', fila)}</strong>
           <p>{mostrarValor && <bdi>{d.valor} · </bdi>}{explicar(d, t)}</p>
           <div className="iti-acciones">
-            {opciones.includes('usar_fecha') && <input type="date" className="input vjc-input" aria-label={t('Fecha de la fila {0}', fila)}
-              onChange={e => { if (e.target.value) resolver({ fila, columna, accion: 'usar_fecha', fecha: e.target.value }); }} />}
+            {opciones.includes('usar_fecha') && <input type="date" min="1900-01-01" className="input vjc-input" aria-label={t('Fecha de la fila {0}', fila)}
+              onChange={e => {
+                const fecha = e.target.value;
+                if (fecha && Number(fecha.split('-')[0]) >= 1000) resolver({ fila, columna, accion: 'usar_fecha', fecha });
+              }} />}
             {opciones.includes('usar_como') && <>{tipos.map(tipo =>
               <button type="button" className="btn btn-ghost" key={tipo} onClick={() => resolver({ fila, columna, accion: 'usar_como', tipo })}>
                 {tipo === 'hora' ? t('Es hora') : t('Es monto')}

@@ -15,11 +15,11 @@ export function opcionesDeDuda(d: Duda): Resolucion['accion'][] {
 export function corregir(dudas: Duda[], anteriores: Resolucion[], r: Resolucion): Resolucion[] {
   const d = dudas.find(d => d.fila === r.fila && (r.accion === 'dejar_fuera' || r.columna === d.columna)
     && opcionesDeDuda(d).includes(r.accion));
-  if (!d) return anteriores;
+  const excluida = (fila: number) => anteriores.some(a => a.fila === fila && a.accion === 'dejar_fuera');
+  if (!d || excluida(r.fila)) return anteriores;
   // Una fecha heredada apunta al origen. Si se excluyó, corregir la primera heredada.
   if (r.accion === 'usar_fecha' && d.fila_fecha !== undefined) {
     const origen = d.fila_fecha;
-    const excluida = (fila: number) => anteriores.some(a => a.fila === fila && a.accion === 'dejar_fuera');
     const destino = excluida(origen) ? dudas.find(x => x.fila_fecha === origen && !excluida(x.fila))?.fila : origen;
     if (destino === undefined) return anteriores;
     r = { ...r, fila: destino };

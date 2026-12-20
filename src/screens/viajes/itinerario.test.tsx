@@ -64,3 +64,44 @@ it('explica el cupo, el vencimiento y el límite sin revelar el error del servid
     expect(mensaje(429, code)).toEqual(['Muchos intentos seguidos', 'Prueba de nuevo en unos minutos.']);
   }
 });
+
+describe('Correcciones de la planilla', () => {
+  const fecha = { accion: 'usar_fecha', fila: 3, columna: 0, fecha: '2026-10-05' } as const;
+  const hora = { accion: 'usar_como', fila: 3, columna: 1, tipo: 'hora' } as const;
+  const excluir = { accion: 'dejar_fuera', fila: 3 } as const;
+  const filas: Duda[] = [
+    { fila: 3, columna: 0, motivo: 'fecha_invalida' },
+    { fila: 3, columna: 1, motivo: 'hora_o_monto' },
+    { fila: 4, columna: 0, motivo: 'fecha_heredada', fila_fecha: 3 },
+    { fila: 5, columna: 0, motivo: 'fecha_heredada', fila_fecha: 3 },
+  ];
+  it('reemplaza la misma celda y conserva la otra columna', () => {
+    const nueva = { ...fecha, fecha: '2026-10-06' };
+    expect(corregir(filas, [fecha, hora], nueva)).toEqual([hora, nueva]);
+    expect(corregir(filas, [hora], { ...hora, tipo: 'monto' })).toEqual([{ ...hora, tipo: 'monto' }]);
+  });
+  it('excluir una fila quita todas sus resoluciones y no admite otras sobre ella', () => {
+    const otra = { ...fecha, fila: 6 };
+    const resultado = corregir(filas, [fecha, otra, hora], excluir);
+    expect(resultado).toEqual([otra, excluir]);
+    expect(corregir(filas, resultado, hora)).toEqual(resultado);
+    expect(corregir(filas, resultado, fecha)).toEqual(resultado);
+  });
+  it('si el origen quedó fuera corrige la primera heredada disponible', () => {
+    const heredada = { ...fecha, fila: 5 };
+    const excluirCuatro = { ...excluir, fila: 4 };
+    expect(corregir(filas, [], heredada)).toEqual([fecha]);
+    expect(corregir(filas, [excluir], heredada)).toEqual([excluir, { ...fecha, fila: 4 }]);
+    expect(corregir(filas, [excluir, excluirCuatro], heredada)).toEqual([excluir, excluirCuatro, heredada]);
+    const todas = [excluir, excluirCuatro, { ...excluir, fila: 5 }];
+    expect(corregir(filas, todas, heredada)).toEqual(todas);
+  });
+});
+
+it('distingue la mañana del historial y el día siguiente del viaje en ambos idiomas', () => {
+  expect(traducir('Mañana', 'en')).toBe('Morning');
+  expect(traducir('Mañana', 'es')).toBe('Mañana');
+  const hoy = new Date(2027, 0, 2, 12);
+  expect(resumenProximo([vuelo], hoy, 'en', s => traducir(s, 'en'))).toBe('Tomorrow 8:40 · Vuelo');
+  expect(resumenProximo([vuelo], hoy, 'es', t)).toBe('Mañana 08:40 · Vuelo');
+});

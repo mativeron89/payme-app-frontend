@@ -122,6 +122,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await atras(p);
     await subir(p, 'dudas.xlsx');
     await titulo(p, en ? 'Here’s what I found' : 'Esto encontré');
+    await expect(p.locator('.iti-scroll')).toContainText(en ? 'Unused columns aren’t added to the trip.' : 'Lo que no se usa no se agrega al viaje.');
     await foto('06-columnas');
     await expect(columnas(p).first().locator('option')).toHaveCount(10);
     expect(await columnas(p).first().locator('option').evaluateAll(o => o.map(el => (el as HTMLOptionElement).value)))
@@ -389,3 +390,82 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     expect(externos).toEqual([]);
   });
 }
+
+test('Un 422 con valor se rechaza sin mostrar la celda', async ({ page: p }, info) => {
+  await iniciar(p);
+  await ir(p, viaje);
+  await configurar(p);
+  await expect(fila(p)).toContainText('Excel');
+  await subir(p, 'plan.xlsx');
+  await expect(columnas(p).first()).toHaveValue('fecha');
+  await pie(p).click();
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const mock = '/src/api/mock/mockApi.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+    api.confirmarItinerario = async () => {
+      throw new MockApiError(422, 'itinerario_filas_con_dudas', {
+        filas_con_dudas: [{ fila: 3, columna: 0, motivo: 'fecha_invalida', valor: 'celda-sintetica-77' }],
+      });
+    };
+  });
+  await agregar(p).click();
+  await expect(p.locator('.iti-paso [role=alert]')).toContainText('No pudimos guardarlo. Prueba de nuevo.');
+  await expect(p.getByText('Elegir otro archivo')).toBeVisible();
+  await expect(p.locator('.iti-duda')).toHaveCount(0);
+  await expect(p.locator('body')).not.toContainText('celda-sintetica-77');
+  await limpio(p, info, 'error-422');
+});
+
+test('Fecha en corrección filtra años parciales y conserva la vista ante un 400', async ({ page: p }, info) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await iniciar(p);
+  await ir(p, '/viaje-nuevo');
+  await subir(p, 'dudas.xlsx');
+  await columnas(p).last().selectOption('notas');
+  await pie(p).click();
+  await expect(p.locator('.iti-duda')).toHaveCount(2);
+  const campo = p.getByLabel('Fecha de la fila 3');
+  await expect(campo).toHaveAttribute('min', '1900-01-01');
+  await p.clock.install({ time: new Date('2026-10-05T12:10:00Z') });
+  for (const anio of ['0002', '0020', '0202']) {
+    await campo.fill(anio + '-10-05');
+    await expect(campo).toHaveValue(anio + '-10-05');
+    await p.clock.fastForward(500);
+    expect((await conteo(p)).previas).toEqual([null]);
+  }
+  await p.getByRole('button', { name: 'Es hora' }).click();
+  await expect(p.locator('.iti-duda')).toHaveCount(1);
+  await expect(p.locator('.iti-scroll')).toContainText('17:30');
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const mock = '/src/api/mock/mockApi.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+    const previa = api.previsualizarItinerario;
+    api.previsualizarItinerario = async (...args) => {
+      if (args[1].resoluciones.some(r => r.accion === 'usar_fecha' && r.fecha === '2026-10-06')) {
+        throw new MockApiError(400, 'validation_error');
+      }
+      return previa(...args);
+    };
+  });
+  await campo.fill('2026-10-06');
+  await expect(p.locator('.iti-scroll .state-error')).toHaveText('No pudimos guardarlo. Prueba de nuevo.');
+  await titulo(p, 'Tu itinerario');
+  await expect(campo).toHaveValue('2026-10-06');
+  await expect(p.locator('.iti-dia').first()).toContainText('Vuelo MEX–CUN');
+  await expect(p.locator('.iti-scroll')).toContainText('17:30');
+  await expect(p.getByText('Elegir otro archivo')).toHaveCount(0);
+  await expect(agregar(p)).toBeDisabled();
+  await medir(p, info, 'correccion-400');
+  await campo.fill('2026-10-05');
+  await expect(agregar(p)).toBeEnabled();
+  await expect(p.locator('.iti-scroll .state-error, .iti-duda')).toHaveCount(0);
+  await expect(p.locator('.iti-dia')).toHaveCount(3);
+  await expect(p.locator('.iti-dia').first()).toContainText('Ejemplo de referencia');
+  await expect(p.locator('.iti-scroll')).toContainText('17:30');
+  expect((await conteo(p)).subidas).toBe(1);
+  await limpio(p, info, 'correccion');
+});

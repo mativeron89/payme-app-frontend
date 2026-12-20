@@ -2,6 +2,8 @@
 
 En el itinerario de tu viaje puedes abrir en Google Maps el recorrido de cada día que tenga lugares. Si hacen falta varios tramos, los verás numerados en el orden de las actividades.
 
+Al corregir una fecha, conservas la vista previa y tus cambios si la fecha se rechaza. Las filas que dejaste fuera siguen excluidas. Aclaramos qué columnas se agregan al viaje y corregimos la traducción de la mañana en el historial de mesas.
+
 ## 0.313.0 · 2026-12-20
 
 Al crear un viaje o desde Configuración, puedes subir un Excel o CSV, revisar las columnas y corregir las filas con dudas. Antes de agregar el plan verás el itinerario día por día. Los integrantes del viaje pueden consultarlo. Los montos del plan son informativos y no cambian el balance.

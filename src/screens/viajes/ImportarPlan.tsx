@@ -51,6 +51,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
   const [seleccion, elegir] = useState<Seleccion>({ mapeo: {}, resoluciones: [] });
   const [repetidas, marcar] = useState<number[]>([]);
   const [fallo, setFallo] = useState<string[]>([]);
+  const [errorCorreccion, setErrorCorreccion] = useState(false);
   const [revisando, revisar] = useState(false);
   const [enviando, enviar] = useState(false);
   const confirmando = useRef(false);
@@ -77,6 +78,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
   useEffect(() => descartar, []);
   function salir() {
     descartar();
+    setErrorCorreccion(false);
     ir('inicio');
     abrir(null);
     setVista(undefined);
@@ -91,6 +93,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
     if (enviando) return;
     if (paso === 'previa') {
       detener();
+      setErrorCorreccion(false);
       revisar(false);
       setDudas([]);
       setVacio(false);
@@ -171,7 +174,11 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
       if (avanzar && (listo || p.filas_con_dudas.length)) ir('previa');
       else if (p.filas_con_dudas.length || !listo) scroll.current?.scrollTo(0, 0);
     } catch (err) {
-      if (!c.signal.aborted) error(err);
+      if (c.signal.aborted) return;
+      if (!avanzar && extractApiError(err).status === 400) {
+        setErrorCorreccion(true);
+        scroll.current?.scrollTo(0, 0);
+      } else error(err);
     } finally {
       if (!c.signal.aborted) revisar(false);
     }
@@ -180,6 +187,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
     const resoluciones = corregir(dudas, seleccion.resoluciones, r);
     if (resoluciones === seleccion.resoluciones) return;
     detener();
+    setErrorCorreccion(false);
     const s = { ...seleccion, resoluciones };
     elegir(s);
     revisar(true);
@@ -259,6 +267,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
       {vacio && <div className="state-warn" role="alert">{t('No encontré actividades. Revisa las columnas.')}</div>}
       {previa && <>
         {revisando && <div role="status">{t('Revisando los cambios…')}</div>}
+        {errorCorreccion && <div role="alert" className="state-error">{t('No pudimos guardarlo. Prueba de nuevo.')}</div>}
         <DudasPlan dudas={dudas} resolver={resolver} />
       </>}
       {columnas && vista && <>
