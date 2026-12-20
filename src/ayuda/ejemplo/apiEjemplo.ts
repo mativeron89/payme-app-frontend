@@ -225,6 +225,8 @@ export const CLASIFICACION_DEL_EJEMPLO = {
   previsualizarItinerario: 'pasa',
   confirmarItinerario: 'pasa',
   getItinerario: 'pasa',
+  queVisitar: 'pasa',
+  agregarActividad: 'pasa',
   aceptarViaje: 'pasa',
   rechazarViaje: 'pasa',
   actualizarAnticipacion: 'pasa',

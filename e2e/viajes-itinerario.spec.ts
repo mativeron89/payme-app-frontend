@@ -179,7 +179,8 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await titulo(p, en ? 'Itinerary' : 'Itinerario');
     await expect(p.locator('.iti-dia')).toHaveCount(3);
     await expect(p.locator('.iti-dia .vjv-chip')).toHaveText(en ? 'Today' : 'Hoy');
-    await expect(p.locator('.iti-scroll button')).toHaveCount(0);
+    await expect(p.locator('.iti-scroll button.visita-dia')).toHaveCount(3);
+    await expect(p.locator('.iti-scroll button:not(.visita-dia)')).toHaveCount(0);
     await foto('10-itinerario');
     await p.locator('.iti-scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
     const libre = await p.evaluate(() => document.querySelector('.iti-dia:last-child')!.getBoundingClientRect().bottom
@@ -336,10 +337,13 @@ test('Permisos y lectura en abierto, esperando pagos en ambas vistas y cerrado',
     await ir(p, ruta);
     await expect(fila(p)).toContainText('Paseo de prueba');
     await expect(p.locator('.vjv-progreso-fila')).toHaveCount(resto ? 1 : 0);
-    await expect(p.locator('.iti-fila + .nts-fila')).toContainText('Notas');
+    const cerrado = ruta.startsWith('/viaje-cerrado/');
+    await expect(p.locator('.iti-fila + .visita-fila')).toHaveCount(cerrado ? 0 : 1);
+    await expect(p.locator(cerrado ? '.iti-fila + .nts-fila' : '.iti-fila + .visita-fila + .nts-fila')).toContainText('Notas');
     await fila(p).click();
     await expect(p.locator('.iti-dia')).toContainText('Paseo de prueba');
-    await expect(p.locator('.iti-scroll button')).toHaveCount(0);
+    await expect(p.locator('.iti-scroll button.visita-dia')).toHaveCount(cerrado ? 0 : 1);
+    await expect(p.locator('.iti-scroll button:not(.visita-dia)')).toHaveCount(0);
     await atras(p);
   }
 });
@@ -376,7 +380,8 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     const base = 'https://www.google.com/maps/dir/?api=1';
     await expect(simple).toHaveText(en ? 'Open in Google Maps' : 'Ver en Google Maps');
     await expect(simple).toHaveAttribute('href', base + '&destination=Caf%C3%A9%20%26%20Sol');
-    await expect(dias.nth(1).locator('a,button')).toHaveCount(0);
+    await expect(dias.nth(1).locator('a,button:not(.visita-dia)')).toHaveCount(0);
+    await expect(dias.nth(1).locator('button.visita-dia')).toHaveText(en ? 'What to visit' : 'Qué visitar');
     const tramos = dias.nth(2).getByRole('link');
     await expect(tramos).toHaveText(en ? ['Open in Google Maps · 1 of 2', 'Open in Google Maps · 2 of 2']
       : ['Ver en Google Maps · 1 de 2', 'Ver en Google Maps · 2 de 2']);

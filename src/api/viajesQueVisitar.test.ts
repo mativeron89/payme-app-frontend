@@ -1,0 +1,109 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { api } from './index';
+import { aplicarConfigViajes, reiniciarViajesParaTests } from './viajes';
+import { saveSession } from './storage';
+import { HttpError, HttpNetworkError } from './http';
+import { decodeRecorrido, falloRecorrido, pedidoRecorrido } from './viajesQueVisitar';
+import { decodeManual, falloManual } from './viajesItinerario';
+import { pedirExacta } from './ubicacionExacta';
+
+const parada = { nombre: 'Parque', porque: 'Sus senderos', minutos: 45 };
+const renueva_en = '2026-10-06T06:00:00.000Z';
+const valido = { paradas: [parada], restantes_hoy: 3, renueva_en };
+const busqueda = { ciudad: 'Mérida', momento: 'tarde', como: 'auto', idioma: 'es', intereses: ['playa'] } as const;
+const punto = { lat: 18.12345671, lon: -91.12345679 };
+const id = '1c000000-0000-4000-8000-000000000001';
+const manual = { fecha: '2026-10-05', titulo: 'Parque', tipo: 'actividad', notas: 'Sus senderos', lugar: 'Parque, Mérida' } as const;
+const item = { ...manual, id, hora: null, link: null, monto_cents: null, moneda: null, origen: 'manual', fila_origen: null };
+
+afterEach(() => { reiniciarViajesParaTests(); vi.unstubAllGlobals(); });
+function sesion(adulto: unknown) {
+  const values = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => values.get(k) ?? null,
+    setItem: (k: string, v: string) => values.set(k, v), removeItem: (k: string) => values.delete(k) });
+  saveSession({ access_token: 'a', refresh_token: 'r', family_id: 'familia', principal_id: 'prueba',
+    user: { id: 'prueba', payme_id: 'prueba', email: 'plan@example.com', first_name: 'Plan', last_name: 'Prueba', is_adult: adulto as boolean } });
+  aplicarConfigViajes({ features: { viajes: { supported: true, enabled: true } } });
+  return values;
+}
+
+it('valida todas las claves y los límites del recorrido', () => {
+  expect(decodeRecorrido(valido)).toEqual(valido);
+  expect(decodeRecorrido({ ...valido, paradas: Array(5).fill(parada) }).paradas).toHaveLength(5);
+  for (const o of [valido, parada]) {
+    const leer = (v: unknown) => decodeRecorrido(o === valido ? v : { ...valido, paradas: [v] });
+    expect(() => leer({ ...o, extra: true })).toThrow();
+    for (const k of Object.keys(o)) expect(() => leer(Object.fromEntries(Object.entries(o).filter(([a]) => a !== k)))).toThrow();
+  }
+  for (const p of [{ minutos: 4 }, { minutos: 241 }, { minutos: 6.1 }, { nombre: ' ' }, { nombre: 'a'.repeat(81) },
+    { porque: '' }, { porque: 'a'.repeat(91) }]) expect(() => decodeRecorrido({ ...valido, paradas: [{ ...parada, ...p }] })).toThrow();
+  for (const v of [{ paradas: [] }, { paradas: Array(6).fill(parada) }, { restantes_hoy: 5 }, { restantes_hoy: -1 },
+    { restantes_hoy: 2.5 }, { renueva_en: '2026-02-30T06:00:00Z' }, { renueva_en: 'ayer' }]) {
+    expect(() => decodeRecorrido({ ...valido, ...v })).toThrow();
+  }
+});
+
+it('códigos de sugerencia y de alta, sin confundir los dos límites', () => {
+  for (const [status, error, tipo] of [[400, 'validation_error', 'generico'], [401, 'auth_required', 'sesion'],
+    [404, 'viaje_not_found', 'viaje'], [429, 'que_visitar_cupo_diario', 'cupo'], [429, 'otro', 'limite'],
+    [502, 'que_visitar_respuesta_invalida', 'invalida'], [503, 'que_visitar_no_disponible', 'apagado'],
+    [504, 'que_visitar_tiempo_agotado', 'tiempo'], [503, 'otro', 'generico']] as const) {
+    expect(falloRecorrido(new HttpError(status, { error, restantes_hoy: 0, renueva_en })).tipo).toBe(tipo);
+  }
+  expect(falloRecorrido(new HttpNetworkError(null)).tipo).toBe('red');
+  for (const [status, error] of [[403, 'viaje_not_creator'], [409, 'viaje_closed'], [409, 'itinerario_lleno']] as const) {
+    expect(falloManual(new HttpError(status, { error }))).toBe(error);
+  }
+});
+
+it('sólo ofrece alta precisión al adulto y descarta posiciones fuera de rango', async () => {
+  const geo = vi.fn((ok: PositionCallback) => ok({ coords: { latitude: punto.lat, longitude: punto.lon } } as GeolocationPosition));
+  vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: geo } });
+  for (const v of [false, null, 'true', 1, undefined]) await pedirExacta(v);
+  expect(geo).not.toHaveBeenCalled();
+  expect(await pedirExacta(true)).toEqual(punto);
+  expect(geo).toHaveBeenCalledWith(expect.any(Function), expect.any(Function), { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+  for (const pos of [null, { lat: 91, lon: 1 }, { lat: 0, lon: -181 }, { lat: NaN, lon: 0 }]) {
+    expect(pedidoRecorrido(busqueda, true, true, pos)).not.toHaveProperty('ubicacion');
+  }
+});
+
+it('sólo el cuerpo del POST recibe el punto exacto con las cuatro condiciones', async () => {
+  for (const edad of [true, false, null, 'true', 1, undefined]) for (const marcada of [true, false]) {
+    const datos = sesion(edad);
+    const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(valido));
+    vi.stubGlobal('fetch', fetcher);
+    const entrada = { ...busqueda, extra: true, ubicacion: punto };
+    const pedido = pedidoRecorrido(entrada, edad, marcada, punto);
+    expect(pedido).toEqual(edad === true && marcada ? { ...busqueda, ubicacion: punto } : busqueda);
+    await api.queVisitar(id, pedido);
+    const [url, init] = fetcher.mock.calls[0]!;
+    expect(new URL(url).pathname + new URL(url).search).toBe('/api/viajes/' + id + '/que-visitar');
+    expect(init).toMatchObject({ method: 'POST', cache: 'no-store', redirect: 'error' });
+    expect(JSON.parse(String(init.body))).toEqual(edad === true && marcada ? { ...busqueda, ubicacion: punto } : busqueda);
+    expect(JSON.stringify([...datos])).not.toContain(String(punto.lat));
+  }
+});
+
+it('no repite el recorrido al renovar la sesión', async () => {
+  sesion(true);
+  vi.stubGlobal('navigator', { locks: { request: (_k: string, _opt: unknown, fn: () => unknown) => fn() } });
+  const fetcher = vi.fn(async (url: string) => url.endsWith('/auth/refresh')
+    ? Response.json({ access_token: 'b', refresh_token: 's' }) : Response.json({ error: 'auth_required' }, { status: 401 }));
+  vi.stubGlobal('fetch', fetcher);
+  await expect(api.queVisitar(id, busqueda)).rejects.toMatchObject({ status: 401 });
+  expect(fetcher.mock.calls.map(([url]) => new URL(url).pathname)).toEqual(['/api/viajes/' + id + '/que-visitar', '/api/auth/refresh']);
+});
+
+it('alta manual sin hora, importe ni enlace y respuesta estricta', async () => {
+  sesion(true);
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ item }, { status: 201 }));
+  vi.stubGlobal('fetch', fetcher);
+  expect(await api.agregarActividad(id, manual)).toEqual(item);
+  const [url, init] = fetcher.mock.calls[0]!;
+  expect(new URL(url).pathname).toBe('/api/viajes/' + id + '/itinerario');
+  expect(JSON.parse(String(init.body))).toEqual(manual);
+  for (const v of [{ item, extra: 1 }, {}, { item: { ...item, extra: 1 } }, { item: { ...item, origen: 'excel' } }]) {
+    expect(() => decodeManual(v)).toThrow();
+  }
+});

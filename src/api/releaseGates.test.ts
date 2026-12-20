@@ -159,7 +159,7 @@ describe('gate IFPE de release', () => {
     },
     { host: 'localhost', porque: 'default de desarrollo de la API y de Stripe; no es destino de producción' },
     { host: 'wa.me', porque: 'DESTINO DE NAVEGACIÓN al compartir el link, no un recurso que se cargue solo' },
-    { host: 'www.google.com', porque: 'DESTINO DE NAVEGACIÓN al tocar «Ver en Google Maps» del itinerario (D1190), no un recurso que se cargue solo' },
+    { host: 'www.google.com', porque: 'DESTINO DE NAVEGACIÓN al tocar «Ver en Google Maps» del itinerario o buscar una ciudad o parada en «Qué visitar», no un recurso que se cargue solo' },
     {
       host: 'www.facebook.com',
       porque: 'DESTINO DE NAVEGACIÓN del diálogo OAuth iniciado por el usuario; no es una carga automática',

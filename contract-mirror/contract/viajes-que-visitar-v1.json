@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "since": "2.231.0",
+  "ruta": "POST /api/viajes/:id/que-visitar",
+  "acceso": "Sesión y miembro activo, incluso si el viaje está cerrado. No modifica el itinerario. 404 si no existe, o no sos miembro activo (invitado, rechazaste, saliste o ajeno): byte por byte igual (n325).",
+  "pedido": {
+    "requeridos": ["ciudad", "momento", "como", "idioma"],
+    "opcionales": ["intereses", "ubicacion"],
+    "campos_adicionales": false,
+    "ciudad": "Texto de 1 a 80 caracteres después de recortar espacios",
+    "momento": ["manana", "tarde", "todo_el_dia"],
+    "como": ["a_pie", "transporte", "auto"],
+    "intereses": ["comida", "museos", "naturaleza", "playa", "historia", "compras", "vida_nocturna", "para_ninos"],
+    "regla_intereses": "Lista de cero a ocho valores distintos del conjunto indicado",
+    "idioma": ["es", "en"],
+    "ubicacion": { "descripcion": "Opcional, con permiso y cercanía marcada. Sólo se envía al proveedor con mayoría de edad acreditada. Para menores o edad desconocida se ignora sin error y se consulta por ciudad.", "lat": "número de -90 a 90", "lon": "número de -180 a 180", "ambos_obligatorios": true, "campos_adicionales": false }
+  },
+  "cupo_diario": 5,
+  "tope_mensual_micro_usd": 10000000,
+  "zona": "America/Mexico_City",
+  "renueva_en": "Próxima medianoche del día de reserva en Ciudad de México, ISO 8601 UTC",
+  "200": {
+    "paradas": "Lista de 1 a 5 objetos con sólo nombre (texto de 1 a 80), porque (texto de 1 a 90) y minutos (entero de 5 a 240)",
+    "restantes_hoy": "Entero de 0 a 4 después de reservar. Cuentan los 2xx del proveedor, incluso inválidos. Se devuelve el lugar por plazo agotado, error de red o respuesta no 2xx.",
+    "renueva_en": "ISO 8601 UTC"
+  },
+  "errores": {
+    "400": { "error": "validation_error" },
+    "401": { "error": "auth_required" },
+    "404": { "error": "viaje_not_found" },
+    "429": { "error": "que_visitar_cupo_diario", "restantes_hoy": 0, "renueva_en": "ISO 8601 UTC" },
+    "502": { "error": "que_visitar_respuesta_invalida" },
+    "503": { "error": "que_visitar_no_disponible" },
+    "504": { "error": "que_visitar_tiempo_agotado" }
+  }
+}

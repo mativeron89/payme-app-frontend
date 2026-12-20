@@ -1,3 +1,4 @@
+import { EN_VISITA } from './viajes/queVisitar';
 import { EN_ITINERARIO } from './viajes/itinerario';
 /**
  * Traducción EN · la clave es el string en ESPAÑOL.
@@ -1532,6 +1533,7 @@ export const EN: Record<string, string> = {
   // D290 · el pizarrón de notas del viaje.
   ...EN_VIAJES_NOTAS,
   ...EN_ITINERARIO,
+  ...EN_VISITA,
   // D554 · el agente gastronómico (E1). `agente.i18n.test.ts` vigila que no pise ninguna clave de arriba.
   ...EN_AGENTE,
   "¡Listo! Ya se eligió todo y la mesa se cerró.": "All set! Everything has been picked and the table is closed.",

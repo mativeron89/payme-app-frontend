@@ -1,4 +1,10 @@
-## Itinerario de Viajes · AF 0.313.0
+## Qué visitar en Viajes · AF 0.315.0
+
+AB 2.231.0 publicó el inventario de contenido `d7956c24ad1dd7f1fe5f446fea61b8e0c74f94f8` en `7e84563adc969bf29e408b0b300d0626edc1d807`.
+Huella del inventario sha256 `c9245cd298327b0197ef5c9a0bef41ece7d4dd76818e2e888d45dbb1c84bbb9a`. Son 193 entradas, **28 archivos espejados** y 165 fuentes por huella.
+El recorrido y el alta manual del itinerario no negocian versión. Se conservan las huellas de la parte de la mesa.
+
+### Refresh anterior · Itinerario de Viajes · AF 0.313.0
 
 AB 2.230.0 publicó el inventario de contenido `f90a5aea8968c2d0542f37c658040439983a6ef5` en `f51469740a8a34cb15cd59c50899e2a5d1a89142`.
 Huella del inventario sha256 `2d95d454a5a26bd44d5b94c341706237dbfd84ee6c701f547a4cb03758bbaae0`. Son 190 entradas, **27 archivos espejados** y 163 fuentes por huella.

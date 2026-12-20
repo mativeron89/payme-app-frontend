@@ -233,7 +233,10 @@ describe('🔴 D504 · ninguna vista nombra la dirección del local', () => {
     const vistas = ['screens', 'components', 'ayuda', 'i18n'].flatMap((d) => archivos(join(RAIZ, d)));
     expect(vistas.length).toBeGreaterThan(50);
     const hallazgos = vistas.flatMap((ruta) => {
-      const codigo = sinComentarios(readFileSync(ruta, 'utf8'));
+      const fuente = sinComentarios(readFileSync(ruta, 'utf8'));
+      // Sólo la ayuda traducida del campo ciudad. La clave de dirección sigue prohibida.
+      const codigo = ruta.endsWith('/i18n/viajes/queVisitar.ts')
+        ? fuente.replace("'A city or a neighborhood. Don’t type addresses or personal details.'", "''") : fuente;
       return [/postal_code/, /neighborhood/, /OcrLocalAddress/, /direccionDelLocal/, /merchant\??\.address/, /Merchant\??\.address/]
         .filter((patron) => patron.test(codigo))
         .map((patron) => `${ruta.slice(RAIZ.length)}: ${patron}`);

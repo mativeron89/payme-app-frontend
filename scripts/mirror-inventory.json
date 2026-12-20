@@ -1,8 +1,8 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "f90a5aea8968c2d0542f37c658040439983a6ef5",
-  "total": 190,
+  "commit": "d7956c24ad1dd7f1fe5f446fea61b8e0c74f94f8",
+  "total": 193,
   "archivos": [
     {
       "origen": "contract/account-consents-v1.schema.json",
@@ -159,6 +159,12 @@
       "destino": "contract/viajes-monedas-v1.json",
       "sha256": "645cce09adb0afc378576217703a498f31e3e0dc7cc237dfdb33782dbe84f4d2",
       "bytes": 5950
+    },
+    {
+      "origen": "contract/viajes-que-visitar-v1.json",
+      "destino": "contract/viajes-que-visitar-v1.json",
+      "sha256": "9800efffa4d035cb012684f7b3b809ba8f57aca6f1722c2e1657113f35e66bb3",
+      "bytes": 2164
     },
     {
       "origen": "contract/viajes-v1.json",
@@ -485,6 +491,12 @@
       "bytes": 3996
     },
     {
+      "origen": "db/migrate_viajes_que_visitar_v2.231.0.sql",
+      "destino": "db/migrate_viajes_que_visitar_v2.231.0.sql",
+      "sha256": "b98778794171d9c62db018aebb71178731702ade10c2612a47565be6ed8ab6be",
+      "bytes": 509
+    },
+    {
       "origen": "db/migrate_viajes_tipos_de_cambio_v2.227.0.sql",
       "destino": "db/migrate_viajes_tipos_de_cambio_v2.227.0.sql",
       "sha256": "87f3f93bbbc177245dc0db50da06983bbf1e46cf4d085af82cc0d8df821b8443",
@@ -511,8 +523,8 @@
     {
       "origen": "db/schema.sql",
       "destino": "db/schema.sql",
-      "sha256": "1c74cd0867dcb2eeb5d473152607268103d24526541d8c888dcbcbef76586207",
-      "bytes": 78637
+      "sha256": "bbc32ec491c6cbd84a957f65e097b1de64ac38f0c08ee0f8f1538900f589ad0e",
+      "bytes": 79385
     },
     {
       "origen": "docs/history/CHANGELOG_v2.11.md",
@@ -745,8 +757,8 @@
     {
       "origen": "routes/viajes.js",
       "destino": "routes/viajes.js",
-      "sha256": "10c0b4d5e04a00c205da08a702af2575b3efd01791d0f29e12953030d63719de",
-      "bytes": 22021
+      "sha256": "39aad90cd5b167b8a4177ca61b5f6350f21ceae85089153ae528137c9d2507a5",
+      "bytes": 23092
     },
     {
       "origen": "routes/webhooks.js",
@@ -1075,8 +1087,8 @@
     {
       "origen": "services/viajes.js",
       "destino": "services/viajes.js",
-      "sha256": "8cece3b40c35dd6a290fe8b6bc0d071bb01137b70ad5f4e43ca6625e890c18c9",
-      "bytes": 174267
+      "sha256": "b2c07c8a7ef2bbe22e45c0692de366a39f7f96781d74cd38bea3de5d42dad18e",
+      "bytes": 174851
     },
     {
       "origen": "services/viajesCalculo.js",
@@ -1101,6 +1113,12 @@
       "destino": "services/viajesNotas.js",
       "sha256": "419d0332a1417952144c9e592ee75b3bbc7ec1056579e34ee6be30c6d5b86968",
       "bytes": 19589
+    },
+    {
+      "origen": "services/viajesQueVisitar.js",
+      "destino": "services/viajesQueVisitar.js",
+      "sha256": "0e2ca00f4786d71f8ae0c4e5e21121b62b7e29c4f7c33630fdbcfc8e5cd72481",
+      "bytes": 8513
     },
     {
       "origen": "services/viajesVisitas.js",

@@ -1187,3 +1187,12 @@ it('una lectura de cierre anterior no pisa la hoja más reciente', async () => {
   expect(hoja().tipos).toEqual([usdBce]);
   expect(hoja().escritos).toEqual({ USD: '18,4' });
 });
+
+it('entrada sin itinerario en abierto y en ambas vistas de pagos pendientes', () => {
+  for (const v of [viaje(), viaje({ estado: 'esperando_pagos' }), viaje({ estado: 'esperando_pagos',
+    transferencias: [tr('a', IDS.yo, IDS.luis, 100, 'pendiente', 'debo')], transferencias_pendientes: 1 })]) {
+    const html = renderToStaticMarkup(<ViajeVista carga={listo(v)} marcando={null} {...ACCIONES} onVisitar={nada} />);
+    expect(html.match(/visita-fila/g)).toHaveLength(1);
+    expect(html).not.toContain('iti-fila');
+  }
+});

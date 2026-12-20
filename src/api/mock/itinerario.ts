@@ -1,5 +1,5 @@
 import { assertViajesHabilitado } from '../viajes';
-import { decodeItinerario, decodePrevio, decodeResumen, decodeVista, type Actividad, type Columna, type Duda,
+import { decodeManual, decodeItinerario, decodePrevio, decodeResumen, decodeVista, type Actividad, type Columna, type Duda,
   type itinerarioReal, type PedidoPrevio, type ResumenPlan, type Tipo, type VistaPlan } from '../viajesItinerario';
 import { MockApiError } from './mockApi';
 import { state } from './store';
@@ -97,7 +97,26 @@ function evaluar(id: string, { mapeo, resoluciones, moneda }: PedidoPrevio) {
     rango: fechas.length ? { desde: fechas[0], hasta: fechas.at(-1) } : null });
 }
 
+let alta: 'normal' | '403' | 'cerrado' | 'lleno' | 'mitad' = 'normal';
+let contador = 0;
+export function simularAlta(caso: typeof alta) { alta = caso; contador = 0; }
+
 export const itinerarioMock: typeof itinerarioReal = {
+  async agregarActividad(id, pedido, signal) {
+    assertViajesHabilitado();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    signal?.throwIfAborted();
+    const v = viajeDelPlan(id, true);
+    if (alta === '403') throw new MockApiError(403, 'viaje_not_creator');
+    if (alta === 'cerrado') throw new MockApiError(409, 'viaje_closed');
+    if (alta === 'lleno') throw new MockApiError(409, 'itinerario_lleno');
+    const item = decodeManual({ item: { ...pedido, id: crypto.randomUUID(), hora: null, link: null,
+      moneda: null, monto_cents: null, origen: 'manual', fila_origen: null } });
+    guardarPlan(id, [...v.itinerario ?? [], item]);
+    // Respuesta perdida tras escribir: la relectura debe encontrar también esta parada.
+    if (alta === 'mitad' && ++contador === 3) throw new MockApiError(500, 'itinerario_error');
+    return item;
+  },
   async subirPlanilla(archivo, hoja, signal) {
     assertViajesHabilitado();
     const cuenta = state.user.id;

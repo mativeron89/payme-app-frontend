@@ -1,3 +1,9 @@
+## 0.315.0 · 2026-12-20
+
+En el viaje o en un día del itinerario, «Qué visitar» te propone hasta cinco paradas. Puedes elegir la ciudad, tus intereses y cómo te mueves, quitar paradas y abrir el recorrido en Google Maps. Si creaste el viaje, puedes agregarlo al final de un día.
+
+Si eres mayor de edad y das permiso, puedes usar tu ubicación exacta para ese recorrido. Puedes desmarcar «Cerca de donde estoy» para usar sólo la ciudad. PayMe no guarda tu ubicación.
+
 ## 0.314.0 · 2026-12-20
 
 Al importar tu plan en Crear viaje, se conservan el nombre y las fechas que ya escribiste. Si un dato puede ser hora o monto, también puedes dejar la celda vacía o excluir toda la columna.

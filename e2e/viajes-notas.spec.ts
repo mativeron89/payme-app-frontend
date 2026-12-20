@@ -33,7 +33,7 @@ async function capturar(page: Page, nombre: string): Promise<void> {
   if (dir) await page.screenshot({ path: `${dir}/d290-${page.viewportSize()!.width}-${nombre}.png` });
 }
 
-const fila = (page: Page) => page.locator('button.nts-fila');
+const fila = (page: Page) => page.locator('button.nts-fila:not(.visita-fila)');
 const mio = (page: Page) => page.getByRole('region', { name: 'Tu apartado', exact: true });
 const de = (page: Page, nombre: string) => page.getByRole('region', { name: `Apartado de ${nombre}`, exact: true });
 const hoja = (page: Page, nombre: string) => page.getByRole('dialog', { name: nombre, exact: true });
@@ -83,13 +83,13 @@ for (const ancho of [375, 390] as const) {
   test.describe(`D290 · a ${ancho}`, () => {
     test.use({ viewport: { width: ancho, height: ancho === 375 ? 667 : 844 } });
 
-    test('🔴 la fila «Notas»: debajo de «Ver balance» (D297: «Configuración» pasó a la tarjeta), con «2 de 4 escribieron» y el punto, que se apaga al abrir', async ({ page }) => {
+    test('🔴 la fila «Notas»: debajo de «Qué visitar» (D297: «Configuración» pasó a la tarjeta), con «2 de 4 escribieron» y el punto, que se apaga al abrir', async ({ page }) => {
       await conViajes(page);
       await alViaje(page, CANCUN);
       const textos = await page.locator('.vjv-scroll-abierto > button').allTextContents();
       const i = textos.findIndex((x) => x.startsWith('Ver balance del viaje'));
       expect(textos.slice(i).map((x) => x.replace(/\s+/g, ' ').trim()))
-        .toEqual(['Ver balance del viaje', 'Notas2 de 4 escribieron']);
+        .toEqual(['Ver balance del viaje', 'Qué visitar', 'Notas2 de 4 escribieron']);
       await expect(fila(page).getByRole('img', { name: 'Hay notas nuevas', exact: true })).toBeVisible();
       await expect(fila(page)).toHaveAccessibleName('Notas Hay notas nuevas 2 de 4 escribieron');
       await capturar(page, 'fila-con-punto');

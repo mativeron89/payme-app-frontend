@@ -1,0 +1,57 @@
+.visita-fila, .visita .nts-fila { flex-shrink: 0; padding-block: var(--sp-2); overflow-wrap: anywhere; }
+.visita-fila svg, .visita .nts-fila svg, .visita .btn svg, .visita-chip svg { flex: none; }
+.visita-fila .nts-fila-resumen, .visita .nts-fila-resumen { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: right; }
+.visita-acciones-dia { display: flex; flex-wrap: wrap; column-gap: var(--sp-2); }
+.visita-acciones-dia .iti-mapa { flex: 1 1 144px; }
+.visita-resultado:not([hidden]) { display: contents; }
+.visita .scroll { padding-bottom: var(--sp-5); }
+.visita .btn, .visita-fecha .input { min-height: 44px; white-space: normal; }
+.visita a.btn { text-decoration: none; text-align: center; }
+.visita .iti-resumen > div { min-width: 0; overflow-wrap: anywhere; }
+.visita .iti-resumen .btn { flex: none; }
+.visita-nota, .visita-ubicacion p, .visita-error p, .visita-lista p {
+  margin: var(--sp-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.visita-ubicacion { padding-top: var(--sp-3); margin-top: var(--sp-3); border-top: 1px solid var(--border); }
+.visita-ubicacion p:first-child { margin-top: 0; }
+.visita-ubicacion .btn, .visita-error .btn { margin-top: var(--sp-3); }
+.visita-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.visita-modos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); }
+.visita-temas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.visita-chip {
+  width: 100%; min-height: 48px; display: flex; justify-content: center; align-items: center;
+  gap: var(--sp-1); padding: var(--sp-2) var(--sp-1); border-radius: var(--r-md);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font: 600 var(--fs-sm)/1.35 var(--font-body); cursor: pointer;
+}
+.visita-chip[aria-pressed="true"] { background: var(--teal-l); border-color: var(--action-2); box-shadow: inset 0 0 0 1px var(--action-2); }
+.visita-lista { list-style: none; margin: 0; padding-block: var(--sp-1); }
+.visita-lista li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--sp-2); padding-block: var(--sp-3); }
+.visita-lista li + li { border-top: 1px solid var(--border); }
+.visita-numero, .visita-lista button { display: grid; place-items: center; color: var(--text); }
+.visita-numero { margin-top: var(--sp-1); width: 36px; height: 36px; border-radius: var(--r-full); background: var(--teal-l); font-weight: 700; }
+.visita-lista button { width: 44px; height: 44px; background: transparent; border: 0; cursor: pointer; }
+.visita-lista a {
+  display: flex; align-items: center; overflow-wrap: anywhere; min-height: 44px; gap: var(--sp-1); color: var(--link);
+  text-decoration: none; font-family: var(--font-display); font-weight: 700; line-height: 1.35;
+}
+.visita-lista p { margin-top: 0; color: var(--text); }
+.visita-tiempo { display: flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); margin-top: var(--sp-2); }
+.visita-mapas { display: grid; gap: var(--sp-2); max-height: 38dvh; overflow-y: auto; }
+.visita-mapas .btn { padding-inline: var(--sp-2); }
+.visita-listo .nts-fila { padding-inline: 0; box-shadow: none; opacity: 1; cursor: default; }
+.visita-fecha { display: block; font-size: var(--fs-sm); }
+.visita-fecha .input { display: block; width: 100%; margin-top: var(--sp-2); font-size: 16px; }
+.visita-esqueleto { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; }
+.visita-esqueleto::before, .visita-esqueleto::after { content: ''; background: var(--bg); border-radius: var(--r-full); }
+.visita-esqueleto::before { width: 38px; height: 38px; }
+.visita-esqueleto::after { width: 65%; height: 12px; box-shadow: 0 16px var(--bg); margin-bottom: 16px; }
+@media (max-width: 359px) {
+  .visita-fila, .visita .nts-fila { gap: var(--sp-1); padding-inline: var(--sp-3); }
+  .visita-modos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .visita-modos :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .visita-lista { padding-inline: var(--sp-3); }
+}

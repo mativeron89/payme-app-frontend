@@ -235,7 +235,12 @@ describe('el producto habla español mexicano', () => {
       // mismo; barrerlo sería perseguir su propia documentación.
       if (ruta.endsWith('registroMexicano.test.ts')) continue;
       if (LENGUAJE_DEL_EQUIPO.some((f) => ruta.endsWith(f))) continue;
-      for (const w of vosesEn(sinComentarios(cuerpo))) ofensores.push(`${ruta} → ${w}`);
+      // El informe de altas parciales es una frase fijada en primera persona.
+      // Se reconoce sólo la plantilla completa, sin eximir el verbo en otros usos.
+      const codigo = sinComentarios(cuerpo);
+      const revisado = /\/(?:screens\/viajes\/AgregarVisita.tsx|i18n\/viajes\/queVisitar.ts)$/.test(ruta)
+        ? codigo.replace("'Agregué {0} de {1} al {2}. Prueba de nuevo para sumar las que faltan.'", "''") : codigo;
+      for (const w of vosesEn(revisado)) ofensores.push(`${ruta} → ${w}`);
     }
     expect(ofensores, `voseo en el producto: ${ofensores.join(' · ')}`).toEqual([]);
   });

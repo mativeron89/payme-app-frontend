@@ -85,7 +85,7 @@ describe('D363 · la clasificación cubre toda la fachada', () => {
       .filter((m) => CLASIFICACION_DEL_EJEMPLO[m] === 'pasa').sort();
     expect(pasa).toEqual([
       'acceptFriendRequest', 'acceptInvitation', 'acceptInvitationLink', 'acceptLegal', 'aceptarViaje',
-      'acknowledgeFriendAvatarNotice', 'actualizarAnticipacion', 'addFriend', 'addGroupMember', 'blockUser', 'borrarNotaDeViaje',
+      'acknowledgeFriendAvatarNotice', 'actualizarAnticipacion', 'addFriend', 'addGroupMember', 'agregarActividad', 'blockUser', 'borrarNotaDeViaje',
       'cambiarLinkDeInvitacion', 'cancelFriendRequest', 'cancelarImportacion', 'cargarGastoDeViaje', 'cargarTicketDeViaje', 'cerrarViaje',
       'completeRecovery', 'confirmEmailChange', 'confirmarItinerario', 'corregirTicketDeViaje', 'crearNotaDeViaje', 'crearViaje', 'createGroup',
       'deleteAllNotifications', 'deleteGroup', 'deleteNotification', 'deletePresupuesto', 'deleteProfileAvatar', 'editarNotaDeViaje',
@@ -108,7 +108,7 @@ describe('D363 · la clasificación cubre toda la fachada', () => {
       'markNotificationRead', 'mostrarPago', 'ocultarPago', 'onLegalAcceptanceRequired', 'onSessionExpired',
       'onUsernameRequired', 'ordenarNotasDeViaje', 'postCerca', 'previsualizarItinerario', 'putCalificacionDeMesa', 'putNotificationPreferences',
       'putPresupuesto', 'putProfileAvatar', 'putUsername',
-      'quitarFotoDeViaje', 'quitarMiembro', 'rechazarViaje', 'register', 'rejectFriendRequest', 'removeFriend', 'removeGroupMember',
+      'queVisitar', 'quitarFotoDeViaje', 'quitarMiembro', 'rechazarViaje', 'register', 'rejectFriendRequest', 'removeFriend', 'removeGroupMember',
       'requestEmailChange', 'requestRecovery', 'restoreSession', 'revisarTicketDeViaje', 'revokeFotoPerfilNoAmigos', 'salirDeViaje', 'searchUsernames',
       'subirFotoDeViaje', 'subirPlanilla', 'tildarItemDeNota', 'unblockUser', 'updateProfileIdentity',
     ]);

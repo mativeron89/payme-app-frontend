@@ -1,3 +1,4 @@
+import { extractApiError } from './errors';
 import { httpItinerario } from './http';
 import { assertViajesHabilitado, ViajesResponseError } from './viajes';
 
@@ -132,7 +133,29 @@ export function decodeItinerario(v: unknown): ItemPlan[] {
 
 const impRuta = (imp: string) => '/viajes/itinerario/importaciones/' + encodeURIComponent(imp);
 const viajeRuta = (id: string) => '/viajes/' + encodeURIComponent(id) + '/itinerario';
+export type AltaManual = { fecha: string; tipo: 'actividad'; titulo: string; lugar: string; notas: string };
+export function decodeManual(v: unknown) {
+  objeto(v, 'item');
+  actividades([v.item], true);
+  const item = v.item as ItemPlan;
+  exigir(item.origen === 'manual' && item.tipo === 'actividad' && item.hora === null && item.link === null
+    && item.moneda === null && item.monto_cents === null);
+  return item;
+}
+
+export function falloManual(err: unknown) {
+  const { code, status } = extractApiError(err);
+  if (status === 403 && code === 'viaje_not_creator') return code;
+  if (status === 409 && (code === 'viaje_closed' || code === 'itinerario_lleno')) return code;
+  return 'parcial';
+}
+
 export const itinerarioReal = {
+  async agregarActividad(id: string, { fecha, titulo, lugar, notas }: AltaManual, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    const cuerpo = { fecha, titulo, lugar, notas, tipo: 'actividad' };
+    return decodeManual(await httpItinerario('POST', viajeRuta(id), cuerpo, signal));
+  },
   async subirPlanilla(archivo: File, hoja?: number, signal?: AbortSignal) {
     assertViajesHabilitado();
     const form = new FormData();

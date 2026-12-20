@@ -14,10 +14,10 @@ import { fechaCortaViaje, type T } from './viajesView';
 import { recorridosDelDia } from './recorrido';
 import './itinerario.css';
 
-function fechaLocal(d: Date) {
+export function fechaLocal(d: Date) {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
-function dia(fecha: string, idioma: Idioma) {
+export function dia(fecha: string, idioma: Idioma) {
   const dias = idioma === 'es' ? ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   return dias[new Date(fecha + 'T12:00:00Z').getUTCDay()] + ' ' + fechaCortaViaje(fecha, idioma);
 }
@@ -74,14 +74,14 @@ export function FilaItinerario({ id, resumen, abrir }: {
 }
 
 export function TituloPlan({ titulo, volver, icono = 'map' }: {
-  titulo: string; volver: () => void; icono?: 'map' | 'archivo' | 'controles';
+  titulo: string; volver: () => void; icono?: 'map' | 'pin' | 'archivo' | 'controles';
 }) {
   const { session } = useAuth();
   return <>
     <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={volver} />
     <div className="title-card">
-      <FilaDeTitulo icono={icono === 'map' ? undefined : icono} cuadro={icono === 'map'
-        ? <span className="title-card-cuadro" aria-hidden="true"><Icon name="map" size={22} /></span> : undefined}>
+      <FilaDeTitulo icono={icono === 'map' || icono === 'pin' ? undefined : icono} cuadro={icono === 'map'
+        ? <span className="title-card-cuadro" aria-hidden="true"><Icon name={icono} size={22} /></span> : undefined}>
         <h1 className="title-card-title">{titulo}</h1>
       </FilaDeTitulo>
     </div>
@@ -89,7 +89,8 @@ export function TituloPlan({ titulo, volver, icono = 'map' }: {
 }
 
 const iconos = { transporte: 'arrow-right', alojamiento: 'home', actividad: 'map', otro: 'notas' } as const;
-export function Dias({ items, lectura = false }: { items: Actividad[]; lectura?: boolean }) {
+type Visitar = { visitar?: (fecha: string) => void };
+export function Dias({ items, lectura = false, visitar }: { items: Actividad[]; lectura?: boolean } & Visitar) {
   const { idioma, t } = useIdioma();
   const hoy = fechaLocal(new Date());
   const grupos = new Map<string, Actividad[]>();
@@ -118,21 +119,25 @@ export function Dias({ items, lectura = false }: { items: Actividad[]; lectura?:
           </div>
         </div>
       </div>)}
+      <div className="visita-acciones-dia">
       {tramos.map((href, i) => <a className="btn btn-ghost iti-mapa" key={i} href={href} target="_blank" rel="noopener noreferrer">
         {tramos.length === 1 ? t('Ver en Google Maps') : t('Ver en Google Maps · {0} de {1}', i + 1, tramos.length)}
       </a>)}
+      {lectura && visitar && <button className="btn btn-ghost iti-mapa visita-dia" onClick={() => visitar(fecha)}
+        aria-label={t('Qué visitar el {0}', dia(fecha, idioma))}>{t('Qué visitar')}</button>}
+      </div>
     </section>;
   })}</>;
 }
 
-export function Itinerario({ id, volver }: { id: string; volver: () => void }) {
+export function Itinerario({ id, volver, visitar }: { id: string; volver: () => void } & Visitar) {
   const { t } = useIdioma();
   const { items, status } = useLectura(id, 1);
   useEffect(() => apilarCentinela(volver), [volver]);
   return <>
     <TituloPlan titulo={t('Itinerario')} volver={volver} />
     <div className="scroll vj-scroll iti-scroll">
-      {items ? <Dias items={items} lectura /> : status === undefined ? <div role="status" className="loading">{t('Cargando…')}</div>
+      {items ? <Dias items={items} lectura visitar={visitar} /> : status === undefined ? <div role="status" className="loading">{t('Cargando…')}</div>
         : <div role="alert" className="state-error">{status === 429
           ? <><strong>{t('Muchos intentos seguidos')}</strong><p>{t('Prueba de nuevo en unos minutos.')}</p></>
           : t('No pude cargar el itinerario.')}</div>}
