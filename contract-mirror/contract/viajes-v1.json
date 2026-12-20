@@ -5,6 +5,7 @@
     "Contrato OWNER (App Backend) de Viajes, v2.171.0: los gastos compartidos de un viaje. Decisión 242 de Mati, D240 punto 17, Roadmap n338.",
     "PayMe NO mueve dinero en Viajes: calcula quién le debe a quién; cada uno transfiere desde su banco y lo marca. Nunca la palabra «saldo».",
     "El front espeja: no calcula balances ni transferencias; las muestra. Claves EXACTAS en cada respuesta; todo importe en centavos enteros.",
+    "2.230.0 · D1180 y D1183. Itinerario e importación XLSX o CSV, sin efecto en los gastos.",
     "2.229.1 · D1184: para salir, quitar y puedo_quitar sólo cuenta como otro presente un miembro con cuenta activa. Una cuenta suspendida o dada de baja no cuenta. Se mantienen viaje_version=15 y los motivos de rechazo.",
     "2.229.0 · D1157: en un viaje abierto, el único presente de un ticket compartido por consumo no puede salir ni ser quitado, aunque ya esté todo elegido. Quien cargó o pagó el ticket puede marcar presente a otro miembro de la foto con PUT /api/viajes/:id/tickets/:tid/presentes o eliminar el ticket.",
     "2.226.0 · D1158–D1165: destino y moneda del viaje, gastos y balances por moneda en la negociación 14.",
@@ -99,7 +100,57 @@
     "concurrencia": "Todas las escrituras van bajo el lock del viaje. Crear: la clave de idempotencia es por persona y viaje; el reintento devuelve la misma entrada (200) y la misma clave con otro pedido da 409 idempotency_key_conflict (si la entrada se borró, el reintento la crea de nuevo). Editar y borrar llevan la `version` que vi: si cambió, 409 viaje_nota_version_conflict con mi apartado actual; una edición sin cambios responde 200 sin subir la versión. Tildar es un estado: dos veces es un solo efecto y no sube la versión. Ordenar exige exactamente todas mis entradas: si no, 409 viaje_notas_order_mismatch con mi apartado.",
     "privacidad": "Las ven sólo los miembros activos del viaje. El texto nunca va a un log, al outbox, a OPS, a Estadísticas ni a un aviso (no hay aviso en la campana: el «nuevo» es el punto de la fila). Desde v2.183.0, un JSON mal formado en cualquier ruta se registra como «json_invalido», sin su texto (server.js)."
   },
+  "itinerario": {
+    "since": "2.230.0",
+    "selector": ["fecha","hora","lugar","alojamiento","actividad","transporte","link","notas","monto","no_usar"],
+    "permiso": "La vista previa pertenece a la cuenta activa, incluso antes de crear viaje. Sólo los miembros activos con cuenta activa y sin bloqueo con el creador pueden leer. Sólo el creador escribe en abierto. Fuera de abierto, sólo lectura.",
+    "item": "{id:uuid,fecha:YYYY-MM-DD,hora:HH:MM|null,tipo:alojamiento|actividad|transporte|otro,titulo,lugar|null,link|null,notas|null,monto_cents|null,moneda|null,origen:manual|excel,fila_origen:entero|null}",
+    "manual": "Obligatorios fecha, tipo y titulo de 1 a 120. Opcionales hora, lugar, link HTTPS sin credenciales, notas, monto_cents entero seguro no negativo y moneda MXN, USD o EUR. Con monto, incluso cero, moneda obligatoria. Largos en puntos de código. Ver limites.itinerario.",
+    "vista": "{id:uuid,expira_en:ISO8601 UTC,columnas:[{indice,nombre:string|null,letra?,ejemplo,tipo_propuesto,confianza:alta|media|baja}],filas_total,filas_con_dudas:[{fila,columna,valor?,motivo,fila_fecha?}],rango:{desde,hasta}|null,nombre_sugerido,sin_fechas:boolean,sin_encabezados:boolean,hojas:[string],hoja:entero|null}",
+    "motivos": ["fecha_invalida","fecha_heredada","fecha_sin_anio","hora_o_monto","hora_invalida","monto_invalido","moneda_no_admitida","link_invalido","lugar_invalido","notas_largas","titulo_largo","valor_repetido","sin_actividad"],
+    "indices": "Columnas desde 0. Dudas y resoluciones usan filas físicas desde 1 sin encabezados o 2 con encabezados. Sin encabezados, nombre null y letra A…AX, fila_origen en los ítems es el ordinal de la fila importada desde 2. Con encabezados es la fila física. Ejemplo, valor y nombres de hojas hasta 60 caracteres. En XLSX, hoja es el índice desde 0 en hojas. Por defecto se elige la primera visible. En CSV, hojas es [] y hoja es null. Nombre sugerido de hasta 80 sin extensión.",
+    "reglas": "Encabezados ES y EN o contenido de 20 filas. Si la primera fila y la mayoría de las siguientes tienen fecha válida en la misma columna, se conserva la primera aunque tenga alias. Fechas ISO o texto ES, EN, FR, PT, IT. Por columna, día primero salvo evidencia de mes primero. Las fechas vacías heredan hasta una inválida. El año omitido exige un año común. Si la fecha retrocede más de 180 días respecto de la última válida, se prueba el año común más uno. Si el resultado queda antes de la última válida o más de 180 días después, queda fecha_sin_anio. Se descartan segundos en horas y fechas ISO. En Hora, de 1 a menos de 24 se usa H.MM con hasta dos decimales y minutos 00–59. Los enteros de 1 a 23 dan HH:00. De 0 a menos de 1 y en series de Excel con parte fraccionaria desde 36526 hasta 2958466 se redondea la fracción de día al minuto, con tope 23:59. Los enteros desde 24, los decimales entre 24 y 36526, los valores mayores que 2958466 y los negativos dan hora_invalida. Los números en Lugar, Notas y títulos se conservan como texto. Rango válido inclusivo. Transporte, alojamiento y actividad en ese orden. Lugar en todos, o sólo lugar o notas como otro. Hora en transporte y actividad. Link, notas y monto en el primero. Monto decimal sin miles. Sólo MXN, USD y EUR. Sin moneda explícita se usa la del viaje al confirmar. Nunca crea un gasto.",
+    "seleccion": "mapeo:{indice:tipo}, resoluciones:[{fila,accion:dejar_fuera}|{fila,columna,accion:usar_como,tipo:hora|monto}|{fila,columna,accion:usar_fecha,fecha:YYYY-MM-DD}|{fila,columna,accion:sin_valor}]. Índices omitidos conservan la propuesta. Una sola columna de fecha, hora, lugar, link y monto por tipo. usar_como resuelve sólo cadenas ambiguas como «17.30» fuera de hora y monto. Dejar fuera excluye toda la fila sin columna. usar_fecha corrige cualquier celda de fecha con una fecha real que heredan las vacías siguientes. La fecha corregida sirve de referencia para el cruce de año, admisible desde la última fecha válida hasta 180 días después inclusive. La celda corregida se excluye del año común. Los encabezados y el orden día/mes se determinan con la planilla original, incluso con el valor inválido de una celda corregida. En Hora, una serie superior a 2958466 da hora_invalida. El orden de las resoluciones no altera la vista. sin_valor vacía cualquier celda salvo fecha. Columna incorrecta, fecha imposible, duplicado por celda o resolución sobre fila excluida dan 400 validation_error.",
+    "herencia": "Tras una fecha inválida, cada fecha vacía sin resolver lleva motivo fecha_heredada y fila_fecha con la fila de origen, sin valor en ninguna vista. Excluir el origen no corrige las siguientes. Se puede corregir el origen o la primera heredada.",
+    "consultas": "GET de la importación, previsualizar y confirmar comparten 20 llamadas por cuenta y proceso en una ventana de 60 segundos desde la primera. Cuentan también los errores. Al agotar el cupo, 429 itinerario_muchas_consultas con Retry-After en segundos antes de procesar.",
+    "previsualizar": "{mapeo,resoluciones,moneda?} según seleccion. Moneda del viaje en viajes-monedas-v1.json, opcional antes de crear el viaje. Si falta, la moneda implícita queda null. Sólo el titular, sin escritura ni nueva lectura del archivo. Sin cupo de subida. Aplica el límite general de API.",
+    "resultado_previo": "{items:[itinerario.item sin id],items_total,filas_con_dudas:[{fila,columna,valor?,motivo,fila_fecha?}],rango:{desde,hasta}|null,sin_fechas:boolean}. Valor de hasta 60 caracteres únicamente en vistas exitosas del titular. Para paridad, indicar la moneda actual del viaje.",
+    "confirmar": "{mapeo,resoluciones,modo:sumar|reemplazar} según seleccion. Se usa la moneda del viaje guardada en el servidor. Sin columna de fecha o sin ítems y sin dudas, itinerario_sin_fechas. Reemplazar sólo tras validar todo.",
+    "retencion": "El archivo se descarta al leerlo. Al confirmar se vacían columnas y filas, incluidos nombre y hojas. Las vistas devuelven 404. Hasta los 30 minutos desde la carga, repetir la confirmación como titular y creador en el mismo viaje abierto devuelve el mismo resumen aunque se borren o reemplacen los ítems. Cancelar elimina el borrador o recibo sin quitar ítems. La baja borra ambos y los ítems propios. El temporizador purga vencidas cada 30 segundos, también las altas y consultas salvo previsualizar. Vencida propia aún presente devuelve 410, tras la purga 404.",
+    "resumen": "filas_importadas cuenta las filas distintas que produjeron ítems. items_importados cuenta los ítems agregados en esa operación. El modo es el de la primera confirmación.",
+    "errores_lector": {
+      "planilla_tipo": "400 planilla_ilegible",
+      "planilla_macro": "400 planilla_ilegible",
+      "planilla_zip": "400 planilla_ilegible",
+      "planilla_muy_grande": "413 planilla_muy_grande",
+      "planilla_ref": "400 planilla_hoja cuando se pidió hoja, en otro caso 400 planilla_ilegible",
+      "planilla_xml": "400 planilla_ilegible",
+      "planilla_csv": "400 planilla_ilegible",
+      "planilla_lectura": "400 planilla_ilegible",
+      "planilla_tiempo": "400 planilla_ilegible",
+      "planilla_ocupado": "429 planilla_ocupado con Retry-After"
+    },
+    "errores": {
+      "forma": "{error}. En columnas_repetidas se agrega columnas:[indice] en orden ascendente. En itinerario_filas_con_dudas se agrega filas_con_dudas:[{fila,columna,motivo,fila_fecha?}] completa por fila y columna. Sin valor, celdas, nombres ni mensajes internos.",
+      "400": ["validation_error","columnas_repetidas","planilla_hoja","planilla_ilegible"],
+      "403": ["viaje_not_creator","user_suspended"],
+      "404": ["viaje_not_found","importacion_no_encontrada","itinerario_item_no_encontrado"],
+      "408": ["itinerario_subida_lenta"],
+      "409": ["viaje_closed","itinerario_lleno"],
+      "410": ["importacion_vencida"],
+      "413": ["planilla_muy_grande"],
+      "422": ["itinerario_sin_fechas","itinerario_filas_con_dudas"],
+      "429": ["itinerario_cupo","planilla_ocupado","itinerario_muchas_consultas"],
+      "500": ["itinerario_error"]
+    }
+  },
   "negociaciones": {
+    "viaje_version_16": {
+      "since": "2.230.0",
+      "parametro": "viaje_version=16",
+      "rutas": "Sólo GET /api/viajes/:id, cadena exacta una sola vez. Hereda la 15 y agrega viaje.itinerario = {total} con permiso de lectura o null si falta. La app calcula lo próximo con GET /api/viajes/:id/itinerario y la fecha del teléfono. Sin negociar se mantiene el detalle anterior.",
+      "detalle_suma": ["itinerario"]
+    },
     "viaje_version_15": {
       "since": "2.227.0",
       "parametro": "viaje_version=15",
@@ -258,6 +309,7 @@
   "tipos_de_lugar": ["restaurante", "bar", "cafe", "super", "otro"],
   "formas": ["consumo", "iguales", "total"],
   "limites": { "miembros": 20, "tickets": 200, "renglones": 100, "lista": 100, "monto_ticket_cents": 100000000, "total_viaje_cents": 20000000000,
+    "itinerario": { "items": 300, "titulo": 120, "lugar": 120, "link": 500, "notas": 500 },
     "miembros_cuentan": "v2.173.2 (T-04): al invitar, el tope de 20 cuenta a los activos e invitados con cuenta viva y a todo el que tiene historia en el viaje (pagó un ticket compartido o está en la foto de uno compartido), aunque haya salido o dado de baja su cuenta: así el cierre nunca ve más de 20 saldos.",
     "montos": "v2.173.2 (T-03): un ticket escaneado o un gasto a mano, hasta $1,000,000; el total del viaje, hasta 200 de esos. Los totales (gasto del grupo, pagado y consumido) son enteros seguros.",
     "notas": { "entradas_por_miembro": 20, "caracteres_nota": 500, "items_por_lista": 30, "caracteres_item": 80, "caracteres_titulo": 80 } },
@@ -273,6 +325,18 @@
   "colores": { "azul": "#1D4ED8", "verde": "#15803D", "violeta": "#6D28D9", "rojo": "#B91C1C", "naranja": "#C2410C", "turquesa": "#0F766E" },
   "colores_nota": "v2.174.0 · D255: la paleta fija del color del viaje. Todos con contraste ≥ 4.5:1 contra texto blanco. Se guarda la clave; el front pinta con el hex.",
   "rutas": {
+    "POST /api/viajes/itinerario/importaciones": {
+      "request": "multipart/form-data, archivo XLSX o CSV de hasta 2097152 bytes en archivo, sin campos. Query hoja opcional con índice entero desde 0. Un nombre u otro valor no entero da 400 validation_error. Índice fuera de rango o cualquier índice en CSV da 400 planilla_hoja. Cupo previo a multer de 10 lecturas por hora y cuenta, incluidos errores de lectura. 429 y 408 no consumen. Por proceso, una importación por cuenta, cuatro recepciones de hasta 20 segundos y una lectura a la vez. Máximo 8 MiB de filas serializadas.",
+      "respuestas": { "201": "itinerario.vista", "400": ["validation_error","planilla_hoja","planilla_ilegible"], "408": "itinerario_subida_lenta", "429": "Retry-After en segundos. Ver itinerario.errores y errores_lector." }
+    },
+    "GET /api/viajes/itinerario/importaciones/:imp": { "respuestas": { "200": "itinerario.vista", "404": "importacion_no_encontrada", "410": "importacion_vencida", "429": "itinerario_muchas_consultas" } },
+    "POST /api/viajes/itinerario/importaciones/:imp/previsualizar": { "request": "itinerario.previsualizar", "respuestas": { "200": "itinerario.resultado_previo", "400": ["validation_error","columnas_repetidas"], "404": "importacion_no_encontrada", "409": "itinerario_lleno", "410": "importacion_vencida", "429": "itinerario_muchas_consultas" } },
+    "DELETE /api/viajes/itinerario/importaciones/:imp": { "respuestas": { "204": "Sin cuerpo", "404": "importacion_no_encontrada", "410": "importacion_vencida" } },
+    "POST /api/viajes/:id/itinerario/importaciones/:imp/confirmar": { "request": "itinerario.confirmar", "respuestas": { "200": "{viaje_id,importacion_id,modo,filas_importadas,items_importados}", "400": ["validation_error","columnas_repetidas"], "404": "importacion_no_encontrada", "410": "importacion_vencida", "429": "itinerario_muchas_consultas", "422": ["itinerario_sin_fechas","itinerario_filas_con_dudas"] } },
+    "GET /api/viajes/:id/itinerario": { "respuestas": { "200": "{items:[itinerario.item]} por fecha y hora, sin hora al final del día" } },
+    "POST /api/viajes/:id/itinerario": { "request": "itinerario.manual", "respuestas": { "201": "{item:itinerario.item}" } },
+    "PATCH /api/viajes/:id/itinerario/:item": { "request": "Uno o más campos de itinerario.manual. null borra un opcional.", "respuestas": { "200": "{item:itinerario.item}" } },
+    "DELETE /api/viajes/:id/itinerario/:item": { "respuestas": { "204": "Sin cuerpo" } },
     "GET /api/viajes": {
       "query": { "estado": "abiertos (por defecto) | cerrados", "viaje_version": "opcional; ver negociaciones.viaje_version_3 a viaje_version_12, viaje_version_14 y viaje_version_15" },
       "respuestas": {
@@ -314,6 +378,7 @@
       }
     },
     "GET /api/viajes/:id": {
+      "version_16": "Ver negociaciones.viaje_version_16. Suma itinerario con total o null.",
       "version_15": "Al cerrar incluye tipos_de_cambio: [{moneda, tasa, fuente, fecha, editado}]. bce con fecha YYYY-MM-DD y editado false, o manual con fecha null y editado true. Sin conversión, [].",
       "respuestas": {
         "200": {

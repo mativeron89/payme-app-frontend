@@ -1,5 +1,6 @@
+import { FilaItinerario, Itinerario } from './Itinerario';
 import { InformacionDelConsumo } from '../../components/InformacionDelConsumo';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { extractApiError } from '../../api/errors';
 import { errorDeViaje, type ColorViaje, type MiembroViaje, type ResumenDeNotas, type ResumenDeViaje, type TipoAplicado } from '../../api/viajes';
@@ -65,6 +66,7 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
   // también con el viaje cerrado). Si no llega, queda la inicial sobre el turquesa.
   // D290 · y el resumen de las notas (`viaje_version=11`), para la fila «Notas».
   const [delViaje, setDelViaje] = useState<{
+    readonly itinerario?: { total: number } | null;
     readonly color: ColorViaje | null;
     readonly has_photo: boolean;
     readonly tipos?: readonly TipoAplicado[];
@@ -125,7 +127,7 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
   useEffect(() => {
     let vivo = true;
     api.getViaje(viajeId)
-      .then((v) => { if (vivo) setDelViaje({ tipos: v.tipos_de_cambio, color: v.color, has_photo: v.has_photo, notas: v.notas, miembros: v.miembros }); })
+      .then((v) => { if (vivo) setDelViaje({ itinerario: v.itinerario, tipos: v.tipos_de_cambio, color: v.color, has_photo: v.has_photo, notas: v.notas, miembros: v.miembros }); })
       .catch((err: unknown) => {
         if (!vivo) return;
         if (errorDeViaje(err).tipo === 'no_disponible') {
@@ -135,6 +137,13 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
       });
     return () => { vivo = false; };
   }, [viajeId, lecturaMiembros]);
+
+  const [leyendoPlan, verPlan] = useState(false);
+  const cerrarPlan = useCallback(() => verPlan(false), []);
+  if (leyendoPlan && delViaje?.itinerario?.total) return <div className="screen has-appbar">
+    <Itinerario id={viajeId} volver={cerrarPlan} />
+    <AppBottomBar active={null} />
+  </div>;
 
   const alternar = (ticketId: string) => {
     setAbiertos((prev) => {
@@ -163,6 +172,7 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
         foto={delViaje?.has_photo ? fotos.fotoDe(viajeId) : null}
         tipos={delViaje?.tipos}
         notas={delViaje?.notas ?? null}
+        plan={<FilaItinerario id={viajeId} resumen={delViaje?.itinerario} abrir={() => verPlan(true)} />}
         onNotas={() => navigate('viaje-notas', viajeId)}
       />
       <AppBottomBar active={null} />
@@ -205,12 +215,13 @@ export interface VistaDelViajeCerradoProps {
   /** D290 · el resumen de las notas (del detalle; `null` mientras no llega) y la fila que abre el pizarrón. */
   readonly tipos?: readonly TipoAplicado[];
   readonly notas?: ResumenDeNotas | null;
+  readonly plan?: React.ReactNode;
   readonly onNotas?: () => void;
 }
 
 /** La tarjeta de título y el contenido: pura, sin red ni efectos. */
 export function VistaDelViajeCerrado({
-  carga, t, idioma, abiertos, onAlternar, onReintentar, onVerViajes, onSalir, miembros, onRefrescarMiembros, color = null, foto = null, tipos, notas = null, onNotas,
+  carga, t, idioma, abiertos, onAlternar, onReintentar, onVerViajes, onSalir, miembros, onRefrescarMiembros, color = null, foto = null, tipos, notas = null, plan, onNotas,
 }: VistaDelViajeCerradoProps) {
   if (carga.estado !== 'listo') {
     return (
@@ -339,6 +350,7 @@ export function VistaDelViajeCerrado({
         )}
         {/* D290 · Mati: «Debajo de «Lugares visitados»». Las notas quedan para leer. */}
         <TiposAplicados tipos={tipos} />
+        {plan}
         {onNotas && <FilaDeNotas resumen={notas} onAbrir={onNotas} />}
         {onSalir && (
           <button type="button" className="vjv-salir" onClick={onSalir}>

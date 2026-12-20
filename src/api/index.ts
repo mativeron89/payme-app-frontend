@@ -1,3 +1,5 @@
+import { itinerarioReal, type VistaPlan, type Previo, type Confirmacion, type ResumenPlan, type PedidoPrevio, type ItemPlan } from './viajesItinerario';
+import { itinerarioMock } from './mock/itinerario';
 import { negociarRecorte } from './recortePorConsumo';
 import type { SelectionClosureConfirmation } from './types';
 import { FOTO_PATH, capacidadFoto, decodePermisoFoto, confirmarMutacionFoto, verificarAvisoFoto, type PermisoFoto } from './fotoPerfilNoAmigos';
@@ -805,6 +807,12 @@ export interface Api {
   /** D255 · `GET /api/viajes/:id/foto`, sólo con `has_photo`. Toda negativa es el mismo 404. */
   getFotoDeViaje(id: string, expectedSession: StoredSession): Promise<PrivateAvatarBlob>;
   getViaje(id: string): Promise<DetalleViaje>;
+  subirPlanilla(archivo: File, hoja?: number, signal?: AbortSignal): Promise<VistaPlan>;
+  getImportacion(imp: string, signal?: AbortSignal): Promise<VistaPlan>;
+  cancelarImportacion(imp: string): Promise<void>;
+  previsualizarItinerario(imp: string, pedido: PedidoPrevio, signal?: AbortSignal): Promise<Previo>;
+  confirmarItinerario(id: string, imp: string, pedido: Confirmacion, signal?: AbortSignal): Promise<ResumenPlan>;
+  getItinerario(id: string, signal?: AbortSignal): Promise<ItemPlan[]>;
   aceptarViaje(id: string): Promise<DetalleViaje>;
   rechazarViaje(id: string): Promise<void>;
   actualizarAnticipacion(id: string, dias: number): Promise<number>;
@@ -1660,13 +1668,14 @@ const realApi: Api = {
     assertViajesHabilitado();
     return httpPrivateAvatarRequest(`/viajes/${encodeURIComponent(id)}/foto`, expectedSession);
   },
+  ...itinerarioReal,
   getViaje: async (id) => {
     assertViajesHabilitado();
     // D481 · la foto de cada ticket (`viaje.tickets[].ticket_image`), sólo con la capacidad encendida (strings fijos,
     // sin interpolar, como el ticket del viaje).
     const foto = negociacionDeFoto();
     return decodeLecturaViaje(await httpRequest<unknown>(
-      'GET', `/viajes/${encodeURIComponent(id)}?viaje_version=15`
+      'GET', `/viajes/${encodeURIComponent(id)}?viaje_version=16`
         + (foto === 2 ? '&ticket_image_version=2' : foto ? '&ticket_image_version=1' : ''),
     ), foto);
   },
@@ -2185,10 +2194,11 @@ const mockApi: Api = {
     assertViajesHabilitado();
     return mockViajes.mockFotoDeViaje(id);
   },
+  ...itinerarioMock,
   getViaje: async (id) => {
     assertViajesHabilitado();
     const foto = negociacionDeFoto();
-    const raw = await mockViajes.mockDetalleViaje(id, { version: 15 });
+    const raw = await mockViajes.mockDetalleViaje(id, { version: 16 });
     return decodeLecturaViaje(foto ? conFotoEnLosTicketsDelViajeMock(raw, foto === 2) : raw, foto);
   },
   aceptarViaje: async (id) => {

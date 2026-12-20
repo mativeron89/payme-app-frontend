@@ -43,8 +43,8 @@ const ENCENDIDA = {
   },
 };
 
-/** Un viaje con la forma exacta del dueño (`viaje_version=15`): el del mock, que pasa por el mismo decodificador. */
-const viajeCrudo = async () => mockViajes.mockDetalleViaje(mockViajes.VIAJES_SEMILLA.cancun, { version: 15 }) as Promise<{
+/** Un viaje con la forma exacta del dueño (`viaje_version=16`): el del mock, que pasa por el mismo decodificador. */
+const viajeCrudo = async () => mockViajes.mockDetalleViaje(mockViajes.VIAJES_SEMILLA.cancun, { version: 16 }) as Promise<{
   contract: string;
   viaje: { tickets: Array<Record<string, unknown>> } & Record<string, unknown>;
 }>;
@@ -98,7 +98,7 @@ describe('🔴 D481 · sin la capacidad (el backend de hoy): los listados de sie
     const raw = await viajeCrudo();
     respuesta = () => json(raw);
     const v = await api.getViaje(mockViajes.VIAJES_SEMILLA.cancun);
-    expect(pedidos[0]!.search).toBe('?viaje_version=15');
+    expect(pedidos[0]!.search).toBe('?viaje_version=16');
     expect(v.tickets.length).toBeGreaterThan(0);
     expect(v.tickets.every((tk) => !('ticket_image' in tk))).toBe(true);
     respuesta = () => json(conFotoEnCadaTicket(raw, { thumb: true, full: true }));
@@ -125,7 +125,7 @@ describe('D481 · con la capacidad encendida', () => {
     const raw = await viajeCrudo();
     respuesta = () => json(conFotoEnCadaTicket(raw, { thumb: true, full: false }));
     const v = await api.getViaje(mockViajes.VIAJES_SEMILLA.cancun);
-    expect(pedidos[0]!.search).toBe('?viaje_version=15&ticket_image_version=1');
+    expect(pedidos[0]!.search).toBe('?viaje_version=16&ticket_image_version=1');
     expect(v.tickets.every((tk) => tk.ticket_image?.thumb === true && tk.ticket_image.full === false)).toBe(true);
   });
 

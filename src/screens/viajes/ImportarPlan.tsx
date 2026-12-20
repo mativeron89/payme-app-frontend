@@ -1,0 +1,282 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../../api';
+import { extractApiError } from '../../api/errors';
+import type { DetalleViaje } from '../../api/viajes';
+import { decodeDudas, type Confirmacion, type Duda, type Previo, type Resolucion, type Seleccion, type Tipo, type VistaPlan } from '../../api/viajesItinerario';
+import { HojaDeDecision } from '../../components/HojaDeDecision';
+import { Icon } from '../../components/Icon';
+import { useToast } from '../../components/ui';
+import { useIdioma } from '../../i18n/idioma';
+import { apilarCentinela } from '../../utils/centinelaDeAtras';
+import { ColumnasPlan, DudasPlan } from './ColumnasPlan';
+import { corregir } from './dudasPlan';
+import { cantidad, Dias, FilaPlan, TituloPlan } from './Itinerario';
+import type { T } from './viajesView';
+
+type Paso = 'inicio' | 'leyendo' | 'columnas' | 'previa' | 'fallo';
+interface Opciones {
+  viaje?: DetalleViaje | null;
+  moneda?: string;
+  ocupado?: boolean;
+  preparar?: (vista: VistaPlan, previo: Previo) => void;
+  alConfirmar?: () => void;
+}
+
+export function mensajePlan(err: unknown, t: T) {
+  const { status, code } = extractApiError(err);
+  if (status === 429) return [t('Muchos intentos seguidos'), t('Prueba de nuevo en unos minutos.')];
+  if (status === 408) return [t('La subida tardó demasiado'), t('Prueba otra vez con mejor señal.')];
+  if (status === 404 || status === 410) return [t('Pasaron más de 30 minutos. Vuelve a subir el archivo.')];
+  if (code === 'itinerario_lleno') return [t('El itinerario llega a 300 actividades. Quita filas de la planilla y vuelve a importarla.')];
+  if (status === 413 || code === 'planilla_ilegible' || code === 'planilla_hoja') {
+    return [t('No pude leer el archivo'), t('Sube un Excel (.xlsx) o un .csv de hasta 2 MB.')];
+  }
+  if (code === 'viaje_closed') return [t('Este viaje ya se cerró.')];
+  return [t('No pudimos guardarlo. Prueba de nuevo.')];
+}
+
+function borrar(id: string) {
+  void api.cancelarImportacion(id).catch(() => {});
+}
+
+// El archivo sólo hace falta para cambiar de hoja. Ningún borrador sale del ciclo de esta pantalla.
+export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar }: Opciones) {
+  const { t } = useIdioma();
+  const toast = useToast();
+  const [paso, ir] = useState<Paso>('inicio');
+  const [dialogo, abrir] = useState<'subir' | 'modo' | null>(null);
+  const [vista, setVista] = useState<VistaPlan>();
+  const [previo, setPrevio] = useState<Previo>();
+  const [dudas, setDudas] = useState<Duda[]>([]);
+  const [seleccion, elegir] = useState<Seleccion>({ mapeo: {}, resoluciones: [] });
+  const [repetidas, marcar] = useState<number[]>([]);
+  const [fallo, setFallo] = useState<string[]>([]);
+  const [revisando, revisar] = useState(false);
+  const [enviando, enviar] = useState(false);
+  const confirmando = useRef(false);
+  const [vacio, setVacio] = useState(false);
+  const entrada = useRef<HTMLInputElement>(null);
+  const foco = useRef<Element | null>(null);
+  const archivo = useRef<File>();
+  const id = useRef<string>();
+  const solicitud = useRef<AbortController>();
+  const demora = useRef<number>();
+  const scroll = useRef<HTMLDivElement>(null);
+
+  function detener() {
+    window.clearTimeout(demora.current);
+    solicitud.current?.abort();
+    solicitud.current = undefined;
+  }
+  function descartar() {
+    detener();
+    if (id.current) borrar(id.current);
+    id.current = undefined;
+    archivo.current = undefined;
+  }
+  useEffect(() => descartar, []);
+  function salir() {
+    descartar();
+    ir('inicio');
+    abrir(null);
+    setVista(undefined);
+    setPrevio(undefined);
+    elegir({ mapeo: {}, resoluciones: [] });
+    setDudas([]);
+    marcar([]);
+    revisar(false);
+    setVacio(false);
+  }
+  function volver() {
+    if (enviando) return;
+    if (paso === 'previa') {
+      detener();
+      revisar(false);
+      setDudas([]);
+      setVacio(false);
+      ir('columnas');
+    }
+    else salir();
+  }
+  const atras = useRef(volver);
+  atras.current = volver;
+  const enPantalla = paso !== 'inicio';
+  useEffect(() => {
+    if (enPantalla) return apilarCentinela(() => atras.current());
+  }, [enPantalla]);
+  function cerrarHoja() {
+    abrir(null);
+    const el = foco.current;
+    requestAnimationFrame(() => { if (el instanceof HTMLElement && el.isConnected) el.focus(); });
+  }
+  function error(err: unknown) {
+    const { code, extra, status } = extractApiError(err);
+    if (code === 'columnas_repetidas' && Array.isArray(extra.columnas)) {
+      marcar(extra.columnas.filter(Number.isInteger));
+      ir('columnas');
+      requestAnimationFrame(() => scroll.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus());
+      return;
+    }
+    if (status === 422) {
+      try {
+        const pendientes = decodeDudas(extra.filas_con_dudas ?? [], true);
+        setDudas(pendientes);
+        setVacio(!pendientes.length);
+        setPrevio(undefined);
+        ir(pendientes.length ? 'previa' : 'columnas');
+        return;
+      } catch { /* Respuesta inesperada: no mostrar contenido del servidor. */ }
+    }
+    setFallo(mensajePlan(err, t));
+    ir('fallo');
+  }
+  async function subir(file: File, hoja?: number) {
+    salir();
+    const c = solicitud.current = new AbortController();
+    archivo.current = file;
+    ir('leyendo');
+    try {
+      const v = await api.subirPlanilla(file, hoja, c.signal);
+      if (c.signal.aborted) return borrar(v.id);
+      id.current = v.id;
+      setVista(v);
+      elegir({ mapeo: Object.fromEntries(v.columnas.map(x => [x.indice, x.tipo_propuesto])), resoluciones: [] });
+      setDudas([]);
+      ir('columnas');
+    } catch (err) {
+      if (!c.signal.aborted) error(err);
+    }
+  }
+  function cambiar(i: number, tipo: Tipo) {
+    detener();
+    revisar(false);
+    setVacio(false);
+    marcar([]);
+    setDudas([]);
+    setPrevio(undefined);
+    elegir({ mapeo: { ...seleccion.mapeo, [i]: tipo }, resoluciones: [] });
+  }
+  async function previsualizar(s: Seleccion, avanzar: boolean) {
+    if (!vista) return;
+    detener();
+    const c = solicitud.current = new AbortController();
+    revisar(true);
+    try {
+      const p = await api.previsualizarItinerario(vista.id, moneda ? { ...s, moneda } : s, c.signal);
+      if (c.signal.aborted) return;
+      setDudas(p.filas_con_dudas);
+      setPrevio(p);
+      const listo = !p.filas_con_dudas.length && !p.sin_fechas && p.items.length > 0;
+      setVacio(!listo && !p.filas_con_dudas.length);
+      if (avanzar && (listo || p.filas_con_dudas.length)) ir('previa');
+      else if (p.filas_con_dudas.length || !listo) scroll.current?.scrollTo(0, 0);
+    } catch (err) {
+      if (!c.signal.aborted) error(err);
+    } finally {
+      if (!c.signal.aborted) revisar(false);
+    }
+  }
+  function resolver(r: Resolucion) {
+    const resoluciones = corregir(dudas, seleccion.resoluciones, r);
+    if (resoluciones === seleccion.resoluciones) return;
+    detener();
+    const s = { ...seleccion, resoluciones };
+    elegir(s);
+    revisar(true);
+    demora.current = window.setTimeout(() => void previsualizar(s, false), 350);
+  }
+  async function confirmar(viajeId: string, modo: Confirmacion['modo'], nuevo = false) {
+    if (!id.current || confirmando.current) return;
+    confirmando.current = true;
+    abrir(null);
+    enviar(true);
+    const c = solicitud.current = new AbortController();
+    try {
+      await api.confirmarItinerario(viajeId, id.current, { ...seleccion, modo }, c.signal);
+      if (c.signal.aborted) return;
+      id.current = undefined;
+      salir();
+      alConfirmar?.();
+    } catch (err) {
+      if (c.signal.aborted) return;
+      if (nuevo) {
+        salir();
+        toast(t('No pude agregar el itinerario. Vuelve a importarlo desde Configuración.'), { sobreLaBarra: true });
+      } else error(err);
+    } finally {
+      confirmando.current = false;
+      enviar(false);
+    }
+  }
+  function agregar(e: React.MouseEvent<HTMLButtonElement>) {
+    if (!vista || !previo || enviando) return;
+    if (preparar) {
+      preparar(vista, previo);
+      ir('inicio');
+    } else if (viaje?.itinerario?.total) {
+      foco.current = e.currentTarget;
+      abrir('modo');
+    } else if (viaje) void confirmar(viaje.id, 'sumar');
+  }
+  const total = viaje?.itinerario?.total;
+  const dias = new Set(previo?.items.map(a => a.fecha)).size;
+  const listo = Object.values(seleccion.mapeo).includes('fecha') && !revisando && !dudas.length && !repetidas.length && !vacio;
+  const input = <input hidden ref={entrada} type="file" accept=".xlsx,.csv" onChange={e => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) void subir(f);
+  }} />;
+  const fila = preparar && previo ? <section className="vj-card">
+    <h2 className="vjc-etiqueta">{t('Itinerario')}</h2>
+    <div className="iti-resumen"><Icon name="check" size={20} />
+    <div className="vjc-quien"><strong className="vjc-nombre">{dias === 1 ? t('{0} en 1 día', cantidad(previo.items_total, t))
+      : t('{0} en {1} días', cantidad(previo.items_total, t), dias)}</strong>
+      <div className="vjc-arroba">{archivo.current?.name}</div></div>
+    <button className="btn btn-ghost" type="button" disabled={ocupado} onClick={() => ir('previa')}>{t('Ver')}</button></div>
+  </section> : <FilaPlan importar desactivada={ocupado} resumen={total ? cantidad(total, t) : t('Excel')}
+    abrir={origen => { foco.current = origen; abrir('subir'); }} />;
+  const inicio = (preparar || (viaje?.estado === 'abierto' && viaje.puedo_cerrar && viaje.itinerario)) ? <>
+    {fila}
+    {dialogo === 'subir' && <HojaDeDecision titulo={t('Importar mi plan')} detalle={t('Con fechas, lugares u hoteles. No hace falta un formato.')}
+      cancelar={t('Cancelar')} onCancelar={cerrarHoja}>
+      {input}
+      <button type="button" className="btn btn-navy" onClick={() => entrada.current?.click()}>
+        <Icon name="archive" size={20} />{t('Subir Excel')}
+      </button>
+    </HojaDeDecision>}
+  </> : null;
+  const previa = paso === 'previa';
+  const columnas = paso === 'columnas';
+  const pantalla = enPantalla ? <div className="screen vj-con-pie iti-paso">
+    <TituloPlan volver={volver} titulo={previa ? t('Tu itinerario') : columnas ? t('Esto encontré') : t('Importar mi plan')}
+      icono={previa ? 'map' : columnas ? 'controles' : 'archivo'} />
+    <div className="scroll vj-scroll iti-scroll" key={paso} ref={scroll}>
+      {paso === 'leyendo' && <section className="vj-card" role="status" aria-live="polite"><strong className="vjc-nombre">{archivo.current?.name}</strong><div className="loading">{t('Leyendo tu plan…')}</div></section>}
+      {paso === 'fallo' && <div role="alert" className="state-error"><strong>{fallo[0]}</strong>
+        {fallo[1] && <p>{fallo[1]}</p>}{input}
+        <button type="button" className="btn btn-ghost" onClick={() => entrada.current?.click()}>{t('Elegir otro archivo')}</button>
+      </div>}
+      {vacio && <div className="state-warn" role="alert">{t('No encontré actividades. Revisa las columnas.')}</div>}
+      {previa && <>
+        {revisando && <div role="status">{t('Revisando los cambios…')}</div>}
+        <DudasPlan dudas={dudas} resolver={resolver} />
+      </>}
+      {columnas && vista && <>
+        <ColumnasPlan vista={vista} mapeo={seleccion.mapeo} repetidas={repetidas} cambiar={cambiar}
+          hoja={n => { if (archivo.current) void subir(archivo.current, n); }} />
+      </>}
+      {previa && previo && <Dias items={previo.items} />}
+    </div>
+    <div className="vj-pie">
+      {columnas ? <button className="btn btn-navy" disabled={!listo} onClick={() => void previsualizar(seleccion, true)}>{t('Ver itinerario')}</button>
+        : previa ? <button className="btn btn-navy" disabled={!listo || !previo || enviando} onClick={agregar}>{t('Agregar al viaje')}</button>
+        : <button className="btn btn-ghost" onClick={salir}>{t('Cancelar')}</button>}
+    </div>
+    {dialogo === 'modo' && viaje && <HojaDeDecision titulo={t('Este viaje ya tiene itinerario')} detalle={t('¿Qué hago con lo que ya está?')}
+      cancelar={t('Cancelar')} onCancelar={cerrarHoja}>
+      <button type="button" className="btn btn-navy" onClick={() => void confirmar(viaje.id, 'sumar')}>{t('Sumar lo nuevo')}</button>
+      <button type="button" className="btn btn-ghost btn-texto-peligro" onClick={() => void confirmar(viaje.id, 'reemplazar')}>{t('Reemplazar todo')}</button>
+    </HojaDeDecision>}
+  </div> : null;
+  return { entrada: inicio, pantalla, confirmarCreado: (id: string) => confirmar(id, 'sumar', true) };
+}

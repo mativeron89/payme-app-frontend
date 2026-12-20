@@ -67,10 +67,13 @@ export class HttpError extends Error {
   readonly status: number;
   readonly body: ApiError | null;
 
-  constructor(status: number, body: ApiError | null) {
+  declare readonly retryAfter?: string;
+
+  constructor(status: number, body: ApiError | null, retryAfter?: string) {
     super(body?.error ?? `http_${status}`);
     this.status = status;
     this.body = body;
+    if (retryAfter !== undefined) this.retryAfter = retryAfter;
   }
 }
 
@@ -165,12 +168,16 @@ async function rawRequestAs<T>(
   readSuccess: SuccessReader<T> = async (response) => (await response.json()) as T,
   extraHeaders: Readonly<Record<string, string>> = {},
   cache?: RequestCache,
+  itinerario?: { signal?: AbortSignal },
 ): Promise<T> {
   const headers: Record<string, string> = { ...extraHeaders };
   if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const ctrl = new AbortController();
+  const cancelar = () => ctrl.abort();
+  if (itinerario?.signal?.aborted) cancelar();
+  else itinerario?.signal?.addEventListener('abort', cancelar, { once: true });
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(`${BASE_URL}/api${path}`, {
@@ -179,15 +186,20 @@ async function rawRequestAs<T>(
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       signal: ctrl.signal,
       ...(cache && { cache }),
+      ...(itinerario && { redirect: 'error' as const }),
     }).catch((cause: unknown) => {
       if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
       throw new HttpNetworkError(cause);
     });
     // El body puede colgar después de recibir headers: conservar el timer
     // hasta json() evita dejar un journal monetario en sending eterno.
+    if (itinerario && res.status === 429) {
+      throw new HttpError(429, await parseBody(res), res.headers.get('Retry-After') ?? undefined);
+    }
     if (!res.ok) throw new HttpError(res.status, await parseBody(res));
     return await readSuccess(res);
   } finally {
+    itinerario?.signal?.removeEventListener('abort', cancelar);
     clearTimeout(timer);
   }
 }
@@ -337,6 +349,7 @@ export async function httpPublicRequest<T>(method: string, path: string, body?: 
 async function authenticatedRequest<T>(
   expectedSession: StoredSession | undefined,
   run: (session: StoredSession) => Promise<T>,
+  opcion?: 'itinerario',
 ): Promise<T> {
   const session = expectedSession ?? loadSession();
   if (!session || !isCurrentSession(session)) throw new HttpError(401, { error: 'auth_required' });
@@ -348,6 +361,7 @@ async function authenticatedRequest<T>(
     if (err instanceof HttpError && err.status === 401) {
       const refreshed = await tryRefresh(session);
       if (refreshed && refreshed.family_id === session.family_id && refreshed.principal_id === session.principal_id && isCurrentSession(refreshed)) {
+        if (opcion === 'itinerario') throw err;
         return run(refreshed);
       }
       // El tombstone se escribe antes de esperar el lock. Así un refresh de
@@ -777,4 +791,13 @@ export async function httpLogout(): Promise<void> {
     if (await remoteRevoked) return;
     throw storageError;
   }
+}
+
+/** El plan no se repite al rotar la sesión. La cabecera multipart la fija el navegador. */
+export function httpItinerario(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal) {
+  return authenticatedRequest(undefined, session => rawRequestAs<unknown>(
+    method, path, body, session.access_token, REQUEST_TIMEOUT_MS,
+    async response => response.status === 204 ? undefined : response.json(),
+    {}, 'no-store', { signal },
+  ), 'itinerario');
 }

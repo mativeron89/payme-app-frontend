@@ -317,6 +317,8 @@ export interface ResumenDeNotas {
 }
 
 export interface DetalleViaje extends MonedasDelViaje {
+  /** Sólo la lectura v16. La escritura v15 no informa el permiso. */
+  readonly itinerario?: { total: number } | null;
   readonly tipos_de_cambio?: readonly TipoAplicado[];
   readonly dias_antes_en_inicio?: number;
   readonly id: string;
@@ -888,7 +890,14 @@ export function decodeDetalleViaje(raw: unknown, endpoint = 'viajes.detalle', co
 
 export function decodeLecturaViaje(raw: unknown, conFoto: NegociacionDeFoto = false): DetalleViaje {
   const e = 'viajes.detalle';
-  return viajeDetalle(cuerpo(raw, ['viaje'], e).viaje, e, conFoto);
+  const valor = cuerpo(raw, ['viaje'], e).viaje;
+  if (!plainObject(valor) || !Object.hasOwn(valor, 'itinerario')) throw new ViajesResponseError(e);
+  const { itinerario, ...anterior } = valor;
+  const viaje = viajeDetalle(anterior, e, conFoto);
+  if (itinerario === null) return { ...viaje, itinerario: null };
+  const { total } = objeto(itinerario, ['total'], e);
+  if (!noNegativo(total) || total > 300) throw new ViajesResponseError(e);
+  return { ...viaje, itinerario: { total } };
 }
 
 export function decodeAnticipacion(raw: unknown, dias: number): number {

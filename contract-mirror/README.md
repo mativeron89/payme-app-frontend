@@ -1,4 +1,11 @@
-## Viajes · AF 0.312.0
+## Itinerario de Viajes · AF 0.313.0
+
+AB 2.230.0 publicó el inventario de contenido `f90a5aea8968c2d0542f37c658040439983a6ef5` en `f51469740a8a34cb15cd59c50899e2a5d1a89142`.
+Huella del inventario sha256 `2d95d454a5a26bd44d5b94c341706237dbfd84ee6c701f547a4cb03758bbaae0`. Son 190 entradas, **27 archivos espejados** y 163 fuentes por huella.
+La procedencia de la parte de la mesa apunta al mismo commit de contenido. Las huellas de `services/parteDeMesa.js` y `utils/money.js` se mantienen.
+La versión 16 del detalle agrega el resumen del itinerario. Las demás operaciones mantienen su negociación anterior.
+
+### Refresh anterior · Viajes · AF 0.312.0
 
 AB 2.229.1 registra el inventario de contenido `e517f90dcc4802a957235930e12cde7e0bc5ac06` en `7a4f5d6b68002e19aa71b1a0c5177bd39f4e8f8e`.
 Huella del inventario sha256 `0a6c01b76f2c8f8469dbaa2fa962f8baaa8e7aa8d9d2e2b011a0072d13670d16`. Se cotejaron 187 entradas, **27 archivos espejados** y 160 fuentes por huella. Se regeneraron 43 hechos de 14 fuentes.

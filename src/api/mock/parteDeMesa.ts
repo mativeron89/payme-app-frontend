@@ -51,7 +51,7 @@ import { splitEqual, tipFromBps } from '../../utils/money';
 
 // AB 2.217.7 aclara el margen de dos centavos en un comentario de parteDeMesa.js.
 export const PROCEDENCIA = {
-  commit: 'e517f90dcc4802a957235930e12cde7e0bc5ac06',
+  commit: 'f90a5aea8968c2d0542f37c658040439983a6ef5',
   ruta: 'services/parteDeMesa.js',
   sha256: '93a9f0a690ce9f1bbdb43945c68bde64fee7586466aa7ca048e82185ee98766e',
   dinero: { ruta: 'utils/money.js', sha256: '86542329793934a1866a7d101d0c21002f99cf838ca7aef2cf2dcf5a2a432891' },

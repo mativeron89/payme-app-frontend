@@ -101,7 +101,7 @@ beforeEach(() => {
       return json({ contract: CONTRATO_VIAJES, viajes: [enLista], counts: { abiertos: 1, cerrados: 0 } });
     }
     if (url.pathname === `/api/viajes/${VIAJE}` && init?.method === 'GET') {
-      return json({ contract: CONTRATO_VIAJES, viaje: { ...viaje, dias_antes_en_inicio: 15,
+      return json({ contract: CONTRATO_VIAJES, viaje: { ...viaje, itinerario: { total: 0 }, dias_antes_en_inicio: 15,
         miembros: viaje.miembros.map((m) => ({ ...m, puedo_quitar: false })) } });
     }
     if (url.pathname.endsWith('/mi-anticipacion')) return json({ contract: CONTRATO_VIAJES, dias_antes_en_inicio: 7 });
@@ -145,7 +145,7 @@ describe('fachada real · Viajes con App Backend 2.227.0', () => {
       `PATCH /api/viajes/${VIAJE}`, 'GET /api/viajes',
     ]);
     expect(pedidos.map((p) => p.url.searchParams.getAll('viaje_version')))
-      .toEqual([['15'], ['15'], ['15'], ['15'], ['15'], ['15']]);
+      .toEqual([['16'], ['15'], ['15'], ['15'], ['15'], ['15']]);
     expect(pedidos.at(-1)!.url.searchParams.getAll('estado')).toEqual(['abiertos']);
   });
 

@@ -86,14 +86,14 @@ describe('D363 · la clasificación cubre toda la fachada', () => {
     expect(pasa).toEqual([
       'acceptFriendRequest', 'acceptInvitation', 'acceptInvitationLink', 'acceptLegal', 'aceptarViaje',
       'acknowledgeFriendAvatarNotice', 'actualizarAnticipacion', 'addFriend', 'addGroupMember', 'blockUser', 'borrarNotaDeViaje',
-      'cambiarLinkDeInvitacion', 'cancelFriendRequest', 'cargarGastoDeViaje', 'cargarTicketDeViaje', 'cerrarViaje',
-      'completeRecovery', 'confirmEmailChange', 'corregirTicketDeViaje', 'crearNotaDeViaje', 'crearViaje', 'createGroup',
+      'cambiarLinkDeInvitacion', 'cancelFriendRequest', 'cancelarImportacion', 'cargarGastoDeViaje', 'cargarTicketDeViaje', 'cerrarViaje',
+      'completeRecovery', 'confirmEmailChange', 'confirmarItinerario', 'corregirTicketDeViaje', 'crearNotaDeViaje', 'crearViaje', 'createGroup',
       'deleteAllNotifications', 'deleteGroup', 'deleteNotification', 'deletePresupuesto', 'deleteProfileAvatar', 'editarNotaDeViaje',
       'editarViaje', 'elegirEnTicketDeViaje', 'eliminarTicketDeViaje', 'facebookLoginComplete', 'facebookLoginStart',
       'facebookRegisterComplete', 'facebookRegisterStart', 'getAvatarDeMiembroDeViaje', 'getBlockedUsers', 'getCalificacionDeMesa',
       'getCierreDeViaje', 'getConfig', 'getEstadoDelAgente', 'getFotoDeViaje', 'getFotoPerfilNoAmigos', 'getFriendAvatar', 'getFriendAvatarNotice', 'getFriends', 'getGroup',
-      'getGroups', 'getHistory', 'getIncomingFriendRequests', 'getInvitacionesAViajes', 'getInvitationInviterAvatar',
-      'getInviterAvatar', 'getLegalAcceptance', 'getLegalText', 'getLinkDeInvitacion', 'getLinkedProviders', 'getMe',
+      'getGroups', 'getHistory', 'getImportacion', 'getIncomingFriendRequests', 'getInvitacionesAViajes', 'getInvitationInviterAvatar',
+      'getInviterAvatar', 'getItinerario', 'getLegalAcceptance', 'getLegalText', 'getLinkDeInvitacion', 'getLinkedProviders', 'getMe',
       'getMovement', 'getMyMesas', 'getNotasDeViaje', 'getNotificationPreferences', 'getNotifications',
       'getOpenMesas', 'getOutgoingFriendRequests', 'getParaVos', 'getPendingInvitations', 'getPresupuesto',
       'getPrivacyNotice', 'getProfileAvatar',
@@ -106,11 +106,11 @@ describe('D363 · la clasificación cubre toda la fachada', () => {
       'googleLogin', 'googleRedirectRedeem', 'googleRedirectSignup', 'googleRegister', 'grantFotoPerfilNoAmigos', 'invitarAlViaje', 'login',
       'logout', 'marcarPresentesEnTicket', 'marcarTransferenciaDeViaje', 'markAllNotificationsRead',
       'markNotificationRead', 'mostrarPago', 'ocultarPago', 'onLegalAcceptanceRequired', 'onSessionExpired',
-      'onUsernameRequired', 'ordenarNotasDeViaje', 'postCerca', 'putCalificacionDeMesa', 'putNotificationPreferences',
+      'onUsernameRequired', 'ordenarNotasDeViaje', 'postCerca', 'previsualizarItinerario', 'putCalificacionDeMesa', 'putNotificationPreferences',
       'putPresupuesto', 'putProfileAvatar', 'putUsername',
       'quitarFotoDeViaje', 'quitarMiembro', 'rechazarViaje', 'register', 'rejectFriendRequest', 'removeFriend', 'removeGroupMember',
       'requestEmailChange', 'requestRecovery', 'restoreSession', 'revisarTicketDeViaje', 'revokeFotoPerfilNoAmigos', 'salirDeViaje', 'searchUsernames',
-      'subirFotoDeViaje', 'tildarItemDeNota', 'unblockUser', 'updateProfileIdentity',
+      'subirFotoDeViaje', 'subirPlanilla', 'tildarItemDeNota', 'unblockUser', 'updateProfileIdentity',
     ]);
   });
 

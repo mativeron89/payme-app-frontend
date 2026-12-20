@@ -1,3 +1,7 @@
+## 0.313.0 · 2026-12-20
+
+Al crear un viaje o desde Configuración, puedes subir un Excel o CSV, revisar las columnas y corregir las filas con dudas. Antes de agregar el plan verás el itinerario día por día. Los integrantes del viaje pueden consultarlo. Los montos del plan son informativos y no cambian el balance.
+
 ## 0.312.1 · 2026-12-20
 
 Corrige la celda del código a 320 px y refuerza pruebas.

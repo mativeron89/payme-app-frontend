@@ -1,3 +1,5 @@
+import { useImportarPlan } from './ImportarPlan';
+import { FilaItinerario, Itinerario } from './Itinerario';
 import { ManijaDeLaHoja } from '../../components/ManijaDeLaHoja';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -532,10 +534,19 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
     </>
   );
 
+  const [leyendoPlan, verPlan] = useState(false);
+  const cerrarPlan = useCallback(() => verPlan(false), []);
+  const plan = useImportarPlan({ viaje, moneda: viaje?.moneda, alConfirmar: () => { setConfiguracion(false); cargar(); } });
+  if (plan.pantalla) return plan.pantalla;
+  if (leyendoPlan && viaje?.itinerario?.total) return <div className="screen has-appbar">
+    <Itinerario id={viajeId} volver={cerrarPlan} />
+    <AppBottomBar active={null} center={circuloDelViaje(viaje, t)} />
+  </div>;
   if (configuracion && viaje?.estado === 'abierto') {
     return (
       <div className="screen has-appbar">
         <ConfiguracionDelViaje
+          plan={plan.entrada}
           viaje={viaje}
           nombreDePila={primerNombre(session) ?? undefined}
           foto={viaje.has_photo ? fotoDelViaje.fotoDe(viaje.id) : null}
@@ -568,6 +579,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
         onAbrirTicket={(ticketId) => navigate('viaje-ticket', parametroDeTicket(viajeId, ticketId))}
         onCargaManual={() => navigate('viaje-gasto', viajeId)}
         onConfiguracion={() => setConfiguracion(true)}
+        onItinerario={() => verPlan(true)}
         onNotas={() => navigate('viaje-notas', viajeId)}
         fotoDe={fotoDe}
         fotoDelViaje={viaje?.has_photo ? fotoDelViaje.fotoDe(viaje.id) : null}
@@ -716,6 +728,7 @@ export interface ViajeVistaProps {
   readonly onCargaManual: () => void;
   /** D255-8 · «Configuración» del viaje abierto. */
   readonly onConfiguracion: () => void;
+  readonly onItinerario?: () => void;
   /** D290 · la fila «Notas»: el pizarrón del viaje. */
   readonly onNotas: () => void;
   /** D245 · la foto de un miembro, si la hay (si no, iniciales). */
@@ -819,7 +832,7 @@ function TarjetaDeTitulo({ viaje: v, foto, onConfiguracion }: {
  * D279 · «Cerrar viaje» y «Salir del viaje» pasaron a Configuración; en su lugar,
  * «Toca el [cámara] para cargar un ticket», en el medio del espacio libre (D277).
  */
-function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onNotas, fotoDe, onRefrescarMiembros }: ViajeVistaProps & { viaje: DetalleViaje }) {
+function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onItinerario, onNotas, fotoDe, onRefrescarMiembros }: ViajeVistaProps & { viaje: DetalleViaje }) {
   const { t } = useIdioma();
   return (
     <>
@@ -838,6 +851,7 @@ function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onNotas, fotoDe, 
       </button>
       {/* D290 · «Notas», debajo de «Ver balance del viaje». D297: la fila «Configuración» que seguía pasó al engranaje
           de la tarjeta de título. */}
+      {onItinerario && <FilaItinerario id={v.id} resumen={v.itinerario} abrir={onItinerario} />}
       <FilaDeNotas resumen={v.notas} onAbrir={onNotas} />
       {/* D279 · Mati eligió «Toca el [cámara] para cargar un ticket»: la línea del aviso de Inicio, con la cámara de
           Nueva, en el medio del espacio libre entre «Notas» y el círculo (D277), sin `fixed`. */}
@@ -1011,7 +1025,7 @@ export function DesplegableMiembros({ viajeId, miembros, abiertoInicial = false,
   );
 }
 
-function EsperandoPagos({ viaje: v, marcando, onMarcar, onRecibir, onSalir, onNotas }: ViajeVistaProps & { viaje: DetalleViaje }) {
+function EsperandoPagos({ viaje: v, marcando, onMarcar, onRecibir, onSalir, onItinerario, onNotas }: ViajeVistaProps & { viaje: DetalleViaje }) {
   const { t } = useIdioma();
   const vista = vistaDePagos(v.transferencias);
   const mias = v.transferencias.filter((tr) => tr.mia === 'debo');
@@ -1057,6 +1071,7 @@ function EsperandoPagos({ viaje: v, marcando, onMarcar, onRecibir, onSalir, onNo
         <NotaNoMueveDinero />
         {/* D290 · esperando pagos, las notas quedan para leer: la fila, antes de «Salir del viaje». */}
         <TiposAplicados tipos={v.tipos_de_cambio} />
+        {onItinerario && <FilaItinerario id={v.id} resumen={v.itinerario} abrir={onItinerario} />}
         <FilaDeNotas resumen={v.notas} onAbrir={onNotas} />
         <BotonSalir onSalir={onSalir} />
       </>
@@ -1108,6 +1123,7 @@ function EsperandoPagos({ viaje: v, marcando, onMarcar, onRecibir, onSalir, onNo
       )}
       <NotaNoMueveDinero />
       <TiposAplicados tipos={v.tipos_de_cambio} />
+      {onItinerario && <FilaItinerario id={v.id} resumen={v.itinerario} abrir={onItinerario} />}
       <FilaDeNotas resumen={v.notas} onAbrir={onNotas} />
       <BotonSalir onSalir={onSalir} />
     </>

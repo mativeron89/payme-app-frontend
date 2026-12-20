@@ -1,0 +1,167 @@
+import { httpItinerario } from './http';
+import { assertViajesHabilitado, ViajesResponseError } from './viajes';
+
+export const TIPOS = ['fecha', 'hora', 'lugar', 'alojamiento', 'actividad', 'transporte', 'link', 'notas', 'monto', 'no_usar'] as const;
+export type Tipo = typeof TIPOS[number];
+const motivos = ['fecha_invalida', 'fecha_heredada', 'fecha_sin_anio', 'hora_o_monto', 'hora_invalida',
+  'monto_invalido', 'moneda_no_admitida', 'link_invalido', 'lugar_invalido', 'notas_largas', 'titulo_largo',
+  'valor_repetido', 'sin_actividad'] as const;
+export interface Duda {
+  fila: number; columna: number; valor?: string; motivo: typeof motivos[number]; fila_fecha?: number;
+}
+export interface Columna {
+  indice: number; nombre: string | null; letra?: string; ejemplo: string; tipo_propuesto: Tipo; confianza: 'alta' | 'media' | 'baja';
+}
+interface Resultado {
+  filas_con_dudas: Duda[]; rango: { desde: string; hasta: string } | null; sin_fechas: boolean;
+}
+export interface VistaPlan extends Resultado {
+  id: string; expira_en: string; columnas: Columna[]; filas_total: number; nombre_sugerido: string;
+  sin_encabezados: boolean; hojas: string[]; hoja: number | null;
+}
+export interface Actividad {
+  fecha: string; hora: string | null; tipo: 'alojamiento' | 'actividad' | 'transporte' | 'otro';
+  titulo: string; lugar: string | null; link: string | null; notas: string | null; monto_cents: number | null;
+  moneda: string | null; origen: 'manual' | 'excel'; fila_origen: number | null;
+}
+export interface ItemPlan extends Actividad { id: string }
+export interface Previo extends Resultado { items: Actividad[]; items_total: number }
+export type Resolucion = { fila: number; accion: 'dejar_fuera' } | { fila: number; columna: number } & (
+  { accion: 'usar_como'; tipo: 'hora' | 'monto' } | { accion: 'usar_fecha'; fecha: string } | { accion: 'sin_valor' }
+);
+export interface Seleccion { mapeo: Record<number, Tipo>; resoluciones: Resolucion[] }
+export interface PedidoPrevio extends Seleccion { moneda?: string }
+export interface Confirmacion extends Seleccion { modo: 'sumar' | 'reemplazar' }
+export interface ResumenPlan {
+  viaje_id: string; importacion_id: string; modo: Confirmacion['modo']; filas_importadas: number; items_importados: number;
+}
+
+function exigir(ok: unknown): asserts ok {
+  if (!ok) throw new ViajesResponseError('itinerario');
+}
+function objeto(v: unknown, claves: string): asserts v is Record<string, unknown> {
+  const campos = claves.split(' ');
+  exigir(v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype
+    && Object.keys(v).length === campos.length && campos.every(k => Object.hasOwn(v, k)));
+}
+const texto = (s: unknown, max: number): s is string => typeof s === 'string' && !s.includes('\0') && Array.from(s).length <= max;
+const numero = (n: unknown, max: number, min = 0): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max;
+const uuid = (s: unknown) => typeof s === 'string' && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(s);
+const fecha = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s))
+  && new Date(s).toISOString().slice(0, 10) === s;
+function enlace(s: unknown) {
+  if (!texto(s, 500) || !/^https:\/\/[^/?#]/.test(s) || /[\s\\\p{Cc}]/u.test(s)) return false;
+  try {
+    const u = new URL(s);
+    return !!u.hostname && !u.username && !u.password;
+  } catch { return false; }
+}
+
+export function decodeDudas(v: unknown, error = false): Duda[] {
+  exigir(Array.isArray(v) && v.length <= 100000);
+  for (const d of v) {
+    const heredada = d?.motivo === 'fecha_heredada';
+    const valor = !error && !heredada && d && Object.hasOwn(d, 'valor');
+    objeto(d, 'fila columna motivo' + (heredada ? ' fila_fecha' : valor ? ' valor' : ''));
+    exigir(numero(d.fila, 2000, 1) && numero(d.columna, 49) && motivos.some(m => m === d.motivo)
+      && (!heredada || numero(d.fila_fecha, d.fila - 1, 1)) && (!valor || texto(d.valor, 60)));
+  }
+  return v as Duda[];
+}
+
+function resultado(o: Record<string, unknown>) {
+  exigir(typeof o.sin_fechas === 'boolean');
+  if (o.rango !== null) {
+    objeto(o.rango, 'desde hasta');
+    exigir(fecha(o.rango.desde) && fecha(o.rango.hasta) && o.rango.desde <= o.rango.hasta && !o.sin_fechas);
+  }
+  decodeDudas(o.filas_con_dudas);
+}
+
+export function decodeVista(v: unknown): VistaPlan {
+  objeto(v, 'id expira_en columnas filas_total filas_con_dudas rango nombre_sugerido sin_fechas sin_encabezados hojas hoja');
+  resultado(v);
+  exigir(uuid(v.id) && typeof v.expira_en === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(v.expira_en)
+    && fecha(v.expira_en.slice(0, 10)) && Number.isFinite(Date.parse(v.expira_en)) && texto(v.nombre_sugerido, 80)
+    && typeof v.sin_encabezados === 'boolean' && numero(v.filas_total, 2000, 1)
+    && Array.isArray(v.hojas) && v.hojas.every(h => texto(h, 60))
+    && (v.hojas.length ? numero(v.hoja, v.hojas.length - 1) : v.hoja === null)
+    && Array.isArray(v.columnas) && numero(v.columnas.length, 50, 1));
+  for (const [i, c] of v.columnas.entries()) {
+    objeto(c, 'indice nombre ejemplo tipo_propuesto confianza' + (v.sin_encabezados ? ' letra' : ''));
+    exigir(c.indice === i && texto(c.ejemplo, 60) && TIPOS.some(t => t === c.tipo_propuesto)
+      && ['alta', 'media', 'baja'].some(t => t === c.confianza)
+      && (v.sin_encabezados ? c.nombre === null && c.letra === (i < 26 ? '' : 'A') + String.fromCharCode(65 + i % 26)
+        : texto(c.nombre, 1000)));
+  }
+  exigir(decodeDudas(v.filas_con_dudas).every(d => d.columna < (v.columnas as Columna[]).length
+    && d.fila >= (v.sin_encabezados ? 1 : 2) && d.fila <= Number(v.filas_total) + (v.sin_encabezados ? 0 : 1)));
+  return v as unknown as VistaPlan;
+}
+
+function actividades(items: unknown, confirmado: boolean) {
+  exigir(Array.isArray(items) && items.length <= 300);
+  for (const a of items) {
+    objeto(a, 'fecha hora tipo titulo lugar link notas monto_cents moneda origen fila_origen' + (confirmado ? ' id' : ''));
+    exigir((!confirmado || uuid(a.id)) && fecha(a.fecha) && (a.hora === null || (typeof a.hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(a.hora)))
+      && ['alojamiento', 'actividad', 'transporte', 'otro'].some(t => t === a.tipo) && texto(a.titulo, 120) && a.titulo.trim()
+      && (a.lugar === null || texto(a.lugar, 120)) && (a.notas === null || texto(a.notas, 500)) && (a.link === null || enlace(a.link))
+      && (a.moneda === null || ['MXN', 'USD', 'EUR'].some(m => m === a.moneda))
+      && (a.monto_cents === null || (numero(a.monto_cents, Number.MAX_SAFE_INTEGER) && (!confirmado || a.moneda !== null)))
+      && (a.origen === 'excel' ? numero(a.fila_origen, 2001, 2) : confirmado && a.origen === 'manual' && a.fila_origen === null));
+  }
+}
+export function decodePrevio(v: unknown): Previo {
+  objeto(v, 'items items_total filas_con_dudas rango sin_fechas');
+  resultado(v);
+  actividades(v.items, false);
+  exigir(Array.isArray(v.items) && v.items_total === v.items.length);
+  return v as unknown as Previo;
+}
+export function decodeResumen(v: unknown): ResumenPlan {
+  objeto(v, 'viaje_id importacion_id modo filas_importadas items_importados');
+  exigir(uuid(v.viaje_id) && uuid(v.importacion_id) && (v.modo === 'sumar' || v.modo === 'reemplazar')
+    && numero(v.items_importados, 300, 1) && numero(v.filas_importadas, v.items_importados, 1));
+  return v as unknown as ResumenPlan;
+}
+export function decodeItinerario(v: unknown): ItemPlan[] {
+  objeto(v, 'items');
+  actividades(v.items, true);
+  return v.items as ItemPlan[];
+}
+
+const impRuta = (imp: string) => '/viajes/itinerario/importaciones/' + encodeURIComponent(imp);
+const viajeRuta = (id: string) => '/viajes/' + encodeURIComponent(id) + '/itinerario';
+export const itinerarioReal = {
+  async subirPlanilla(archivo: File, hoja?: number, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    const form = new FormData();
+    form.append('archivo', archivo);
+    const ruta = '/viajes/itinerario/importaciones' + (hoja === undefined ? '' : '?hoja=' + encodeURIComponent(hoja));
+    return decodeVista(await httpItinerario('POST', ruta, form, signal));
+  },
+  async getImportacion(imp: string, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    const vista = decodeVista(await httpItinerario('GET', impRuta(imp), undefined, signal));
+    exigir(vista.id === imp);
+    return vista;
+  },
+  async cancelarImportacion(imp: string) {
+    assertViajesHabilitado();
+    exigir(await httpItinerario('DELETE', impRuta(imp)) === undefined);
+  },
+  async previsualizarItinerario(imp: string, pedido: PedidoPrevio, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    return decodePrevio(await httpItinerario('POST', impRuta(imp) + '/previsualizar', pedido, signal));
+  },
+  async confirmarItinerario(id: string, imp: string, pedido: Confirmacion, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    const respuesta = decodeResumen(await httpItinerario('POST', viajeRuta(id) + '/importaciones/' + encodeURIComponent(imp) + '/confirmar', pedido, signal));
+    exigir(respuesta.viaje_id === id && respuesta.importacion_id === imp);
+    return respuesta;
+  },
+  async getItinerario(id: string, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    return decodeItinerario(await httpItinerario('GET', viajeRuta(id), undefined, signal));
+  },
+};

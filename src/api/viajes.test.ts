@@ -133,18 +133,26 @@ describe('C379 · detalle de lectura y respuestas de escritura', () => {
   const sin = (o: object, k: string) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
   const anterior = detalle();
   const miembros = anterior.miembros.map((m) => ({ ...m, puedo_quitar: !m.es_yo }));
-  const nuevo = { ...anterior, miembros, dias_antes_en_inicio: 7 };
+  const escritura = { ...anterior, miembros, dias_antes_en_inicio: 7 };
+  const nuevo = { ...escritura, itinerario: { total: 2 } };
   const envolver = (viaje: unknown) => ({ contract: CONTRATO.id, viaje });
 
-  it('el detalle v13 exige el indicador por fila, la anticipación y sólo sus claves', () => {
+  it('el detalle v16 exige el indicador por fila, la anticipación y sólo sus claves', () => {
     expect(CONTRATO.negociaciones.viaje_version_13.detalle_suma).toEqual(['puedo_quitar']);
     expect(decodeLecturaViaje(envolver(nuevo))).toMatchObject({ dias_antes_en_inicio: 7, miembros });
     expect(() => decodeLecturaViaje(envolver({ ...nuevo, miembros: anterior.miembros.map(m => sin(m, 'puedo_quitar')) }))).toThrow();
     expect(() => decodeLecturaViaje(envolver({ ...nuevo, miembros: miembros.map((m) => ({ ...m, extra: true })) }))).toThrow();
     expect(() => decodeLecturaViaje(envolver({ ...nuevo, dias_antes_en_inicio: 8 }))).toThrow();
-    expect(() => decodeLecturaViaje(envolver(sin(anterior, 'dias_antes_en_inicio')))).toThrow();
-    expect(decodeDetalleViaje(envolver(nuevo))).toEqual(nuevo);
-    expect(() => decodeDetalleViaje(envolver(sin(nuevo, 'monedas')))).toThrow();
+    expect(() => decodeLecturaViaje(envolver(sin(nuevo, 'dias_antes_en_inicio')))).toThrow();
+    expect(decodeLecturaViaje(envolver(nuevo))).toEqual(nuevo);
+    expect(decodeLecturaViaje(envolver({ ...nuevo, itinerario: null })).itinerario).toBeNull();
+    for (const itinerario of [{}, { total: 0, extra: true }, { total: -1 }, { total: 301 }, { total: 0.1 }]) {
+      expect(() => decodeLecturaViaje(envolver({ ...nuevo, itinerario }))).toThrow();
+    }
+    expect(() => decodeLecturaViaje(envolver(escritura))).toThrow();
+    expect(() => decodeDetalleViaje(envolver(nuevo))).toThrow();
+    expect(decodeDetalleViaje(envolver(escritura))).toEqual(escritura);
+    expect(() => decodeDetalleViaje(envolver(sin(escritura, 'monedas')))).toThrow();
     expect(decodeDetalleViaje(envolver(anterior))).toEqual(anterior);
   });
 });

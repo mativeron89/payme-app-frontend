@@ -1,3 +1,4 @@
+import { useImportarPlan } from './ImportarPlan';
 import { useRef, useState } from 'react';
 import { api, newIdempotencyKey } from '../../api';
 import { extractApiError } from '../../api/errors';
@@ -61,6 +62,16 @@ export function CrearViajeScreen() {
   const llave = useRef<LlaveDelPedido | null>(null);
   const { texto, setTexto, secciones, vista: busquedaVista, arrobaHabilitada, miArroba } = useBuscadorDeMiembros(agregados);
 
+  const plan = useImportarPlan({
+    ocupado: enviando, moneda: destino.destino_pais ? destino.moneda : undefined,
+    preparar: (vista, previo) => {
+      cambio();
+      setNombre(vista.nombre_sugerido);
+      setDesde(previo.rango?.desde ?? '');
+      setHasta(previo.rango?.hasta ?? '');
+    },
+  });
+
   function cambio() {
     setError(null);
   }
@@ -89,6 +100,7 @@ export function CrearViajeScreen() {
       const viaje = await api.crearViaje({ ...contenido, idempotency_key: actual.clave });
       // D265 · un viaje abierto más: Inicio no muestra lo guardado sin él.
       olvidarLoDeViajes();
+      await plan.confirmarCreado(viaje.id);
       navigate('viaje', viaje.id);
     } catch (err) {
       // Defensivo: si el dueño dice que esta llave ya es de otro pedido, la próxima es nueva.
@@ -98,10 +110,12 @@ export function CrearViajeScreen() {
     }
   }
 
+  if (plan.pantalla) return plan.pantalla;
   const u = session?.user;
 
   return (
     <CrearViajeView
+      plan={plan.entrada}
       nombreDePila={primerNombre(session) ?? undefined}
       nombre={nombre}
       desde={desde}
@@ -135,6 +149,7 @@ export function CrearViajeScreen() {
 // ─── La vista (pura: sin red ni estado) ────────────────────────────────────
 
 export interface CrearViajeVistaProps {
+  readonly plan?: React.ReactNode;
   readonly destino?: Destino;
   readonly onDestino?: (destino: Destino) => void;
   readonly nombreDePila?: string;
@@ -179,6 +194,7 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
       </div>
 
       <div className="scroll vj-scroll">
+        {p.plan}
         <section className="vj-card">
           <label className="vjc-etiqueta" htmlFor="vjc-nombre">{t('Nombre del viaje')}</label>
           <input

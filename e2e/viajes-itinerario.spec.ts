@@ -1,0 +1,339 @@
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
+import { ingresar } from './_app';
+import { libro } from './fixtures/plan-del-viaje';
+
+const viaje = '/viaje/d1000000-0000-4000-8000-000000000001';
+const fila = (p: Page) => p.locator('.iti-fila');
+const pie = (p: Page) => p.locator('.iti-paso .vj-pie button');
+const atras = (p: Page) => p.locator('.hdr-back').click();
+const configurar = (p: Page) => p.locator('.vjv-titulo-engranaje').click();
+const columnas = (p: Page) => p.locator('.iti-columna select');
+const agregar = (p: Page) => p.locator('.iti-paso .vj-pie .btn-navy');
+type Cuenta = { subidas: number; canceladas: number; hojas: (number | null)[]; modos: string[]; previas: (string | null)[] };
+type Ventana = Window & { conteo: Cuenta };
+const conteo = (p: Page) => p.evaluate(() => (window as unknown as Ventana).conteo);
+async function ir(p: Page, ruta: string) {
+  await p.evaluate(u => { history.pushState(null, '', u); dispatchEvent(new PopStateEvent('popstate')); }, ruta);
+}
+async function iniciar(p: Page, en = false) {
+  await p.addInitScript(() => {
+    localStorage.setItem('payme.app.mock.viajes.v1', 'encendido');
+    localStorage.setItem('payme.app.mock.viajes.fecha.v1', '2026-10-05T05:10');
+  });
+  await p.clock.setFixedTime(new Date('2026-10-05T12:10:00Z'));
+  await ingresar(p);
+  if (en) {
+    await p.evaluate(() => localStorage.setItem('payme.app.idioma.v1', 'en'));
+    await p.reload();
+    await p.locator('.app .screen').first().waitFor();
+  }
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const c: Cuenta = { subidas: 0, hojas: [], canceladas: 0, modos: [], previas: [] };
+    (window as unknown as Ventana).conteo = c;
+    const { subirPlanilla, confirmarItinerario, cancelarImportacion, previsualizarItinerario } = api;
+    api.subirPlanilla = (...args) => { c.subidas++; c.hojas.push(args[1] ?? null); return subirPlanilla(...args); };
+    api.confirmarItinerario = (...args) => { c.modos.push(args[2].modo); return confirmarItinerario(...args); };
+    api.cancelarImportacion = (...args) => { c.canceladas++; return cancelarImportacion(...args); };
+    api.previsualizarItinerario = (...args) => { c.previas.push(args[1].moneda ?? null); return previsualizarItinerario(...args); };
+  });
+}
+async function limpio(p: Page, info: TestInfo, etapa: string) {
+  const datos = await p.evaluate(() => [localStorage, sessionStorage].map(s => {
+    const patron = /celda-sintetica-77|Ejemplo descartado|Referencia privada|"fin de semana"|tipo_propuesto|nombre_sugerido|filas_con_dudas|resoluciones|\.xlsx|\.csv/i;
+    return { claves: s.length, coincidencias: Object.entries(s).filter(([k, v]) => patron.test(k) || patron.test(v)).length };
+  }));
+  expect(datos.map(x => x.coincidencias), etapa).toEqual([0, 0]);
+  writeFileSync(info.outputPath('storage-' + etapa + '.json'), JSON.stringify(datos));
+}
+async function subir(p: Page, nombre: string, abierta = false) {
+  if (!abierta) await fila(p).click();
+  const dialogo = p.getByRole('dialog');
+  await expect(dialogo.getByRole('button')).toHaveCount(2);
+  await expect(dialogo).not.toContainText(/Sheets|Google/i);
+  await expect(p.locator('input[type=file][accept=".xlsx,.csv"]')).toHaveCount(1);
+  const espera = p.waitForEvent('filechooser');
+  await dialogo.locator('.btn-navy').click();
+  const csv = nombre.endsWith('.csv');
+  await (await espera).setFiles({ name: nombre, mimeType: csv ? 'text/csv' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: csv ? Buffer.from('Día,Actividad\n2026-10-05,Paseo') : nombre === 'grande.xlsx' ? Buffer.alloc(2097153) : libro(nombre === 'dos-hojas.xlsx') });
+}
+async function medir(p: Page, info: TestInfo, pantalla: string) {
+  await p.evaluate(() => document.fonts.ready.then(() => true));
+  const medidas = await p.evaluate(() => {
+    const controles = [...document.querySelectorAll<HTMLElement>('.iti-fila, .iti-paso button, .iti-scroll select, .iti-scroll input:not([hidden]), .iti-scroll a, .iti-resumen button, .hoja-de-decision button')];
+    const rects = controles.map(el => el.getBoundingClientRect()).filter(r => r.width && r.height);
+    return { ancho: innerWidth, alto: innerHeight, documento: document.documentElement.scrollWidth,
+      controles: rects.length, minimo: Math.min(...rects.map(r => Math.min(r.width, r.height))),
+      excesos: rects.filter(r => r.x < -1 || r.right > innerWidth + 1).length,
+      scroll: [...document.querySelectorAll('.iti-scroll, .iti-fila, .iti-dia, .iti-resumen, .hoja-de-decision')].filter(e => e.scrollWidth > e.clientWidth + 1).length };
+  });
+  await p.screenshot({ path: info.outputPath(pantalla + '.png'), animations: 'disabled', scale: 'css' });
+  writeFileSync(info.outputPath(pantalla + '.json'), JSON.stringify(medidas));
+  expect(medidas.documento, pantalla).toBeLessThanOrEqual(medidas.ancho);
+  expect(medidas.excesos + medidas.scroll, pantalla).toBe(0);
+  expect(medidas.controles, pantalla).toBeGreaterThan(0);
+  expect(medidas.minimo, pantalla).toBeGreaterThanOrEqual(44);
+}
+async function titulo(p: Page, texto: string) {
+  await expect(p.locator('.title-card')).toHaveText(texto);
+  await expect(p.locator('.title-card h1')).toHaveText(texto);
+}
+for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en', 390, 844]] as const) {
+  test('Plan completo ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    test.setTimeout(120000);
+    const en = idioma === 'en';
+    const foto = (nombre: string) => medir(p, info, nombre);
+    await p.setViewportSize({ width, height });
+    await iniciar(p, en);
+    await ir(p, '/viaje-nuevo');
+    await expect(p.locator('.vjc .scroll > :first-child')).toHaveClass(/iti-fila/);
+    await expect(fila(p)).toContainText(en ? 'Import my plan' : 'Importar mi plan');
+    await expect(fila(p)).toContainText('Excel');
+    await foto('01-crear');
+    await fila(p).click();
+    await expect(p.getByRole('dialog').locator('.btn-navy')).toHaveText(en ? 'Upload Excel' : 'Subir Excel');
+    await foto('03-hoja');
+    await p.keyboard.press('Escape');
+    await expect(fila(p)).toBeFocused();
+    await subir(p, 'dos-hojas.xlsx');
+    await p.locator('.iti-scroll [role=status]').waitFor();
+    await foto('05-leyendo');
+    await titulo(p, en ? 'Here’s what I found' : 'Esto encontré');
+    const hojas = p.locator('.iti-scroll select').first();
+    await expect(hojas.locator('option')).toHaveCount(2);
+    await foto('06-hojas');
+    await hojas.selectOption('1');
+    await expect(hojas).toHaveValue('1');
+    expect((await conteo(p)).hojas).toEqual([null, 1]);
+    await limpio(p, info, 'subir');
+    await atras(p);
+    await expect(fila(p)).toBeVisible();
+    expect((await conteo(p)).canceladas).toBe(2);
+    await limpio(p, info, 'cancelar');
+    await subir(p, 'sin-fechas.xlsx');
+    await expect(pie(p)).toBeDisabled();
+    await expect(p.locator('.iti-candidata')).toHaveCount(1);
+    await foto('14-sin-fechas');
+    await p.locator('.iti-candidata').selectOption('fecha');
+    await expect(pie(p)).toBeEnabled();
+    await atras(p);
+    await subir(p, 'dudas.xlsx');
+    await titulo(p, en ? 'Here’s what I found' : 'Esto encontré');
+    await foto('06-columnas');
+    await expect(columnas(p).first().locator('option')).toHaveCount(10);
+    expect(await columnas(p).first().locator('option').evaluateAll(o => o.map(el => (el as HTMLOptionElement).value)))
+      .toEqual(['fecha', 'hora', 'lugar', 'alojamiento', 'actividad', 'transporte', 'link', 'notas', 'monto', 'no_usar']);
+    await columnas(p).last().selectOption('notas');
+    await expect(columnas(p).last()).toHaveValue('notas');
+    await pie(p).click();
+    await expect(p.locator('.iti-duda')).toHaveCount(2);
+    await expect(agregar(p)).toBeDisabled();
+    await foto('15-dudas');
+    await p.locator('.iti-duda input').fill('2026-10-05');
+    await expect(p.locator('.iti-duda')).toHaveCount(1);
+    await p.locator('.iti-duda button').first().click();
+    await expect(agregar(p)).toBeEnabled();
+    await expect(p.locator('.iti-hora').filter({ hasText: '17:30' })).toHaveCount(1);
+    await expect(p.locator('.iti-dia')).toHaveCount(3);
+    await expect(p.locator('.iti-dia').first()).toContainText('Ejemplo de referencia');
+    expect((await conteo(p)).previas).toEqual([null, null, null]);
+    await titulo(p, en ? 'Your itinerary' : 'Tu itinerario');
+    await foto('07-previa');
+    await atras(p);
+    await expect(columnas(p).last()).toHaveValue('notas');
+    await pie(p).click();
+    await agregar(p).click();
+    await expect(p.locator('#vjc-nombre')).toHaveValue('Cancún 2026');
+    await expect(p.locator('#vjc-del')).toHaveValue('2026-10-05');
+    await expect(p.locator('#vjc-al')).toHaveValue('2026-10-07');
+    await foto('08-con-plan');
+    await limpio(p, info, 'preparar');
+    await ir(p, viaje);
+    await configurar(p);
+    await expect(p.locator('.vjcfg-viaje + .iti-fila')).toContainText('Excel');
+    await fila(p).evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await foto('02-configuracion');
+    for (const [nombre, texto] of [['ilegible', en ? 'I couldn’t read the file' : 'No pude leer el archivo'], ['cupo', en ? 'Too many attempts' : 'Muchos intentos seguidos']]) {
+      await subir(p, nombre + '.xlsx');
+      await expect(p.locator('.state-error')).toContainText(texto!);
+      await foto(nombre === 'cupo' ? '429-cupo' : '13-archivo');
+      await pie(p).click();
+    }
+    await subir(p, 'plan.xlsx');
+    await expect(columnas(p).first()).toHaveValue('fecha');
+    await pie(p).click();
+    await agregar(p).click();
+    await expect(fila(p)).toContainText(en ? 'Today 8:40' : 'Hoy 08:40');
+    await fila(p).evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await foto('09-viaje');
+    await limpio(p, info, 'confirmar');
+    await fila(p).click();
+    await titulo(p, en ? 'Itinerary' : 'Itinerario');
+    await expect(p.locator('.iti-dia')).toHaveCount(3);
+    await expect(p.locator('.iti-dia .vjv-chip')).toHaveText(en ? 'Today' : 'Hoy');
+    await expect(p.locator('.iti-scroll button')).toHaveCount(0);
+    await foto('10-itinerario');
+    await p.locator('.iti-scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    const libre = await p.evaluate(() => document.querySelector('.iti-dia:last-child')!.getBoundingClientRect().bottom
+      <= document.querySelector('.appbar-fab')!.getBoundingClientRect().top + 1);
+    expect(libre).toBe(true);
+    await atras(p);
+    for (const [modo, n] of [['sumar', 8], ['reemplazar', 4]] as const) {
+      await configurar(p);
+      await expect(fila(p)).toContainText(modo === 'sumar' ? '4' : '8');
+      await subir(p, 'plan.csv');
+      await expect(columnas(p).first()).toHaveValue('fecha');
+      await pie(p).click();
+      await agregar(p).click();
+      const hoja = p.getByRole('dialog');
+      await expect(hoja.locator('.btn-texto-peligro')).toHaveCount(1);
+      if (modo === 'sumar') await foto('16-eleccion');
+      await hoja.locator(modo === 'sumar' ? '.btn-navy' : '.btn-texto-peligro').click();
+      await expect(fila(p)).toContainText(en ? 'Today 8:40' : 'Hoy 08:40');
+      await fila(p).click();
+      await expect(p.locator('.iti-item')).toHaveCount(n);
+      await atras(p);
+    }
+    const c = await conteo(p);
+    expect(c.modos).toEqual(['sumar', 'sumar', 'reemplazar']);
+    expect(c.previas.slice(-3)).toEqual(['MXN', 'MXN', 'MXN']);
+  });
+}
+
+for (const falla of [false, true]) {
+  test(falla ? 'Crear conserva el viaje si falla la confirmación' : 'Crear confirma con sumar y destino elegido', async ({ page: p }, info) => {
+    await iniciar(p);
+    await ir(p, '/viaje-nuevo');
+    await subir(p, falla ? 'revisar.xlsx' : 'plan.xlsx');
+    await expect(columnas(p).first()).toHaveValue('fecha');
+    await pie(p).click();
+    await agregar(p).click();
+    await expect(p.locator('#vjc-nombre')).toHaveValue('Cancún 2026');
+    await p.locator('#vjc-nombre').fill('Costa de prueba');
+    await p.getByRole('button', { name: /¿A dónde van/ }).click();
+    await p.getByRole('button', { name: 'Francia', exact: true }).click();
+    await p.locator('.vjc-buscar-input').fill('sof');
+    await p.locator('.vjc-agregar').first().click();
+    await p.locator('.vjc .vj-pie .btn-navy').click();
+    await expect(p).toHaveURL(/\/viaje\/[^/]+$/);
+    if (falla) {
+      await expect(p.getByText('No pude agregar el itinerario. Vuelve a importarlo desde Configuración.')).toBeVisible();
+      await expect(fila(p)).toHaveCount(0);
+    } else await expect(fila(p)).toContainText('Vuelo MEX–CUN');
+    const c = await conteo(p);
+    expect(c.modos).toEqual(['sumar']);
+    expect(c.canceladas).toBe(falla ? 1 : 0);
+    const guardado = await p.evaluate(async () => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const v = await api.getViaje(location.pathname.split('/').pop()!);
+      return [v.nombre, v.fecha_desde, v.fecha_hasta, v.destino_pais, v.moneda, v.itinerario?.total];
+    });
+    expect(guardado).toEqual(['Costa de prueba', '2026-10-05', '2026-10-07', 'FR', 'EUR', falla ? 0 : 4]);
+    await limpio(p, info, falla ? 'crear-sin-plan' : 'crear');
+  });
+}
+
+test('Errores de subida 400, 408, 413 y 429 sin repetir la llamada', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, '/viaje-nuevo');
+  let n = 0;
+  for (const [nombre, texto] of [['cupo', 'Muchos intentos seguidos'], ['lenta', 'La subida tardó demasiado'],
+    ['grande', 'No pude leer el archivo'], ['ilegible', 'No pude leer el archivo']] as const) {
+    await subir(p, nombre + '.xlsx');
+    await expect(p.locator('.state-error')).toContainText(texto);
+    if (nombre === 'cupo') {
+      await expect(p.locator('.state-error p')).toHaveText('Prueba de nuevo en unos minutos.');
+      await expect(p.locator('.state-error')).not.toContainText(/\d/);
+    }
+    await expect(p.locator('.state-error button')).toHaveText('Elegir otro archivo');
+    expect((await conteo(p)).subidas).toBe(++n);
+    await pie(p).click();
+  }
+});
+test('Columnas repetidas, vencimiento 410 y nueva duda 422 al confirmar', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, viaje);
+  await configurar(p);
+  await expect(fila(p)).toContainText('Excel');
+  await subir(p, 'vencida.xlsx');
+  await expect(columnas(p).first()).toHaveValue('fecha');
+  await pie(p).click();
+  await expect(p.locator('.state-error')).toContainText('Pasaron más de 30 minutos. Vuelve a subir el archivo.');
+  await pie(p).click();
+  await subir(p, 'revisar.xlsx');
+  await expect(columnas(p).first()).toHaveValue('fecha');
+  await columnas(p).last().selectOption('fecha');
+  await pie(p).click();
+  await expect(p.locator('.iti-columna [aria-invalid=true]')).toHaveCount(2);
+  await columnas(p).last().selectOption('no_usar');
+  await pie(p).click();
+  await agregar(p).click();
+  await expect(p.locator('.iti-duda')).toHaveCount(1);
+  await expect(agregar(p)).toBeDisabled();
+  await p.locator('.iti-duda input').fill('2026-10-06');
+  await expect(agregar(p)).toBeEnabled();
+  expect((await conteo(p)).modos).toEqual(['sumar']);
+  await agregar(p).click();
+  await expect(fila(p)).toContainText('08:40');
+});
+
+test('Cancelar y volver descartan la vista sólo al salir del mapeo', async ({ page: p }, info) => {
+  await iniciar(p);
+  await ir(p, '/viaje-nuevo');
+  await subir(p, 'plan.xlsx');
+  await expect(p.locator('.iti-scroll [role=status]')).toContainText('Leyendo tu plan…');
+  await pie(p).click();
+  await expect(fila(p)).toContainText('Excel');
+  await subir(p, 'plan.xlsx');
+  await expect(columnas(p).first()).toHaveValue('fecha');
+  await pie(p).click();
+  await titulo(p, 'Tu itinerario');
+  await p.goBack();
+  await titulo(p, 'Esto encontré');
+  expect((await conteo(p)).canceladas).toBe(0);
+  await limpio(p, info, 'vista');
+  await atras(p);
+  await expect(fila(p)).toContainText('Excel');
+  expect((await conteo(p)).canceladas).toBe(1);
+  await limpio(p, info, 'cancelar');
+});
+
+test('Permisos y lectura en abierto, esperando pagos en ambas vistas y cerrado', async ({ page: p }) => {
+  await iniciar(p);
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const original = api.getViaje;
+    api.getViaje = async id => {
+      const v = await original(id);
+      const resto = v.estado === 'esperando_pagos' && document.documentElement.dataset.resto === 'true';
+      return { ...v, puedo_cerrar: false, itinerario: { total: 1 },
+        transferencias: resto ? v.transferencias.map(tr => ({ ...tr, mia: null })) : v.transferencias };
+    };
+    api.getItinerario = async () => [{ id: crypto.randomUUID(), tipo: 'otro', fecha: '2026-10-05', hora: null,
+      titulo: 'Paseo de prueba', lugar: null, notas: null, link: null, monto_cents: null, moneda: null, origen: 'excel', fila_origen: 2 }];
+  });
+  await ir(p, viaje);
+  await expect(fila(p)).toContainText('Paseo de prueba');
+  await configurar(p);
+  await expect(p.locator('.vjcfg-viaje')).toBeVisible();
+  await expect(fila(p)).toHaveCount(0);
+  for (const [ruta, resto] of [[viaje.slice(0, -1) + '2', false], [viaje.slice(0, -1) + '2', true],
+    ['/viaje-cerrado/d1000000-0000-4000-8000-000000000003', false]] as const) {
+    await ir(p, '/mas');
+    await expect(p.locator('.vj-scroll')).toHaveCount(0);
+    await p.evaluate(valor => { document.documentElement.dataset.resto = String(valor); }, resto);
+    await ir(p, ruta);
+    await expect(fila(p)).toContainText('Paseo de prueba');
+    await expect(p.locator('.vjv-progreso-fila')).toHaveCount(resto ? 1 : 0);
+    await expect(p.locator('.iti-fila + .nts-fila')).toContainText('Notas');
+    await fila(p).click();
+    await expect(p.locator('.iti-dia')).toContainText('Paseo de prueba');
+    await expect(p.locator('.iti-scroll button')).toHaveCount(0);
+    await atras(p);
+  }
+});

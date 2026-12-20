@@ -1,3 +1,4 @@
+import type { ItemPlan } from '../viajesItinerario';
 import { decimal, micros } from '../../screens/viajes/tipoDeCambio';
 import { esMoneda, paises, type TipoAplicado, type TipoEnviado, type TipoSugerido } from '../viajes';
 import type { AppNotification } from '../types';
@@ -147,6 +148,7 @@ export interface TransferenciaMock {
 }
 
 export interface ViajeMock {
+  itinerario?: ItemPlan[];
   tipos_de_cambio?: TipoAplicado[];
   destino_pais?: string | null;
   moneda?: string;
@@ -1019,12 +1021,34 @@ export async function mockFotoDeViaje(id: string): Promise<{ blob: Blob }> {
   return { blob: fotosDeViajes.get(v.id) ?? await jpegDeIniciales(v.nombre.charAt(0) || '?') };
 }
 
+function puedeLeerPlan(v: ViajeMock) {
+  return !store.blockedUserIds.includes(v.creado_por) && v.miembros.some(m => m.user_id === yo() && !m.eliminada && m.estado === 'activo');
+}
+
+export function viajeDelPlan(id: string, escribir = false) {
+  const v = viajeDe(id);
+  if (!v || !puedeLeerPlan(v)) throw new MockApiError(404, 'viaje_not_found');
+  if (escribir && v.creado_por !== yo()) throw new MockApiError(403, 'viaje_not_creator');
+  if (escribir && v.estado !== 'abierto') throw new MockApiError(409, 'viaje_closed');
+  return v;
+}
+
+export function guardarPlan(id: string, items: ItemPlan[]) {
+  const v = viajeDelPlan(id, true);
+  if (items.length > 300) throw new MockApiError(409, 'itinerario_lleno');
+  v.itinerario = items;
+  guardar();
+}
+
 export function mockDetalleViaje(id: string, { version: pedida }: OpcionesDeVersion = {}) {
-  const version = pedida === 12 || pedida === 13 ? pedida : versionComun(pedida);
+  const version = pedida === 12 || pedida === 13 ? pedida : versionComun(pedida === 16 ? 15 : pedida);
   return ruta(() => {
     const v = miViaje(id);
     if (v.estado === 'esperando_pagos' && estadoEfectivo(v) === 'cerrado') terminarSiCorresponde(v);
-    return { contract: CONTRATO, viaje: vistaViaje(v, yo(), version) };
+    return { contract: CONTRATO, viaje: {
+      ...vistaViaje(v, yo(), version),
+      ...(pedida === 16 && { itinerario: puedeLeerPlan(v) ? { total: v.itinerario?.length ?? 0 } : null }),
+    } };
   });
 }
 

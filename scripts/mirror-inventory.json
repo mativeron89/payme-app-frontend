@@ -1,8 +1,8 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "e517f90dcc4802a957235930e12cde7e0bc5ac06",
-  "total": 187,
+  "commit": "f90a5aea8968c2d0542f37c658040439983a6ef5",
+  "total": 190,
   "archivos": [
     {
       "origen": "contract/account-consents-v1.schema.json",
@@ -163,8 +163,8 @@
     {
       "origen": "contract/viajes-v1.json",
       "destino": "contract/viajes-v1.json",
-      "sha256": "ef02ba033d0b3007dbd74824ca2e8ef8e4e34d1ed8c5397e2385090a571ece7a",
-      "bytes": 91336
+      "sha256": "936eeba8ea6ec61fd2290339e27b2f605238fe0438b5ec9160a58137a831db1d",
+      "bytes": 102692
     },
     {
       "origen": "db/migrate_abono_spei_v2.8.sql",
@@ -467,6 +467,12 @@
       "bytes": 207
     },
     {
+      "origen": "db/migrate_viajes_itinerario_v2.230.0.sql",
+      "destino": "db/migrate_viajes_itinerario_v2.230.0.sql",
+      "sha256": "ab6fc3ceddd2d8501c1787296ccd2591582950c6e6dd22316b132d2a9b24c203",
+      "bytes": 2446
+    },
+    {
       "origen": "db/migrate_viajes_moneda_v2.226.0.sql",
       "destino": "db/migrate_viajes_moneda_v2.226.0.sql",
       "sha256": "98d0fc5f7181de2709e6f6fb52b81898b1604b5d5da898652de2e3ace7ece47e",
@@ -505,8 +511,8 @@
     {
       "origen": "db/schema.sql",
       "destino": "db/schema.sql",
-      "sha256": "ce30cea0580bcc7161d496d36299981b6497f5b4648800fa0d4f4bc5a99a0676",
-      "bytes": 75893
+      "sha256": "1c74cd0867dcb2eeb5d473152607268103d24526541d8c888dcbcbef76586207",
+      "bytes": 78637
     },
     {
       "origen": "docs/history/CHANGELOG_v2.11.md",
@@ -739,8 +745,8 @@
     {
       "origen": "routes/viajes.js",
       "destino": "routes/viajes.js",
-      "sha256": "ced30fbeb9e164142f14fc94ba580174faa208fc64d272fe5bafceb3b9681fef",
-      "bytes": 17310
+      "sha256": "10c0b4d5e04a00c205da08a702af2575b3efd01791d0f29e12953030d63719de",
+      "bytes": 22021
     },
     {
       "origen": "routes/webhooks.js",
@@ -1069,14 +1075,26 @@
     {
       "origen": "services/viajes.js",
       "destino": "services/viajes.js",
-      "sha256": "eaba11692a123ab73dc9be7c80eb6453e3508106cdd76bd571bafeaccc5a3dd2",
-      "bytes": 174063
+      "sha256": "8cece3b40c35dd6a290fe8b6bc0d071bb01137b70ad5f4e43ca6625e890c18c9",
+      "bytes": 174267
     },
     {
       "origen": "services/viajesCalculo.js",
       "destino": "services/viajesCalculo.js",
       "sha256": "d6d0af078637f4afde1931d949d3f5671f10be2338f9dc0d8d25d689aafea9a6",
       "bytes": 21323
+    },
+    {
+      "origen": "services/viajesItinerario.js",
+      "destino": "services/viajesItinerario.js",
+      "sha256": "e56ece64001020aaa5d889812cbc79cdc5ea090b90fe3de86901bd20983b8d65",
+      "bytes": 13839
+    },
+    {
+      "origen": "services/viajesItinerarioReglas.js",
+      "destino": "services/viajesItinerarioReglas.js",
+      "sha256": "48a8478be41bb20d32d232593b1781067c499458746350f9a9ec3ab39aff9d4f",
+      "bytes": 15254
     },
     {
       "origen": "services/viajesNotas.js",

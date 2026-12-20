@@ -1,0 +1,160 @@
+import { assertViajesHabilitado } from '../viajes';
+import { decodeItinerario, decodePrevio, decodeResumen, decodeVista, type Actividad, type Columna, type Duda,
+  type itinerarioReal, type PedidoPrevio, type ResumenPlan, type Tipo, type VistaPlan } from '../viajesItinerario';
+import { MockApiError } from './mockApi';
+import { state } from './store';
+import { guardarPlan, viajeDelPlan } from './viajes';
+
+interface Borrador {
+  cuenta: string;
+  vence: number;
+  vista?: VistaPlan;
+  recibo?: ResumenPlan;
+  caso: string;
+}
+// Sólo ejemplos sintéticos. El mock no interpreta ni guarda el contenido del archivo.
+const borradores = new Map<string, Borrador>();
+function programarPurga(id: string) { setTimeout(() => borradores.delete(id), 1800000); }
+function buscar(id: string) {
+  assertViajesHabilitado();
+  const b = borradores.get(id);
+  if (!b || b.cuenta !== state.user.id) throw new MockApiError(404, 'importacion_no_encontrada');
+  if (b.vence <= Date.now()) {
+    borradores.delete(id);
+    throw new MockApiError(410, 'importacion_vencida');
+  }
+  return b;
+}
+function vista(id: string) {
+  const v = buscar(id).vista;
+  if (!v) throw new MockApiError(404, 'importacion_no_encontrada');
+  return v;
+}
+
+function ejemplo(hoja: number | null, caso: string, vence: number): VistaPlan {
+  const sin = caso === 'sin-fechas';
+  const columnas: Columna[] = [];
+  function agregar(nombre: string, ejemplo: string, tipo_propuesto: Tipo) {
+    columnas.push({ indice: columnas.length, nombre, ejemplo, tipo_propuesto, confianza: tipo_propuesto === 'no_usar' ? 'baja' : 'alta' });
+  }
+  agregar(sin ? 'Cuándo' : 'Día', '5/10/2026', sin ? 'no_usar' : 'fecha');
+  agregar('Ciudad', 'Cancún', 'lugar');
+  agregar('Qué hacemos', 'Cenote Ik Kil', 'actividad');
+  agregar('Cómo llegamos', 'Vuelo MEX–CUN', 'transporte');
+  agregar('Hotel', 'Hotel Playa Azul', 'alojamiento');
+  agregar('Reserva', 'localhost', 'link');
+  agregar('Observaciones', '17.30', 'notas');
+  agregar('Referencia privada', 'Ejemplo descartado', 'no_usar');
+  const hojas = hoja === null ? [] : caso === 'dos-hojas' ? ['Primera hoja', 'Segunda hoja'] : ['Plan'];
+  if (hoja !== null && !hojas[hoja]) throw new MockApiError(400, 'planilla_hoja');
+  return { id: crypto.randomUUID(), expira_en: new Date(vence).toISOString(), columnas, filas_total: 4, sin_fechas: sin,
+    nombre_sugerido: hoja === 1 ? 'Islas' : 'Cancún 2026', sin_encabezados: false, hojas, hoja,
+    rango: sin ? null : { desde: '2026-10-05', hasta: '2026-10-07' },
+    filas_con_dudas: dudas(caso, sin, true) };
+}
+
+function dudas(caso: string, sin: boolean, ambigua: boolean): Duda[] {
+  const filas: Duda[] = [];
+  if (caso === 'dudas') {
+    if (!sin) filas.push({ fila: 3, columna: 0, valor: 'fin de semana', motivo: 'fecha_invalida' });
+    if (ambigua) filas.push({ fila: 4, columna: 6, valor: '17.30', motivo: 'hora_o_monto' });
+  }
+  return filas;
+}
+function evaluar(id: string, { mapeo, resoluciones, moneda }: PedidoPrevio) {
+  const v = vista(id);
+  const tipos = v.columnas.map(c => mapeo[c.indice] ?? c.tipo_propuesto);
+  const columnas = tipos.flatMap((t, i) => ['fecha', 'hora', 'lugar', 'link', 'monto'].includes(t)
+    && tipos.indexOf(t) !== tipos.lastIndexOf(t) ? [i] : []);
+  if (columnas.length) throw new MockApiError(400, 'columnas_repetidas', { columnas });
+  const sin = !tipos.includes('fecha');
+  const pendientes = dudas(buscar(id).caso, sin, !['hora', 'monto', 'no_usar'].includes(tipos[6]!))
+    .filter(d => !resoluciones.some(r => r.fila === d.fila && (r.accion === 'dejar_fuera' || r.columna === d.columna)));
+  const items: Actividad[] = [];
+  const filas = [
+    ['2026-10-05', 'Cancún', 'Vuelo MEX–CUN', 3, '08:40'],
+    ['2026-10-05', 'Cancún', 'Hotel Playa Azul', 4, null],
+    ['2026-10-06', 'Isla Mujeres', 'Playa Norte', 2, null],
+    ['2026-10-07', 'Valladolid', v.hoja === 1 ? 'Paseo por la isla' : 'Cenote Ik Kil', 2, '10:00'],
+  ] as const;
+  if (!sin) filas.forEach(([fecha, lugar, titulo, col, hora], i) => {
+    const fila = i + 2;
+    if (pendientes.some(d => d.fila === fila) || resoluciones.some(r => r.fila === fila && r.accion === 'dejar_fuera')) return;
+    const dia = resoluciones.find(r => r.fila === fila && r.accion === 'usar_fecha');
+    const valor = resoluciones.find(r => r.fila === fila && r.accion === 'usar_como');
+    const importe = valor?.accion === 'usar_como' && valor.tipo === 'monto';
+    const tipo = tipos[col];
+    const usaTitulo = tipo === 'actividad' || tipo === 'alojamiento' || tipo === 'transporte';
+    if (!usaTitulo && tipos[1] !== 'lugar') return;
+    items.push({ fecha: dia?.accion === 'usar_fecha' ? dia.fecha : fecha, titulo: usaTitulo ? titulo : lugar,
+      lugar: tipos[1] === 'lugar' ? lugar : null, tipo: usaTitulo ? tipo : 'otro', fila_origen: fila, origen: 'excel',
+      hora: valor?.accion === 'usar_como' && valor.tipo === 'hora' ? '17:30' : hora,
+      monto_cents: importe ? 1730 : null, moneda: importe ? moneda ?? null : null, notas: i === 1 && tipos[7] === 'notas' ? 'Ejemplo de referencia' : null,
+      link: i === 3 && tipos[5] === 'link' ? 'https://localhost/plan' : null });
+  });
+  const fechas = items.map(a => a.fecha).sort();
+  return decodePrevio({ items, items_total: items.length, filas_con_dudas: pendientes, sin_fechas: sin,
+    rango: fechas.length ? { desde: fechas[0], hasta: fechas.at(-1) } : null });
+}
+
+export const itinerarioMock: typeof itinerarioReal = {
+  async subirPlanilla(archivo, hoja, signal) {
+    assertViajesHabilitado();
+    const cuenta = state.user.id;
+    const nombre = archivo.name.split('.')[0]!;
+    const caso = ['sin-fechas', 'dos-hojas', 'dudas', 'ilegible', 'cupo', 'lenta', 'vencida', 'revisar'].includes(nombre) ? nombre : 'plan';
+    await new Promise(resolve => setTimeout(resolve, 450));
+    signal?.throwIfAborted();
+    if (cuenta !== state.user.id) throw new MockApiError(403, 'user_suspended');
+    if (archivo.size > 2097152) throw new MockApiError(413, 'planilla_muy_grande');
+    if (!archivo.size || !/\.(xlsx|csv)$/i.test(archivo.name) || caso === 'ilegible') throw new MockApiError(400, 'planilla_ilegible');
+    if (caso === 'cupo') throw new MockApiError(429, 'itinerario_cupo');
+    if (caso === 'lenta') throw new MockApiError(408, 'itinerario_subida_lenta');
+    const csv = /\.csv$/i.test(archivo.name);
+    if (csv && hoja !== undefined) throw new MockApiError(400, 'planilla_hoja');
+    const vence = Date.now() + 1800000;
+    const v = ejemplo(csv ? null : hoja ?? 0, caso, vence);
+    borradores.set(v.id, { cuenta, vence, vista: v, caso });
+    programarPurga(v.id);
+    return decodeVista(structuredClone(v));
+  },
+  async getImportacion(id, signal) {
+    signal?.throwIfAborted();
+    return decodeVista(structuredClone(vista(id)));
+  },
+  async cancelarImportacion(id) { buscar(id); borradores.delete(id); },
+  async previsualizarItinerario(id, pedido, signal) {
+    signal?.throwIfAborted();
+    if (buscar(id).caso === 'vencida') throw new MockApiError(410, 'importacion_vencida');
+    return evaluar(id, pedido);
+  },
+  async confirmarItinerario(id, imp, pedido, signal) {
+    signal?.throwIfAborted();
+    const b = buscar(imp);
+    const v = viajeDelPlan(id, true);
+    if (b.recibo) {
+      if (b.recibo.viaje_id !== id) throw new MockApiError(404, 'importacion_no_encontrada');
+      return decodeResumen(b.recibo);
+    }
+    const { items, filas_con_dudas } = evaluar(imp, { ...pedido, moneda: v.moneda ?? 'MXN' });
+    if (b.caso === 'revisar' && !pedido.resoluciones.length) throw new MockApiError(422, 'itinerario_filas_con_dudas', {
+      filas_con_dudas: [{ fila: 3, columna: 0, motivo: 'fecha_invalida' }],
+    });
+    if (filas_con_dudas.length) throw new MockApiError(422, 'itinerario_filas_con_dudas', {
+      filas_con_dudas: filas_con_dudas.map(({ valor: _, ...d }) => d),
+    });
+    if (!items.length) throw new MockApiError(422, 'itinerario_sin_fechas');
+    const anteriores = pedido.modo === 'sumar' ? v.itinerario ?? [] : [];
+    guardarPlan(id, [...anteriores, ...items.map(a => ({ ...a, id: crypto.randomUUID() }))]);
+    b.vista = undefined;
+    b.caso = 'confirmado';
+    b.recibo = { viaje_id: id, importacion_id: imp, modo: pedido.modo, filas_importadas: items.length, items_importados: items.length };
+    return decodeResumen(b.recibo);
+  },
+  async getItinerario(id, signal) {
+    assertViajesHabilitado();
+    signal?.throwIfAborted();
+    const items = structuredClone(viajeDelPlan(id).itinerario ?? []);
+    return decodeItinerario({ items: items.sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora ?? '99').localeCompare(b.hora ?? '99')) });
+  },
+};

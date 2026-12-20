@@ -1,0 +1,102 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { decodeVista, decodePrevio, decodeResumen, decodeItinerario } from './viajesItinerario';
+import { httpRequest } from './http';
+import { saveSession } from './storage';
+import { api } from './index';
+import { aplicarConfigViajes, reiniciarViajesParaTests } from './viajes';
+
+const id = '1c000000-0000-4000-8000-000000000001';
+const viaje = '1c000000-0000-4000-8000-000000000002';
+const columna = { indice: 0, nombre: 'Día', ejemplo: 'Hoy', tipo_propuesto: 'fecha', confianza: 'alta' };
+const rango = { desde: '2027-01-03', hasta: '2027-01-03' };
+const vista = { id, expira_en: '2027-01-01T00:00:00.000Z', columnas: [columna], filas_total: 1,
+  filas_con_dudas: [], rango, nombre_sugerido: 'Plan', sin_fechas: false, sin_encabezados: false, hojas: ['Uno'], hoja: 0 };
+const item = { fecha: rango.desde, hora: '08:40', tipo: 'actividad', titulo: 'Paseo', lugar: null, notas: null, link: null,
+  moneda: 'USD', monto_cents: 0, origen: 'excel', fila_origen: 2 };
+const previo = { items: [item], items_total: 1, filas_con_dudas: [], rango, sin_fechas: false };
+const resumen = { viaje_id: viaje, importacion_id: id, modo: 'sumar', filas_importadas: 1, items_importados: 1 };
+const lista = { items: [{ ...item, id }] };
+
+function exacto(original: object, leer: (v: unknown) => unknown) {
+  expect(leer(original)).toBeDefined();
+  expect(() => leer({ ...original, extra: true })).toThrow(/viajes_response_invalid/);
+  for (const k of Object.keys(original)) {
+    expect(() => leer(Object.fromEntries(Object.entries(original).filter(([a]) => a !== k))), k).toThrow(/viajes_response_invalid/);
+  }
+}
+
+it('exige cada clave y rechaza extras en vistas, columnas, resumen, rangos e ítems', () => {
+  exacto(vista, decodeVista);
+  exacto(columna, c => decodeVista({ ...vista, columnas: [c] }));
+  exacto(previo, decodePrevio);
+  exacto(rango, r => decodePrevio({ ...previo, rango: r }));
+  exacto(item, i => decodePrevio({ ...previo, items: [i] }));
+  exacto(resumen, decodeResumen);
+  exacto(lista, decodeItinerario);
+  exacto(lista.items[0]!, i => decodeItinerario({ items: [i] }));
+  expect(decodePrevio({ ...previo, items: [{ ...item, moneda: null }] }).items[0]?.moneda).toBeNull();
+  for (const cambio of [{ fecha: '2027-02-29' }, { hora: '24:00' }, { monto_cents: 1.5 }, { moneda: null },
+    { link: 'javascript:alert(1)' }, { link: 'https://x@y.example' }, { origen: 'sheets' }]) {
+    expect(() => decodeItinerario({ items: [{ ...item, id, ...cambio }] })).toThrow();
+  }
+});
+
+function sesion() {
+  const values = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => values.get(k) ?? null,
+    setItem: (k: string, v: string) => values.set(k, v), removeItem: (k: string) => values.delete(k) });
+  saveSession({ access_token: 'a', refresh_token: 'r', family_id: 'familia', principal_id: 'prueba',
+    user: { id: 'prueba', payme_id: 'prueba', email: 'plan@example.com', first_name: 'Plan', last_name: 'Prueba' } });
+  aplicarConfigViajes({ features: { viajes: { supported: true, enabled: true } } });
+}
+afterEach(() => { reiniciarViajesParaTests(); vi.unstubAllGlobals(); });
+
+it('seis rutas exactas con no-store, sólo archivo, cancelación y transporte habitual intacto', async () => {
+  sesion();
+  const respuestas = [vista, vista, previo, resumen, lista, null, { ok: true }];
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => {
+    const valor = respuestas.shift();
+    return valor === null ? new Response(null, { status: 204 }) : Response.json(valor);
+  });
+  vi.stubGlobal('fetch', fetcher);
+  const archivo = new File(['a'], 'ejemplo.xlsx');
+  const datos = { mapeo: { 0: 'fecha' as const }, resoluciones: [] };
+  await api.subirPlanilla(archivo, 0);
+  await api.getImportacion(id);
+  await api.previsualizarItinerario(id, { ...datos, moneda: 'MXN' });
+  await api.confirmarItinerario(viaje, id, { ...datos, modo: 'sumar' });
+  await api.getItinerario(viaje);
+  await api.cancelarImportacion(id);
+  const ruta = '/api/viajes/itinerario/importaciones';
+  expect(fetcher.mock.calls.map(([url, init]) => [init.method, new URL(url).pathname + new URL(url).search, init.cache])).toEqual([
+    ['POST', ruta + '?hoja=0', 'no-store'], ['GET', ruta + '/' + id, 'no-store'],
+    ['POST', ruta + '/' + id + '/previsualizar', 'no-store'],
+    ['POST', '/api/viajes/' + viaje + '/itinerario/importaciones/' + id + '/confirmar', 'no-store'],
+    ['GET', '/api/viajes/' + viaje + '/itinerario', 'no-store'], ['DELETE', ruta + '/' + id, 'no-store'],
+  ]);
+  const subida = fetcher.mock.calls[0]![1];
+  expect(subida.headers).toEqual({ Authorization: 'Bearer a' });
+  expect([...(subida.body as FormData).entries()]).toEqual([['archivo', archivo]]);
+  expect(fetcher.mock.calls[2]![1].body).toBe(JSON.stringify({ ...datos, moneda: 'MXN' }));
+  expect(fetcher.mock.calls[3]![1].body).toBe(JSON.stringify({ ...datos, modo: 'sumar' }));
+  await httpRequest('GET', '/account/me');
+  expect(fetcher.mock.calls[6]![1]).toEqual({ method: 'GET', headers: { Authorization: 'Bearer a' }, body: undefined, signal: expect.any(AbortSignal) });
+  const control = new AbortController();
+  const enCurso = api.subirPlanilla(archivo, undefined, control.signal);
+  control.abort();
+  await enCurso.catch(() => undefined);
+  expect(fetcher.mock.calls.at(-1)![1].signal?.aborted).toBe(true);
+});
+
+it.each([401, 429])('no repite el archivo tras %i y conserva la espera legible', async status => {
+  sesion();
+  vi.stubGlobal('navigator', { locks: { request: (_k: string, _opt: unknown, fn: () => unknown) => fn() } });
+  const fetcher = vi.fn(async (url: string) => url.endsWith('/auth/refresh')
+    ? Response.json({ access_token: 'b', refresh_token: 's' })
+    : Response.json({ error: 'itinerario_cupo' }, { status, headers: { 'Retry-After': '61' } }));
+  vi.stubGlobal('fetch', fetcher);
+  await expect(api.subirPlanilla(new File(['a'], 'a.csv'))).rejects.toMatchObject(status === 429 ? { status, retryAfter: '61' } : { status });
+  expect(fetcher.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
+    '/api/viajes/itinerario/importaciones', ...(status === 401 ? ['/api/auth/refresh'] : []),
+  ]);
+});

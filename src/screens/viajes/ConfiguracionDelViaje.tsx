@@ -98,8 +98,9 @@ export function avisoSinSerCreador(cambios: EditarViajePedido, t: T): string {
 }
 
 export function ConfiguracionDelViaje({
-  viaje, nombreDePila, foto, onFotoCambiada, onVolver, onActualizado, onYaSeCerro, onCerrarViaje, onSalirDelViaje,
+  plan, viaje, nombreDePila, foto, onFotoCambiada, onVolver, onActualizado, onYaSeCerro, onCerrarViaje, onSalirDelViaje,
 }: {
+  plan?: React.ReactNode;
   viaje: DetalleViaje;
   nombreDePila?: string;
   /** La URL de la foto del viaje en memoria, o `null`. */
@@ -214,6 +215,7 @@ export function ConfiguracionDelViaje({
 
   return (
     <ConfiguracionVista
+      plan={plan}
       hoy={hoy}
       titulo={titulo}
       viaje={viaje}
@@ -246,6 +248,7 @@ export function ConfiguracionDelViaje({
 }
 
 export interface ConfiguracionVistaProps {
+  readonly plan?: React.ReactNode;
   readonly hoy: string;
   readonly titulo?: RefObject<HTMLHeadingElement>;
   readonly viaje: DetalleViaje;
@@ -360,6 +363,7 @@ export function ConfiguracionVista(p: ConfiguracionVistaProps) {
           </ul>
         </section>
 
+        {p.plan}
         {/* D279 · Mati: «mandar cerrar viaje y salir del viaje a configuración». Al pie, como estaban en la pantalla
             del viaje, con las mismas hojas y reglas (cerrar con su vista previa; salir con D242 y H02). */}
         <div className="vjv-pie-abierto">
