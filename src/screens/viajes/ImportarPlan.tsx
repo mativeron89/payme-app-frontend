@@ -1,20 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
+import { HttpNetworkError } from '../../api/http';
 import { extractApiError } from '../../api/errors';
 import type { DetalleViaje } from '../../api/viajes';
-import { decodeDudas, type Confirmacion, type Duda, type Previo, type Resolucion, type Seleccion, type Tipo, type VistaPlan } from '../../api/viajesItinerario';
+import { decodeDudas, type Confirmacion, type Duda, type PedidoPrevio, type Previo, type Resolucion, type Seleccion, type Tipo, type VistaPlan } from '../../api/viajesItinerario';
 import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/ui';
 import { useIdioma } from '../../i18n/idioma';
 import { apilarCentinela } from '../../utils/centinelaDeAtras';
 import { ColumnasPlan, DudasPlan } from './ColumnasPlan';
-import { corregir } from './dudasPlan';
+import { corregir, omitirColumna } from './dudasPlan';
 import { cantidad, Dias, FilaPlan, TituloPlan } from './Itinerario';
 import type { T } from './viajesView';
 
 type Paso = 'inicio' | 'leyendo' | 'columnas' | 'previa' | 'fallo';
+type Reintento =
+  | { paso: 'previa'; pedido: PedidoPrevio; avanzar: boolean }
+  | { paso: 'confirmar'; viajeId: string; pedido: Confirmacion; nuevo: boolean };
+
 interface Opciones {
+  alTerminarCreacion?: (id: string) => void;
   viaje?: DetalleViaje | null;
   moneda?: string;
   ocupado?: boolean;
@@ -22,11 +28,18 @@ interface Opciones {
   alConfirmar?: () => void;
 }
 
+export function reintentable(err: unknown) {
+  const { status } = extractApiError(err);
+  return err instanceof HttpNetworkError
+    || (err instanceof DOMException && (err.name === 'AbortError' || err.name === 'TimeoutError'))
+    || status === 408 || status === 429 || (status !== null && status >= 500 && status < 600);
+}
+
 export function mensajePlan(err: unknown, t: T) {
   const { status, code } = extractApiError(err);
   if (status === 429) return [t('Muchos intentos seguidos'), t('Prueba de nuevo en unos minutos.')];
   if (status === 408) return [t('La subida tardó demasiado'), t('Prueba otra vez con mejor señal.')];
-  if (status === 404 || status === 410) return [t('Pasaron más de 30 minutos. Vuelve a subir el archivo.')];
+  if (status === 404 || status === 410) return [t('Pasó demasiado tiempo. Sube el archivo otra vez.')];
   if (code === 'itinerario_lleno') return [t('El itinerario llega a 300 actividades. Quita filas de la planilla y vuelve a importarla.')];
   if (status === 413 || code === 'planilla_ilegible' || code === 'planilla_hoja') {
     return [t('No pude leer el archivo'), t('Sube un Excel (.xlsx) o un .csv de hasta 2 MB.')];
@@ -40,7 +53,7 @@ function borrar(id: string) {
 }
 
 // El archivo sólo hace falta para cambiar de hoja. Ningún borrador sale del ciclo de esta pantalla.
-export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar }: Opciones) {
+export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar, alTerminarCreacion }: Opciones) {
   const { t } = useIdioma();
   const toast = useToast();
   const [paso, ir] = useState<Paso>('inicio');
@@ -52,6 +65,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
   const [repetidas, marcar] = useState<number[]>([]);
   const [fallo, setFallo] = useState<string[]>([]);
   const [errorCorreccion, setErrorCorreccion] = useState(false);
+  const [reintento, ofrecer] = useState<Reintento>();
   const [revisando, revisar] = useState(false);
   const [enviando, enviar] = useState(false);
   const confirmando = useRef(false);
@@ -78,6 +92,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
   useEffect(() => descartar, []);
   function salir() {
     descartar();
+    ofrecer(undefined);
     setErrorCorreccion(false);
     ir('inicio');
     abrir(null);
@@ -91,7 +106,13 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
   }
   function volver() {
     if (enviando) return;
+    if (reintento?.paso === 'confirmar' && reintento.nuevo) {
+      salir();
+      alTerminarCreacion?.(reintento.viajeId);
+      return;
+    }
     if (paso === 'previa') {
+      ofrecer(undefined);
       detener();
       setErrorCorreccion(false);
       revisar(false);
@@ -151,6 +172,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
     }
   }
   function cambiar(i: number, tipo: Tipo) {
+    ofrecer(undefined);
     detener();
     revisar(false);
     setVacio(false);
@@ -159,13 +181,17 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
     setPrevio(undefined);
     elegir({ mapeo: { ...seleccion.mapeo, [i]: tipo }, resoluciones: [] });
   }
-  async function previsualizar(s: Seleccion, avanzar: boolean) {
+  function pedirPrevia(s: Seleccion, avanzar: boolean) {
+    return previsualizar(moneda ? { ...s, moneda } : s, avanzar);
+  }
+  async function previsualizar(pedido: PedidoPrevio, avanzar: boolean) {
     if (!vista) return;
+    ofrecer(undefined);
     detener();
     const c = solicitud.current = new AbortController();
     revisar(true);
     try {
-      const p = await api.previsualizarItinerario(vista.id, moneda ? { ...s, moneda } : s, c.signal);
+      const p = await api.previsualizarItinerario(vista.id, pedido, c.signal);
       if (c.signal.aborted) return;
       setDudas(p.filas_con_dudas);
       setPrevio(p);
@@ -175,7 +201,9 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
       else if (p.filas_con_dudas.length || !listo) scroll.current?.scrollTo(0, 0);
     } catch (err) {
       if (c.signal.aborted) return;
-      if (!avanzar && extractApiError(err).status === 400) {
+      if (reintentable(err)) {
+        mostrarReintento(err, { paso: 'previa', pedido, avanzar });
+      } else if (!avanzar && extractApiError(err).status === 400) {
         setErrorCorreccion(true);
         scroll.current?.scrollTo(0, 0);
       } else error(err);
@@ -186,30 +214,50 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
   function resolver(r: Resolucion) {
     const resoluciones = corregir(dudas, seleccion.resoluciones, r);
     if (resoluciones === seleccion.resoluciones) return;
+    aplicar({ ...seleccion, resoluciones });
+  }
+  function aplicar(s: Seleccion) {
     detener();
+    ofrecer(undefined);
     setErrorCorreccion(false);
-    const s = { ...seleccion, resoluciones };
     elegir(s);
     revisar(true);
-    demora.current = window.setTimeout(() => void previsualizar(s, false), 350);
+    demora.current = window.setTimeout(() => void pedirPrevia(s, false), 350);
   }
-  async function confirmar(viajeId: string, modo: Confirmacion['modo'], nuevo = false) {
+  function mostrarReintento(err: unknown, intento: Reintento) {
+    setFallo(extractApiError(err).status === 429 ? mensajePlan(err, t) : [t('No pudimos guardarlo. Prueba de nuevo.')]);
+    ofrecer(intento);
+    scroll.current?.scrollTo(0, 0);
+  }
+  function repetir(intento: Reintento) {
+    if (intento.paso === 'previa') void previsualizar(intento.pedido, intento.avanzar);
+    else void confirmar(intento.viajeId, intento.pedido, intento.nuevo);
+  }
+  async function confirmar(viajeId: string, pedido: Confirmacion, nuevo = false) {
     if (!id.current || confirmando.current) return;
     confirmando.current = true;
+    ofrecer(undefined);
     abrir(null);
     enviar(true);
     const c = solicitud.current = new AbortController();
     try {
-      await api.confirmarItinerario(viajeId, id.current, { ...seleccion, modo }, c.signal);
+      await api.confirmarItinerario(viajeId, id.current, pedido, c.signal);
       if (c.signal.aborted) return;
       id.current = undefined;
       salir();
-      alConfirmar?.();
+      if (nuevo) alTerminarCreacion?.(viajeId);
+      else alConfirmar?.();
     } catch (err) {
       if (c.signal.aborted) return;
-      if (nuevo) {
+      if (reintentable(err)) {
+        ir('previa');
+        mostrarReintento(err, { paso: 'confirmar', viajeId, pedido, nuevo });
+      } else if (nuevo) {
+        const { status } = extractApiError(err);
         salir();
-        toast(t('No pude agregar el itinerario. Vuelve a importarlo desde Configuración.'), { sobreLaBarra: true });
+        toast(status === 404 || status === 410 ? mensajePlan(err, t)[0]!
+          : t('No pude agregar el itinerario. Vuelve a importarlo desde Configuración.'), { sobreLaBarra: true });
+        alTerminarCreacion?.(viajeId);
       } else error(err);
     } finally {
       confirmando.current = false;
@@ -224,11 +272,12 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
     } else if (viaje?.itinerario?.total) {
       foco.current = e.currentTarget;
       abrir('modo');
-    } else if (viaje) void confirmar(viaje.id, 'sumar');
+    } else if (viaje) void confirmar(viaje.id, { ...seleccion, modo: 'sumar' });
   }
   const total = viaje?.itinerario?.total;
   const dias = new Set(previo?.items.map(a => a.fecha)).size;
-  const listo = Object.values(seleccion.mapeo).includes('fecha') && !revisando && !dudas.length && !repetidas.length && !vacio;
+  const listo = Object.values(seleccion.mapeo).includes('fecha')
+    && !reintento && !errorCorreccion && !revisando && !dudas.length && !repetidas.length && !vacio;
   const input = <input hidden ref={entrada} type="file" accept=".xlsx,.csv" onChange={e => {
     const f = e.target.files?.[0];
     e.target.value = '';
@@ -264,11 +313,18 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
         {fallo[1] && <p>{fallo[1]}</p>}{input}
         <button type="button" className="btn btn-ghost" onClick={() => entrada.current?.click()}>{t('Elegir otro archivo')}</button>
       </div>}
+      {reintento && <div role="alert" className="state-error"><strong>{fallo[0]}</strong>
+        {fallo[1] && <p>{fallo[1]}</p>}
+        <button type="button" className="btn btn-ghost" onClick={() => repetir(reintento)}>{t('Reintentar')}</button>
+      </div>}
       {vacio && <div className="state-warn" role="alert">{t('No encontré actividades. Revisa las columnas.')}</div>}
       {previa && <>
         {revisando && <div role="status">{t('Revisando los cambios…')}</div>}
         {errorCorreccion && <div role="alert" className="state-error">{t('No pudimos guardarlo. Prueba de nuevo.')}</div>}
-        <DudasPlan dudas={dudas} resolver={resolver} />
+        <DudasPlan dudas={dudas} resolver={resolver} omitir={columna => {
+          setDudas(dudas.filter(d => d.columna !== columna));
+          aplicar(omitirColumna(seleccion, columna));
+        }} />
       </>}
       {columnas && vista && <>
         <ColumnasPlan vista={vista} mapeo={seleccion.mapeo} repetidas={repetidas} cambiar={cambiar}
@@ -277,15 +333,20 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar 
       {previa && previo && <Dias items={previo.items} />}
     </div>
     <div className="vj-pie">
-      {columnas ? <button className="btn btn-navy" disabled={!listo} onClick={() => void previsualizar(seleccion, true)}>{t('Ver itinerario')}</button>
+      {columnas ? <button className="btn btn-navy" disabled={!listo} onClick={() => void pedirPrevia(seleccion, true)}>{t('Ver itinerario')}</button>
         : previa ? <button className="btn btn-navy" disabled={!listo || !previo || enviando} onClick={agregar}>{t('Agregar al viaje')}</button>
         : <button className="btn btn-ghost" onClick={salir}>{t('Cancelar')}</button>}
     </div>
     {dialogo === 'modo' && viaje && <HojaDeDecision titulo={t('Este viaje ya tiene itinerario')} detalle={t('¿Qué hago con lo que ya está?')}
       cancelar={t('Cancelar')} onCancelar={cerrarHoja}>
-      <button type="button" className="btn btn-navy" onClick={() => void confirmar(viaje.id, 'sumar')}>{t('Sumar lo nuevo')}</button>
-      <button type="button" className="btn btn-ghost btn-texto-peligro" onClick={() => void confirmar(viaje.id, 'reemplazar')}>{t('Reemplazar todo')}</button>
+      <button type="button" className="btn btn-navy" onClick={() => void confirmar(viaje.id, { ...seleccion, modo: 'sumar' })}>{t('Sumar lo nuevo')}</button>
+      <button type="button" className="btn btn-ghost btn-texto-peligro" onClick={() => void confirmar(viaje.id, { ...seleccion, modo: 'reemplazar' })}>{t('Reemplazar todo')}</button>
     </HojaDeDecision>}
   </div> : null;
-  return { entrada: inicio, pantalla, confirmarCreado: (id: string) => confirmar(id, 'sumar', true) };
+  // El viaje ya existe. Al reintentar o salir, nunca se repite el alta.
+  function confirmarCreado(viajeId: string) {
+    if (!id.current) return alTerminarCreacion?.(viajeId);
+    return confirmar(viajeId, { ...seleccion, modo: 'sumar' }, true);
+  }
+  return { entrada: inicio, pantalla, confirmarCreado };
 }

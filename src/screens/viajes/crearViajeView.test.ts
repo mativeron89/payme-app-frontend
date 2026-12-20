@@ -207,3 +207,13 @@ it('el alta envía destino y moneda elegida aunque sean de países distintos', (
   expect(contenidoDelPedido('Viaje', '', '', [], undefined, { destino_pais: 'JP', moneda: 'USD' }))
     .toMatchObject({ destino_pais: 'JP', moneda: 'USD' });
 });
+
+it('conserva cada campo escrito e importa únicamente los vacíos', async () => {
+  const { completarCampo } = await import('./crearViajeView');
+  expect(completarCampo(' Mi nombre ', 'Archivo')).toBe(' Mi nombre ');
+  expect(completarCampo(' ', 'Archivo')).toBe('Archivo');
+  expect(completarCampo('', '2026-10-05')).toBe('2026-10-05');
+  expect(completarCampo('2026-10-01', '2026-10-05')).toBe('2026-10-01');
+  expect(completarCampo('2026-10-01', undefined)).toBe('2026-10-01');
+  expect(completarCampo('', undefined)).toBe('');
+});

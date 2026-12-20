@@ -1,4 +1,4 @@
-import type { Duda, Resolucion } from '../../api/viajesItinerario';
+import type { Duda, Resolucion, Seleccion } from '../../api/viajesItinerario';
 import type { T } from './viajesView';
 
 export function opcionesDeDuda(d: Duda): Resolucion['accion'][] {
@@ -6,10 +6,18 @@ export function opcionesDeDuda(d: Duda): Resolucion['accion'][] {
     case 'fecha_invalida':
     case 'fecha_sin_anio':
     case 'fecha_heredada': return ['usar_fecha', 'dejar_fuera'];
-    case 'hora_o_monto': return ['usar_como'];
+    case 'hora_o_monto': return ['usar_como', 'sin_valor'];
     case 'sin_actividad': return ['dejar_fuera'];
     default: return ['sin_valor', 'dejar_fuera'];
   }
+}
+
+// Omitir una columna cambia el mapeo, nunca es una acción sobre la fila.
+export function omitirColumna(s: Seleccion, columna: number): Seleccion {
+  return {
+    mapeo: { ...s.mapeo, [columna]: 'no_usar' },
+    resoluciones: s.resoluciones.filter(r => r.accion === 'dejar_fuera' || r.columna !== columna),
+  };
 }
 
 export function corregir(dudas: Duda[], anteriores: Resolucion[], r: Resolucion): Resolucion[] {

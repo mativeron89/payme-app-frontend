@@ -74,6 +74,7 @@ it('seis rutas exactas con no-store, sólo archivo, cancelación y transporte ha
     ['POST', '/api/viajes/' + viaje + '/itinerario/importaciones/' + id + '/confirmar', 'no-store'],
     ['GET', '/api/viajes/' + viaje + '/itinerario', 'no-store'], ['DELETE', ruta + '/' + id, 'no-store'],
   ]);
+  for (const [, init] of fetcher.mock.calls) expect(init.redirect).toBe('error');
   const subida = fetcher.mock.calls[0]![1];
   expect(subida.headers).toEqual({ Authorization: 'Bearer a' });
   expect([...(subida.body as FormData).entries()]).toEqual([['archivo', archivo]]);
@@ -132,5 +133,21 @@ it('limita el valor a sesenta caracteres en las dos vistas del titular', () => {
   for (const leer of leerDudas) {
     expect(leer(d)).toEqual([d]);
     expect(() => leer({ ...d, valor: d.valor + 'x' })).toThrow(/viajes_response_invalid/);
+  }
+});
+
+it('acepta fecha heredada de la fila inmediatamente anterior', () => {
+  const d = { fila: 3, columna: 0, motivo: 'fecha_heredada', fila_fecha: 2 };
+  for (const leer of [...leerDudas, (d: object) => decodeDudas([d], true)]) expect(leer(d)).toEqual([d]);
+});
+
+it('el lugar admite 120 puntos de código y rechaza 121 en vista y lectura', () => {
+  const limite = '🌊'.repeat(120);
+  for (const leer of [
+    (lugar: string) => decodePrevio({ ...previo, items: [{ ...item, lugar }] }).items,
+    (lugar: string) => decodeItinerario({ items: [{ ...item, lugar, id }] }),
+  ]) {
+    expect(leer(limite)[0]?.lugar).toBe(limite);
+    expect(() => leer(limite + 'x')).toThrow(/viajes_response_invalid/);
   }
 });

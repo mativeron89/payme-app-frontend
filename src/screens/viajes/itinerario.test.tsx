@@ -15,7 +15,7 @@ const dudas: Duda[] = [{ fila: 2, columna: 1, motivo: 'fecha_invalida' }, { fila
 describe('Itinerario', () => {
   it('ofrece sólo las correcciones de la última vista y de su columna', () => {
     expect(opcionesDeDuda(dudas[0]!)).toEqual(['usar_fecha', 'dejar_fuera']);
-    expect(opcionesDeDuda(dudas[2]!)).toEqual(['usar_como']);
+    expect(opcionesDeDuda(dudas[2]!)).toEqual(['usar_como', 'sin_valor']);
     expect(opcionesDeDuda(dudas[3]!)).toEqual(['sin_valor', 'dejar_fuera']);
     expect(opcionesDeDuda({ fila: 3, columna: 1, motivo: 'sin_actividad' })).toEqual(['dejar_fuera']);
     expect(corregir(dudas, [], { accion: 'usar_fecha', fecha: vuelo.fecha, fila: 9, columna: 1 })).toEqual([]);
@@ -104,4 +104,30 @@ it('distingue la mañana del historial y el día siguiente del viaje en ambos id
   const hoy = new Date(2027, 0, 2, 12);
   expect(resumenProximo([vuelo], hoy, 'en', s => traducir(s, 'en'))).toBe('Tomorrow 8:40 · Vuelo');
   expect(resumenProximo([vuelo], hoy, 'es', t)).toBe('Mañana 08:40 · Vuelo');
+});
+
+it('vacía sólo la celda ambigua sin quitar la fila', () => {
+  const vaciar = { fila: 4, columna: 2, accion: 'sin_valor' } as const;
+  expect(corregir(dudas, [], vaciar)).toEqual([vaciar]);
+  expect(corregir(dudas, [], { fila: 4, accion: 'dejar_fuera' })).toEqual([]);
+});
+
+it('ignorar una columna conserva exclusiones y correcciones de otras columnas', async () => {
+  const { omitirColumna } = await import('./dudasPlan');
+  const fecha = { fila: 4, columna: 0, accion: 'usar_fecha', fecha: '2026-10-05' } as const;
+  const fuera = { fila: 7, accion: 'dejar_fuera' } as const;
+  expect(omitirColumna({ mapeo: { 0: 'fecha', 2: 'notas' }, resoluciones: [
+    fecha, { fila: 5, columna: 2, accion: 'sin_valor' }, fuera, { fila: 6, columna: 2, accion: 'usar_como', tipo: 'hora' },
+  ] }, 2)).toEqual({ mapeo: { 0: 'fecha', 2: 'no_usar' }, resoluciones: [fecha, fuera] });
+});
+
+it('clasifica sólo fallos transitorios tras la subida', async () => {
+  const { reintentable } = await import('./ImportarPlan');
+  const { HttpError, HttpNetworkError } = await import('../../api/http');
+  for (const status of [408, 429, 500, 503, 599]) expect(reintentable(new HttpError(status, null))).toBe(true);
+  for (const status of [400, 401, 403, 404, 409, 410, 422, 499, 600]) expect(reintentable(new HttpError(status, null))).toBe(false);
+  expect(reintentable(new HttpNetworkError(null))).toBe(true);
+  expect(reintentable(new DOMException('', 'AbortError'))).toBe(true);
+  expect(reintentable(new DOMException('', 'TimeoutError'))).toBe(true);
+  expect(reintentable(new Error('respuesta inválida'))).toBe(false);
 });

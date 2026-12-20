@@ -13,7 +13,7 @@ const paseo: Actividad = { fecha: '2026-10-05', hora: null, tipo: 'actividad', t
 describe('Recorrido del día', () => {
   it('codifica tildes, espacios, signos y barras en los valores sin agregar parámetros', () => {
     expect(rutas('Café & sol | #1', 'A+B', 'Río')).toEqual([
-      base + '&origin=Caf%C3%A9%20%26%20sol%20%7C%20%231&destination=R%C3%ADo&waypoints=A%2BB',
+      base + '&origin=Caf%C3%A9%20%26%20sol%20%20%20%231&destination=R%C3%ADo&waypoints=A%2BB',
     ]);
   });
   it('respeta el orden, incluso al volver a un lugar anterior', () => {
@@ -59,4 +59,21 @@ describe('Recorrido del día', () => {
     expect(rutas(uno, dos)).toEqual([base + '&destination=' + encodeURIComponent(uno), base + '&destination=' + encodeURIComponent(dos)]);
     expect(rutas('A', uno, dos, 'B')).toEqual([base + '&origin=A&destination=' + encodeURIComponent(uno), base + '&origin=' + encodeURIComponent(dos) + '&destination=B']);
   });
+});
+
+it('reserva el separador para paradas distintas en origen, destino e intermedias', () => {
+  expect(rutas('Inicio', 'Bar | Grill', 'Fin')).toEqual([
+    base + '&origin=Inicio&destination=Fin&waypoints=Bar%20%20%20Grill',
+  ]);
+  for (const signo of ['|', '||', '|&|', '#|%', '海|🍽️']) {
+    const lugares = ['A', 'B', 'C', 'D', 'E', 'F'].map(x => x + signo + x);
+    const [primero, segundo] = rutas(...lugares).map(url => new URL(url).searchParams);
+    const paradas = [primero!.get('origin'), ...primero!.get('waypoints')!.split('|'), primero!.get('destination'), segundo!.get('destination')];
+    expect(paradas).toEqual(lugares.map(x => x.replaceAll('|', ' ')));
+    expect(segundo!.get('origin')).toBe(primero!.get('destination'));
+  }
+});
+
+it('un sustituto aislado no impide codificar el recorrido', () => {
+  expect(rutas('A\ud800B')).toEqual([base + '&destination=A%EF%BF%BDB']);
 });

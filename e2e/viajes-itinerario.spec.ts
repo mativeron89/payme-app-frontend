@@ -46,7 +46,11 @@ async function limpio(p: Page, info: TestInfo, etapa: string) {
     return { claves: s.length, coincidencias: Object.entries(s).filter(([k, v]) => patron.test(k) || patron.test(v)).length };
   }));
   expect(datos.map(x => x.coincidencias), etapa).toEqual([0, 0]);
-  writeFileSync(info.outputPath('storage-' + etapa + '.json'), JSON.stringify(datos));
+  const cantidades = await p.evaluate(async () => ({
+    bases: (await indexedDB.databases()).length, caches: (await caches.keys()).length,
+  }));
+  expect(cantidades, etapa).toEqual({ bases: 0, caches: 0 });
+  writeFileSync(info.outputPath('storage-' + etapa + '.json'), JSON.stringify({ datos, cantidades }));
 }
 async function subir(p: Page, nombre: string, abierta = false) {
   if (!abierta) await fila(p).click();
@@ -263,7 +267,8 @@ test('Columnas repetidas, vencimiento 410 y nueva duda 422 al confirmar', async 
   await subir(p, 'vencida.xlsx');
   await expect(columnas(p).first()).toHaveValue('fecha');
   await pie(p).click();
-  await expect(p.locator('.state-error')).toContainText('Pasaron más de 30 minutos. Vuelve a subir el archivo.');
+  await expect(p.locator('.state-error strong')).toHaveText('Pasó demasiado tiempo. Sube el archivo otra vez.');
+  await expect(p.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
   await pie(p).click();
   await subir(p, 'revisar.xlsx');
   await expect(columnas(p).first()).toHaveValue('fecha');
@@ -406,7 +411,8 @@ test('Un 422 con valor se rechaza sin mostrar la celda', async ({ page: p }, inf
     const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
     api.confirmarItinerario = async () => {
       throw new MockApiError(422, 'itinerario_filas_con_dudas', {
-        filas_con_dudas: [{ fila: 3, columna: 0, motivo: 'fecha_invalida', valor: 'celda-sintetica-77' }],
+        filas_con_dudas: [{ fila: 3, columna: 0, motivo: 'fecha_invalida', valor: 'celda-sintetica-77' },
+          { fila: 4, columna: 1, motivo: 'lugar_invalido', valor: 'celda-sintetica-77' }],
       });
     };
   });
@@ -468,4 +474,299 @@ test('Fecha en corrección filtra años parciales y conserva la vista ante un 40
   await expect(p.locator('.iti-scroll')).toContainText('17:30');
   expect((await conteo(p)).subidas).toBe(1);
   await limpio(p, info, 'correccion');
+});
+
+for (const [nombre, desde, hasta] of [
+  ['Mi plan', '', ''], ['', '2026-09-02', '2026-11-09'], [' ', '', ''], [' Costa ', '2026-09-02', ''],
+] as const) {
+  test('Completa sólo campos vacíos ' + JSON.stringify([nombre, desde, hasta]), async ({ page: p }) => {
+    await iniciar(p);
+    await ir(p, '/viaje-nuevo');
+    await p.locator('#vjc-nombre').fill(nombre);
+    await p.locator('#vjc-del').fill(desde);
+    await p.locator('#vjc-al').fill(hasta);
+    await subir(p, 'plan.xlsx');
+    await expect(columnas(p).first()).toHaveValue('fecha');
+    await pie(p).click();
+    await agregar(p).click();
+    await expect(p.locator('#vjc-nombre')).toHaveValue(nombre.trim() ? nombre : 'Cancún 2026');
+    await expect(p.locator('#vjc-del')).toHaveValue(desde || '2026-10-05');
+    await expect(p.locator('#vjc-al')).toHaveValue(hasta || '2026-10-07');
+  });
+}
+
+type PasoPlan = 'previa' | 'confirmar';
+type FallaPlan = number | 'red' | 'tiempo';
+type RegistroPlan = { previas: string[]; confirmaciones: string[]; altas: number };
+type ConPedidos = Window & { pedidos: RegistroPlan };
+const pedidos = (p: Page) => p.evaluate(() => (window as unknown as ConPedidos).pedidos);
+const retry = (p: Page) => p.getByRole('button', { name: /^(Reintentar|Retry)$/ });
+async function simular(p: Page, paso: PasoPlan, falla: FallaPlan, intento = 1) {
+  await p.evaluate(async ({ paso, falla, intento }) => {
+    const ruta = '/src/api/index.ts';
+    const mock = '/src/api/mock/mockApi.ts';
+    const http = '/src/api/http.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+    const { HttpNetworkError } = await import(/* @vite-ignore */ http) as typeof import('../src/api/http');
+    const r: RegistroPlan = { previas: [], confirmaciones: [], altas: 0 };
+    (window as unknown as ConPedidos).pedidos = r;
+    const { crearViaje, previsualizarItinerario, confirmarItinerario } = api;
+    function fallar(): never {
+      if (falla === 'red') throw new HttpNetworkError(new TypeError());
+      if (falla === 'tiempo') throw new DOMException('', 'AbortError');
+      throw new MockApiError(falla, 'prueba');
+    }
+    api.crearViaje = (...args) => { r.altas++; return crearViaje(...args); };
+    api.previsualizarItinerario = async (...args) => {
+      r.previas.push(JSON.stringify(args.slice(0, 2)));
+      if (paso === 'previa' && r.previas.length === intento) fallar();
+      return previsualizarItinerario(...args);
+    };
+    api.confirmarItinerario = async (...args) => {
+      r.confirmaciones.push(JSON.stringify(args.slice(0, 3)));
+      if (paso === 'confirmar' && r.confirmaciones.length === intento) {
+        // La confirmación pudo completarse antes de perder la respuesta.
+        if (falla === 'red') await confirmarItinerario(...args);
+        fallar();
+      }
+      return confirmarItinerario(...args);
+    };
+  }, { paso, falla, intento });
+}
+
+for (const falla of [400, 403, 404, 408, 410, 422, 429, 503, 'tiempo', 'red'] as const) {
+  test('Vista tras fallo ' + falla, async ({ page: p }) => {
+    await iniciar(p);
+    await ir(p, '/viaje-nuevo');
+    await simular(p, 'previa', falla);
+    await subir(p, 'plan.xlsx');
+    await columnas(p).last().selectOption('notas');
+    await pie(p).click();
+    await expect(p.getByRole('alert')).toBeVisible();
+    if (typeof falla === 'number' && [400, 403, 404, 410, 422].includes(falla)) {
+      await expect(retry(p)).toHaveCount(0);
+      if (falla === 404 || falla === 410) {
+        await expect(p.getByRole('alert').locator('strong')).toHaveText('Pasó demasiado tiempo. Sube el archivo otra vez.');
+        await expect(p.getByText('Elegir otro archivo')).toBeVisible();
+      }
+    } else {
+      await expect(retry(p)).toBeVisible();
+      await expect(columnas(p).last()).toHaveValue('notas');
+      await retry(p).click();
+      await expect(agregar(p)).toBeEnabled();
+      const { previas } = await pedidos(p);
+      expect(previas).toEqual([previas[0], previas[0]]);
+      await expect(retry(p)).toHaveCount(0);
+    }
+    expect((await conteo(p)).subidas).toBe(1);
+  });
+}
+
+test('Crear reintenta sólo la confirmación perdida', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, '/viaje-nuevo');
+  await simular(p, 'confirmar', 'red');
+  await subir(p, 'plan.xlsx');
+  await expect(columnas(p).first()).toHaveValue('fecha');
+  await pie(p).click();
+  await agregar(p).click();
+  await p.locator('.vjc-buscar-input').fill('sof');
+  await p.locator('.vjc-agregar').first().click();
+  await p.locator('.vjc .vj-pie .btn-navy').click();
+  await expect(retry(p)).toBeVisible();
+  await expect(p.locator('.iti-dia')).toHaveCount(3);
+  await retry(p).click();
+  await expect(p).toHaveURL(/\/viaje\/[^/]+$/);
+  await fila(p).click();
+  await expect(p.locator('.iti-item')).toHaveCount(4);
+  const { altas, confirmaciones } = await pedidos(p);
+  expect(altas).toBe(1);
+  expect(confirmaciones).toEqual([confirmaciones[0], confirmaciones[0]]);
+  expect((await conteo(p)).subidas).toBe(1);
+});
+
+for (const [idioma, width, height] of [['es', 320, 568], ['es', 390, 844], ['en', 320, 568], ['en', 390, 844]] as const) {
+  test('Importación y correcciones ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    const en = idioma === 'en';
+    await p.setViewportSize({ width, height });
+    await iniciar(p, en);
+    await ir(p, '/viaje-nuevo');
+    await p.locator('#vjc-nombre').fill('Costa de prueba');
+    await simular(p, 'previa', 'red', 3);
+    await subir(p, 'dudas.xlsx');
+    await columnas(p).last().selectOption('notas');
+    await pie(p).click();
+    await p.locator('.iti-duda input').fill('2026-10-05');
+    const duda = p.locator('.iti-duda');
+    await expect(duda).toHaveCount(1);
+    await expect(duda.getByRole('button')).toHaveText(en ? ['It’s a time', 'It’s an amount', 'Leave empty', "Don't use"]
+      : ['Es hora', 'Es monto', 'Dejar vacío', 'No usar']);
+    await expect(duda).toContainText(en ? "This column won't be used anywhere in the plan." : 'No se usa esta columna en todo el plan.');
+    await duda.evaluate(e => e.scrollIntoView({ block: 'center' }));
+    await medir(p, info, 'duda');
+    await duda.getByRole('button').nth(2).click();
+    await expect(retry(p)).toBeVisible();
+    await expect(p.locator('.iti-dia').first()).toContainText('Ejemplo de referencia');
+    await medir(p, info, 'reintento');
+    await retry(p).click();
+    await expect(agregar(p)).toBeEnabled();
+    await expect(duda).toHaveCount(0);
+    const { previas } = await pedidos(p);
+    expect(previas).toHaveLength(4);
+    expect(previas[3]).toBe(previas[2]);
+    expect(JSON.parse(previas[3]!)[1]).toMatchObject({ mapeo: { 6: 'notas', 7: 'notas' }, resoluciones: [
+      { fila: 3, columna: 0, accion: 'usar_fecha', fecha: '2026-10-05' }, { fila: 4, columna: 6, accion: 'sin_valor' },
+    ] });
+    expect((await conteo(p)).subidas).toBe(1);
+    await agregar(p).click();
+    await expect(p.locator('#vjc-nombre')).toHaveValue('Costa de prueba');
+    await medir(p, info, 'crear');
+    await limpio(p, info, 'reintento');
+    await ir(p, viaje);
+    await configurar(p);
+    await simular(p, 'confirmar', 503);
+    await subir(p, 'plan.xlsx');
+    await columnas(p).last().selectOption('notas');
+    await pie(p).click();
+    await agregar(p).click();
+    await expect(retry(p)).toBeVisible();
+    await expect(p.locator('.iti-dia').first()).toContainText('Ejemplo de referencia');
+    await medir(p, info, 'confirmacion');
+    await retry(p).click();
+    await expect(fila(p)).toContainText('8:40');
+    const { confirmaciones } = await pedidos(p);
+    expect(confirmaciones).toEqual([confirmaciones[0], confirmaciones[0]]);
+    expect((await conteo(p)).subidas).toBe(2);
+    await configurar(p);
+    await simular(p, 'confirmar', 410);
+    await subir(p, 'plan.xlsx');
+    await expect(columnas(p).first()).toHaveValue('fecha');
+    await pie(p).click();
+    await agregar(p).click();
+    await p.getByRole('dialog').locator('.btn-navy').click();
+    await expect(p.locator('.state-error strong')).toHaveText(en ? 'Too much time has passed. Upload the file again.'
+      : 'Pasó demasiado tiempo. Sube el archivo otra vez.');
+    await expect(retry(p)).toHaveCount(0);
+    await medir(p, info, 'vencida');
+  });
+}
+
+test('No usar descarta toda la columna y conserva las demás correcciones', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, viaje);
+  await configurar(p);
+  await simular(p, 'confirmar', 429);
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const previa = api.previsualizarItinerario;
+    api.previsualizarItinerario = async (...args) => {
+      const v = await previa(...args);
+      if (args[1].mapeo[6] !== 'no_usar') {
+        v.filas_con_dudas.push({ fila: 5, columna: 6, motivo: 'hora_o_monto', valor: '16.30' });
+      }
+      return v;
+    };
+  });
+  await subir(p, 'dudas.xlsx');
+  await columnas(p).last().selectOption('notas');
+  await pie(p).click();
+  await p.locator('.iti-duda input').fill('2026-10-05');
+  await expect(p.locator('.iti-duda')).toHaveCount(2);
+  await p.getByRole('group', { name: 'Fila 4' }).getByText('No usar').click();
+  await expect(agregar(p)).toBeEnabled();
+  await expect(p.locator('.iti-duda')).toHaveCount(0);
+  await expect(p.locator('.iti-item')).toHaveCount(4);
+  await agregar(p).click();
+  await expect(retry(p)).toBeVisible();
+  await retry(p).click();
+  await expect(fila(p)).toContainText('08:40');
+  const { previas, confirmaciones } = await pedidos(p);
+  const seleccion = { mapeo: { 6: 'no_usar', 7: 'notas' }, resoluciones: [
+    { fila: 3, columna: 0, accion: 'usar_fecha', fecha: '2026-10-05' },
+  ] };
+  expect(JSON.parse(previas.at(-1)!)[1]).toMatchObject({ ...seleccion, moneda: 'MXN' });
+  expect(confirmaciones).toEqual([confirmaciones[0], confirmaciones[0]]);
+  expect(JSON.parse(confirmaciones[0]!)[2]).toMatchObject({ ...seleccion, modo: 'sumar' });
+  expect((await conteo(p)).subidas).toBe(1);
+});
+
+for (const salir of [false, true]) {
+  test('Limpia el 400 al ' + (salir ? 'salir' : 'volver') + ' y reentrar', async ({ page: p }) => {
+    await iniciar(p);
+    await ir(p, '/viaje-nuevo');
+    await simular(p, 'previa', 400, 2);
+    await subir(p, 'dudas.xlsx');
+    await expect(columnas(p).first()).toHaveValue('fecha');
+    await pie(p).click();
+    await p.locator('.iti-duda input').fill('2026-10-06');
+    await expect(p.locator('.iti-scroll .state-error')).toHaveText('No pudimos guardarlo. Prueba de nuevo.');
+    await expect(retry(p)).toHaveCount(0);
+    await atras(p);
+    await titulo(p, 'Esto encontré');
+    if (salir) {
+      await atras(p);
+      await expect(fila(p)).toBeVisible();
+      expect((await conteo(p)).canceladas).toBe(1);
+      await subir(p, 'plan.xlsx');
+      await expect(columnas(p).first()).toHaveValue('fecha');
+    }
+    await pie(p).click();
+    await titulo(p, 'Tu itinerario');
+    await expect(p.locator('.iti-scroll .state-error')).toHaveCount(0);
+    await expect(p.locator('.iti-dia').first()).toContainText('Vuelo MEX–CUN');
+  });
+}
+
+test('Salir directamente tras el 400 también limpia el aviso sin pasar por Volver', async ({ page: p }) => {
+  // En la navegación habitual Volver limpia primero. Aislamos la segunda defensa
+  // en el módulo servido por Vite, sin exponer controles de prueba en la app.
+  await p.route('**/src/screens/viajes/ImportarPlan.tsx*', async route => {
+    const response = await route.fetch();
+    const js = await response.text();
+    const firma = 'function salir() {';
+    expect(js.split(firma)).toHaveLength(2);
+    await route.fulfill({ response, body: js.replace(firma, 'window.salirDelPlan = salir; ' + firma) });
+  });
+  await iniciar(p);
+  await ir(p, '/viaje-nuevo');
+  await simular(p, 'previa', 400, 2);
+  await subir(p, 'dudas.xlsx');
+  await expect(columnas(p).first()).toHaveValue('fecha');
+  await pie(p).click();
+  await p.locator('.iti-duda input').fill('2026-10-06');
+  await expect(p.locator('.iti-scroll .state-error')).toHaveText('No pudimos guardarlo. Prueba de nuevo.');
+  await p.evaluate(() => (window as unknown as { salirDelPlan: () => void }).salirDelPlan());
+  await expect(fila(p)).toBeVisible();
+  expect((await conteo(p)).canceladas).toBe(1);
+  await subir(p, 'plan.xlsx');
+  await expect(columnas(p).first()).toHaveValue('fecha');
+  await pie(p).click();
+  await titulo(p, 'Tu itinerario');
+  await expect(p.locator('.iti-scroll .state-error')).toHaveCount(0);
+});
+
+test('Reintentar conserva el modo reemplazar sin duplicar actividades', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, viaje);
+  for (const reemplazar of [false, true]) {
+    await configurar(p);
+    if (reemplazar) await simular(p, 'confirmar', 'tiempo');
+    await subir(p, 'plan.xlsx');
+    await expect(columnas(p).first()).toHaveValue('fecha');
+    await pie(p).click();
+    await agregar(p).click();
+    if (reemplazar) {
+      await p.getByRole('dialog').getByText('Reemplazar todo').click();
+      await retry(p).click();
+      const { confirmaciones } = await pedidos(p);
+      expect(confirmaciones).toEqual([confirmaciones[0], confirmaciones[0]]);
+      expect(JSON.parse(confirmaciones[0]!)[2].modo).toBe('reemplazar');
+    }
+    await expect(fila(p)).toContainText('08:40');
+  }
+  expect((await conteo(p)).subidas).toBe(2);
+  await fila(p).click();
+  await expect(p.locator('.iti-item')).toHaveCount(4);
 });

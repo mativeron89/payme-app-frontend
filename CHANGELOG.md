@@ -1,3 +1,9 @@
+## 0.314.0 · 2026-12-20
+
+Al importar tu plan en Crear viaje, se conservan el nombre y las fechas que ya escribiste. Si un dato puede ser hora o monto, también puedes dejar la celda vacía o excluir toda la columna.
+
+Si se interrumpe la vista previa o la confirmación, puedes reintentar sin subir el archivo otra vez. Corregimos los recorridos con lugares que incluyen una barra vertical.
+
 ## 0.313.1 · 2026-12-20
 
 En el itinerario de tu viaje puedes abrir en Google Maps el recorrido de cada día que tenga lugares. Si hacen falta varios tramos, los verás numerados en el orden de las actividades.

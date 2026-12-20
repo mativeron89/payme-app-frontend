@@ -11,6 +11,7 @@ import { primerNombre } from '../../utils/identity';
 import { CampoDeBusqueda, FilaPersona, ResultadosDeBusqueda, useBuscadorDeMiembros } from './BuscadorDeMiembros';
 import { CampoHoraDeCierre } from './CampoHoraDeCierre';
 import {
+  completarCampo,
   contenidoDelPedido,
   fechasInvertidas,
   filaDe,
@@ -64,11 +65,12 @@ export function CrearViajeScreen() {
 
   const plan = useImportarPlan({
     ocupado: enviando, moneda: destino.destino_pais ? destino.moneda : undefined,
+    alTerminarCreacion: id => navigate('viaje', id),
     preparar: (vista, previo) => {
       cambio();
-      setNombre(vista.nombre_sugerido);
-      setDesde(previo.rango?.desde ?? '');
-      setHasta(previo.rango?.hasta ?? '');
+      setNombre(actual => completarCampo(actual, vista.nombre_sugerido));
+      setDesde(actual => completarCampo(actual, previo.rango?.desde));
+      setHasta(actual => completarCampo(actual, previo.rango?.hasta));
     },
   });
 
@@ -101,7 +103,6 @@ export function CrearViajeScreen() {
       // D265 · un viaje abierto más: Inicio no muestra lo guardado sin él.
       olvidarLoDeViajes();
       await plan.confirmarCreado(viaje.id);
-      navigate('viaje', viaje.id);
     } catch (err) {
       // Defensivo: si el dueño dice que esta llave ya es de otro pedido, la próxima es nueva.
       if (extractApiError(err).code === 'idempotency_key_conflict') llave.current = null;

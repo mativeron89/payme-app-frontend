@@ -15,6 +15,10 @@ import { iniciales, type T } from './viajesView';
  * fuentes. Nunca el correo: ni `Friend` ni `ResultadoArroba` lo traen.
  */
 
+export function completarCampo(actual: string, sugerido?: string): string {
+  return actual.trim() ? actual : sugerido ?? '';
+}
+
 /** Yo + 19: el dueño admite `miembros` de 1 a 19 (`limites.miembros` = 20). */
 export const MAX_AGREGADOS = MAX_MIEMBROS_VIAJE - 1;
 

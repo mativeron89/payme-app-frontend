@@ -14,7 +14,7 @@ function enlace(paradas: string[]) {
 export function recorridosDelDia(actividades: readonly Pick<Actividad, 'lugar'>[]): string[] {
   const paradas: string[] = [];
   for (const actividad of actividades) {
-    const lugar = actividad.lugar?.trim();
+    const lugar = actividad.lugar?.replaceAll('|', ' ').trim();
     if (!lugar) continue;
     // Un sustituto UTF-16 aislado no debe impedir que se vea el día entero.
     const valor = encodeURIComponent(lugar.replace(/\p{Surrogate}/gu, '\uFFFD'));

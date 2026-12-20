@@ -49,7 +49,9 @@ export function ColumnasPlan({ vista, mapeo, repetidas, cambiar, hoja }: {
 
 const tipos = ['hora', 'monto'] as const;
 
-export function DudasPlan({ dudas, resolver }: { dudas: Duda[]; resolver: (r: Resolucion) => void }) {
+export function DudasPlan({
+  dudas, resolver, omitir,
+}: { dudas: Duda[]; resolver: (r: Resolucion) => void; omitir: (columna: number) => void }) {
   const { t } = useIdioma();
   const n = new Set(dudas.map(d => d.fila)).size;
   if (!n) return null;
@@ -79,9 +81,12 @@ export function DudasPlan({ dudas, resolver }: { dudas: Duda[]; resolver: (r: Re
               </button>)}</>}
             {opciones.includes('sin_valor') && <button type="button" className="btn btn-ghost"
               onClick={() => resolver({ fila, columna, accion: 'sin_valor' })}>{t('Dejar vacío')}</button>}
+            {d.motivo === 'hora_o_monto' && <button type="button" className="btn btn-ghost"
+              aria-describedby={`omitir-${fila}-${columna}`} onClick={() => omitir(columna)}>{t('No usar')}</button>}
             {opciones.includes('dejar_fuera') && <button type="button" className="btn btn-ghost"
               onClick={() => resolver({ fila, accion: 'dejar_fuera' })}>{t('No usar')}</button>}
           </div>
+          {d.motivo === 'hora_o_monto' && <p id={`omitir-${fila}-${columna}`}>{t('No se usa esta columna en todo el plan.')}</p>}
         </div>;
       })}
     </section>
