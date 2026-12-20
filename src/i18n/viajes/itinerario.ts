@@ -20,6 +20,8 @@ export const EN_ITINERARIO: Record<string, string> = {
   'Ver itinerario': 'See itinerary',
   'Tu itinerario': 'Your itinerary',
   'Itinerario': 'Itinerary',
+  'Ver en Google Maps': 'Open in Google Maps',
+  'Ver en Google Maps · {0} de {1}': 'Open in Google Maps · {0} of {1}',
   'Agregar al viaje': 'Add to trip',
   '1 actividad': '1 activity',
   '{0} actividades': '{0} activities',

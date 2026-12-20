@@ -15,6 +15,14 @@
 .iti-hora { flex: 0 0 54px; font-variant-numeric: tabular-nums; }
 .iti-item > svg { color: var(--link); flex: none; }
 .iti-link { display: flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--link); }
+.iti-dia .iti-mapa {
+  min-height: 44px;
+  margin-top: var(--sp-2);
+  padding: 12px var(--sp-2);
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+}
 .iti-dia .vjv-chip { margin-left: var(--sp-2); }
 .iti-resumen { display: flex; align-items: center; gap: var(--sp-3); overflow-wrap: anywhere; }
 .iti-resumen .btn { width: auto; min-height: 44px; margin-left: auto; }

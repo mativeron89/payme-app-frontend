@@ -11,6 +11,7 @@ import { useIdioma, type Idioma } from '../../i18n/idioma';
 import { formatMoneda } from '../../utils/format';
 import { apilarCentinela } from '../../utils/centinelaDeAtras';
 import { fechaCortaViaje, type T } from './viajesView';
+import { recorridosDelDia } from './recorrido';
 import './itinerario.css';
 
 function fechaLocal(d: Date) {
@@ -97,6 +98,7 @@ export function Dias({ items, lectura = false }: { items: Actividad[]; lectura?:
   }
   return <>{[...grupos.keys()].sort().map(fecha => {
     const grupo = grupos.get(fecha)!;
+    const tramos = lectura ? recorridosDelDia(grupo) : [];
     const lugar = grupo.find(a => a.lugar)?.lugar;
     const titulo = dia(fecha, idioma) + (lugar ? ' · ' + lugar : '');
     return <section className="vj-card iti-dia" key={fecha} aria-label={titulo}>
@@ -115,6 +117,9 @@ export function Dias({ items, lectura = false }: { items: Actividad[]; lectura?:
           </div>
         </div>
       </div>)}
+      {tramos.map((href, i) => <a className="btn btn-ghost iti-mapa" key={i} href={href} target="_blank" rel="noopener noreferrer">
+        {tramos.length === 1 ? t('Ver en Google Maps') : t('Ver en Google Maps · {0} de {1}', i + 1, tramos.length)}
+      </a>)}
     </section>;
   })}</>;
 }

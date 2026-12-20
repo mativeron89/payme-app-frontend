@@ -159,6 +159,7 @@ describe('gate IFPE de release', () => {
     },
     { host: 'localhost', porque: 'default de desarrollo de la API y de Stripe; no es destino de producción' },
     { host: 'wa.me', porque: 'DESTINO DE NAVEGACIÓN al compartir el link, no un recurso que se cargue solo' },
+    { host: 'www.google.com', porque: 'DESTINO DE NAVEGACIÓN al tocar «Ver en Google Maps» del itinerario (D1190), no un recurso que se cargue solo' },
     {
       host: 'www.facebook.com',
       porque: 'DESTINO DE NAVEGACIÓN del diálogo OAuth iniciado por el usuario; no es una carga automática',
@@ -214,6 +215,9 @@ describe('gate IFPE de release', () => {
     // Sin esto, una guarda que rechazara absolutamente todo dejaría el mutante
     // en rojo igual, y nadie notaría que rompió el compartir por WhatsApp.
     expect(noPermitidos('https://wa.me/?text=hola')).toEqual([]);
+    expect(noPermitidos('https://www.google.com/maps/dir/?api=1&destination=x')).toEqual([]);
+    expect(noPermitidos('https://maps.googleapis.com/x')).toEqual(['maps.googleapis.com']);
+    expect(noPermitidos('https://www.google.com.ejemplo.com/maps')).toEqual(['www.google.com.ejemplo.com']);
     expect(noPermitidos('http://localhost:3000/api')).toEqual([]);
     expect(noPermitidos('https://accounts.google.com/gsi/client')).toEqual([]);
     expect(noPermitidos('https://www.facebook.com/v20.0/dialog/oauth')).toEqual([]);

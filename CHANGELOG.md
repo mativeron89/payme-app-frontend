@@ -1,3 +1,7 @@
+## 0.313.1 · 2026-12-20
+
+En el itinerario de tu viaje puedes abrir en Google Maps el recorrido de cada día que tenga lugares. Si hacen falta varios tramos, los verás numerados en el orden de las actividades.
+
 ## 0.313.0 · 2026-12-20
 
 Al crear un viaje o desde Configuración, puedes subir un Excel o CSV, revisar las columnas y corregir las filas con dudas. Antes de agregar el plan verás el itinerario día por día. Los integrantes del viaje pueden consultarlo. Los montos del plan son informativos y no cambian el balance.

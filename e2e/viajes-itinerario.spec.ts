@@ -337,3 +337,55 @@ test('Permisos y lectura en abierto, esperando pagos en ambas vistas y cerrado',
     await atras(p);
   }
 });
+
+for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en', 390, 844]] as const) {
+  test('Recorridos del día ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    const en = idioma === 'en';
+    const externos: string[] = [];
+    await p.context().route(/^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])/, route => {
+      externos.push(new URL(route.request().url()).hostname);
+      return route.abort();
+    });
+    await p.setViewportSize({ width, height });
+    await iniciar(p, en);
+    await p.evaluate(async () => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const original = api.getViaje;
+      const sitios = ['Café & Sol', null, 'Parque Central', 'Museo', 'Museo', 'Mercado', 'Palacio', 'Teatro', 'Plaza', 'Río'];
+      api.getViaje = async id => ({ ...await original(id), itinerario: { total: sitios.length } });
+      api.getItinerario = async () => sitios.map((lugar, i) => ({
+        id: crypto.randomUUID(), tipo: 'actividad', fecha: i === 0 ? '2026-10-05' : i === 1 ? '2026-10-06' : '2026-10-07',
+        hora: String(8 + i).padStart(2, '0') + ':00', titulo: ['Desayuno', 'Día libre', 'Paseo', 'Exposición',
+          'Visita guiada', 'Almuerzo', 'Jardines', 'Función', 'Merienda', 'Atardecer'][i]!,
+        lugar, notas: null, link: null, monto_cents: null, moneda: null, origen: 'excel', fila_origen: i + 2,
+      }));
+    });
+    await ir(p, viaje);
+    await expect(fila(p)).toContainText('Desayuno');
+    await fila(p).click();
+    const dias = p.locator('.iti-dia');
+    await expect(dias).toHaveCount(3);
+    const simple = dias.nth(0).getByRole('link');
+    const base = 'https://www.google.com/maps/dir/?api=1';
+    await expect(simple).toHaveText(en ? 'Open in Google Maps' : 'Ver en Google Maps');
+    await expect(simple).toHaveAttribute('href', base + '&destination=Caf%C3%A9%20%26%20Sol');
+    await expect(dias.nth(1).locator('a,button')).toHaveCount(0);
+    const tramos = dias.nth(2).getByRole('link');
+    await expect(tramos).toHaveText(en ? ['Open in Google Maps · 1 of 2', 'Open in Google Maps · 2 of 2']
+      : ['Ver en Google Maps · 1 de 2', 'Ver en Google Maps · 2 de 2']);
+    await expect(tramos.first()).toHaveAttribute('href', base + '&origin=Parque%20Central&destination=Teatro&waypoints=Museo%7CMercado%7CPalacio');
+    await expect(tramos.last()).toHaveAttribute('href', base + '&origin=Teatro&destination=R%C3%ADo&waypoints=Plaza');
+    for (const enlace of [simple, tramos.first(), tramos.last()]) {
+      await expect(enlace).toHaveAttribute('target', '_blank');
+      await expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+    await medir(p, info, 'mapa');
+    await p.locator('.iti-scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    for (const enlace of await tramos.all()) await expect(enlace).toBeInViewport({ ratio: 1 });
+    expect(await tramos.last().evaluate(a => a.getBoundingClientRect().bottom
+      <= document.querySelector('.appbar-fab')!.getBoundingClientRect().top + 1)).toBe(true);
+    await medir(p, info, 'tramos');
+    expect(externos).toEqual([]);
+  });
+}
