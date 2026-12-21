@@ -17,12 +17,12 @@ const manual = { fecha: '2026-10-05', titulo: 'Parque', tipo: 'actividad', notas
 const item = { ...manual, id, hora: null, link: null, monto_cents: null, moneda: null, origen: 'manual', fila_origen: null };
 
 afterEach(() => { reiniciarViajesParaTests(); vi.unstubAllGlobals(); });
-function sesion(adulto: unknown) {
+function sesion() {
   const values = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: (k: string) => values.get(k) ?? null,
     setItem: (k: string, v: string) => values.set(k, v), removeItem: (k: string) => values.delete(k) });
   saveSession({ access_token: 'a', refresh_token: 'r', family_id: 'familia', principal_id: 'prueba',
-    user: { id: 'prueba', payme_id: 'prueba', email: 'plan@example.com', first_name: 'Plan', last_name: 'Prueba', is_adult: adulto as boolean } });
+    user: { id: 'prueba', payme_id: 'prueba', email: 'plan@example.com', first_name: 'Plan', last_name: 'Prueba' } });
   aplicarConfigViajes({ features: { viajes: { supported: true, enabled: true } } });
   return values;
 }
@@ -70,13 +70,13 @@ it('sólo ofrece alta precisión al adulto y descarta posiciones fuera de rango'
 
 it('sólo el cuerpo del POST recibe el punto exacto con las cuatro condiciones', async () => {
   for (const edad of [true, false, null, 'true', 1, undefined]) for (const marcada of [true, false]) {
-    const datos = sesion(edad);
+    const datos = sesion();
     const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(valido));
     vi.stubGlobal('fetch', fetcher);
     const entrada = { ...busqueda, extra: true, ubicacion: punto };
     const pedido = pedidoRecorrido(entrada, edad, marcada, punto);
     expect(pedido).toEqual(edad === true && marcada ? { ...busqueda, ubicacion: punto } : busqueda);
-    await api.queVisitar(id, pedido);
+    await api.queVisitar(id, pedido, undefined, edad === true);
     const [url, init] = fetcher.mock.calls[0]!;
     expect(new URL(url).pathname + new URL(url).search).toBe('/api/viajes/' + id + '/que-visitar');
     expect(init).toMatchObject({ method: 'POST', cache: 'no-store', redirect: 'error' });
@@ -85,8 +85,21 @@ it('sólo el cuerpo del POST recibe el punto exacto con las cuatro condiciones',
   }
 });
 
+it('el transporte descarta incluso un punto ya incluido sin confirmación adulta', async () => {
+  const datos = sesion();
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(valido));
+  vi.stubGlobal('fetch', fetcher);
+  const completo = { ...busqueda, ubicacion: punto };
+  for (const edad of [false, null, undefined, 'true', 1, true]) {
+    await api.queVisitar(id, completo, undefined, edad as boolean | null | undefined);
+    const [url, init] = fetcher.mock.calls.at(-1)!;
+    expect(JSON.parse(String(init.body))).toEqual(edad === true ? completo : busqueda);
+    expect(JSON.stringify([url, init.headers, ...datos])).not.toContain(String(punto.lat));
+  }
+});
+
 it('no repite el recorrido al renovar la sesión', async () => {
-  sesion(true);
+  sesion();
   vi.stubGlobal('navigator', { locks: { request: (_k: string, _opt: unknown, fn: () => unknown) => fn() } });
   const fetcher = vi.fn(async (url: string) => url.endsWith('/auth/refresh')
     ? Response.json({ access_token: 'b', refresh_token: 's' }) : Response.json({ error: 'auth_required' }, { status: 401 }));
@@ -96,7 +109,7 @@ it('no repite el recorrido al renovar la sesión', async () => {
 });
 
 it('alta manual sin hora, importe ni enlace y respuesta estricta', async () => {
-  sesion(true);
+  sesion();
   const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ item }, { status: 201 }));
   vi.stubGlobal('fetch', fetcher);
   expect(await api.agregarActividad(id, manual)).toEqual(item);

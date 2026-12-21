@@ -1,6 +1,5 @@
 import { extractApiError } from './errors';
 import { httpItinerario, HttpNetworkError } from './http';
-import { loadSession } from './storage';
 import { valida, type Posicion, type Punto } from './ubicacionExacta';
 import { assertViajesHabilitado, ViajesResponseError } from './viajes';
 
@@ -56,9 +55,9 @@ export function pedidoRecorrido(b: Busqueda, adulto: unknown, marcada: boolean, 
   return pedido;
 }
 
-export async function queVisitar(id: string, pedido: Pedido, signal?: AbortSignal) {
+export async function queVisitar(id: string, pedido: Pedido, signal?: AbortSignal, adulto?: boolean | null) {
   assertViajesHabilitado();
-  const cuerpo = pedidoRecorrido(pedido, loadSession()?.user?.is_adult, !!pedido.ubicacion, pedido.ubicacion ?? null);
+  const cuerpo = pedidoRecorrido(pedido, adulto, !!pedido.ubicacion, pedido.ubicacion ?? null);
   return decodeRecorrido(await httpItinerario('POST', '/viajes/' + encodeURIComponent(id) + '/que-visitar', cuerpo, signal));
 }
 

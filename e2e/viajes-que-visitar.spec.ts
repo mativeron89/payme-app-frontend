@@ -10,18 +10,17 @@ const otra = '.visita-otra';
 const volver = '.hdr-back';
 type Modo = 'realSimulado' | 'espera' | 'negada' | 'sin-senal' | 'invalida';
 type Prueba = Window & { prueba: {
-  modo: Modo; lecturas: number; pedidos: string[]; abortados: number; resolver?: () => void; filtracion: boolean;
+  perfil: unknown; resuelto: boolean; consultas: number; completar?: () => void; modo: Modo; lecturas: number; pedidos: string[]; abortados: number; resolver?: () => void; filtracion: boolean;
 } };
 const estado = (p: Page) => p.evaluate(() => {
   const { lecturas, pedidos, abortados } = (window as unknown as Prueba).prueba;
   return { lecturas, pedidos, abortados };
 });
 async function edad(p: Page, valor: unknown) {
-  await p.evaluate(async v => {
-    const ruta = '/src/api/storage.ts';
-    const { loadSession, saveSession } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/storage');
-    const s = loadSession()!;
-    saveSession({ ...s, user: { ...s.user!, is_adult: v as boolean } });
+  await p.evaluate(v => {
+    const s = (window as unknown as Prueba).prueba;
+    s.perfil = v;
+    s.resuelto = false;
   }, valor);
 }
 async function modo(p: Page, valor: Modo) {
@@ -56,7 +55,6 @@ async function iniciar(p: Page, en = false, plan = true) {
     await p.reload();
     await p.locator('.app .screen').first().waitFor();
   }
-  await edad(p, true);
   await p.evaluate(async ({ plan, punto }) => {
     const ruta = '/src/api/index.ts', viajes = '/src/api/mock/viajes.ts';
     const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
@@ -70,8 +68,19 @@ async function iniciar(p: Page, en = false, plan = true) {
         monto_cents: null, moneda: null, notas: null, link: null,
       }));
     }
-    const s: Prueba['prueba'] = { modo: 'realSimulado', lecturas: 0, pedidos: [], abortados: 0, filtracion: false };
+    const s: Prueba['prueba'] = { perfil: true, resuelto: false, consultas: 0, modo: 'realSimulado', lecturas: 0, pedidos: [], abortados: 0, filtracion: false };
     (window as unknown as Prueba).prueba = s;
+    // El login normal no trae la edad. Sólo la respuesta privada de /account/me la aporta.
+    const perfil = api.getProfileIdentity;
+    api.getProfileIdentity = async sesion => {
+      s.consultas++;
+      const valor = s.perfil;
+      if (valor === 'error') { s.resuelto = true; throw new Error('Sin conexión'); }
+      if (valor === 'pendiente') await new Promise<void>(ok => { s.completar = ok; });
+      const { user } = await perfil(sesion);
+      s.resuelto = true;
+      return { user: { ...user, is_adult: (valor === 'pendiente' ? true : valor) as boolean | null } };
+    };
     const geo = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
     navigator.geolocation.getCurrentPosition = (ok, error, opciones) => {
       s.lecturas++;
@@ -81,14 +90,14 @@ async function iniciar(p: Page, en = false, plan = true) {
       else error?.({ code: s.modo === 'negada' ? 1 : 2, message: String(punto.latitude) } as GeolocationPositionError);
     };
     const consulta = api.queVisitar;
-    api.queVisitar = (id, pedido, signal) => {
+    api.queVisitar = (id, pedido, signal, adulto) => {
       const { ubicacion } = pedido;
       s.pedidos.push(!('ubicacion' in pedido) ? 'ciudad' : ubicacion?.lat === punto.latitude && ubicacion.lon === punto.longitude ? 'exacta' : 'otra');
       signal?.addEventListener('abort', () => { s.abortados++; });
-      return consulta(id, pedido, signal);
+      return consulta(id, pedido, signal, adulto);
     };
     const revisar = (v: string) => {
-      if (v.includes(String(punto.latitude)) || v.includes(String(punto.longitude))) s.filtracion = true;
+      if (v.includes('is_adult') || v.includes(String(punto.latitude)) || v.includes(String(punto.longitude))) s.filtracion = true;
     };
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function(k, v) { revisar(k + v); set.call(this, k, v); };
@@ -112,7 +121,7 @@ async function limpio(p: Page) {
   expect(await p.evaluate(async punto => {
     const v = [document.documentElement.outerHTML, location.href, JSON.stringify(history.state),
       JSON.stringify(Object.entries(localStorage)), JSON.stringify(Object.entries(sessionStorage))].join('');
-    return [(window as unknown as Prueba).prueba.filtracion, Object.values(punto).some(n => v.includes(String(n))),
+    return [v.includes('is_adult') || (window as unknown as Prueba).prueba.filtracion, Object.values(punto).some(n => v.includes(String(n))),
       (await indexedDB.databases()).length, (await caches.keys()).length];
   }, punto)).toEqual([false, false, 0, 0]);
   await expect(p.locator('body')).not.toContainText(/\b(IA|AI|Haiku|Anthropic)\b/i);
@@ -154,12 +163,14 @@ test('Privacidad al abrir, enviar, cancelar, fallar y recibir una posición tard
   await expect(p.locator('.loading')).toContainText('Armando tu recorrido');
   await expect(p.locator('.loading')).toContainText('Esto puede tardar un momento.');
   await p.locator(armar).click();
+  await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
   expect(await estado(p)).toMatchObject({ lecturas: 1, abortados: 1, pedidos: ['exacta'] });
   await limpio(p);
   await p.locator(volver).click();
   await modo(p, 'espera');
   await p.locator(fila).click();
   await p.locator('#visita-ciudad').fill('Valladolid');
+  await expect(p.locator('.visita-ubicacion')).toContainText('Buscando');
   await caso(p, '502');
   await p.locator(armar).click();
   await p.evaluate(() => (window as unknown as Prueba).prueba.resolver!());
@@ -180,10 +191,14 @@ test('Privacidad al abrir, enviar, cancelar, fallar y recibir una posición tard
 
 test('Edad estricta antes de ofrecer ubicación y antes de enviar', async ({ page: p }) => {
   await iniciar(p);
-  for (const valor of [false, null, 'true', 1, undefined, true]) {
+  for (const valor of [false, null, 'true', 1, undefined, 'error', 'pendiente', true]) {
     await edad(p, valor);
     await p.locator(fila).click();
     await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
+    await expect.poll(() => p.evaluate(pendiente => {
+      const s = (window as unknown as Prueba).prueba;
+      return pendiente ? !!s.completar : s.resuelto;
+    }, valor === 'pendiente')).toBe(true);
     await expect(p.locator('.visita-ubicacion')).toHaveCount(valor === true ? 1 : 0);
     await expect(p.locator(chip)).toHaveCount(valor === true ? 1 : 0);
     expect((await estado(p)).lecturas).toBe(valor === true ? 1 : 0);
@@ -194,6 +209,87 @@ test('Edad estricta antes de ofrecer ubicación y antes de enviar', async ({ pag
     await limpio(p);
     await p.locator(volver).click();
   }
+});
+
+test('Ingreso normal con perfil adulto ofrece el chip y una sola lectura', async ({ page: p }) => {
+  await iniciar(p);
+  expect((await estado(p)).lecturas).toBe(0);
+  await p.locator(fila).click();
+  await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
+  expect((await estado(p)).lecturas).toBe(1);
+  expect(await p.evaluate(() => (window as unknown as Prueba).prueba.consultas)).toBe(1);
+  await limpio(p);
+});
+
+test('Perfil pendiente al enviar y ciudad sin días próximos con lugar', async ({ page: p }) => {
+  await iniciar(p);
+  await p.clock.setFixedTime(new Date('2026-10-09T12:10:00Z'));
+  await edad(p, 'pendiente');
+  await p.locator(fila).click();
+  await expect.poll(() => p.evaluate(() => !!(window as unknown as Prueba).prueba.completar)).toBe(true);
+  await expect(p.locator('#visita-ayuda')).toContainText('Viaje a México');
+  await expect(p.locator(armar)).toBeDisabled();
+  await expect(p.locator('.visita-ubicacion')).toHaveCount(0);
+  await p.locator('#visita-ciudad').fill('Mérida');
+  await p.locator(armar).click();
+  await p.evaluate(() => (window as unknown as Prueba).prueba.completar!());
+  await expect(p.locator(otra)).toBeVisible();
+  await expect.poll(() => p.evaluate(() => (window as unknown as Prueba).prueba.resuelto)).toBe(true);
+  expect(await estado(p)).toMatchObject({ lecturas: 0, pedidos: ['ciudad'] });
+  await limpio(p);
+});
+
+for (const secuencia of ['A', 'B'] as const) {
+  test(secuencia + ' · posición tardía descartada en el siguiente pedido', async ({ page: p }) => {
+    await iniciar(p);
+    await modo(p, 'espera');
+    await p.locator(fila).click();
+    await expect(p.locator('.visita-ubicacion')).toContainText('Buscando');
+    if (secuencia === 'A') await caso(p, '502');
+    await p.locator(armar).click();
+    await expect.poll(async () => (await estado(p)).pedidos).toEqual(['ciudad']);
+    await p.evaluate(() => (window as unknown as Prueba).prueba.resolver!());
+    await modo(p, 'realSimulado');
+    await caso(p, 'cinco');
+    if (secuencia === 'A') await p.getByRole('button', { name: 'Reintentar' }).click();
+    else await p.locator(otra).click();
+    await expect.poll(async () => (await estado(p)).pedidos).toEqual(['ciudad', 'ciudad']);
+    await expect(p.locator(otra)).toBeVisible();
+    expect((await estado(p)).lecturas).toBe(1);
+    await limpio(p);
+  });
+}
+
+for (const secuencia of ['C', 'D'] as const) {
+  test(secuencia + ' · Cambiar conserva la elección y descarta el punto anterior', async ({ page: p }) => {
+    await iniciar(p);
+    await p.locator(fila).click();
+    await p.locator(chip).waitFor();
+    await p.locator(armar).click();
+    await p.locator('.iti-resumen button').click();
+    await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
+    if (secuencia === 'D') await p.locator(chip).click();
+    expect((await estado(p)).lecturas).toBe(1);
+    await p.locator(armar).click();
+    await expect(p.locator(otra)).toBeVisible();
+    expect(await estado(p)).toMatchObject(secuencia === 'C'
+      ? { lecturas: 2, pedidos: ['exacta', 'exacta'] } : { lecturas: 1, pedidos: ['exacta', 'ciudad'] });
+    await limpio(p);
+  });
+}
+
+test('Cambiar búsqueda conserva el chip marcado o desmarcado', async ({ page: p }) => {
+  await iniciar(p);
+  await p.locator(fila).click();
+  await caso(p, '502');
+  for (const marcado of [true, false]) {
+    await p.locator(chip).waitFor();
+    if (!marcado) await p.locator(chip).click();
+    await p.locator(armar).click();
+    await p.getByRole('button', { name: 'Cambiar búsqueda' }).click();
+    await expect(p.locator(chip)).toHaveAttribute('aria-pressed', String(marcado));
+  }
+  expect(await estado(p)).toMatchObject({ lecturas: 1, pedidos: ['exacta', 'ciudad'] });
 });
 
 for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en', 390, 844], ['en', 320, 568]] as const) {
@@ -209,6 +305,10 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await captura('01-viaje');
     await p.locator('.iti-fila').click();
     await expect(p.locator('.visita-dia')).toHaveCount(3);
+    expect(await p.locator('.visita-acciones-dia').first().evaluate(fila => {
+      const botones = [...fila.children].map(b => b.getBoundingClientRect());
+      return botones.every((b, i) => b.width === fila.clientWidth && (!i || b.top >= botones[i - 1]!.bottom));
+    })).toBe(true);
     await captura('02-itinerario');
     expect((await estado(p)).lecturas).toBe(0);
     await modo(p, 'espera');
@@ -217,6 +317,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     const frase = en ? 'I use your location only to build this route. PayMe doesn’t store it.'
       : 'Uso tu ubicación sólo para armar este recorrido. PayMe no la guarda.';
     await expect(p.locator('.visita-ubicacion')).toContainText(frase);
+    await expect(p.locator('.visita .title-card-cuadro svg')).toBeVisible();
     await captura('03-pidiendo');
     await p.evaluate(() => (window as unknown as Prueba).prueba.resolver!());
     await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
@@ -233,8 +334,17 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await p.locator(armar).click();
     await expect(p.locator('.visita-lista li')).toHaveCount(1);
     await expect(p.locator('.visita-lista button')).toHaveCount(0);
+    await expect(p.locator('.visita-resultado h2')).toBeFocused();
+    await expect(p.locator('.visita-tiempo')).toContainText(en ? '45-min visit' : 'Visita de 45 min');
     await captura('07-una');
-    expect((await estado(p)).pedidos).toEqual(['ciudad']);
+    await caso(p, 'cupo');
+    await p.locator(otra).click();
+    await expect(p.locator('.visita [role=alert]')).toBeFocused();
+    await expect(p.locator(otra)).toHaveAttribute('aria-disabled', 'true');
+    await expect(p.locator(otra + ' svg')).toHaveCount(1);
+    await p.locator('.visita .scroll').evaluate(e => e.scrollTop = e.scrollHeight);
+    await captura('20-desactivada');
+    expect((await estado(p)).pedidos).toEqual(['ciudad', 'ciudad']);
     await p.locator(volver).click();
     await modo(p, 'realSimulado');
     await p.locator('.visita-dia').last().click();
@@ -244,13 +354,20 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await p.locator('.visita [role=status]').waitFor();
     await captura('08-carga');
     await p.locator(armar).click();
+    await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
+    await caso(p, '504');
+    await p.locator(armar).click();
+    await p.locator('.visita-error').waitFor();
+    await p.locator('.iti-resumen button').click();
+    await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
+    await captura('21-cambiar');
     await p.locator(volver).click();
     await p.locator('.visita-dia').last().click();
     await p.locator(chip).waitFor();
     await caso(p, 'cinco');
     await p.locator(armar).click();
     await expect(p.locator('.visita-lista li')).toHaveCount(5);
-    expect((await estado(p)).pedidos).toEqual(['ciudad', 'exacta', 'exacta']);
+    expect((await estado(p)).pedidos).toEqual(['ciudad', 'ciudad', 'exacta', 'exacta', 'exacta']);
     await expect(p.locator('.iti-resumen')).toContainText(en ? 'Near you' : 'Cerca de ti');
     await captura('09-cinco');
     await expect(p.locator('.visita-mapas a')).toHaveCount(1);
@@ -267,6 +384,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await modal.locator('.btn-navy').click();
     await expect(p.locator('.visita-listo')).toContainText(en ? 'Added to' : 'Agregado al');
     await p.locator('.visita .scroll').evaluate(e => e.scrollTop = e.scrollHeight);
+    await expect(p.locator('.visita-listo .btn')).toBeFocused();
     await captura('13-agregado');
     await p.locator('.visita-listo .btn').click();
     const finales = p.locator('.iti-dia').last().locator('.iti-item .vjc-nombre:not(.iti-hora)');
@@ -295,6 +413,8 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await p.locator(armar).click();
     await expect(p.locator('.visita-error')).toContainText(en ? 'It took too long' : 'Tardó demasiado');
     expect((await estado(p)).pedidos.at(-1)).toBe('ciudad');
+    await expect(p.locator('.visita-error strong')).toHaveText(en ? 'I couldn’t build the route' : 'No pude armar el recorrido');
+    await expect(p.locator('.visita-error')).toBeFocused();
     await captura('17-504');
     await p.locator(volver).click();
     await edad(p, false);
@@ -314,6 +434,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
       if (error === 'cupo' || error === 'no_disponible') {
         await expect(p.locator('.visita-error a')).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=Canc%C3%BAn');
       }
+      await expect(p.locator('.visita-error')).toBeFocused();
       await captura('19-' + error);
       await p.locator('.iti-resumen button').click();
     }

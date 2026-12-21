@@ -3,6 +3,8 @@ import { api } from '../../api';
 import { pedirExacta, valida, type Punto } from '../../api/ubicacionExacta';
 import { falloRecorrido, pedidoRecorrido, type Busqueda, type Fallo, type Recorrido } from '../../api/viajesQueVisitar';
 import type { ItemPlan } from '../../api/viajesItinerario';
+import { ensurePrivateFeatureCapabilities } from '../../api/privateFeatures';
+import type { StoredSession } from '../../api/storage';
 import { useAuth } from '../../auth/AuthContext';
 import { useIdioma } from '../../i18n/idioma';
 import { apilarCentinela } from '../../utils/centinelaDeAtras';
@@ -32,15 +34,19 @@ type Props = Omit<Destino, 'items'> & { volver: () => void };
 
 export function QueVisitar(props: Props) {
   const { session } = useAuth();
-  const adulto = session?.user?.is_adult === true;
-  return <Pantalla key={String(adulto)} {...props} adulto={adulto} />;
+  return <Pantalla key={JSON.stringify([session?.principal_id, session?.family_id, props.viaje.id, props.fecha])}
+    {...props} sesion={session} />;
 }
 
-function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, adulto }: Props & { adulto: boolean }) {
+function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & { sesion: StoredSession | null }) {
+  // La consulta privada se limita a esta apertura y a la misma cuenta.
+  const inicial = useRef(sesion);
+  const adulto = useRef(false);
   const { idioma, t } = useIdioma();
   const [datos, actualizar] = useState<Busqueda>({ ciudad: '', momento: 'todo_el_dia', como: 'a_pie', intereses: [], idioma });
+  const [sinLugar, indicarSinLugar] = useState(true);
   const [items, guardarItems] = useState<ItemPlan[]>([]);
-  const [estado, situar] = useState<EstadoPosicion>(adulto ? 'pidiendo' : null);
+  const [estado, situar] = useState<EstadoPosicion>(null);
   const [cerca, marcar] = useState(true);
   const [vista, mostrar] = useState<Vista>('formulario');
   const [numero, siguiente] = useState(0);
@@ -54,13 +60,19 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, adulto }: Props & 
   const envio = useRef<AbortController | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => apilarCentinela(volver), [volver]);
-  useEffect(() => { scroll.current?.scrollTo(0, 0); }, [vista]);
+  useEffect(() => {
+    const panel = scroll.current;
+    panel?.scrollTo(0, 0);
+    if (vista === 'resultado' || vista === 'error') {
+      panel?.querySelector<HTMLElement>('[role="alert"], .visita-resultado h2')?.focus({ preventScroll: true });
+    }
+  }, [vista, fallo]);
 
   function localizar() {
-    if (!adulto) return;
+    if (!adulto.current) return;
     const turno = ++lectura.current;
     situar('pidiendo');
-    void pedirExacta(adulto).then(pos => {
+    void pedirExacta(adulto.current).then(pos => {
       if (turno !== lectura.current) return;
       punto.current = valida(pos) ? pos : null;
       situar(valida(pos) ? 'lista' : pos);
@@ -72,11 +84,21 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, adulto }: Props & 
     // Una sola apertura incluso con la repetición de efectos de StrictMode.
     queueMicrotask(() => {
       if (c.signal.aborted) return;
-      localizar();
+      const sesion = inicial.current;
+      const turno = lectura.current;
+      if (sesion) void ensurePrivateFeatureCapabilities().then(async () => {
+        if (c.signal.aborted || turno !== lectura.current) return;
+        const { user } = await api.getProfileIdentity(sesion);
+        if (c.signal.aborted || turno !== lectura.current || user.id !== sesion.principal_id) return;
+        adulto.current = user.is_adult === true;
+        if (adulto.current) localizar();
+      }).catch(() => { /* Sin perfil confirmado sólo se usa la ciudad. */ });
       void api.getItinerario(viaje.id, c.signal).then(plan => {
         if (c.signal.aborted) return;
         guardarItems(plan);
-        if (!editada.current) actualizar(b => ({ ...b, ciudad: ciudadInicial(plan, fecha, fechaLocal(new Date())) }));
+        const ciudad = ciudadInicial(plan, fecha, fechaLocal(new Date()));
+        indicarSinLugar(!ciudad);
+        if (!editada.current) actualizar(b => ({ ...b, ciudad }));
       }, () => {});
     });
     return () => {
@@ -85,7 +107,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, adulto }: Props & 
       punto.current = null;
       envio.current?.abort();
     };
-  }, [viaje.id, fecha, adulto]);
+  }, [viaje.id, fecha]);
 
   function cambiar() {
     envio.current?.abort();
@@ -93,10 +115,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, adulto }: Props & 
     guardar(null);
     informar(null);
     mostrar('formulario');
-    if (estado === 'lista' || estado === 'pidiendo') {
-      situar('lista');
-      marcar(false);
-    }
+    if (estado === 'pidiendo') situar('sin-senal');
   }
 
   async function pedir(otra = false) {
@@ -108,14 +127,15 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, adulto }: Props & 
     mostrar('cargando');
     informar(null);
     const anterior = conPunto;
-    const buscarDeNuevo = otra && adulto && cerca && conPunto;
-    const pos = buscarDeNuevo ? await pedirExacta(adulto) : punto.current;
+    // Un reintento por ciudad nunca incorpora una posición que llegó tarde.
+    const buscarDeNuevo = adulto.current && cerca && !punto.current && (otra ? conPunto : estado === 'lista');
+    const pos = buscarDeNuevo ? await pedirExacta(adulto.current) : punto.current;
     punto.current = null;
     if (c.signal.aborted) return;
     try {
-      const pedido = pedidoRecorrido({ ...datos, idioma }, adulto, cerca, pos);
+      const pedido = pedidoRecorrido({ ...datos, idioma }, adulto.current, cerca, pos);
       indicar(!!pedido.ubicacion);
-      const r = await api.queVisitar(viaje.id, pedido, c.signal);
+      const r = await api.queVisitar(viaje.id, pedido, c.signal, adulto.current);
       if (c.signal.aborted) return;
       siguiente(n => n + 1);
       guardar(r);
@@ -145,7 +165,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, adulto }: Props & 
       {vista === 'formulario' && <FormularioVisita datos={datos} editar={campos => {
         if ('ciudad' in campos) editada.current = true;
         actualizar(b => ({ ...b, ...campos }));
-      }} pais={items.length ? '' : nombrePais(viaje.destino_pais, idioma)}
+      }} pais={sinLugar ? nombrePais(viaje.destino_pais, idioma) : ''}
         estado={estado} cerca={cerca} marcar={() => {
           if (!cerca && !punto.current) localizar();
           marcar(!cerca);

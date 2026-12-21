@@ -21,6 +21,10 @@ export function dia(fecha: string, idioma: Idioma) {
   const dias = idioma === 'es' ? ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   return dias[new Date(fecha + 'T12:00:00Z').getUTCDay()] + ' ' + fechaCortaViaje(fecha, idioma);
 }
+export function diaEnFrase(fecha: string, idioma: Idioma) {
+  const texto = dia(fecha, idioma);
+  return idioma === 'es' ? texto.toLowerCase() : texto;
+}
 export const cantidad = (n: number, t: T) => n === 1 ? t('1 actividad') : t('{0} actividades', n);
 
 export function resumenProximo(items: Actividad[], ahora: Date, idioma: Idioma, t: T) {
@@ -80,7 +84,7 @@ export function TituloPlan({ titulo, volver, icono = 'map' }: {
   return <>
     <AppHeaderBack nombreDePila={primerNombre(session) ?? undefined} onBack={volver} />
     <div className="title-card">
-      <FilaDeTitulo icono={icono === 'map' || icono === 'pin' ? undefined : icono} cuadro={icono === 'map'
+      <FilaDeTitulo icono={icono === 'map' || icono === 'pin' ? undefined : icono} cuadro={icono === 'map' || icono === 'pin'
         ? <span className="title-card-cuadro" aria-hidden="true"><Icon name={icono} size={22} /></span> : undefined}>
         <h1 className="title-card-title">{titulo}</h1>
       </FilaDeTitulo>
@@ -124,7 +128,7 @@ export function Dias({ items, lectura = false, visitar }: { items: Actividad[]; 
         {tramos.length === 1 ? t('Ver en Google Maps') : t('Ver en Google Maps · {0} de {1}', i + 1, tramos.length)}
       </a>)}
       {lectura && visitar && <button className="btn btn-ghost iti-mapa visita-dia" onClick={() => visitar(fecha)}
-        aria-label={t('Qué visitar el {0}', dia(fecha, idioma))}>{t('Qué visitar')}</button>}
+        aria-label={t('Qué visitar el {0}', diaEnFrase(fecha, idioma))}>{t('Qué visitar')}</button>}
       </div>
     </section>;
   })}</>;

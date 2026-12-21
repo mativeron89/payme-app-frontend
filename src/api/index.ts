@@ -814,7 +814,7 @@ export interface Api {
   cancelarImportacion(imp: string): Promise<void>;
   previsualizarItinerario(imp: string, pedido: PedidoPrevio, signal?: AbortSignal): Promise<Previo>;
   confirmarItinerario(id: string, imp: string, pedido: Confirmacion, signal?: AbortSignal): Promise<ResumenPlan>;
-  queVisitar(id: string, pedido: PedidoVisita, signal?: AbortSignal): Promise<Recorrido>;
+  queVisitar(id: string, pedido: PedidoVisita, signal?: AbortSignal, adulto?: boolean | null): Promise<Recorrido>;
   agregarActividad(id: string, pedido: AltaManual, signal?: AbortSignal): Promise<ItemPlan>;
   getItinerario(id: string, signal?: AbortSignal): Promise<ItemPlan[]>;
   aceptarViaje(id: string): Promise<DetalleViaje>;

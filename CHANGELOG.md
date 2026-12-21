@@ -4,6 +4,8 @@ En el viaje o en un día del itinerario, «Qué visitar» te propone hasta cinco
 
 Si eres mayor de edad y das permiso, puedes usar tu ubicación exacta para ese recorrido. Puedes desmarcar «Cerca de donde estoy» para usar sólo la ciudad. PayMe no guarda tu ubicación.
 
+Al abrir «Qué visitar» comprobamos tu perfil sin guardar tu edad. Conservamos tu elección al cambiar la búsqueda o cancelar y descartamos las ubicaciones tardías. Si no hay próximos lugares, puedes escribir la ciudad. Ajustamos los botones del itinerario, los avisos, el foco y el texto del límite diario.
+
 ## 0.314.0 · 2026-12-20
 
 Al importar tu plan en Crear viaje, se conservan el nombre y las fechas que ya escribiste. Si un dato puede ser hora o monto, también puedes dejar la celda vacía o excluir toda la columna.

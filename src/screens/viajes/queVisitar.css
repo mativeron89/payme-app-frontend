@@ -1,8 +1,8 @@
 .visita-fila, .visita .nts-fila { flex-shrink: 0; padding-block: var(--sp-2); overflow-wrap: anywhere; }
 .visita-fila svg, .visita .nts-fila svg, .visita .btn svg, .visita-chip svg { flex: none; }
 .visita-fila .nts-fila-resumen, .visita .nts-fila-resumen { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: right; }
-.visita-acciones-dia { display: flex; flex-wrap: wrap; column-gap: var(--sp-2); }
-.visita-acciones-dia .iti-mapa { flex: 1 1 144px; }
+.visita-acciones-dia { display: grid; grid-template-columns: minmax(0, 1fr); }
+.visita .visita-otra:disabled { color: var(--text-muted); cursor: default; }
 .visita-resultado:not([hidden]) { display: contents; }
 .visita .scroll { padding-bottom: var(--sp-5); }
 .visita .btn, .visita-fecha .input { min-height: 44px; white-space: normal; }

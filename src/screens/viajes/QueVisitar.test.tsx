@@ -13,12 +13,12 @@ const paradas = [parada, { ...parada, nombre: 'Museo' }];
 const item: ItemPlan = { fecha, hora: null, tipo: 'actividad', titulo: 'Jardín', lugar: 'Mérida', notas: null, link: null,
   moneda: null, monto_cents: null, origen: 'manual', fila_origen: null, id: 'primera' };
 
-it('ciudad por día, por próxima visita o por primer lugar, sin sustituir el país', () => {
+it('ciudad por día, por próxima visita o vacía, sin sustituir el país', () => {
   const plan = [{ ...item, fecha: '2026-10-01', lugar: 'Cancún' }, { ...item, fecha: '2026-10-06', lugar: null }, item];
   expect(ciudadInicial(plan, fecha, fecha)).toBe('Mérida');
   expect(ciudadInicial(plan, '2026-10-06', fecha)).toBe('');
   expect(ciudadInicial(plan, null, '2026-10-05')).toBe('Mérida');
-  expect(ciudadInicial(plan, null, '2026-10-08')).toBe('Cancún');
+  expect(ciudadInicial(plan, null, '2026-10-08')).toBe('');
   expect(ciudadInicial([], null, fecha)).toBe('');
   expect(ciudadInicial([{ ...item, lugar: 'a'.repeat(81) }], fecha, fecha)).toBe('');
   expect(nombrePais('MX', 'es')).toBe('México');
@@ -34,7 +34,7 @@ it('dos entradas, incluso sin lugar, y ninguna en el viaje cerrado', () => {
     expect(html.includes('Qué visitar')).toBe(estado !== 'cerrado');
   }
   const sinLugar = [{ ...item, lugar: null }];
-  expect(renderToStaticMarkup(<Dias items={sinLugar} lectura visitar={abrir} />)).toContain('Qué visitar el Mié 7 oct');
+  expect(renderToStaticMarkup(<Dias items={sinLugar} lectura visitar={abrir} />)).toContain('Qué visitar el mié 7 oct');
   expect(renderToStaticMarkup(<Dias items={sinLugar} lectura />)).not.toContain('Qué visitar');
   expect(renderToStaticMarkup(<Dias items={sinLugar} visitar={abrir} />)).not.toContain('Qué visitar');
 });
@@ -74,10 +74,22 @@ it('alta en serie y relectura por día, origen y título antes de reanudar', asy
   } finally { vi.restoreAllMocks(); }
 });
 
+it('alta con lugar de más de 120 caracteres conserva sólo el nombre', async () => {
+  const alta = vi.spyOn(api, 'agregarActividad').mockResolvedValue(item);
+  try {
+    const nombre = 'a'.repeat(80);
+    for (const n of [38, 39]) {
+      const ciudad = 'b'.repeat(n);
+      await sumarEnOrden('viaje', fecha, [{ ...parada, nombre }], ciudad, false, new AbortController().signal, vi.fn());
+      expect(alta.mock.calls.at(-1)![1].lugar).toBe(n === 38 ? nombre + ', ' + ciudad : nombre);
+    }
+  } finally { alta.mockRestore(); }
+});
+
 it('renovación en la zona del teléfono con la referencia de México', () => {
   const t = (s: string, ...args: unknown[]) => traducir(s, 'es', ...args);
   const fin = '2026-12-21T06:00:00.000Z';
   expect(horaCupo(fin, 'es', t, 'Europe/Paris')).toContain('07:00');
-  expect(horaCupo(fin, 'es', t, 'America/Mexico_City')).toContain('00:00');
+  expect(horaCupo(fin, 'es', t, 'America/Mexico_City')).toBe('Puedes pedir más a las 00:00, hora de la Ciudad de México.');
   expect(horaCupo(fin, 'es', t, 'Europe/Paris')).toContain('Ciudad de México');
 });

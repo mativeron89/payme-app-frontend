@@ -12,7 +12,7 @@ export function nombrePais(codigo: string | null, idioma: Idioma) {
 
 export function ciudadInicial(items: ItemPlan[], fecha: string | null, hoy: string) {
   const lugares = items.filter(a => a.lugar?.trim()).sort((a, b) => a.fecha.localeCompare(b.fecha));
-  const elegido = fecha ? lugares.find(a => a.fecha === fecha) : lugares.find(a => a.fecha >= hoy) ?? lugares[0];
+  const elegido = fecha ? lugares.find(a => a.fecha === fecha) : lugares.find(a => a.fecha >= hoy);
   const lugar = elegido?.lugar?.trim() ?? '';
   return Array.from(lugar).length <= 80 ? lugar : '';
 }
@@ -34,8 +34,8 @@ export function horaCupo(fin: string, idioma: Idioma, t: T, zona = Intl.DateTime
   const hora = (timeZone: string) => new Intl.DateTimeFormat(idioma === 'es' ? 'es-MX' : 'en-US',
     { timeZone, hour: idioma === 'es' ? '2-digit' : 'numeric', minute: '2-digit', hourCycle: idioma === 'es' ? 'h23' : 'h12' })
     .format(new Date(fin));
-  return zona === mexico ? t('Se renueva a las {0}, hora de la Ciudad de México.', hora(mexico))
-    : t('Se renueva a las {0} de tu zona ({1} en la Ciudad de México).', hora(zona), hora(mexico));
+  return zona === mexico ? t('Puedes pedir más a las {0}, hora de la Ciudad de México.', hora(mexico))
+    : t('Puedes pedir más a las {0} de tu zona ({1} en la Ciudad de México).', hora(zona), hora(mexico));
 }
 
 export async function sumarEnOrden(id: string, fecha: string, paradas: Parada[], ciudad: string, reanudar: boolean,

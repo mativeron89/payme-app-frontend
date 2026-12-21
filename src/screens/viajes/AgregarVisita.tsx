@@ -5,7 +5,7 @@ import type { Parada } from '../../api/viajesQueVisitar';
 import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { Icon } from '../../components/Icon';
 import { useIdioma } from '../../i18n/idioma';
-import { dia } from './Itinerario';
+import { dia, diaEnFrase } from './Itinerario';
 import { diasDelPlan, sumarEnOrden } from './planVisita';
 
 export interface Destino {
@@ -27,11 +27,17 @@ export function AgregarVisita({ destino, paradas, ciudad, bloquear }: {
   const [estado, cambiar] = useState<'inicio' | 'alta' | 'listo' | ReturnType<typeof falloManual>>('inicio');
   const envio = useRef<AbortController | null>(null);
   useEffect(() => () => envio.current?.abort(), []);
+  const ver = useRef<HTMLButtonElement>(null);
+  const aviso = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (estado === 'listo') ver.current?.focus();
+    else if (estado !== 'inicio') aviso.current?.focus();
+  }, [estado]);
   const total = paradas.length;
   const dias = diasDelPlan(viaje.fecha_desde, viaje.fecha_hasta, items);
   if (fecha && !dias.includes(fecha)) dias.push(fecha);
   const actual = elegida || dias[0] || '';
-  const nombre = actual && dia(actual, idioma);
+  const nombre = actual && diaEnFrase(actual, idioma);
   const ocupado = estado === 'alta';
   const parcial = estado === 'parcial';
 
@@ -61,11 +67,11 @@ export function AgregarVisita({ destino, paradas, ciudad, bloquear }: {
 
   if (estado === 'listo') return <div className="vj-card visita-listo" role="status">
     <button className="nts-fila" disabled><Icon name="check-circle" />{t('Agregado al {0}', nombre)}</button>
-    <button className="btn btn-ghost" onClick={verPlan}>{t('Ver itinerario')}</button>
+    <button ref={ver} className="btn btn-ghost" onClick={verPlan}>{t('Ver itinerario')}</button>
   </div>;
-  if (viaje.estado !== 'abierto' || estado === 'viaje_closed') return <p className="visita-nota" role="status">
+  if (viaje.estado !== 'abierto' || estado === 'viaje_closed') return <p ref={aviso} tabIndex={-1} className="visita-nota" role="status">
     {t('Este viaje ya no admite cambios en el itinerario.')}</p>;
-  if (estado === 'viaje_not_creator' || estado === 'itinerario_lleno') return <p className="visita-nota" role="status">
+  if (estado === 'viaje_not_creator' || estado === 'itinerario_lleno') return <p ref={aviso} tabIndex={-1} className="visita-nota" role="status">
     {estado === 'viaje_not_creator' ? t('Sólo quien creó el viaje puede agregarlo al itinerario.')
       : t('El itinerario ya tiene 300 actividades. No caben más.')}</p>;
   const detalle = parcial ? t('Agregué {0} de {1} al {2}. Prueba de nuevo para sumar las que faltan.', hechas, total, nombre)

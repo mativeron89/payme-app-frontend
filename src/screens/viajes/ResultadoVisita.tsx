@@ -23,7 +23,7 @@ export function Paradas({ paradas, ciudad, quitar }: { paradas: Parada[]; ciudad
   const { t } = useIdioma();
   const minutos = paradas.reduce((n, p) => n + p.minutos, 0);
   return <>
-    <h2 className="vj-seccion">{paradas.length === 1 ? t('1 parada') : t('{0} paradas', paradas.length)}
+    <h2 tabIndex={-1} className="vj-seccion">{paradas.length === 1 ? t('1 parada') : t('{0} paradas', paradas.length)}
       {' · '}{minutos < 90 ? t('{0} min de visita', minutos) : t('unas {0} h de visita', Math.round(minutos / 60))}</h2>
     <ol className="vj-card visita-lista">
       {paradas.map(({ nombre, porque, minutos }, i) => <li key={i}>
@@ -59,14 +59,14 @@ export function ResultadoVisita({ recorrido, ciudad, quitar, otra, destino, agot
   const { t, idioma } = useIdioma();
   const { paradas, restantes_hoy: n, renueva_en } = recorrido;
   return <>
-    {agotado && <div role="alert" className="state-warn"><strong>{t('Llegaste al límite de hoy')}</strong>
+    {agotado && <div tabIndex={-1} role="alert" className="state-warn"><strong>{t('Llegaste al límite de hoy')}</strong>
       <p>{t('Ya pediste todos los recorridos de hoy. Este sigue disponible.')}</p></div>}
     <Paradas paradas={paradas} ciudad={ciudad} quitar={quitar} />
     <AgregarVisita paradas={paradas} ciudad={ciudad} destino={destino} bloquear={bloquear} />
-    <button className="nts-fila visita-otra" onClick={otra} disabled={!n}>
+    <button className="nts-fila visita-otra" onClick={otra} disabled={!n} aria-disabled={!n}>
       <Icon name="refresh" size={20} />{t('Otra sugerencia')}<span className="nts-fila-espacio" />
       {n > 0 && <span className="nts-fila-resumen">{n === 1 ? t('Queda 1 hoy') : t('Quedan {0} hoy', n)}</span>}
-      <Icon name="chevron-right" size={18} />
+      {n > 0 && <Icon name="chevron-right" size={18} />}
     </button>
     {!n && <p className="visita-nota">{horaCupo(renueva_en, idioma, t)}</p>}
   </>;
@@ -84,12 +84,12 @@ export function ErrorVisita({ fallo, ciudad, cambiar, volver, repetir }: {
     apagado: [t('No puedo armar recorridos por ahora'), t('Prueba de nuevo más tarde. Mientras, puedes buscar en Google Maps.')],
     viaje: [t('No pude abrir este viaje'), t('Es posible que ya no tengas acceso.')],
     limite: [t('Muchos intentos seguidos'), t('Prueba de nuevo en unos minutos.')],
-    tiempo: [t('Tardó demasiado'), t('Prueba otra vez en un momento.')],
+    tiempo: [t('No pude armar el recorrido'), t('Tardó demasiado. Prueba otra vez en un momento.')],
     red: [t('Sin conexión'), t('Conéctate a internet para pedir ideas.')],
     invalida: [t('No pude armar el recorrido'), t('Prueba con una ciudad o zona más conocida, o intenta otra vez.')],
     generico: [t('No pude armar el recorrido'), t('Algo falló de nuestro lado. Prueba otra vez en un momento.')],
   }[tipo];
-  return <div role="alert" className={'visita-error ' + (mapa ? 'state-warn' : 'state-error')}>
+  return <div tabIndex={-1} role="alert" className={'visita-error ' + (mapa ? 'state-warn' : 'state-error')}>
     <strong>{titulo}</strong><p>{detalle} {fallo.tipo === 'cupo' && horaCupo(fallo.renueva, idioma, t)}</p>
     {mapa ? <a href={buscar(ciudad)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">{t('Buscar en Google Maps')}</a>
       : tipo === 'viaje' ? <button className="btn btn-ghost" onClick={volver}>{t('Volver')}</button>
