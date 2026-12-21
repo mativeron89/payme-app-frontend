@@ -43,3 +43,16 @@
 .iti-resumen > svg { color: var(--link); flex: none; }
 .iti-scroll .iti-columna .vjc-arroba { white-space: nowrap; }
 .iti-scroll .iti-dia h2, .iti-resumen { margin-block: 0 var(--sp-2); }
+.iti-columnas {
+  min-height: 44px;
+  padding: var(--sp-2);
+  background: transparent;
+  border: 0;
+  color: var(--link);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.iti-columnas:disabled { opacity: .6; cursor: default; }

@@ -849,3 +849,293 @@ test('Un 400 al corregir hora no marca una fecha ajena', async ({ page: p }) => 
   await expect(p.locator('.iti-duda input')).not.toHaveAttribute('aria-invalid', 'true');
   await expect(retry(p)).toHaveCount(0);
 });
+
+const enlaceColumnas = (p: Page) => p.getByRole('button', { name: /^(Elegir columnas a mano|Choose columns manually)$/ });
+for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en', 390, 844]] as const) {
+  test('Plan armado ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    const en = idioma === 'en';
+    const foto = (nombre: string) => medir(p, info, nombre);
+    await p.setViewportSize({ width, height });
+    await iniciar(p, en);
+    await ir(p, viaje);
+    await configurar(p);
+    await simular(p, 'confirmar', 500, 99);
+    await subir(p, 'lleno.xlsx');
+    await expect(p.locator('.state-error')).toContainText(en ? 'limit of 300' : 'llega a 300');
+    await foto('08-lleno');
+    await pie(p).click();
+    await subir(p, 'semana.xlsx');
+    await p.locator('.iti-scroll [role=status]').waitFor();
+    await foto('01-leyendo');
+    await titulo(p, en ? 'Your itinerary' : 'Tu itinerario');
+    await expect(p.locator('.iti-dia')).toHaveCount(7);
+    await expect(p.locator('.iti-item')).toHaveCount(63);
+    await expect(agregar(p)).toBeEnabled();
+    await foto('02-armado');
+    await expect(enlaceColumnas(p)).toHaveText(en ? 'Choose columns manually' : 'Elegir columnas a mano');
+    await p.locator('.iti-scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(enlaceColumnas(p)).toBeInViewport({ ratio: 1 });
+    await foto('03-enlace');
+    await enlaceColumnas(p).click();
+    await titulo(p, en ? 'Here’s what I found' : 'Esto encontré');
+    await expect(columnas(p)).toHaveCount(5);
+    await foto('06-columnas');
+    await atras(p);
+    await titulo(p, en ? 'Your itinerary' : 'Tu itinerario');
+    await expect(p.locator('.iti-dia')).toHaveCount(7);
+    expect((await conteo(p)).subidas).toBe(2);
+    await atras(p);
+    await subir(p, 'fechas.xlsx');
+    const dudas = p.locator('.iti-duda');
+    await expect(dudas).toHaveCount(2);
+    await expect(agregar(p)).toBeDisabled();
+    await foto('04-dudas');
+    await dudas.first().locator('input').fill('2026-10-06');
+    await expect(dudas).toHaveCount(1);
+    await expect(agregar(p)).toBeDisabled();
+    await dudas.locator('button').click();
+    await expect(dudas).toHaveCount(0);
+    await expect(agregar(p)).toBeEnabled();
+    await foto('05-resueltas');
+    await agregar(p).click();
+    await expect(fila(p)).toContainText('Mirador');
+    await fila(p).click();
+    await expect(p.locator('.iti-item')).toHaveCount(62);
+    await foto('07-agregado');
+    const c = await pedidos(p);
+    expect(c.previas).toEqual([]);
+    expect(c.confirmaciones.map(x => JSON.parse(x)[2])).toEqual([{ interpretacion: true, modo: 'sumar', resoluciones: [
+      { fila: 13, accion: 'usar_fecha', fecha: '2026-10-06' }, { fila: 14, accion: 'dejar_fuera' },
+    ] }]);
+    expect((await conteo(p)).subidas).toBe(3);
+    await limpio(p, info, 'armado');
+  });
+}
+
+test('Plan armado permite confirmar por columnas sin subir otra vez', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, viaje);
+  await configurar(p);
+  await simular(p, 'confirmar', 500, 99);
+  await subir(p, 'semana.xlsx');
+  await enlaceColumnas(p).click();
+  await columnas(p).last().selectOption('no_usar');
+  await pie(p).click();
+  await expect(p.locator('.iti-item')).toHaveCount(63);
+  await agregar(p).click();
+  await expect(fila(p)).toContainText('Mirador');
+  const c = await pedidos(p);
+  expect(c.previas).toHaveLength(1);
+  expect(c.confirmaciones.map(x => JSON.parse(x)[2])).toEqual([{ modo: 'sumar', resoluciones: [],
+    mapeo: { 0: 'fecha', 1: 'lugar', 2: 'hora', 3: 'actividad', 4: 'no_usar' } }]);
+  expect((await conteo(p)).subidas).toBe(1);
+});
+
+test('Crear con plan armado conserva lo escrito y usa la interpretación al guardar', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, '/viaje-nuevo');
+  await p.locator('#vjc-nombre').fill('Mi semana');
+  await p.locator('#vjc-del').fill('2026-10-01');
+  await simular(p, 'confirmar', 'tiempo');
+  await subir(p, 'semana.xlsx');
+  await titulo(p, 'Tu itinerario');
+  await agregar(p).click();
+  await expect(p.locator('#vjc-nombre')).toHaveValue('Mi semana');
+  await expect(p.locator('#vjc-del')).toHaveValue('2026-10-01');
+  await expect(p.locator('#vjc-al')).toHaveValue('2026-10-11');
+  await p.getByRole('button', { name: /¿A dónde van/ }).click();
+  await p.getByRole('button', { name: 'Francia', exact: true }).click();
+  await p.locator('.vjc-buscar-input').fill('sof');
+  await p.locator('.vjc-agregar').first().click();
+  await p.locator('.vjc .vj-pie .btn-navy').click();
+  await retry(p).click();
+  await expect(fila(p)).toContainText('Mirador');
+  const c = await pedidos(p);
+  expect(c.altas).toBe(1);
+  expect(c.previas).toEqual([]);
+  expect(c.confirmaciones).toEqual([c.confirmaciones[0], c.confirmaciones[0]]);
+  expect(JSON.parse(c.confirmaciones[0]!)[2]).toEqual({ interpretacion: true, modo: 'sumar', resoluciones: [] });
+});
+
+test('Plan armado conserva el modo y resuelve un 422 sin previsualizar ni repetir la subida', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, viaje);
+  await configurar(p);
+  await subir(p, 'semana.xlsx');
+  await titulo(p, 'Tu itinerario');
+  await agregar(p).click();
+  await expect(fila(p)).toContainText('Mirador');
+  await configurar(p);
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const mock = '/src/api/mock/mockApi.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+    const original = api.confirmarItinerario;
+    let primero = true;
+    api.confirmarItinerario = async (...args) => {
+      if (!primero) return original(...args);
+      primero = false;
+      throw new MockApiError(422, 'itinerario_filas_con_dudas', {
+        filas_con_dudas: [{ fila: 13, columna: 0, motivo: 'fecha_invalida' }],
+      });
+    };
+  });
+  await simular(p, 'confirmar', 500, 99);
+  await subir(p, 'fechas.xlsx');
+  await p.locator('.iti-duda button').first().click();
+  await p.locator('.iti-duda button').click();
+  for (const corregir of [false, true]) {
+    if (corregir) {
+      await expect(agregar(p)).toBeDisabled();
+      await expect(p.locator('.iti-duda')).toHaveCount(1);
+      await p.locator('.iti-duda input').fill('2026-10-06');
+    }
+    await agregar(p).click();
+    await p.getByRole('dialog').getByText('Reemplazar todo').click();
+  }
+  await expect(fila(p)).toContainText('Mirador');
+  const c = await pedidos(p);
+  expect(c.previas).toEqual([]);
+  expect(c.confirmaciones.map(x => JSON.parse(x)[2])).toEqual([
+    { interpretacion: true, modo: 'reemplazar', resoluciones: [{ fila: 13, accion: 'dejar_fuera' }, { fila: 14, accion: 'dejar_fuera' }] },
+    { interpretacion: true, modo: 'reemplazar', resoluciones: [{ fila: 14, accion: 'dejar_fuera' }, { fila: 13, accion: 'usar_fecha', fecha: '2026-10-06' }] },
+  ]);
+  expect((await conteo(p)).subidas).toBe(2);
+});
+
+test('Plan armado ignora la previa manual tardía y conserva las fechas al volver', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, viaje);
+  await configurar(p);
+  await subir(p, 'fechas.xlsx');
+  await p.locator('.iti-duda button').first().click();
+  await enlaceColumnas(p).click();
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const previa = api.previsualizarItinerario;
+    api.previsualizarItinerario = async (id, datos) => {
+      const resultado = await previa(id, datos);
+      await new Promise<void>(resolve => { document.addEventListener('entregar-previa', () => resolve(), { once: true }); });
+      return resultado;
+    };
+  });
+  await pie(p).click();
+  await expect(pie(p)).toBeDisabled();
+  await p.goBack();
+  await titulo(p, 'Tu itinerario');
+  await p.evaluate(() => document.dispatchEvent(new Event('entregar-previa')));
+  await expect(p.locator('.iti-duda')).toHaveCount(1);
+  await p.locator('.iti-duda input').fill('2026-10-07');
+  await agregar(p).click();
+  await expect(fila(p)).toContainText('Mirador');
+  expect((await conteo(p)).subidas).toBe(1);
+});
+
+test('Plan armado en pantalla hace sólo dos fetch y confirma sin mapeo', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, viaje);
+  await configurar(p);
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const transporte = '/src/api/viajesItinerario.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const { itinerarioReal } = await import(/* @vite-ignore */ transporte) as typeof import('../src/api/viajesItinerario');
+    const { subirPlanilla, confirmarItinerario } = api;
+    const llamadas: unknown[] = [];
+    Object.assign(window, { llamadas });
+    window.fetch = async (input, init) => {
+      const url = new URL(String(input));
+      const body = init?.body;
+      llamadas.push([init?.method, url.pathname + url.search, typeof body === 'string' ? JSON.parse(body) : null]);
+      if (body instanceof FormData) {
+        const vista = await subirPlanilla(body.get('archivo') as File);
+        const item = vista.interpretacion!.items[0]!;
+        item.monto_cents = 12345;
+        return Response.json(vista, { status: 201 });
+      }
+      if (url.pathname.endsWith('/confirmar') && typeof body === 'string') {
+        const partes = url.pathname.split('/');
+        return Response.json(await confirmarItinerario(partes[3]!, partes[6]!, JSON.parse(body)));
+      }
+      return new Response(null, { status: 400 });
+    };
+    Object.assign(api, {
+      subirPlanilla: itinerarioReal.subirPlanilla,
+      previsualizarItinerario: itinerarioReal.previsualizarItinerario,
+      confirmarItinerario: itinerarioReal.confirmarItinerario,
+    });
+  });
+  await subir(p, 'semana.xlsx');
+  await titulo(p, 'Tu itinerario');
+  await expect(p.locator('.iti-item').first()).toContainText('123.45');
+  await agregar(p).click();
+  await expect(fila(p)).toContainText('Mirador');
+  expect(await p.evaluate(() => (window as unknown as { llamadas: unknown[] }).llamadas)).toEqual([
+    ['POST', '/api/viajes/itinerario/importaciones?interpretacion=1', null],
+    ['POST', expect.stringMatching(/^\/api\/viajes\/[^/]+\/itinerario\/importaciones\/[^/]+\/confirmar$/),
+      { interpretacion: true, modo: 'sumar', resoluciones: [] }],
+  ]);
+});
+
+test('Plan armado suma a un viaje con actividades y conserva la vista al recuperarla', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, viaje);
+  await simular(p, 'confirmar', 500, 99);
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const subir = api.subirPlanilla;
+    api.subirPlanilla = async (...args) => api.getImportacion((await subir(...args)).id);
+  });
+  for (const sumar of [false, true]) {
+    await configurar(p);
+    await subir(p, 'semana.xlsx');
+    await titulo(p, 'Tu itinerario');
+    await agregar(p).click();
+    if (sumar) await p.getByRole('dialog').getByText('Sumar lo nuevo').click();
+    await expect(fila(p)).toContainText('Mirador');
+  }
+  await fila(p).click();
+  await expect(p.locator('.iti-item')).toHaveCount(126);
+  const c = await pedidos(p);
+  expect(c.previas).toEqual([]);
+  expect(c.confirmaciones.map(x => JSON.parse(x)[2])).toEqual(Array(2).fill({ interpretacion: true, modo: 'sumar', resoluciones: [] }));
+});
+
+test('Crear con plan armado reabre las dudas del 422 sin duplicar el viaje', async ({ page: p }) => {
+  await iniciar(p);
+  await ir(p, '/viaje-nuevo');
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const original = api.subirPlanilla;
+    api.subirPlanilla = async (...args) => {
+      const v = await original(...args);
+      // El servidor conserva dos pendientes que faltaron en la vista inicial.
+      v.interpretacion!.filas_con_dudas = [];
+      return v;
+    };
+  });
+  await simular(p, 'confirmar', 500, 99);
+  await subir(p, 'fechas.xlsx');
+  await titulo(p, 'Tu itinerario');
+  await agregar(p).click();
+  await p.getByRole('button', { name: /¿A dónde van/ }).click();
+  await p.getByRole('button', { name: 'Francia', exact: true }).click();
+  await p.locator('.vjc-buscar-input').fill('sof');
+  await p.locator('.vjc-agregar').first().click();
+  await p.locator('.vjc .vj-pie .btn-navy').click();
+  await expect(p.locator('.iti-duda')).toHaveCount(2);
+  await p.locator('.iti-duda button').first().click();
+  await p.locator('.iti-duda button').click();
+  await agregar(p).click();
+  await expect(fila(p)).toContainText('Mirador');
+  const c = await pedidos(p);
+  expect(c.altas).toBe(1);
+  expect(c.confirmaciones).toHaveLength(2);
+  expect(JSON.parse(c.confirmaciones[1]!)[2]).toEqual({ interpretacion: true, modo: 'sumar', resoluciones: [
+    { fila: 13, accion: 'dejar_fuera' }, { fila: 14, accion: 'dejar_fuera' },
+  ] });
+});

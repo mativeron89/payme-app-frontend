@@ -5,6 +5,7 @@ export const EN_ITINERARIO: Record<string, string> = {
   'Con fechas, lugares u hoteles. No hace falta un formato.': 'With dates, places or hotels. Any layout works.',
   'Subir Excel': 'Upload Excel',
   'Leyendo tu plan…': 'Reading your plan…',
+  'Elegir columnas a mano': 'Choose columns manually',
   'Esto encontré': 'Here’s what I found',
   'Hoja': 'Sheet',
   'Se usa · {0}': 'Used · {0}',

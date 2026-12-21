@@ -1,3 +1,7 @@
+## 0.316.0 · 2026-12-21
+
+Al subir tu plan, verás el itinerario organizado por día. Si hay fechas dudosas, puedes corregirlas o dejar esas filas fuera. Para ajustar las columnas, toca «Elegir columnas a mano» sin volver a subir el archivo.
+
 ## 0.315.0 · 2026-12-20
 
 En el viaje o en un día del itinerario, «Qué visitar» te propone hasta cinco paradas. Puedes elegir la ciudad, tus intereses y cómo te mueves, quitar paradas y abrir el recorrido en Google Maps. Si creaste el viaje, puedes agregarlo al final de un día.

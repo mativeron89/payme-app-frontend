@@ -69,7 +69,7 @@ it('seis rutas exactas con no-store, sólo archivo, cancelación y transporte ha
   await api.cancelarImportacion(id);
   const ruta = '/api/viajes/itinerario/importaciones';
   expect(fetcher.mock.calls.map(([url, init]) => [init.method, new URL(url).pathname + new URL(url).search, init.cache])).toEqual([
-    ['POST', ruta + '?hoja=0', 'no-store'], ['GET', ruta + '/' + id, 'no-store'],
+    ['POST', ruta + '?interpretacion=1&hoja=0', 'no-store'], ['GET', ruta + '/' + id + '?interpretacion=1', 'no-store'],
     ['POST', ruta + '/' + id + '/previsualizar', 'no-store'],
     ['POST', '/api/viajes/' + viaje + '/itinerario/importaciones/' + id + '/confirmar', 'no-store'],
     ['GET', '/api/viajes/' + viaje + '/itinerario', 'no-store'], ['DELETE', ruta + '/' + id, 'no-store'],
@@ -150,4 +150,75 @@ it('el lugar admite 120 puntos de código y rechaza 121 en vista y lectura', () 
     expect(leer(limite)[0]?.lugar).toBe(limite);
     expect(() => leer(limite + 'x')).toThrow(/viajes_response_invalid/);
   }
+});
+
+const dudaFecha = { fila: 4, columna: 0, motivo: 'fecha_invalida' };
+const armado = { origen: 'reglas', items: [{ ...item, moneda: null }], filas_con_dudas: [dudaFecha], rango };
+it('la interpretación sólo admite las claves del contrato en cada nivel y fechas pendientes por fila', () => {
+  const leer = (interpretacion: unknown) => decodeVista({ ...vista, filas_total: 3, interpretacion }).interpretacion;
+  exacto(armado, leer);
+  exacto(dudaFecha, d => leer({ ...armado, filas_con_dudas: [d] }));
+  exacto(item, a => leer({ ...armado, items: [a] }));
+  exacto(rango, r => leer({ ...armado, rango: r }));
+  expect(leer({ ...armado, origen: 'ia', items: [], rango: null })).toMatchObject({ origen: 'ia' });
+  expect(leer({ ...armado, filas_con_dudas: [{ ...dudaFecha, valor: '?' }] })).toEqual(expect.objectContaining({ items: armado.items }));
+  for (const cambio of [{ origen: 'otro' }, { items: [{ ...item, id }] }, { items: Array(300).fill(item) },
+    { rango: { desde: '2027-01-04', hasta: '2027-01-03' } }, { filas_con_dudas: [dudaFecha, dudaFecha] }]) {
+    expect(() => leer({ ...armado, ...cambio })).toThrow(/viajes_response_invalid/);
+  }
+  for (const cambio of [{ motivo: 'otro' }, { motivo: 'hora_o_monto' }, { valor: null }, { valor: 'x'.repeat(61) },
+    { columna: 1 }, { fila: 0 }, { fila_fecha: 2 }]) {
+    expect(() => leer({ ...armado, filas_con_dudas: [{ ...dudaFecha, ...cambio }] })).toThrow(/viajes_response_invalid/);
+  }
+  expect(() => leer(null)).toThrow(/viajes_response_invalid/);
+  expect(decodeVista(vista).interpretacion).toBeUndefined();
+});
+
+it('negocia sin hoja y confirma sólo el modo y las resoluciones de fecha', async () => {
+  sesion();
+  const valor = { ...vista, filas_total: 3, interpretacion: armado };
+  const fetcher = vi.fn(async (url: string, _init: RequestInit) => Response.json(url.endsWith('/confirmar') ? resumen : valor));
+  vi.stubGlobal('fetch', fetcher);
+  expect(await api.subirPlanilla(new File(['x'], 'ejemplo.csv'))).toEqual(valor);
+  expect(await api.getImportacion(id)).toEqual(valor);
+  const pedido = { interpretacion: true, modo: 'sumar', resoluciones: [{ fila: 4, accion: 'usar_fecha', fecha: rango.desde }] } as const;
+  await api.confirmarItinerario(viaje, id, { ...pedido, resoluciones: [...pedido.resoluciones] });
+  expect(fetcher.mock.calls.map(([url]) => new URL(url).pathname + new URL(url).search)).toEqual([
+    '/api/viajes/itinerario/importaciones?interpretacion=1',
+    '/api/viajes/itinerario/importaciones/' + id + '?interpretacion=1',
+    '/api/viajes/' + viaje + '/itinerario/importaciones/' + id + '/confirmar',
+  ]);
+  expect(JSON.parse(String(fetcher.mock.calls[2]![1].body))).toEqual(pedido);
+});
+
+it('da tiempo a interpretar la subida sin ampliar el plazo de lectura', async () => {
+  sesion();
+  vi.useFakeTimers();
+  try {
+    const fetcher = vi.fn(async (_url: string, init: RequestInit) => new Promise<Response>((_, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+    }));
+    vi.stubGlobal('fetch', fetcher);
+    const subir = api.subirPlanilla(new File(['x'], 'plan.csv')).catch(e => e);
+    const leer = api.getImportacion(id).catch(e => e);
+    await vi.advanceTimersByTimeAsync(30_001);
+    expect(fetcher.mock.calls.map(([, init]) => init.signal?.aborted)).toEqual([false, true]);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(fetcher.mock.calls[0]![1].signal?.aborted).toBe(true);
+    await Promise.all([subir, leer]);
+  } finally { vi.useRealTimers(); }
+});
+
+it('una decisión de fecha no filtra columna, mapeo ni datos de la actividad', async () => {
+  sesion();
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(resumen));
+  vi.stubGlobal('fetch', fetcher);
+  const omitir = { fila: 8, accion: 'dejar_fuera' as const, columna: 0 };
+  const usar = { fila: 9, accion: 'usar_fecha' as const, fecha: rango.desde, columna: 1 };
+  const pedido = { interpretacion: true as const, modo: 'sumar' as const, resoluciones: [omitir, usar], mapeo: {}, items: [item] };
+  await api.confirmarItinerario(viaje, id, pedido);
+  expect(JSON.parse(String(fetcher.mock.calls[0]![1].body))).toEqual({ interpretacion: true, modo: 'sumar',
+    resoluciones: [{ fila: 8, accion: 'dejar_fuera' }, { fila: 9, accion: 'usar_fecha', fecha: rango.desde }] });
+  await expect(api.confirmarItinerario(viaje, id, { ...pedido, resoluciones: [{ ...usar, fecha: '2026-02-29' }] })).rejects.toThrow();
+  expect(fetcher).toHaveBeenCalledTimes(1);
 });

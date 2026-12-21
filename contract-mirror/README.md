@@ -1,4 +1,10 @@
-## Qué visitar en Viajes · AF 0.315.0
+## Importar el plan del viaje · AF 0.316.0
+
+AB 2.232.0 publicó el inventario de contenido `6cb7757e44a69a7faa142c552d3fef82b06157a3` en `f416ccf60eb341325385c086d720689d22448fd0`.
+Huella del inventario sha256 `044aef9f48cd763111b34f6ddcc9650db952fb9d6aeae9553fd979f88d05d881`. Son 195 entradas, **28 archivos espejados** y 167 fuentes por huella.
+Se solicita `interpretacion=1` al subir y recuperar el plan. La confirmación admite la interpretación guardada o la selección de columnas.
+
+### Refresh anterior · Qué visitar en Viajes · AF 0.315.0
 
 AB 2.231.0 publicó el inventario de contenido `d7956c24ad1dd7f1fe5f446fea61b8e0c74f94f8` en `7e84563adc969bf29e408b0b300d0626edc1d807`.
 Huella del inventario sha256 `c9245cd298327b0197ef5c9a0bef41ece7d4dd76818e2e888d45dbb1c84bbb9a`. Son 193 entradas, **28 archivos espejados** y 165 fuentes por huella.

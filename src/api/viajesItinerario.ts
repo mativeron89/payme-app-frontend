@@ -16,7 +16,14 @@ export interface Columna {
 interface Resultado {
   filas_con_dudas: Duda[]; rango: { desde: string; hasta: string } | null; sin_fechas: boolean;
 }
+export interface Interpretacion {
+  origen: 'ia' | 'reglas';
+  items: Actividad[];
+  filas_con_dudas: Duda[];
+  rango: Resultado['rango'];
+}
 export interface VistaPlan extends Resultado {
+  interpretacion?: Interpretacion;
   id: string; expira_en: string; columnas: Columna[]; filas_total: number; nombre_sugerido: string;
   sin_encabezados: boolean; hojas: string[]; hoja: number | null;
 }
@@ -32,7 +39,10 @@ export type Resolucion = { fila: number; accion: 'dejar_fuera' } | { fila: numbe
 );
 export interface Seleccion { mapeo: Record<number, Tipo>; resoluciones: Resolucion[] }
 export interface PedidoPrevio extends Seleccion { moneda?: string }
-export interface Confirmacion extends Seleccion { modo: 'sumar' | 'reemplazar' }
+export type FechaPlan = { fila: number; accion: 'dejar_fuera' } | { fila: number; accion: 'usar_fecha'; fecha: string };
+export type Confirmacion = { modo: 'sumar' | 'reemplazar' } & (
+  Seleccion | { interpretacion: true; resoluciones: FechaPlan[] }
+);
 export interface ResumenPlan {
   viaje_id: string; importacion_id: string; modo: Confirmacion['modo']; filas_importadas: number; items_importados: number;
 }
@@ -70,17 +80,46 @@ export function decodeDudas(v: unknown, error = false): Duda[] {
   return v as Duda[];
 }
 
+function rango(v: unknown) {
+  if (v === null) return;
+  objeto(v, 'desde hasta');
+  exigir(fecha(v.desde) && fecha(v.hasta) && v.desde <= v.hasta);
+}
+
+export function dudasDeFecha(v: unknown, columnas: number, error = false, primera = 1): Duda[] {
+  exigir(Array.isArray(v) && v.length <= 300);
+  const filas = new Set<number>();
+  for (const d of v) {
+    const valor = !error && d && Object.hasOwn(d, 'valor');
+    objeto(d, 'fila columna motivo' + (valor ? ' valor' : ''));
+    exigir(numero(d.fila, 2000, primera) && !filas.has(d.fila) && numero(d.columna, columnas - 1)
+      && (d.motivo === 'fecha_invalida' || d.motivo === 'fecha_sin_anio' || d.motivo === 'fecha_heredada')
+      && (!valor || texto(d.valor, 60)));
+    filas.add(d.fila);
+  }
+  return v as Duda[];
+}
+
+function validarInterpretacion(v: unknown, columnas: number, primera: number) {
+  objeto(v, 'origen items filas_con_dudas rango');
+  exigir(v.origen === 'ia' || v.origen === 'reglas');
+  actividades(v.items, false);
+  const dudas = dudasDeFecha(v.filas_con_dudas, columnas, false, primera);
+  exigir(Array.isArray(v.items) && v.items.length + dudas.length <= 300);
+  rango(v.rango);
+}
+
 function resultado(o: Record<string, unknown>) {
   exigir(typeof o.sin_fechas === 'boolean');
-  if (o.rango !== null) {
-    objeto(o.rango, 'desde hasta');
-    exigir(fecha(o.rango.desde) && fecha(o.rango.hasta) && o.rango.desde <= o.rango.hasta && !o.sin_fechas);
-  }
+  rango(o.rango);
+  exigir(o.rango === null || !o.sin_fechas);
   decodeDudas(o.filas_con_dudas);
 }
 
 export function decodeVista(v: unknown): VistaPlan {
-  objeto(v, 'id expira_en columnas filas_total filas_con_dudas rango nombre_sugerido sin_fechas sin_encabezados hojas hoja');
+  const armado = v != null && Object.hasOwn(v, 'interpretacion');
+  objeto(v, 'id expira_en columnas filas_total filas_con_dudas rango nombre_sugerido sin_fechas sin_encabezados hojas hoja'
+    + (armado ? ' interpretacion' : ''));
   resultado(v);
   exigir(uuid(v.id) && typeof v.expira_en === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(v.expira_en)
     && fecha(v.expira_en.slice(0, 10)) && Number.isFinite(Date.parse(v.expira_en)) && texto(v.nombre_sugerido, 80)
@@ -95,6 +134,7 @@ export function decodeVista(v: unknown): VistaPlan {
       && (v.sin_encabezados ? c.nombre === null && c.letra === (i < 26 ? '' : 'A') + String.fromCharCode(65 + i % 26)
         : texto(c.nombre, 1000)));
   }
+  if (armado) validarInterpretacion(v.interpretacion, v.columnas.length, v.sin_encabezados ? 1 : 2);
   exigir(decodeDudas(v.filas_con_dudas).every(d => d.columna < (v.columnas as Columna[]).length
     && d.fila >= (v.sin_encabezados ? 1 : 2) && d.fila <= Number(v.filas_total) + (v.sin_encabezados ? 0 : 1)));
   return v as unknown as VistaPlan;
@@ -150,6 +190,13 @@ export function falloManual(err: unknown) {
   return 'parcial';
 }
 
+function resolucionDeFecha(r: FechaPlan): FechaPlan {
+  exigir(numero(r.fila, 2000, 1));
+  if (r.accion === 'dejar_fuera') return { fila: r.fila, accion: r.accion };
+  exigir(r.accion === 'usar_fecha' && fecha(r.fecha));
+  return { fila: r.fila, accion: r.accion, fecha: r.fecha };
+}
+
 export const itinerarioReal = {
   async agregarActividad(id: string, { fecha, titulo, lugar, notas }: AltaManual, signal?: AbortSignal) {
     assertViajesHabilitado();
@@ -160,12 +207,12 @@ export const itinerarioReal = {
     assertViajesHabilitado();
     const form = new FormData();
     form.append('archivo', archivo);
-    const ruta = '/viajes/itinerario/importaciones' + (hoja === undefined ? '' : '?hoja=' + encodeURIComponent(hoja));
+    const ruta = '/viajes/itinerario/importaciones?interpretacion=1' + (hoja === undefined ? '' : '&hoja=' + encodeURIComponent(hoja));
     return decodeVista(await httpItinerario('POST', ruta, form, signal));
   },
   async getImportacion(imp: string, signal?: AbortSignal) {
     assertViajesHabilitado();
-    const vista = decodeVista(await httpItinerario('GET', impRuta(imp), undefined, signal));
+    const vista = decodeVista(await httpItinerario('GET', impRuta(imp) + '?interpretacion=1', undefined, signal));
     exigir(vista.id === imp);
     return vista;
   },
@@ -179,7 +226,11 @@ export const itinerarioReal = {
   },
   async confirmarItinerario(id: string, imp: string, pedido: Confirmacion, signal?: AbortSignal) {
     assertViajesHabilitado();
-    const respuesta = decodeResumen(await httpItinerario('POST', viajeRuta(id) + '/importaciones/' + encodeURIComponent(imp) + '/confirmar', pedido, signal));
+    const cuerpo = 'interpretacion' in pedido ? {
+      interpretacion: true, modo: pedido.modo,
+      resoluciones: pedido.resoluciones.map(resolucionDeFecha),
+    } : { mapeo: pedido.mapeo, resoluciones: pedido.resoluciones, modo: pedido.modo };
+    const respuesta = decodeResumen(await httpItinerario('POST', viajeRuta(id) + '/importaciones/' + encodeURIComponent(imp) + '/confirmar', cuerpo, signal));
     exigir(respuesta.viaje_id === id && respuesta.importacion_id === imp);
     return respuesta;
   },

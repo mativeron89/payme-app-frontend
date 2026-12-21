@@ -1,6 +1,6 @@
 import { assertViajesHabilitado } from '../viajes';
 import { decodeManual, decodeItinerario, decodePrevio, decodeResumen, decodeVista, type Actividad, type Columna, type Duda,
-  type itinerarioReal, type PedidoPrevio, type ResumenPlan, type Tipo, type VistaPlan } from '../viajesItinerario';
+  type FechaPlan, type itinerarioReal, type PedidoPrevio, type ResumenPlan, type Tipo, type VistaPlan } from '../viajesItinerario';
 import { MockApiError } from './mockApi';
 import { state } from './store';
 import { guardarPlan, viajeDelPlan } from './viajes';
@@ -31,11 +31,52 @@ function vista(id: string) {
   return v;
 }
 
+const destinos = ['Brisalta', 'Valdenube', 'Luzmar', 'Rocavela', 'Pinarisco', 'Villaluna', 'Puertosol'];
+const paradas = ['Mirador', 'Mercado', 'Paseo', 'Museo', 'Jardín', 'Plaza', 'Galería', 'Faro', 'Teatro'];
+const horas = ['08:40', '09:30', '11:00', '12:30', '14:00', '16:00', '16:30', '17:00', '19:30'];
+
+function semana(conDudas: boolean, resoluciones: (FechaPlan | PedidoPrevio['resoluciones'][number])[], tipos: Tipo[]) {
+  const items: Actividad[] = [];
+  const filas_con_dudas: Duda[] = [];
+  destinos.forEach((lugar, dia) => paradas.forEach((parada, indice) => {
+    const fila = 4 + dia * paradas.length + indice;
+    const r = resoluciones.find(r => r.fila === fila && (r.accion === 'usar_fecha' || r.accion === 'dejar_fuera'));
+    if (r?.accion === 'dejar_fuera') return;
+    if (conDudas && (fila === 13 || fila === 14) && !r) {
+      filas_con_dudas.push({ fila, columna: 0, motivo: 'fecha_invalida', ...(fila === 13 ? { valor: '?' } : {}) });
+      return;
+    }
+    const tipo = tipos[3];
+    const usaTitulo = tipo === 'actividad' || tipo === 'transporte' || tipo === 'alojamiento';
+    if (!tipos.includes('fecha') || (!usaTitulo && tipos[1] !== 'lugar')) return;
+    items.push({ fecha: r?.accion === 'usar_fecha' ? r.fecha : '2026-10-' + String(5 + dia).padStart(2, '0'),
+      hora: tipos[2] === 'hora' ? horas[indice]! : null, tipo: usaTitulo ? tipo : 'otro',
+      titulo: usaTitulo ? parada + ' de ' + lugar : lugar, lugar: tipos[1] === 'lugar' ? lugar : null,
+      notas: tipos[4] === 'notas' && indice % 2 ? '15 min' : null,
+      monto_cents: null, moneda: null, link: null, origen: 'excel', fila_origen: fila });
+  }));
+  const fechas = items.map(a => a.fecha).sort();
+  return { items, filas_con_dudas, rango: fechas.length ? { desde: fechas[0]!, hasta: fechas.at(-1)! } : null };
+}
+
 function ejemplo(hoja: number | null, caso: string, vence: number): VistaPlan {
   const sin = caso === 'sin-fechas';
   const columnas: Columna[] = [];
   function agregar(nombre: string, ejemplo: string, tipo_propuesto: Tipo) {
     columnas.push({ indice: columnas.length, nombre, ejemplo, tipo_propuesto, confianza: tipo_propuesto === 'no_usar' ? 'baja' : 'alta' });
+  }
+  if (caso === 'semana' || caso === 'fechas') {
+    if (hoja !== null && hoja !== 0) throw new MockApiError(400, 'planilla_hoja');
+    agregar('FECHA', '05/10/2026', 'fecha');
+    agregar('CIUDAD', 'Brisalta', 'lugar');
+    agregar('HORA', '16:30 pm', 'hora');
+    agregar('LUGAR', 'Mirador de Brisalta', 'actividad');
+    agregar('ACTIVIDAD', '15 min', 'notas');
+    const plan = semana(caso === 'fechas', [], columnas.map(c => c.tipo_propuesto));
+    return { id: crypto.randomUUID(), expira_en: new Date(vence).toISOString(), columnas, filas_total: 63,
+      sin_fechas: false, nombre_sugerido: 'Siete ciudades', sin_encabezados: false, hojas: hoja === null ? [] : ['Plan'],
+      hoja, rango: plan.rango, filas_con_dudas: plan.filas_con_dudas,
+      interpretacion: { origen: caso === 'fechas' ? 'ia' : 'reglas', ...plan } };
   }
   agregar(sin ? 'Cuándo' : 'Día', '5/10/2026', sin ? 'no_usar' : 'fecha');
   agregar('Ciudad', 'Cancún', 'lugar');
@@ -68,6 +109,10 @@ function evaluar(id: string, { mapeo, resoluciones, moneda }: PedidoPrevio) {
     && tipos.indexOf(t) !== tipos.lastIndexOf(t) ? [i] : []);
   if (columnas.length) throw new MockApiError(400, 'columnas_repetidas', { columnas });
   const sin = !tipos.includes('fecha');
+  if (v.interpretacion) {
+    const plan = semana(buscar(id).caso === 'fechas', resoluciones, tipos);
+    return decodePrevio({ ...plan, items_total: plan.items.length, sin_fechas: sin });
+  }
   const pendientes = dudas(buscar(id).caso, sin, !['hora', 'monto', 'no_usar'].includes(tipos[6]!))
     .filter(d => !resoluciones.some(r => r.fila === d.fila && (r.accion === 'dejar_fuera' || r.columna === d.columna)));
   const items: Actividad[] = [];
@@ -121,12 +166,14 @@ export const itinerarioMock: typeof itinerarioReal = {
     assertViajesHabilitado();
     const cuenta = state.user.id;
     const nombre = archivo.name.split('.')[0]!;
-    const caso = ['sin-fechas', 'dos-hojas', 'dudas', 'ilegible', 'cupo', 'lenta', 'vencida', 'revisar'].includes(nombre) ? nombre : 'plan';
+    // Los nombres de las pruebas anteriores reproducen una respuesta sin interpretación.
+    const caso = ['plan', 'fechas', 'lleno', 'sin-fechas', 'dos-hojas', 'dudas', 'ilegible', 'cupo', 'lenta', 'vencida', 'revisar'].includes(nombre) ? nombre : 'semana';
     await new Promise(resolve => setTimeout(resolve, 450));
     signal?.throwIfAborted();
     if (cuenta !== state.user.id) throw new MockApiError(403, 'user_suspended');
     if (archivo.size > 2097152) throw new MockApiError(413, 'planilla_muy_grande');
     if (!archivo.size || !/\.(xlsx|csv)$/i.test(archivo.name) || caso === 'ilegible') throw new MockApiError(400, 'planilla_ilegible');
+    if (caso === 'lleno') throw new MockApiError(409, 'itinerario_lleno');
     if (caso === 'cupo') throw new MockApiError(429, 'itinerario_cupo');
     if (caso === 'lenta') throw new MockApiError(408, 'itinerario_subida_lenta');
     const csv = /\.csv$/i.test(archivo.name);
@@ -155,7 +202,15 @@ export const itinerarioMock: typeof itinerarioReal = {
       if (b.recibo.viaje_id !== id) throw new MockApiError(404, 'importacion_no_encontrada');
       return decodeResumen(b.recibo);
     }
-    const { items, filas_con_dudas } = evaluar(imp, { ...pedido, moneda: v.moneda ?? 'MXN' });
+    if ('interpretacion' in pedido) {
+      const pendientes = new Set(b.vista?.interpretacion?.filas_con_dudas.map(d => d.fila));
+      if (!b.vista?.interpretacion || 'mapeo' in pedido || pedido.resoluciones.some(r => !pendientes.delete(r.fila))) {
+        throw new MockApiError(400, 'validation_error');
+      }
+    }
+    const { items, filas_con_dudas } = 'interpretacion' in pedido
+      ? semana(b.caso === 'fechas', pedido.resoluciones, vista(imp).columnas.map(c => c.tipo_propuesto))
+      : evaluar(imp, { ...pedido, moneda: v.moneda ?? 'MXN' });
     if (b.caso === 'revisar' && !pedido.resoluciones.length) throw new MockApiError(422, 'itinerario_filas_con_dudas', {
       filas_con_dudas: [{ fila: 3, columna: 0, motivo: 'fecha_invalida' }],
     });

@@ -3,7 +3,7 @@ import { api } from '../../api';
 import { HttpNetworkError } from '../../api/http';
 import { extractApiError } from '../../api/errors';
 import type { DetalleViaje } from '../../api/viajes';
-import { decodeDudas, type Confirmacion, type Duda, type PedidoPrevio, type Previo, type Resolucion, type Seleccion, type Tipo, type VistaPlan } from '../../api/viajesItinerario';
+import { decodeDudas, dudasDeFecha, type Confirmacion, type FechaPlan, type Duda, type PedidoPrevio, type Previo, type Resolucion, type Seleccion, type Tipo, type VistaPlan } from '../../api/viajesItinerario';
 import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/ui';
@@ -60,8 +60,22 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
   const [paso, ir] = useState<Paso>('inicio');
   const [dialogo, abrir] = useState<'subir' | 'modo' | null>(null);
   const [vista, setVista] = useState<VistaPlan>();
-  const [previo, setPrevio] = useState<Previo>();
-  const [dudas, setDudas] = useState<Duda[]>([]);
+  const [manual, setManual] = useState<Previo>();
+  const [armado, setArmado] = useState(false);
+  const [fechas, setFechas] = useState<FechaPlan[]>([]);
+  const [pendientes, setPendientes] = useState<Duda[]>([]);
+  const [creado, setCreado] = useState<string>();
+  const interpretacion = armado ? vista?.interpretacion : undefined;
+  const corregidas = fechas.flatMap(r => r.accion === 'usar_fecha' ? [r.fecha] : []);
+  // Los pendientes no traen la actividad. Sólo AB puede incorporarla al confirmar.
+  const diasPlan = [...(interpretacion?.items.map(a => a.fecha) ?? []), ...corregidas].sort();
+  const previo: Previo | undefined = interpretacion ? {
+    items: interpretacion.items, items_total: interpretacion.items.length + corregidas.length,
+    filas_con_dudas: pendientes, sin_fechas: !diasPlan.length,
+    rango: corregidas.length ? { desde: diasPlan[0]!, hasta: diasPlan.at(-1)! } : interpretacion.rango,
+  } : manual;
+  const [dudasManuales, setDudas] = useState<Duda[]>([]);
+  const dudas = armado ? pendientes : dudasManuales;
   const [seleccion, elegir] = useState<Seleccion>({ mapeo: {}, resoluciones: [] });
   const [repetidas, marcar] = useState<number[]>([]);
   const [fallo, setFallo] = useState<string[]>([]);
@@ -99,7 +113,11 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     ir('inicio');
     abrir(null);
     setVista(undefined);
-    setPrevio(undefined);
+    setArmado(false);
+    setFechas([]);
+    setPendientes([]);
+    setCreado(undefined);
+    setManual(undefined);
     elegir({ mapeo: {}, resoluciones: [] });
     setDudas([]);
     marcar([]);
@@ -108,12 +126,22 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
   }
   function volver() {
     if (enviando) return;
-    if (reintento?.paso === 'confirmar' && reintento.nuevo) {
+    const alta = creado ?? (reintento?.paso === 'confirmar' && reintento.nuevo ? reintento.viajeId : undefined);
+    const vuelveAlPlan = vista?.interpretacion && (paso === 'columnas' || (paso === 'previa' && !armado && !reintento));
+    if (alta && !vuelveAlPlan) {
       salir();
-      alTerminarCreacion?.(reintento.viajeId);
+      alTerminarCreacion?.(alta);
       return;
     }
-    if (paso === 'previa') {
+    if (paso === 'columnas' && vista?.interpretacion) {
+      detener();
+      ofrecer(undefined);
+      revisar(false);
+      marcar([]);
+      setVacio(false);
+      setArmado(true);
+      ir('previa');
+    } else if (paso === 'previa' && !armado) {
       ofrecer(undefined);
       detener();
       setErrorCorreccion(false);
@@ -145,10 +173,21 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     }
     if (status === 422) {
       try {
+        if (armado && vista && code === 'itinerario_filas_con_dudas') {
+          const nuevas = dudasDeFecha(extra.filas_con_dudas, vista.columnas.length, true, vista.sin_encabezados ? 1 : 2);
+          if (nuevas.length) {
+            setPendientes(nuevas);
+            setFechas(rs => rs.filter(r => !nuevas.some(d => d.fila === r.fila)));
+            ir('previa');
+            scroll.current?.scrollTo(0, 0);
+            return;
+          }
+        }
+        setArmado(false);
         const pendientes = decodeDudas(extra.filas_con_dudas ?? [], true);
         setDudas(pendientes);
         setVacio(!pendientes.length);
-        setPrevio(undefined);
+        setManual(undefined);
         ir(pendientes.length ? 'previa' : 'columnas');
         return;
       } catch { /* Respuesta inesperada: no mostrar contenido del servidor. */ }
@@ -158,6 +197,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
   }
   async function subir(file: File, hoja?: number) {
     salir();
+    setCreado(creado);
     const c = solicitud.current = new AbortController();
     archivo.current = file;
     ir('leyendo');
@@ -168,7 +208,9 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
       setVista(v);
       elegir({ mapeo: Object.fromEntries(v.columnas.map(x => [x.indice, x.tipo_propuesto])), resoluciones: [] });
       setDudas([]);
-      ir('columnas');
+      setArmado(!!v.interpretacion);
+      setPendientes(v.interpretacion?.filas_con_dudas ?? []);
+      ir(v.interpretacion ? 'previa' : 'columnas');
     } catch (err) {
       if (!c.signal.aborted) error(err);
     }
@@ -180,7 +222,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     setVacio(false);
     marcar([]);
     setDudas([]);
-    setPrevio(undefined);
+    setManual(undefined);
     elegir({ mapeo: { ...seleccion.mapeo, [i]: tipo }, resoluciones: [] });
   }
   function pedirPrevia(s: Seleccion, avanzar: boolean, fecha?: CampoFecha) {
@@ -196,7 +238,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
       const p = await api.previsualizarItinerario(vista.id, pedido, c.signal);
       if (c.signal.aborted) return;
       setDudas(p.filas_con_dudas);
-      setPrevio(p);
+      setManual(p);
       const listo = !p.filas_con_dudas.length && !p.sin_fechas && p.items.length > 0;
       setVacio(!listo && !p.filas_con_dudas.length);
       if (avanzar && (listo || p.filas_con_dudas.length)) ir('previa');
@@ -214,6 +256,14 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     }
   }
   function resolver(r: Resolucion) {
+    if (armado) {
+      if (r.accion !== 'usar_fecha' && r.accion !== 'dejar_fuera') return;
+      const decision: FechaPlan = r.accion === 'usar_fecha'
+        ? { fila: r.fila, accion: r.accion, fecha: r.fecha } : r;
+      setFechas(rs => [...rs.filter(a => a.fila !== r.fila), decision]);
+      setPendientes(ds => ds.filter(d => d.fila !== r.fila));
+      return;
+    }
     const resoluciones = corregir(dudas, seleccion.resoluciones, r);
     if (resoluciones === seleccion.resoluciones) return;
     // La fecha heredada puede enviarse en la fila de origen. Se marca la que se editó.
@@ -257,6 +307,9 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
       if (reintentable(err)) {
         ir('previa');
         mostrarReintento(err, { paso: 'confirmar', viajeId, pedido, nuevo });
+      } else if (nuevo && 'interpretacion' in pedido && extractApiError(err).code === 'itinerario_filas_con_dudas') {
+        setCreado(viajeId);
+        error(err);
       } else if (nuevo) {
         const { status } = extractApiError(err);
         salir();
@@ -269,19 +322,24 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
       enviar(false);
     }
   }
+  function pedidoPara(modo: Confirmacion['modo']): Confirmacion {
+    return armado ? { interpretacion: true, modo, resoluciones: fechas } : { ...seleccion, modo };
+  }
   function agregar(e: React.MouseEvent<HTMLButtonElement>) {
-    if (!vista || !previo || enviando) return;
+    if (!vista || !previo || enviando || !listo) return;
+    if (creado) return void confirmar(creado, pedidoPara('sumar'), true);
     if (preparar) {
       preparar(vista, previo);
       ir('inicio');
     } else if (viaje?.itinerario?.total) {
       foco.current = e.currentTarget;
       abrir('modo');
-    } else if (viaje) void confirmar(viaje.id, { ...seleccion, modo: 'sumar' });
+    } else if (viaje) void confirmar(viaje.id, pedidoPara('sumar'));
   }
   const total = viaje?.itinerario?.total;
-  const dias = new Set(previo?.items.map(a => a.fecha)).size;
-  const listo = Object.values(seleccion.mapeo).includes('fecha')
+  const dias = new Set(armado ? diasPlan : previo?.items.map(a => a.fecha)).size;
+  const vacioArmado = armado && !pendientes.length && !previo?.items_total;
+  const listo = (armado ? !vacioArmado : Object.values(seleccion.mapeo).includes('fecha'))
     && !reintento && !errorCorreccion && !revisando && !dudas.length && !repetidas.length && !vacio;
   const input = <input hidden ref={entrada} type="file" accept=".xlsx,.csv" onChange={e => {
     const f = e.target.files?.[0];
@@ -322,7 +380,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
         {fallo[1] && <p>{fallo[1]}</p>}
         <button type="button" className="btn btn-ghost" onClick={() => repetir(reintento)}>{t('Reintentar')}</button>
       </div>}
-      {vacio && <div className="state-warn" role="alert">{t('No encontré actividades. Revisa las columnas.')}</div>}
+      {(vacio || vacioArmado) && <div className="state-warn" role="alert">{t('No encontré actividades. Revisa las columnas.')}</div>}
       {previa && <>
         {revisando && <div role="status">{t('Revisando los cambios…')}</div>}
         {errorCorreccion && <div role="alert" className="state-error" id="iti-error-correccion">
@@ -338,22 +396,24 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
           hoja={n => { if (archivo.current) void subir(archivo.current, n); }} />
       </>}
       {previa && previo && <Dias items={previo.items} />}
+      {previa && armado && <button type="button" className="iti-columnas" disabled={enviando || !!reintento}
+        onClick={() => { setArmado(false); ir('columnas'); }}>{t('Elegir columnas a mano')}</button>}
     </div>
     <div className="vj-pie">
       {columnas ? <button className="btn btn-navy" disabled={!listo} onClick={() => void pedirPrevia(seleccion, true)}>{t('Ver itinerario')}</button>
         : previa ? <button className="btn btn-navy" disabled={!listo || !previo || enviando} onClick={agregar}>{t('Agregar al viaje')}</button>
-        : <button className="btn btn-ghost" onClick={salir}>{t('Cancelar')}</button>}
+        : <button className="btn btn-ghost" onClick={volver}>{t('Cancelar')}</button>}
     </div>
     {dialogo === 'modo' && viaje && <HojaDeDecision titulo={t('Este viaje ya tiene itinerario')} detalle={t('¿Qué hago con lo que ya está?')}
       cancelar={t('Cancelar')} onCancelar={cerrarHoja}>
-      <button type="button" className="btn btn-navy" onClick={() => void confirmar(viaje.id, { ...seleccion, modo: 'sumar' })}>{t('Sumar lo nuevo')}</button>
-      <button type="button" className="btn btn-ghost btn-texto-peligro" onClick={() => void confirmar(viaje.id, { ...seleccion, modo: 'reemplazar' })}>{t('Reemplazar todo')}</button>
+      <button type="button" className="btn btn-navy" onClick={() => void confirmar(viaje.id, pedidoPara('sumar'))}>{t('Sumar lo nuevo')}</button>
+      <button type="button" className="btn btn-ghost btn-texto-peligro" onClick={() => void confirmar(viaje.id, pedidoPara('reemplazar'))}>{t('Reemplazar todo')}</button>
     </HojaDeDecision>}
   </div> : null;
   // El viaje ya existe. Al reintentar o salir, nunca se repite el alta.
   function confirmarCreado(viajeId: string) {
     if (!id.current) return alTerminarCreacion?.(viajeId);
-    return confirmar(viajeId, { ...seleccion, modo: 'sumar' }, true);
+    return confirmar(viajeId, pedidoPara('sumar'), true);
   }
   return { entrada: inicio, pantalla, confirmarCreado };
 }

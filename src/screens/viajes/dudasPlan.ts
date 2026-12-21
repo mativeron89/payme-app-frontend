@@ -39,7 +39,7 @@ export function corregir(dudas: Duda[], anteriores: Resolucion[], r: Resolucion)
 export function explicar(d: Duda, t: T) {
   switch (d.motivo) {
     case 'fecha_invalida': return d.valor ? t('“{0}” no es una fecha', d.valor) : t('Elige una fecha válida.');
-    case 'fecha_heredada': return t('Revisa la fecha de la fila {0}.', d.fila_fecha);
+    case 'fecha_heredada': return d.fila_fecha === undefined ? t('Elige una fecha válida.') : t('Revisa la fecha de la fila {0}.', d.fila_fecha);
     case 'fecha_sin_anio': return t('Falta el año de la fecha.');
     case 'hora_o_monto': return d.valor ? t('“{0}” puede ser hora o monto', d.valor) : t('¿Es hora o monto?');
     case 'hora_invalida': return t('La hora no es válida.');
