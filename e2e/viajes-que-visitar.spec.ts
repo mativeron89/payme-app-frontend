@@ -10,7 +10,7 @@ const otra = '.visita-otra';
 const volver = '.hdr-back';
 type Modo = 'realSimulado' | 'espera' | 'negada' | 'sin-senal' | 'invalida';
 type Prueba = Window & { prueba: {
-  perfil: unknown; resuelto: boolean; consultas: number; completar?: () => void; modo: Modo; lecturas: number; pedidos: string[]; abortados: number; resolver?: () => void; filtracion: boolean;
+  perfil: unknown; resuelto: boolean; consultas: number; completar?: (valor?: unknown) => void; modo: Modo; lecturas: number; pedidos: string[]; abortados: number; resolver?: (anterior?: boolean) => void; filtracion: boolean;
 } };
 const estado = (p: Page) => p.evaluate(() => {
   const { lecturas, pedidos, abortados } = (window as unknown as Prueba).prueba;
@@ -74,17 +74,22 @@ async function iniciar(p: Page, en = false, plan = true) {
     const perfil = api.getProfileIdentity;
     api.getProfileIdentity = async sesion => {
       s.consultas++;
-      const valor = s.perfil;
+      const valor = s.perfil === 'pendiente'
+        ? await new Promise<unknown>(ok => { s.completar = (respuesta = true) => ok(respuesta); })
+        : s.perfil;
       if (valor === 'error') { s.resuelto = true; throw new Error('Sin conexión'); }
-      if (valor === 'pendiente') await new Promise<void>(ok => { s.completar = ok; });
       const { user } = await perfil(sesion);
       s.resuelto = true;
-      return { user: { ...user, is_adult: (valor === 'pendiente' ? true : valor) as boolean | null } };
+      if (valor === 'otra cuenta') return { user: { ...user, id: crypto.randomUUID(), is_adult: true } };
+      return { user: { ...user, is_adult: valor as boolean | null } };
     };
     const geo = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
     navigator.geolocation.getCurrentPosition = (ok, error, opciones) => {
       s.lecturas++;
-      if (s.modo === 'espera') s.resolver = () => ok({ coords: punto } as GeolocationPosition);
+      if (s.modo === 'espera') s.resolver = anterior => {
+        const coords = anterior ? { ...punto, latitude: punto.latitude + 1 } : punto;
+        ok({ coords } as GeolocationPosition);
+      };
       else if (s.modo === 'invalida') ok({ coords: { ...punto, latitude: 95 } } as GeolocationPosition);
       else if (s.modo === 'realSimulado') geo(ok, error, opciones);
       else error?.({ code: s.modo === 'negada' ? 1 : 2, message: String(punto.latitude) } as GeolocationPositionError);
@@ -292,7 +297,97 @@ test('Cambiar búsqueda conserva el chip marcado o desmarcado', async ({ page: p
   expect(await estado(p)).toMatchObject({ lecturas: 1, pedidos: ['exacta', 'ciudad'] });
 });
 
+async function enviarPendiente(p: Page, demora: 'posicion' | 'perfil') {
+  if (demora === 'posicion') await modo(p, 'espera');
+  else await edad(p, 'pendiente');
+  await p.locator(fila).click();
+  await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
+  if (demora === 'posicion') await expect(p.locator('.visita-ubicacion')).toContainText(/Buscando|Finding|Looking/);
+  else {
+    await expect.poll(() => p.evaluate(() => !!(window as unknown as Prueba).prueba.completar)).toBe(true);
+    await expect(p.locator('.visita-ubicacion')).toHaveCount(0);
+  }
+  await p.locator(armar).click();
+  await expect.poll(async () => (await estado(p)).pedidos).toEqual(['ciudad']);
+}
+
+async function resolverPerfil(p: Page, respuesta: unknown) {
+  await p.evaluate(v => (window as unknown as Prueba).prueba.completar!(v), respuesta);
+  await expect.poll(() => p.evaluate(() => (window as unknown as Prueba).prueba.resuelto)).toBe(true);
+  expect((await estado(p)).lecturas).toBe(0);
+}
+
+async function comprobarChip(p: Page) {
+  await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
+  await expect(p.locator('.visita')).not.toContainText(/No pude saber dónde estás|I couldn’t find where you are/);
+}
+
+for (const [salida, variante] of [
+  ['Cambiar', 'normal'], ['Cancelar', 'normal'], ['Cambiar búsqueda', 'normal'],
+  ['Cancelar', 'sin respuesta'], ['Cambiar', 'segunda lectura lenta'],
+] as const) {
+  test('Posición pendiente y teclado · ' + salida + ' · ' + variante, async ({ page: p }) => {
+    await iniciar(p);
+    await caso(p, salida === 'Cancelar' ? 'lento' : salida === 'Cambiar búsqueda' ? '502' : 'cinco');
+    await enviarPendiente(p, 'posicion');
+    if (variante !== 'sin respuesta') await p.evaluate(() => (window as unknown as Prueba).prueba.resolver!(true));
+    const boton = p.getByRole('button', { name: salida, exact: true });
+    await boton.focus();
+    await p.keyboard.press('Enter');
+    await expect(p.getByRole('textbox', { name: '¿Dónde?' })).toBeFocused();
+    await comprobarChip(p);
+    expect(await estado(p)).toMatchObject({ lecturas: 1, abortados: salida === 'Cancelar' ? 1 : 0 });
+    await caso(p, 'cinco');
+    if (variante !== 'segunda lectura lenta') await modo(p, 'realSimulado');
+    await p.locator(armar).click();
+    if (variante === 'segunda lectura lenta') {
+      await expect(p.locator('.visita .loading')).toBeVisible();
+      expect(await estado(p)).toMatchObject({ lecturas: 2, pedidos: ['ciudad'] });
+      await p.evaluate(() => (window as unknown as Prueba).prueba.resolver!());
+    }
+    await expect(p.locator(otra)).toBeVisible();
+    expect(await estado(p)).toMatchObject({ lecturas: 2, pedidos: ['ciudad', 'exacta'] });
+    await limpio(p);
+  });
+}
+
+for (const [secuencia, respuesta] of [
+  ['E', true], ['F', true], ['G menor', false], ['G desconocido', null], ['G error', 'error'], ['H', 'otra cuenta'],
+] as const) {
+  test(secuencia + ' · perfil tardío al volver o pedir otra sugerencia', async ({ page: p }) => {
+    await iniciar(p);
+    await enviarPendiente(p, 'perfil');
+    await resolverPerfil(p, respuesta);
+    if (secuencia === 'F') await p.locator(otra).click();
+    else {
+      await p.locator('.iti-resumen button').click();
+      await expect(p.locator('#visita-ciudad')).toBeVisible();
+      if (secuencia === 'E') await comprobarChip(p);
+      else await expect(p.locator('.visita-ubicacion')).toHaveCount(0);
+      expect((await estado(p)).lecturas).toBe(0);
+      await p.locator(armar).click();
+    }
+    await expect.poll(async () => (await estado(p)).pedidos).toHaveLength(2);
+    await expect(p.locator(otra)).toBeVisible();
+    expect(await estado(p)).toMatchObject(secuencia === 'E'
+      ? { lecturas: 1, pedidos: ['ciudad', 'exacta'] } : { lecturas: 0, pedidos: ['ciudad', 'ciudad'] });
+    await limpio(p);
+  });
+}
+
 for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en', 390, 844], ['en', 320, 568]] as const) {
+  for (const demora of ['posicion', 'perfil'] as const) {
+    test('Demora de ' + demora + ' ' + idioma + ' ' + width, async ({ page: p }, info) => {
+      await p.setViewportSize({ width, height });
+      await iniciar(p, idioma === 'en');
+      await enviarPendiente(p, demora);
+      if (demora === 'posicion') await p.evaluate(() => (window as unknown as Prueba).prueba.resolver!(true));
+      else await resolverPerfil(p, true);
+      await p.locator('.iti-resumen button').click();
+      await comprobarChip(p);
+      await foto(p, info, idioma + '-' + width + '-' + (demora === 'posicion' ? '22-posicion' : '23-perfil'));
+    });
+  }
   test('Recorrido completo ' + idioma + ' ' + width, async ({ page: p }, info) => {
     test.setTimeout(90000);
     const en = idioma === 'en';
@@ -342,6 +437,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await expect(p.locator('.visita [role=alert]')).toBeFocused();
     await expect(p.locator(otra)).toHaveAttribute('aria-disabled', 'true');
     await expect(p.locator(otra + ' svg')).toHaveCount(1);
+    await expect(p.locator(otra)).toHaveCSS('color', 'rgb(81, 97, 122)');
     await p.locator('.visita .scroll').evaluate(e => e.scrollTop = e.scrollHeight);
     await captura('20-desactivada');
     expect((await estado(p)).pedidos).toEqual(['ciudad', 'ciudad']);
@@ -502,6 +598,7 @@ test('Alta sin permiso, viaje cerrado o itinerario lleno', async ({ page: p }) =
     await p.locator('.visita-agregar').click();
     await p.getByRole('dialog').locator('.btn-navy').click();
     await expect(p.locator('.visita')).toContainText(mensaje);
+    await expect(p.locator('.visita [role=status]').filter({ hasText: mensaje })).toBeFocused();
     await expect(p.locator('.visita-agregar')).toHaveCount(0);
     await p.locator(volver).click();
   }

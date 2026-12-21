@@ -6,6 +6,8 @@ Si eres mayor de edad y das permiso, puedes usar tu ubicación exacta para ese r
 
 Al abrir «Qué visitar» comprobamos tu perfil sin guardar tu edad. Conservamos tu elección al cambiar la búsqueda o cancelar y descartamos las ubicaciones tardías. Si no hay próximos lugares, puedes escribir la ciudad. Ajustamos los botones del itinerario, los avisos, el foco y el texto del límite diario.
 
+Si tu ubicación o tu perfil tardan en llegar, el primer recorrido usa la ciudad. Al volver al formulario, el foco regresa a «¿Dónde?». Si tienes «Cerca de donde estoy» marcado, al armar otro recorrido se vuelve a consultar tu ubicación.
+
 ## 0.314.0 · 2026-12-20
 
 Al importar tu plan en Crear viaje, se conservan el nombre y las fechas que ya escribiste. Si un dato puede ser hora o monto, también puedes dejar la celda vacía o excluir toda la columna.

@@ -59,11 +59,15 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
   const editada = useRef(false);
   const envio = useRef<AbortController | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
+  const enfocarCiudad = useRef(false);
   useEffect(() => apilarCentinela(volver), [volver]);
   useEffect(() => {
     const panel = scroll.current;
     panel?.scrollTo(0, 0);
-    if (vista === 'resultado' || vista === 'error') {
+    if (vista === 'formulario' && enfocarCiudad.current) {
+      enfocarCiudad.current = false;
+      panel?.querySelector<HTMLInputElement>('#visita-ciudad')?.focus({ preventScroll: true });
+    } else if (vista === 'resultado' || vista === 'error') {
       panel?.querySelector<HTMLElement>('[role="alert"], .visita-resultado h2')?.focus({ preventScroll: true });
     }
   }, [vista, fallo]);
@@ -87,11 +91,14 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
       const sesion = inicial.current;
       const turno = lectura.current;
       if (sesion) void ensurePrivateFeatureCapabilities().then(async () => {
-        if (c.signal.aborted || turno !== lectura.current) return;
+        if (c.signal.aborted) return;
         const { user } = await api.getProfileIdentity(sesion);
-        if (c.signal.aborted || turno !== lectura.current || user.id !== sesion.principal_id) return;
+        if (c.signal.aborted || user.id !== sesion.principal_id) return;
         adulto.current = user.is_adult === true;
-        if (adulto.current) localizar();
+        if (!adulto.current) return;
+        // El perfil vale para la apertura. Sólo el turno original puede iniciar la lectura.
+        if (turno === lectura.current) localizar();
+        else situar('lista');
       }).catch(() => { /* Sin perfil confirmado sólo se usa la ciudad. */ });
       void api.getItinerario(viaje.id, c.signal).then(plan => {
         if (c.signal.aborted) return;
@@ -114,8 +121,10 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
     envio.current = null;
     guardar(null);
     informar(null);
+    enfocarCiudad.current = true;
     mostrar('formulario');
-    if (estado === 'pidiendo') situar('sin-senal');
+    // La lectura anterior ya no vale. Si sigue marcado, se leerá al enviar.
+    if (estado === 'pidiendo') situar('lista');
   }
 
   async function pedir(otra = false) {
