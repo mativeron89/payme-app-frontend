@@ -5,7 +5,7 @@ import { MockApiError } from './mockApi';
 import { viajeDelPlan } from './viajes';
 import { state } from './store';
 
-type Caso = 'cinco' | 'una' | 'largas' | 'cupo' | 'no_disponible' | '502' | '504' | '404' | 'lento' | 'red';
+type Caso = '400' | 'cinco' | 'una' | 'largas' | 'cupo' | 'no_disponible' | '502' | '504' | '404' | 'lento' | 'red';
 let caso: Caso = 'cinco';
 export function simularRecorrido(valor: Caso) { caso = valor; }
 const usos = new Map<string, number>();
@@ -17,10 +17,11 @@ const ejemplos = [
   ['Mercado municipal', 'Antojitos locales para cerrar el recorrido.', 'Local snacks to finish the route.'],
 ] as const;
 
-export const queVisitarMock: typeof queVisitar = async (id, { idioma }, signal) => {
+export const queVisitarMock: typeof queVisitar = async (id, { idioma, ciudad }, signal, adulto) => {
   assertViajesHabilitado();
   viajeDelPlan(id);
   const modo = caso;
+  if (modo === '400' || (ciudad === undefined && adulto !== true)) throw new MockApiError(400, 'validation_error');
   const cuenta = state.user.id;
   const dia = Math.floor((Date.now() - 6 * 3600000) / 86400000);
   const renueva_en = new Date((dia + 1) * 86400000 + 6 * 3600000).toISOString();
@@ -43,5 +44,6 @@ export const queVisitarMock: typeof queVisitar = async (id, { idioma }, signal) 
     nombre: modo === 'largas' ? '東'.repeat(75) + (i + 1) : nombre,
     porque: idioma === 'es' ? es : en, minutos: [45, 60, 60, 75, 60][i]!,
   }));
-  return decodeRecorrido({ paradas, restantes_hoy: 4 - usados, renueva_en });
+  return decodeRecorrido({ paradas, restantes_hoy: 4 - usados, renueva_en,
+    ...(ciudad === undefined && { ciudad: 'Valladolid' }) }, ciudad === undefined);
 };

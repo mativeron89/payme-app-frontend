@@ -4,7 +4,7 @@ import { modos, momentos, temas, type Busqueda } from '../../api/viajesQueVisita
 
 import type { T } from './viajesView';
 
-export type EstadoPosicion = 'pidiendo' | 'lista' | 'negada' | 'sin-senal' | null;
+export type EstadoPosicion = 'pidiendo' | 'lista' | 'negada' | 'sin-senal' | 'rechazada' | null;
 
 export const etiquetasVisita = (t: T) => ({
   manana: t('Mañana'), tarde: t('Tarde'), todo_el_dia: t('Todo el día'),
@@ -31,9 +31,10 @@ function Ubicacion({ estado, cerca, marcar, probar }: {
       {!cerca && <p>{t('Armo el recorrido con la ciudad.')}</p>}
     </>}
     {(estado === 'pidiendo' || estado === 'lista') && <p>{t('Uso tu ubicación sólo para armar este recorrido. PayMe no la guarda.')}</p>}
-    {estado === 'negada' && <p>{t('No tengo tu ubicación. Armo el recorrido con la ciudad.')} {t('Para usarla, permite la ubicación en tu navegador.')}</p>}
+    {estado === 'rechazada' && <p>{t('No pude usar tu ubicación. Escribe la ciudad.')}</p>}
+    {estado === 'negada' && <p>{t('No tengo tu ubicación. Escribe la ciudad.')} {t('Para usarla, permite la ubicación en tu navegador.')}</p>}
     {estado === 'sin-senal' && <>
-      <p>{t('No pude saber dónde estás. Armo el recorrido con la ciudad.')}</p>
+      <p>{t('No pude saber dónde estás. Escribe la ciudad.')}</p>
       <button className="btn btn-ghost btn-tactil" onClick={probar}>{t('Probar de nuevo')}</button>
     </>}
   </div>;
@@ -48,12 +49,14 @@ export function FormularioVisita({ datos, editar, pais, estado, cerca, marcar, p
   const etiquetas = etiquetasVisita(t);
   return <>
     <section className="vj-card">
-      <label className="vjc-etiqueta" htmlFor="visita-ciudad">{t('¿Dónde?')}</label>
-      <input id="visita-ciudad" className="input vjc-input" autoComplete="off" aria-describedby="visita-ayuda"
-        placeholder={t('Ciudad o zona')} value={datos.ciudad}
-        onChange={e => editar({ ciudad: Array.from(e.target.value).slice(0, 80).join('') })} />
-      <p id="visita-ayuda" className="visita-nota">{pais && t('Viaje a {0}', pais) + '. '}
-        {t('Una ciudad o un barrio. No escribas direcciones ni datos personales.')}</p>
+      {estado === 'lista' && cerca ? <h2 className="vjc-etiqueta">{t('¿Dónde?')}</h2> : <>
+        <label className="vjc-etiqueta" htmlFor="visita-ciudad">{t('¿Dónde?')}</label>
+        <input id="visita-ciudad" className="input vjc-input" autoComplete="off" aria-describedby="visita-ayuda"
+          placeholder={t('Ciudad o zona')} value={datos.ciudad}
+          onChange={e => editar({ ciudad: Array.from(e.target.value).slice(0, 80).join('') })} />
+        <p id="visita-ayuda" className="visita-nota">{pais && t('Viaje a {0}', pais) + '. '}
+          {t('Una ciudad o un barrio. No escribas direcciones ni datos personales.')}</p>
+      </>}
       <Ubicacion estado={estado} cerca={cerca} marcar={marcar} probar={probar} />
     </section>
     <section className="vj-card" aria-labelledby="visita-cuando">

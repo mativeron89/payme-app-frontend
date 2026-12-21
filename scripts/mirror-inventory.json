@@ -1,7 +1,7 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "6cb7757e44a69a7faa142c552d3fef82b06157a3",
+  "commit": "604e5b7724031852ce89c594652ebd4ec92bf183",
   "total": 195,
   "archivos": [
     {
@@ -163,8 +163,8 @@
     {
       "origen": "contract/viajes-que-visitar-v1.json",
       "destino": "contract/viajes-que-visitar-v1.json",
-      "sha256": "9800efffa4d035cb012684f7b3b809ba8f57aca6f1722c2e1657113f35e66bb3",
-      "bytes": 2164
+      "sha256": "7a26083b011ad56b6b595397b56fb254b6b86056f96e22306734b241c842db74",
+      "bytes": 2540
     },
     {
       "origen": "contract/viajes-v1.json",
@@ -1129,8 +1129,8 @@
     {
       "origen": "services/viajesQueVisitar.js",
       "destino": "services/viajesQueVisitar.js",
-      "sha256": "0e2ca00f4786d71f8ae0c4e5e21121b62b7e29c4f7c33630fdbcfc8e5cd72481",
-      "bytes": 8513
+      "sha256": "b4414c76d18d85e0753ad111e717813d6de3c2eef309afec8907b9e09fba0137",
+      "bytes": 9532
     },
     {
       "origen": "services/viajesVisitas.js",

@@ -14,9 +14,11 @@ export interface Busqueda {
   intereses: readonly Tema[];
   idioma: 'es' | 'en';
 }
-export type Pedido = Busqueda & { ubicacion?: Punto };
+export type Pedido = Omit<Busqueda, 'ciudad'> & (
+  { ciudad: string; ubicacion?: never } | { ubicacion: Punto; ciudad?: never }
+);
 export interface Parada { nombre: string; porque: string; minutos: number }
-export interface Recorrido { paradas: Parada[]; restantes_hoy: number; renueva_en: string }
+export interface Recorrido { ciudad?: string; paradas: Parada[]; restantes_hoy: number; renueva_en: string }
 
 function exigir(ok: unknown): asserts ok {
   if (!ok) throw new ViajesResponseError('que-visitar');
@@ -29,11 +31,17 @@ function instante(v: unknown): v is string {
   return typeof v === 'string' && /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?Z$/.test(v)
     && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v.slice(0, 10);
 }
-function texto(s: unknown, n: number) {
-  return typeof s === 'string' && !!s.trim() && !s.includes('\0') && Array.from(s).length <= n;
+function texto(s: unknown, n: number): s is string {
+  return typeof s === 'string' && !!s.trim() && !/\p{Surrogate}/u.test(s) && !s.includes('\0') && Array.from(s).length <= n;
 }
-export function decodeRecorrido(v: unknown): Recorrido {
-  objeto(v, ['paradas', 'restantes_hoy', 'renueva_en']);
+export function decodeRecorrido(v: unknown, sinCiudad = false): Recorrido {
+  const claves = ['paradas', 'restantes_hoy', 'renueva_en'];
+  objeto(v, sinCiudad ? [...claves, 'ciudad'] : claves);
+  let ciudad: string | undefined;
+  if (sinCiudad) {
+    exigir(texto(v.ciudad, 80));
+    ciudad = v.ciudad.trim();
+  }
   exigir(Array.isArray(v.paradas) && v.paradas.length >= 1 && v.paradas.length <= 5 && instante(v.renueva_en)
     && typeof v.restantes_hoy === 'number' && Number.isInteger(v.restantes_hoy) && v.restantes_hoy >= 0 && v.restantes_hoy <= 4);
   for (const p of v.paradas) {
@@ -41,24 +49,25 @@ export function decodeRecorrido(v: unknown): Recorrido {
     exigir(texto(p.nombre, 80) && texto(p.porque, 90) && typeof p.minutos === 'number'
       && Number.isInteger(p.minutos) && p.minutos >= 5 && p.minutos <= 240);
   }
-  return { paradas: v.paradas, restantes_hoy: v.restantes_hoy, renueva_en: v.renueva_en };
+  return { ...(ciudad && { ciudad }), paradas: v.paradas, restantes_hoy: v.restantes_hoy, renueva_en: v.renueva_en };
 }
 
-export function pedidoRecorrido(b: Busqueda, adulto: unknown, marcada: boolean, p: Posicion): Pedido {
+export function pedidoRecorrido(b: Busqueda | Pedido, adulto: unknown, marcada: boolean, p: Posicion): Pedido {
   const { momento, como, idioma, intereses } = b;
-  const ciudad = b.ciudad.trim();
-  exigir(texto(ciudad, 80) && momentos.includes(momento) && modos.includes(como) && (idioma === 'es' || idioma === 'en')
+  exigir(momentos.includes(momento) && modos.includes(como) && (idioma === 'es' || idioma === 'en')
     && Array.isArray(intereses) && intereses.length <= 8 && new Set(intereses).size === intereses.length
     && intereses.every(i => temas.includes(i)));
-  const pedido: Pedido = { ciudad, momento, como, idioma, intereses: [...intereses] };
-  if (adulto === true && marcada && valida(p)) pedido.ubicacion = { lat: p.lat, lon: p.lon };
-  return pedido;
+  const opciones = { momento, como, idioma, intereses: [...intereses] };
+  if (adulto === true && marcada && valida(p)) return { ...opciones, ubicacion: { lat: p.lat, lon: p.lon } };
+  const ciudad = b.ciudad?.trim();
+  exigir(texto(ciudad, 80));
+  return { ...opciones, ciudad };
 }
 
 export async function queVisitar(id: string, pedido: Pedido, signal?: AbortSignal, adulto?: boolean | null) {
   assertViajesHabilitado();
   const cuerpo = pedidoRecorrido(pedido, adulto, !!pedido.ubicacion, pedido.ubicacion ?? null);
-  return decodeRecorrido(await httpItinerario('POST', '/viajes/' + encodeURIComponent(id) + '/que-visitar', cuerpo, signal));
+  return decodeRecorrido(await httpItinerario('POST', '/viajes/' + encodeURIComponent(id) + '/que-visitar', cuerpo, signal), cuerpo.ciudad === undefined);
 }
 
 export type Fallo = { tipo: 'cupo'; renueva: string } |

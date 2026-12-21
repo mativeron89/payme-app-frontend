@@ -93,3 +93,22 @@ it('renovación en la zona del teléfono con la referencia de México', () => {
   expect(horaCupo(fin, 'es', t, 'America/Mexico_City')).toBe('Puedes pedir más a las 00:00, hora de la Ciudad de México.');
   expect(horaCupo(fin, 'es', t, 'Europe/Paris')).toContain('Ciudad de México');
 });
+
+it('separa sólo el prefijo exacto del sitio en el día, en las filas y en la búsqueda', () => {
+  for (const [titulo, lugar, ciudad] of [
+    ['Musée des Confluences', 'Musée des Confluences, Lyon', 'Lyon'],
+    ['Musée des Confluences', 'Lyon', 'Lyon'],
+    ['Museo, anexo', 'Museo, anexo, Washington, D.C.', 'Washington, D.C.'],
+    ['Museo', 'Museo Norte, Lima', 'Museo Norte, Lima'],
+  ] as const) {
+    const fila = { ...item, titulo, lugar };
+    expect(ciudadInicial([fila], fecha, fecha)).toBe(ciudad);
+    for (const lectura of [false, true]) {
+      const html = renderToStaticMarkup(<Dias items={[fila, { ...item, lugar: 'Jardín, Florencia' }]} lectura={lectura} />);
+      expect(html).toContain(' · ' + ciudad + '</time>');
+      expect(html).toContain('class="vjc-arroba">Florencia</div>');
+      expect(html).not.toContain('class="vjc-arroba">' + titulo + ', ');
+      if (lectura) expect(html).toContain(encodeURIComponent(lugar));
+    }
+  }
+});

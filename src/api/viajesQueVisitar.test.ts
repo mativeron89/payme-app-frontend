@@ -12,6 +12,8 @@ const renueva_en = '2026-10-06T06:00:00.000Z';
 const valido = { paradas: [parada], restantes_hoy: 3, renueva_en };
 const busqueda = { ciudad: 'Mérida', momento: 'tarde', como: 'auto', idioma: 'es', intereses: ['playa'] } as const;
 const punto = { lat: 18.12345671, lon: -91.12345679 };
+const { ciudad, ...opciones } = busqueda;
+const soloPunto = { ...opciones, ubicacion: punto };
 const id = '1c000000-0000-4000-8000-000000000001';
 const manual = { fecha: '2026-10-05', titulo: 'Parque', tipo: 'actividad', notas: 'Sus senderos', lugar: 'Parque, Mérida' } as const;
 const item = { ...manual, id, hora: null, link: null, monto_cents: null, moneda: null, origen: 'manual', fila_origen: null };
@@ -71,29 +73,29 @@ it('sólo ofrece alta precisión al adulto y descarta posiciones fuera de rango'
 it('sólo el cuerpo del POST recibe el punto exacto con las cuatro condiciones', async () => {
   for (const edad of [true, false, null, 'true', 1, undefined]) for (const marcada of [true, false]) {
     const datos = sesion();
-    const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(valido));
+    const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(JSON.parse(String(_init.body)).ubicacion ? { ...valido, ciudad } : valido));
     vi.stubGlobal('fetch', fetcher);
     const entrada = { ...busqueda, extra: true, ubicacion: punto };
     const pedido = pedidoRecorrido(entrada, edad, marcada, punto);
-    expect(pedido).toEqual(edad === true && marcada ? { ...busqueda, ubicacion: punto } : busqueda);
+    expect(pedido).toEqual(edad === true && marcada ? soloPunto : busqueda);
     await api.queVisitar(id, pedido, undefined, edad === true);
     const [url, init] = fetcher.mock.calls[0]!;
     expect(new URL(url).pathname + new URL(url).search).toBe('/api/viajes/' + id + '/que-visitar');
     expect(init).toMatchObject({ method: 'POST', cache: 'no-store', redirect: 'error' });
-    expect(JSON.parse(String(init.body))).toEqual(edad === true && marcada ? { ...busqueda, ubicacion: punto } : busqueda);
+    expect(JSON.parse(String(init.body))).toEqual(edad === true && marcada ? soloPunto : busqueda);
     expect(JSON.stringify([...datos])).not.toContain(String(punto.lat));
   }
 });
 
 it('el transporte descarta incluso un punto ya incluido sin confirmación adulta', async () => {
   const datos = sesion();
-  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(valido));
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(JSON.parse(String(_init.body)).ubicacion ? { ...valido, ciudad } : valido));
   vi.stubGlobal('fetch', fetcher);
-  const completo = { ...busqueda, ubicacion: punto };
+  const completo: typeof busqueda = Object.assign({}, busqueda, { ubicacion: punto });
   for (const edad of [false, null, undefined, 'true', 1, true]) {
     await api.queVisitar(id, completo, undefined, edad as boolean | null | undefined);
     const [url, init] = fetcher.mock.calls.at(-1)!;
-    expect(JSON.parse(String(init.body))).toEqual(edad === true ? completo : busqueda);
+    expect(JSON.parse(String(init.body))).toEqual(edad === true ? soloPunto : busqueda);
     expect(JSON.stringify([url, init.headers, ...datos])).not.toContain(String(punto.lat));
   }
 });
@@ -119,4 +121,25 @@ it('alta manual sin hora, importe ni enlace y respuesta estricta', async () => {
   for (const v of [{ item, extra: 1 }, {}, { item: { ...item, extra: 1 } }, { item: { ...item, origen: 'excel' } }]) {
     expect(() => decodeManual(v)).toThrow();
   }
+});
+
+it('la ciudad reconocida es obligatoria sólo al pedir por ubicación', () => {
+  const reconocido = { ...valido, ciudad: '🌳'.repeat(80) };
+  expect(decodeRecorrido(reconocido, true)).toEqual(reconocido);
+  expect(() => decodeRecorrido(reconocido, false)).toThrow();
+  expect(() => decodeRecorrido(valido, true)).toThrow();
+  for (const ciudad of ['', ' ', null, undefined, 1, '🌳'.repeat(81), '\0', '\ud800']) {
+    expect(() => decodeRecorrido({ ...valido, ciudad }, true)).toThrow();
+  }
+  expect(() => decodeRecorrido({ ...reconocido, extra: 1 }, true)).toThrow();
+});
+
+it('la ubicación sola sin adulto confirmado nunca llega a la red', async () => {
+  sesion();
+  const enviar = vi.fn();
+  vi.stubGlobal('fetch', enviar);
+  for (const edad of [false, null, undefined, 'true', 1]) {
+    await expect(api.queVisitar(id, soloPunto, undefined, edad as boolean)).rejects.toThrow();
+  }
+  expect(enviar).not.toHaveBeenCalled();
 });

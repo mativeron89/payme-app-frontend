@@ -1,4 +1,10 @@
-## Importar el plan del viaje · AF 0.316.0
+## Qué visitar con ubicación o ciudad · AF 0.317.0
+
+AB 2.233.0 publicó el inventario de contenido `604e5b7724031852ce89c594652ebd4ec92bf183` en `6b190f82c1159a534d82562207803dc7d3c23a0c`.
+Huella del inventario sha256 `ae75b4b2bfacf8c3dd63358228b104bf197b8945abf40e1e07cd5756d9c5f8c7`. Son 195 entradas, **28 archivos espejados** y 167 fuentes por huella.
+Sólo cambian el contrato de Qué visitar y la huella de su servicio. La respuesta incluye ciudad cuando el pedido lleva sólo ubicación.
+
+### Refresh anterior · Importar el plan del viaje · AF 0.316.0
 
 AB 2.232.0 publicó el inventario de contenido `6cb7757e44a69a7faa142c552d3fef82b06157a3` en `f416ccf60eb341325385c086d720689d22448fd0`.
 Huella del inventario sha256 `044aef9f48cd763111b34f6ddcc9650db952fb9d6aeae9553fd979f88d05d881`. Son 195 entradas, **28 archivos espejados** y 167 fuentes por huella.

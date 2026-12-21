@@ -16,7 +16,7 @@ export function FilaVisita({ estado, pais, abrir }: { estado: EstadoViaje; pais:
   </button>;
 }
 
-const buscar = (texto: string) => 'https://www.google.com/maps/search/?api=1&query='
+const buscar = (texto: string) => !texto ? 'https://www.google.com/maps/' : 'https://www.google.com/maps/search/?api=1&query='
   + encodeURIComponent(texto.replace(/\p{Surrogate}/gu, '\uFFFD'));
 
 export function Paradas({ paradas, ciudad, quitar }: { paradas: Parada[]; ciudad: string; quitar: (i: number) => void }) {

@@ -97,7 +97,7 @@ async function iniciar(p: Page, en = false, plan = true) {
     const consulta = api.queVisitar;
     api.queVisitar = (id, pedido, signal, adulto) => {
       const { ubicacion } = pedido;
-      s.pedidos.push(!('ubicacion' in pedido) ? 'ciudad' : ubicacion?.lat === punto.latitude && ubicacion.lon === punto.longitude ? 'exacta' : 'otra');
+      s.pedidos.push(!('ubicacion' in pedido) ? 'ciudad' : !('ciudad' in pedido) && ubicacion?.lat === punto.latitude && ubicacion.lon === punto.longitude ? 'exacta' : 'otra');
       signal?.addEventListener('abort', () => { s.abortados++; });
       return consulta(id, pedido, signal, adulto);
     };
@@ -160,9 +160,8 @@ test('Privacidad al abrir, enviar, cancelar, fallar y recibir una posición tard
   expect((await estado(p)).lecturas).toBe(0);
   await p.locator(fila).click();
   await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
-  await expect(p.locator(armar)).toBeDisabled();
-  await expect(p.locator('#visita-ayuda')).toContainText('Viaje a México');
-  await p.locator('#visita-ciudad').fill('Valladolid');
+  await expect(p.locator(armar)).toBeEnabled();
+  await expect(p.locator('#visita-ciudad')).toHaveCount(0);
   await caso(p, 'lento');
   await p.locator(armar).click();
   await expect(p.locator('.loading')).toContainText('Armando tu recorrido');
@@ -186,7 +185,7 @@ test('Privacidad al abrir, enviar, cancelar, fallar y recibir una posición tard
   await modo(p, 'realSimulado');
   await p.locator(fila).click();
   await p.locator(chip).waitFor();
-  await p.locator('#visita-ciudad').fill('Valladolid');
+  await expect(p.locator('#visita-ciudad')).toHaveCount(0);
   await caso(p, 'red');
   await p.locator(armar).click();
   await expect(p.locator('.visita-error')).toContainText('Sin conexión');
@@ -199,7 +198,7 @@ test('Edad estricta antes de ofrecer ubicación y antes de enviar', async ({ pag
   for (const valor of [false, null, 'true', 1, undefined, 'error', 'pendiente', true]) {
     await edad(p, valor);
     await p.locator(fila).click();
-    await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
+    if (valor !== true) await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
     await expect.poll(() => p.evaluate(pendiente => {
       const s = (window as unknown as Prueba).prueba;
       return pendiente ? !!s.completar : s.resuelto;
@@ -334,7 +333,8 @@ for (const [salida, variante] of [
     const boton = p.getByRole('button', { name: salida, exact: true });
     await boton.focus();
     await p.keyboard.press('Enter');
-    await expect(p.getByRole('textbox', { name: '¿Dónde?' })).toBeFocused();
+    await expect(p.locator(chip)).toBeFocused();
+    await expect(p.locator('#visita-ciudad')).toHaveCount(0);
     await comprobarChip(p);
     expect(await estado(p)).toMatchObject({ lecturas: 1, abortados: salida === 'Cancelar' ? 1 : 0 });
     await caso(p, 'cinco');
@@ -361,9 +361,11 @@ for (const [secuencia, respuesta] of [
     if (secuencia === 'F') await p.locator(otra).click();
     else {
       await p.locator('.iti-resumen button').click();
-      await expect(p.locator('#visita-ciudad')).toBeVisible();
       if (secuencia === 'E') await comprobarChip(p);
-      else await expect(p.locator('.visita-ubicacion')).toHaveCount(0);
+      else {
+        await expect(p.locator('#visita-ciudad')).toBeVisible();
+        await expect(p.locator('.visita-ubicacion')).toHaveCount(0);
+      }
       expect((await estado(p)).lecturas).toBe(0);
       await p.locator(armar).click();
     }
@@ -417,9 +419,11 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await p.evaluate(() => (window as unknown as Prueba).prueba.resolver!());
     await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
     await expect(p.locator('.visita-ubicacion')).toContainText(frase);
+    await expect(p.locator('#visita-ciudad')).toHaveCount(0);
     await captura('04-chip');
     await p.locator(chip).click();
     await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'false');
+    await expect(p.locator('#visita-ciudad')).toHaveValue('Valladolid');
     await captura('05-desmarcada');
     await p.locator('.visita-temas button').first().click();
     await p.locator('.visita-temas button').nth(4).click();
@@ -465,6 +469,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await expect(p.locator('.visita-lista li')).toHaveCount(5);
     expect((await estado(p)).pedidos).toEqual(['ciudad', 'ciudad', 'exacta', 'exacta', 'exacta']);
     await expect(p.locator('.iti-resumen')).toContainText(en ? 'Near you' : 'Cerca de ti');
+    await expect(p.locator('.iti-resumen strong')).toHaveText('Valladolid');
     await captura('09-cinco');
     await expect(p.locator('.visita-mapas a')).toHaveCount(1);
     await p.locator('.visita .scroll').evaluate(e => e.scrollTop = e.scrollHeight);
@@ -492,6 +497,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await p.locator(fila).click();
     await expect(p.locator('.visita-ubicacion')).toContainText(en ? 'I don’t have' : 'No tengo');
     await expect(p.locator('.visita-ubicacion button')).toHaveCount(0);
+    await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
     await captura('14-negada');
     await caso(p, 'largas');
     await p.locator(armar).click();
@@ -546,7 +552,7 @@ test('Quitar, otra sugerencia, cupo agotado y enlace sin ubicación', async ({ p
   await p.locator('.visita-lista button').first().click();
   await expect(p.locator('.visita-lista li')).toHaveCount(4);
   const href = await p.locator('.visita-mapas a').getAttribute('href');
-  expect(new URL(href!).searchParams.get('origin')).toBe('Calzada de los Frailes, Cancún');
+  expect(new URL(href!).searchParams.get('origin')).toBe('Calzada de los Frailes, Valladolid');
   await limpio(p);
   await caso(p, 'cupo');
   await p.locator(otra).click();
@@ -602,4 +608,126 @@ test('Alta sin permiso, viaje cerrado o itinerario lleno', async ({ page: p }) =
     await expect(p.locator('.visita-agregar')).toHaveCount(0);
     await p.locator(volver).click();
   }
+});
+
+for (const motivo of ['400', 'negada', 'sin-senal', 'invalida'] as const) {
+  test('C403B vuelve la ciudad tras ' + motivo, async ({ page: p }) => {
+    await iniciar(p);
+    if (motivo !== '400') await modo(p, motivo);
+    await p.locator(fila).click();
+    if (motivo === '400') {
+      await caso(p, '400');
+      await p.locator(chip).waitFor();
+      await p.locator(armar).click();
+    }
+    await expect(p.locator('.visita-ubicacion')).toContainText('Escribe la ciudad.');
+    await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
+    await caso(p, 'una');
+    await p.locator(armar).click();
+    await expect(p.locator('.iti-resumen strong')).toHaveText('Cancún');
+    expect((await estado(p)).pedidos).toEqual(motivo === '400' ? ['exacta', 'ciudad'] : ['ciudad']);
+    await limpio(p);
+  });
+}
+
+test('C403B ciudad señuelo sólo en el POST confirmado, texto literal y enlaces codificados', async ({ page: p }) => {
+  await iniciar(p);
+  const ciudad = 'Luzmar <b>Sur</b> & "Sol"';
+  await p.evaluate(async ciudad => {
+    const ruta = '/src/api/index.ts', real = '/src/api/viajesItinerario.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const { itinerarioReal } = await import(/* @vite-ignore */ real) as typeof import('../src/api/viajesItinerario');
+    const consulta = api.queVisitar;
+    api.queVisitar = async (...args) => ({ ...await consulta(...args), ciudad });
+    const agregar = api.agregarActividad;
+    const original = window.fetch;
+    window.fetch = async (url, init) => {
+      if (String(url).endsWith('/itinerario') && init?.method === 'POST') {
+        const cuerpo = JSON.parse(String(init.body));
+        const s = (window as unknown as Prueba).prueba;
+        s.pedidos.push(cuerpo.lugar);
+        const item = await agregar(String(url).split('/').at(-2)!, cuerpo);
+        return Response.json({ item }, { status: 201 });
+      }
+      return original(url, init);
+    };
+    api.agregarActividad = itinerarioReal.agregarActividad;
+  }, ciudad);
+  const sinRastro = async () => {
+    await limpio(p);
+    expect(await p.evaluate(async ciudad => {
+      const datos = [localStorage, sessionStorage].map(s => JSON.stringify(Object.entries(s)));
+      // Un perfil limpio no admite siquiera una base o caché nueva, tenga el nombre que tenga.
+      return datos.some(d => d.includes('Luzmar') || d.includes(ciudad)) ||
+        (await indexedDB.databases()).length > 0 || (await caches.keys()).length > 0;
+    }, ciudad)).toBe(false);
+  };
+  await caso(p, 'una');
+  await p.locator(fila).click();
+  await p.locator(chip).waitFor();
+  await p.locator(armar).click();
+  const titulo = p.locator('.iti-resumen strong');
+  await expect(titulo).toHaveText(ciudad);
+  await expect(titulo.locator('*')).toHaveCount(0);
+  const lugar = 'Parque Francisco Cantón Rosado, ' + ciudad;
+  for (const selector of ['.visita-lista a', '.visita-mapas a']) {
+    const href = await p.locator(selector).getAttribute('href');
+    expect(href).toContain(encodeURIComponent(lugar));
+  }
+  await sinRastro();
+  await p.locator('.visita-agregar').click();
+  expect((await estado(p)).pedidos).toEqual(['exacta']);
+  await p.getByRole('dialog').locator('.btn-navy').click();
+  await expect(p.locator('.visita-listo')).toBeVisible();
+  expect((await estado(p)).pedidos).toEqual(['exacta', lugar]);
+  await sinRastro();
+});
+
+for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en', 390, 844]] as const) {
+  test('C403B día con lugares ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    await p.setViewportSize({ width, height });
+    await iniciar(p, idioma === 'en');
+    await p.evaluate(async () => {
+      const ruta = '/src/api/mock/viajes.ts';
+      const { viajeDelPlan, VIAJES_SEMILLA } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/mock/viajes');
+      const v = viajeDelPlan(VIAJES_SEMILLA.cancun);
+      v.itinerario = ['Musée des Confluences', 'Place Bellecour'].map((titulo, i) => ({
+        ...v.itinerario![i]!, titulo, lugar: titulo + ', Lyon', fecha: '2026-10-05', hora: i ? '12:30' : '09:00',
+      }));
+    });
+    await p.locator('.iti-fila').click();
+    await expect(p.locator('.iti-dia time')).toHaveText(/ · Lyon$/);
+    await expect(p.locator('.iti-dia .vjc-arroba')).toHaveText(['Lyon', 'Lyon']);
+    await foto(p, info, idioma + '-' + width + '-dia');
+    await p.locator('.visita-dia').click();
+    await p.locator(chip).click();
+    await expect(p.locator('#visita-ciudad')).toHaveValue('Lyon');
+  });
+}
+
+for (const motivo of ['negada', 'sin-senal'] as const) {
+  test('C403B al pedir otra sugerencia sin posición · ' + motivo, async ({ page: p }) => {
+    await iniciar(p);
+    await p.locator(fila).click();
+    await p.locator(chip).waitFor();
+    await p.locator(armar).click();
+    await expect(p.locator('.iti-resumen strong')).toHaveText('Valladolid');
+    await modo(p, motivo);
+    await p.locator(otra).click();
+    await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
+    await expect(p.locator('.visita-ubicacion')).toContainText('Escribe la ciudad.');
+    expect((await estado(p)).pedidos).toEqual(['exacta']);
+  });
+}
+
+test('C403B sin ciudad del día y con ubicación lista se puede enviar', async ({ page: p }) => {
+  await iniciar(p, false, false);
+  await p.locator(fila).click();
+  await p.locator(chip).waitFor();
+  await expect(p.locator('#visita-ciudad')).toHaveCount(0);
+  await expect(p.locator(armar)).toBeEnabled();
+  await caso(p, 'no_disponible');
+  await p.locator(armar).click();
+  await expect(p.locator('.visita-error a')).toHaveAttribute('href', 'https://www.google.com/maps/');
+  expect((await estado(p)).pedidos).toEqual(['exacta']);
 });

@@ -241,7 +241,11 @@ function cargar(): EstadoViajesMock {
 }
 
 function guardar(): void {
-  try { localStorage.setItem(CLAVE_ESTADO_VIAJES_MOCK, JSON.stringify(estado)); } catch { /* demo */ }
+  // Las altas manuales pueden incluir una ciudad reconocida. Sólo viven en memoria.
+  try {
+    localStorage.setItem(CLAVE_ESTADO_VIAJES_MOCK, JSON.stringify(estado, (clave, valor) =>
+      clave === 'itinerario' && Array.isArray(valor) ? valor.filter(item => item.origen !== 'manual') : valor));
+  } catch { /* demo */ }
 }
 
 /** Para las pruebas: olvida el estado en memoria (el próximo pedido lo relee). */

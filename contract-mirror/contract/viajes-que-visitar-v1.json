@@ -1,25 +1,26 @@
 {
   "version": 1,
-  "since": "2.231.0",
+  "since": "2.233.0",
   "ruta": "POST /api/viajes/:id/que-visitar",
   "acceso": "Sesión y miembro activo, incluso si el viaje está cerrado. No modifica el itinerario. 404 si no existe, o no sos miembro activo (invitado, rechazaste, saliste o ajeno): byte por byte igual (n325).",
   "pedido": {
-    "requeridos": ["ciudad", "momento", "como", "idioma"],
-    "opcionales": ["intereses", "ubicacion"],
+    "requeridos": ["momento", "como", "idioma"],
+    "opcionales": ["ciudad", "intereses", "ubicacion"],
     "campos_adicionales": false,
-    "ciudad": "Texto de 1 a 80 caracteres después de recortar espacios",
+    "ciudad": "Requerida salvo con ubicación válida y mayoría de edad acreditada. Texto bien formado de 1 a 80 puntos de código después de recortar espacios.",
     "momento": ["manana", "tarde", "todo_el_dia"],
     "como": ["a_pie", "transporte", "auto"],
     "intereses": ["comida", "museos", "naturaleza", "playa", "historia", "compras", "vida_nocturna", "para_ninos"],
     "regla_intereses": "Lista de cero a ocho valores distintos del conjunto indicado",
     "idioma": ["es", "en"],
-    "ubicacion": { "descripcion": "Opcional, con permiso y cercanía marcada. Sólo se envía al proveedor con mayoría de edad acreditada. Para menores o edad desconocida se ignora sin error y se consulta por ciudad.", "lat": "número de -90 a 90", "lon": "número de -180 a 180", "ambos_obligatorios": true, "campos_adicionales": false }
+    "ubicacion": { "descripcion": "Opcional, con permiso y cercanía marcada. Sólo se envía al proveedor con mayoría de edad acreditada. Para menores o edad desconocida se ignora y se consulta por ciudad. Si falta la ciudad, 400 validation_error antes de reservar ambos cupos y sin llamar al proveedor.", "lat": "número de -90 a 90", "lon": "número de -180 a 180", "ambos_obligatorios": true, "campos_adicionales": false }
   },
   "cupo_diario": 5,
   "tope_mensual_micro_usd": 10000000,
   "zona": "America/Mexico_City",
   "renueva_en": "Próxima medianoche del día de reserva en Ciudad de México, ISO 8601 UTC",
   "200": {
+    "ciudad": "Opcional, sólo si el pedido no trae ciudad. Nombre reconocido de 1 a 80 puntos de código, sin repetir coordenadas. Si falta o es inválido, 502 y se cuenta el 2xx del proveedor.",
     "paradas": "Lista de 1 a 5 objetos con sólo nombre (texto de 1 a 80), porque (texto de 1 a 90) y minutos (entero de 5 a 240)",
     "restantes_hoy": "Entero de 0 a 4 después de reservar. Cuentan los 2xx del proveedor, incluso inválidos. Se devuelve el lugar por plazo agotado, error de red o respuesta no 2xx.",
     "renueva_en": "ISO 8601 UTC"

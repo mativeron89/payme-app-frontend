@@ -1,3 +1,14 @@
+## 0.317.0 · 2026-12-21
+
+- En Qué visitar, con «Cerca de donde estoy» se pide el recorrido por ubicación y se oculta la ciudad. Sólo se ofrece a adultos confirmados. Al desmarcar, al fallar la ubicación o ante un 400 de validación por ubicación, se puede escribir la ciudad.
+- El recorrido muestra la ciudad reconocida y la usa en los enlaces de Maps. Sólo al confirmar Agregar al itinerario se envía «sitio, ciudad», con el límite vigente de 120 caracteres. En el mock las altas manuales quedan en memoria.
+- La cabecera del día, los subtítulos y la ciudad propuesta quitan sólo el prefijo exacto del sitio. Maps conserva el lugar completo.
+- Una interpretación sin fechas ni actividades abre la elección de columnas. Espejo de AB 2.233.0.
+- Textos para aprobación ES / EN
+  - No tengo tu ubicación. Escribe la ciudad. / I don’t have your location. Enter the city.
+  - No pude saber dónde estás. Escribe la ciudad. / I couldn’t find where you are. Enter the city.
+  - No pude usar tu ubicación. Escribe la ciudad. / I couldn’t use your location. Enter the city.
+
 ## 0.316.0 · 2026-12-21
 
 Al subir tu plan, verás el itinerario organizado por día. Si hay fechas dudosas, puedes corregirlas o dejar esas filas fuera. Para ajustar las columnas, toca «Elegir columnas a mano» sin volver a subir el archivo.

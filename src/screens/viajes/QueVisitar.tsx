@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { extractApiError } from '../../api/errors';
 import { api } from '../../api';
 import { pedirExacta, valida, type Punto } from '../../api/ubicacionExacta';
 import { falloRecorrido, pedidoRecorrido, type Busqueda, type Fallo, type Recorrido } from '../../api/viajesQueVisitar';
@@ -66,11 +67,18 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
     panel?.scrollTo(0, 0);
     if (vista === 'formulario' && enfocarCiudad.current) {
       enfocarCiudad.current = false;
-      panel?.querySelector<HTMLInputElement>('#visita-ciudad')?.focus({ preventScroll: true });
+      panel?.querySelector<HTMLElement>('#visita-ciudad, .visita-ubicacion [aria-pressed]')?.focus({ preventScroll: true });
     } else if (vista === 'resultado' || vista === 'error') {
       panel?.querySelector<HTMLElement>('[role="alert"], .visita-resultado h2')?.focus({ preventScroll: true });
     }
   }, [vista, fallo]);
+
+  function pedirCiudad(motivo: 'negada' | 'sin-senal' | 'rechazada') {
+    punto.current = null;
+    marcar(false);
+    cambiar();
+    situar(motivo);
+  }
 
   function localizar() {
     if (!adulto.current) return;
@@ -78,8 +86,13 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
     situar('pidiendo');
     void pedirExacta(adulto.current).then(pos => {
       if (turno !== lectura.current) return;
-      punto.current = valida(pos) ? pos : null;
-      situar(valida(pos) ? 'lista' : pos);
+      if (!valida(pos)) {
+        pedirCiudad(pos === 'negada' ? 'negada' : 'sin-senal');
+        return;
+      }
+      punto.current = pos;
+      marcar(true);
+      situar('lista');
     });
   }
 
@@ -132,17 +145,22 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
     const c = new AbortController();
     envio.current = c;
     lectura.current++;
-    editada.current = true;
+    if (!porUbicacion) editada.current = true;
     mostrar('cargando');
     informar(null);
     const anterior = conPunto;
     // Un reintento por ciudad nunca incorpora una posición que llegó tarde.
-    const buscarDeNuevo = adulto.current && cerca && !punto.current && (otra ? conPunto : estado === 'lista');
+    const usarPunto = adulto.current && (otra ? conPunto : porUbicacion);
+    const buscarDeNuevo = usarPunto && !punto.current;
     const pos = buscarDeNuevo ? await pedirExacta(adulto.current) : punto.current;
     punto.current = null;
     if (c.signal.aborted) return;
     try {
-      const pedido = pedidoRecorrido({ ...datos, idioma }, adulto.current, cerca, pos);
+      if (usarPunto && !valida(pos)) {
+        pedirCiudad(pos === 'negada' ? 'negada' : 'sin-senal');
+        return;
+      }
+      const pedido = pedidoRecorrido({ ...datos, idioma }, adulto.current, usarPunto, pos);
       indicar(!!pedido.ubicacion);
       const r = await api.queVisitar(viaje.id, pedido, c.signal, adulto.current);
       if (c.signal.aborted) return;
@@ -151,6 +169,11 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
       mostrar('resultado');
     } catch (e) {
       if (c.signal.aborted) return;
+      const { status, code } = extractApiError(e);
+      if (usarPunto && status === 400 && code === 'validation_error') {
+        pedirCiudad('rechazada');
+        return;
+      }
       const error = falloRecorrido(e);
       if (error.tipo === 'sesion') { cambiar(); return; }
       informar(error);
@@ -164,7 +187,8 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
     }
   }
 
-  const ciudad = datos.ciudad.trim();
+  const porUbicacion = estado === 'lista' && cerca;
+  const ciudad = resultado?.ciudad ?? (conPunto && vista === 'error' ? '' : datos.ciudad.trim());
   const etiquetas = etiquetasVisita(t);
   const contexto = [conPunto && t('Cerca de ti'), etiquetas[datos.momento], etiquetas[datos.como],
     datos.intereses.map(x => etiquetas[x]).join(', ')].filter(Boolean).join(' · ');
@@ -176,7 +200,8 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
         actualizar(b => ({ ...b, ...campos }));
       }} pais={sinLugar ? nombrePais(viaje.destino_pais, idioma) : ''}
         estado={estado} cerca={cerca} marcar={() => {
-          if (!cerca && !punto.current) localizar();
+          if (cerca) punto.current = null;
+          else if (!punto.current) localizar();
           marcar(!cerca);
         }} probar={localizar} />}
       {vista === 'cargando' && <Cargando />}
@@ -191,7 +216,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
         otra={() => pedir(true)} destino={{ viaje, fecha, items, alGuardar, verPlan }} agotado={fallo?.tipo === 'cupo'} bloquear={bloquear} />
       </div>}
     </div>
-    {vista === 'formulario' && <div className="vj-pie"><button className="btn btn-navy" disabled={!ciudad}
+    {vista === 'formulario' && <div className="vj-pie"><button className="btn btn-navy" disabled={!porUbicacion && !ciudad}
       onClick={() => pedir()}>{t('Armar recorrido')}</button></div>}
     {vista === 'cargando' && <div className="vj-pie"><button className="btn btn-ghost" onClick={cambiar}>{t('Cancelar')}</button></div>}
     {vista === 'resultado' && resultado && <PieMapa paradas={resultado.paradas} ciudad={ciudad} />}

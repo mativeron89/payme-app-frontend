@@ -117,7 +117,18 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await expect(fila(p)).toBeVisible();
     expect((await conteo(p)).canceladas).toBe(2);
     await limpio(p, info, 'cancelar');
+    await p.evaluate(async () => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const subir = api.subirPlanilla;
+      api.subirPlanilla = async (...args) => {
+        const v = await subir(...args);
+        return v.sin_fechas ? { ...v, interpretacion: { origen: 'reglas', items: [], rango: null,
+          filas_con_dudas: [{ fila: 2, columna: 0, motivo: 'fecha_invalida' }] } } : v;
+      };
+    });
     await subir(p, 'sin-fechas.xlsx');
+    await titulo(p, en ? 'Here’s what I found' : 'Esto encontré');
     await expect(pie(p)).toBeDisabled();
     await expect(p.locator('.iti-candidata')).toHaveCount(1);
     await foto('14-sin-fechas');
@@ -1139,3 +1150,28 @@ test('Crear con plan armado reabre las dudas del 422 sin duplicar el viaje', asy
     { fila: 13, accion: 'dejar_fuera' }, { fila: 14, accion: 'dejar_fuera' },
   ] });
 });
+
+for (const conItems of [false, true]) {
+  test('C403B columnas sólo sin fechas y sin ítems · con ítems ' + conItems, async ({ page: p }, info) => {
+    await iniciar(p);
+    await ir(p, '/viaje-nuevo');
+    await p.evaluate(async conItems => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const subir = api.subirPlanilla;
+      api.subirPlanilla = async (...args) => {
+        const v = await subir(...args);
+        return { ...v, sin_fechas: true, rango: null, interpretacion: {
+          ...v.interpretacion!, items: conItems ? v.interpretacion!.items : [], rango: conItems ? v.interpretacion!.rango : null,
+        } };
+      };
+    }, conItems);
+    await subir(p, 'semana.xlsx');
+    await titulo(p, conItems ? 'Tu itinerario' : 'Esto encontré');
+    if (!conItems) {
+      await medir(p, info, 'columnas');
+      await atras(p);
+      await expect(fila(p)).toBeVisible();
+    }
+  });
+}

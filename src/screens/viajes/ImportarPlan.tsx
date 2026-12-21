@@ -202,7 +202,10 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     archivo.current = file;
     ir('leyendo');
     try {
-      const v = await api.subirPlanilla(file, hoja, c.signal);
+      const respuesta = await api.subirPlanilla(file, hoja, c.signal);
+      // Sin fechas ni actividades, tampoco hay una vista armada a la que volver.
+      const { interpretacion, ...columnas } = respuesta;
+      const v: VistaPlan = respuesta.sin_fechas && interpretacion?.items.length === 0 ? columnas : respuesta;
       if (c.signal.aborted) return borrar(v.id);
       id.current = v.id;
       setVista(v);

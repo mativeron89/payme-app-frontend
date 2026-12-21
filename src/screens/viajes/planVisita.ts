@@ -1,5 +1,5 @@
 import { api } from '../../api';
-import type { ItemPlan } from '../../api/viajesItinerario';
+import type { Actividad, ItemPlan } from '../../api/viajesItinerario';
 import type { Parada } from '../../api/viajesQueVisitar';
 import type { Idioma } from '../../i18n/idioma';
 import type { T } from './viajesView';
@@ -10,10 +10,15 @@ export function nombrePais(codigo: string | null, idioma: Idioma) {
   catch { return ''; }
 }
 
+export function lugarVisible({ titulo, lugar }: Pick<Actividad, 'titulo' | 'lugar'>) {
+  const prefijo = titulo + ', ';
+  return lugar?.startsWith(prefijo) ? lugar.slice(prefijo.length) : lugar;
+}
+
 export function ciudadInicial(items: ItemPlan[], fecha: string | null, hoy: string) {
   const lugares = items.filter(a => a.lugar?.trim()).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const elegido = fecha ? lugares.find(a => a.fecha === fecha) : lugares.find(a => a.fecha >= hoy);
-  const lugar = elegido?.lugar?.trim() ?? '';
+  const lugar = elegido ? lugarVisible(elegido)?.trim() ?? '' : '';
   return Array.from(lugar).length <= 80 ? lugar : '';
 }
 

@@ -12,6 +12,7 @@ import { formatMoneda } from '../../utils/format';
 import { apilarCentinela } from '../../utils/centinelaDeAtras';
 import { fechaCortaViaje, type T } from './viajesView';
 import { recorridosDelDia } from './recorrido';
+import { lugarVisible } from './planVisita';
 import './itinerario.css';
 
 export function fechaLocal(d: Date) {
@@ -105,7 +106,8 @@ export function Dias({ items, lectura = false, visitar }: { items: Actividad[]; 
   return <>{[...grupos.keys()].sort().map(fecha => {
     const grupo = grupos.get(fecha)!;
     const tramos = lectura ? recorridosDelDia(grupo) : [];
-    const lugar = grupo.find(a => a.lugar)?.lugar;
+    const primera = grupo.find(a => a.lugar);
+    const lugar = primera && lugarVisible(primera);
     const titulo = dia(fecha, idioma) + (lugar ? ' · ' + lugar : '');
     return <section className="vj-card iti-dia" key={fecha} aria-label={titulo}>
       <h2 className="vjc-etiqueta"><time dateTime={fecha}>{titulo}</time>
@@ -117,7 +119,7 @@ export function Dias({ items, lectura = false, visitar }: { items: Actividad[]; 
         <div className="vjc-quien">
           <div className="vjc-nombre">{a.titulo}</div>
           <div className="vjc-arroba">
-            {[a.lugar !== lugar ? a.lugar : null, a.notas, a.monto_cents !== null ? formatMoneda(a.monto_cents, a.moneda ?? '').trim() : null]
+            {[a.lugar !== lugar ? lugarVisible(a) : null, a.notas, a.monto_cents !== null ? formatMoneda(a.monto_cents, a.moneda ?? '').trim() : null]
               .filter(Boolean).join(' · ') || (!a.link && a.tipo !== 'otro' && (a.tipo === 'alojamiento' ? t('Alojamiento') : a.tipo === 'transporte' ? t('Transporte') : t('Actividad')))}
             {a.link && <a className="iti-link" href={a.link} target="_blank" rel="noopener noreferrer">{new URL(a.link).hostname}</a>}
           </div>
