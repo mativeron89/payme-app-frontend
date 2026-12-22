@@ -643,6 +643,10 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
     setSolicitudCierre(null);
   }
   const [seleccionIncierta, setSeleccionIncierta] = useState(false);
+  const tarjetaRecuperacion = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (seleccionIncierta) tarjetaRecuperacion.current?.scrollIntoView({ block: 'start' });
+  }, [seleccionIncierta]);
   const [leyendoListo, setLeyendoListo] = useState(false);
   const listoEnVueloRef = useRef(false);
   const identidadActual = JSON.stringify([code, guestToken ?? null, session?.principal_id ?? null]);
@@ -3696,8 +3700,9 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
       leyendoListo={leyendoListo}
       onPrepararListo={prepararListo}
       recuperacion={seleccionIncierta ? (
-        <div className="card" role="status">
-          <p>{t('No pudimos confirmar el guardado. Conservamos tu selección para que reintentes.')}</p>
+        <div className="card" role="status" ref={tarjetaRecuperacion}
+          style={{ marginBottom: 'var(--sp-3)', paddingTop: 'var(--sp-2)' }}>
+          <p style={{ padding: '0 var(--sp-3) var(--sp-2)', fontSize: 'var(--fs-sm)', lineHeight: 1.25 }}>{t('No pudimos confirmar el guardado. Conservamos tu selección para que reintentes.')}</p>
           <button className="btn btn-navy" disabled={busy} onClick={() => void actualizarSeleccionIncierta()}>
             {t('Actualizar estado')}
           </button>

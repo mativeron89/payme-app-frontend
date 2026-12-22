@@ -1,3 +1,9 @@
+## 0.318.2 · 2026-12-22
+
+Si no pudimos confirmar lo que elegiste en la mesa, puedes actualizar el estado sin perder tu selección. Si todavía no figura, vuelve a tocar «Continuar» para guardarla.
+
+En los viajes, si otra persona eligió un plato, conservas los demás. Al elegir una porción sigues viendo el plato y el importe. Las casillas indican cuándo puedes marcar a varias personas. Si cambias de pantalla mientras se guarda un gasto o sales de un viaje cerrado, la respuesta respeta tu nueva ubicación.
+
 ## 0.318.1 · 2026-12-22
 
 Si la conexión falla al renovar tu sesión, puedes volver a intentarlo sin tener que ingresar de nuevo. Cuando sales o tu sesión vence, la app olvida la solicitud pendiente para unirte a una mesa.

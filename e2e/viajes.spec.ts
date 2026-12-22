@@ -612,7 +612,7 @@ async function dosPlatos(page: Page) {
 const platos = (page: Page) => page.locator('.vjt-lista .qc-renglon');
 const continuarTicket = (page: Page) => page.locator('[data-guia="listo-consumos"]');
 
-test('C409 choque parcial · de dos platos sólo sale el del conflicto, incluso tras releer', async ({ page }) => {
+async function prepararChoque(page: Page) {
   await conViajes(page); await dosPlatos(page);
   await page.evaluate(async () => {
     const ruta = '/src/api/index.ts';
@@ -628,6 +628,21 @@ test('C409 choque parcial · de dos platos sólo sale el del conflicto, incluso 
       return api.getTicketDeViaje(id, ticket);
     };
   });
+}
+
+test('C409 choque sin otros platos · no se envía vacío por un segundo toque', async ({ page }) => {
+  await prepararChoque(page);
+  await platos(page).first().locator('.qc-libre').click();
+  await continuarTicket(page).click();
+  await expect(platos(page).first().locator('.qc-otro')).toBeVisible();
+  await expect(continuarTicket(page)).toBeDisabled();
+  await platos(page).last().locator('.qc-libre').click();
+  await expect(continuarTicket(page)).toBeEnabled();
+  expect(await page.evaluate(() => (window as ControlTicket).pedidos)).toHaveLength(1);
+});
+
+test('C409 choque parcial · de dos platos sólo sale el del conflicto, incluso tras releer', async ({ page }) => {
+  await prepararChoque(page);
   await platos(page).first().locator('.qc-libre').click();
   await platos(page).last().locator('.qc-libre').click();
   await platos(page).last().getByRole('radio', { name: '½' }).click();

@@ -438,12 +438,16 @@ for (const width of [320, 390]) {
   test(`C409 tarjeta de recuperación a ${width} px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
     const f = await fixture(page, 'consumo');
+    f.mesa.expires_at = new Date(Date.now() + 2 * 3600000).toISOString();
     await entrar(page); await elegir(page);
     f.comportamiento('incierto'); await listo(page).click();
     const actualizar = page.getByRole('button', { name: 'Actualizar estado', exact: true });
     await expect(actualizar).toBeEnabled();
     await expect(page.getByRole('status').filter({ hasText: 'No pudimos reservar' })).toBeHidden();
-    await actualizar.scrollIntoViewIfNeeded();
+    await expect.poll(() => actualizar.evaluate(el => {
+      const { left, width, top, bottom } = el.getBoundingClientRect();
+      return [top + 1, bottom - 1].every(y => el.contains(document.elementFromPoint(left + width / 2, y)));
+    })).toBe(true);
     await expect(actualizar).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath(`mesa-${width}.png`) });
     expect([f.writes, f.mutations]).toEqual([1, 0]);
@@ -522,6 +526,39 @@ test('C409 consumo · pedir medio con un cuarto propio reemplaza lo anterior y r
   f.comportamiento('commit_perdido'); await listo(page).click();
   await expect(page.locator('.mesa-guardado')).toContainText('Listo, quedó guardado');
   expect([f.writes, f.mutations, f.mesa.items[0]!.my_releasable_bps]).toEqual([1, 1, 5000]);
+});
+
+for (const [porcion, bps] of [['⅓', 3333], ['½', 5000]] as const) {
+  test(`C409 igual · la declaración de ${porcion} con respuesta perdida sólo requiere lectura`, async ({ page }) => {
+    const f = await fixture(page, 'igual');
+    f.mesa.original_participants = f.mesa.expected_participants = 4;
+    if (bps === 5000) {
+      f.guardarEnOtraPestana([{ item_id: A, declared_fraction_bps: 2500 }]);
+      f.mesa.items[0]!.informative_remaining_bps = 7500;
+    }
+    await entrar(page);
+    if (bps === 5000) await fila(page, 'Plato A').locator('.qc-pildora').click();
+    else await elegir(page);
+    await fila(page, 'Plato A').getByRole('radio', { name: porcion, exact: true }).click();
+    f.comportamiento('commit_perdido'); await listo(page).click();
+    await expect(page.locator('.mesa-guardado')).toContainText('Listo, quedó guardado');
+    expect([f.writes, f.mutations]).toEqual([1, 1]);
+    expect(f.cuerpos[0]).toMatchObject({ items: [{ item_id: A, declared_fraction_bps: bps }] });
+  });
+}
+
+test('C409 igual · sin lectura propia no habilita otro PUT aunque la mesa responda', async ({ page }) => {
+  const f = await fixture(page, 'igual');
+  await entrar(page); await elegir(page);
+  f.comportamiento('incierto'); await listo(page).click();
+  const actualizar = page.getByRole('button', { name: 'Actualizar estado', exact: true });
+  await expect(actualizar).toBeEnabled();
+  const antes = f.propiaGets;
+  f.mesa.informative_selection_capability = { contract: contrato, supported: false, mutable: false };
+  await actualizar.click();
+  await expect(page.getByText('No pudimos leer tu selección guardada. Reintenta la lectura antes de guardar.')).toBeVisible();
+  await expect(actualizar).toBeEnabled(); await expect(listo(page)).toBeDisabled();
+  expect([f.writes, f.mutations, f.propiaGets]).toEqual([1, 0, antes]);
 });
 
 test('T3 · A propio completo + agua $0 libre + borrador vacío: Listo no escribe ni abre hoja', async ({ page }) => {
