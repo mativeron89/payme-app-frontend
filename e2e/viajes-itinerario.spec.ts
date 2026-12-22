@@ -1321,3 +1321,192 @@ test('C405 si el viaje se cerró, Inicio conserva las marcas de hoy sin permitir
   await expect(casillas.first()).toBeChecked();
   for (const casilla of await casillas.all()) await expect(casilla).toBeDisabled();
 });
+
+// El viaje y el documento siguen siendo los mismos. Se retienen las respuestas por
+// separado para observar la pantalla de B antes y después de la lectura tardía de A.
+for (const familia of ['otra familia', 'misma familia']) {
+  for (const pantalla of ['Inicio', 'Itinerario']) {
+    for (const tarde of [false, true]) {
+      test(`Cambio de cuenta en ${pantalla}, ${familia}, con plan de A ${tarde ? 'en vuelo' : 'visible'}`, async ({ page: p }) => {
+        await grupo(p);
+        const inicio = pantalla === 'Inicio';
+        if (!inicio) {
+          await ir(p, viaje);
+          await expect(fila(p)).toContainText('Desayuno');
+        }
+        const lecturas = await p.evaluateHandle(async ({ id, inicio, tarde }) => {
+          const ruta = '/src/api/index.ts';
+          const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+          const almacen = '/src/api/storage.ts';
+          const store = await import(/* @vite-ignore */ almacen) as typeof import('../src/api/storage');
+          const a = store.loadSession()!;
+          const leer = api.getItinerario;
+          const b = 'cuenta-b';
+          localStorage.setItem('payme.app.mock.username_propio.v1', JSON.stringify({
+            [b]: { username: 'cuenta.b', changed_at: null },
+          }));
+          function pendiente() {
+            let liberar!: () => void;
+            const espera = new Promise<void>(resolve => { liberar = resolve; });
+            return { espera, liberar, pedida: false, entregada: false };
+          }
+          const primera = pendiente();
+          const segunda = pendiente();
+          api.getItinerario = async (viajeId, signal) => {
+            if (viajeId !== id) return leer(viajeId, signal);
+            const esB = store.loadSession()?.principal_id === b;
+            const lectura = esB ? segunda : primera;
+            const plan = await leer(id);
+            if (signal?.aborted) return plan;
+            lectura.pedida = true;
+            // Una respuesta ya enviada puede llegar aunque se haya cancelado la lectura.
+            if (esB || tarde) await lectura.espera;
+            lectura.entregada = true;
+            return esB ? { en_inicio: inicio, items: [{ ...plan.items[0]!, titulo: 'Paseo nuevo', lugar: null,
+              realizado: false, puedo_editar: false }] } : plan;
+          };
+          return {
+            primera, segunda,
+            cambiar: (otra: boolean) => store.saveSession({ ...a, principal_id: b,
+              family_id: otra ? 'familia-sintetica-b' : a.family_id, user: { ...a.user!, id: b } }),
+          };
+        }, { id: viaje.split('/').pop()!, inicio, tarde });
+        if (inicio) await ir(p, '/home');
+        else await fila(p).click();
+        await expect.poll(() => lecturas.evaluate(l => l.primera.pedida)).toBe(true);
+        const plan = p.locator('.plan-hoy, .iti-scroll');
+        const casilla = plan.getByRole('checkbox');
+        const interruptor = plan.getByRole('switch');
+        const acciones = plan.getByRole('button', { name: /^(Editar|Borrar)$/ });
+        if (!tarde) {
+          await expect(plan).toContainText('Desayuno');
+          if (inicio) await expect(casilla.first()).toBeChecked();
+          else {
+            await expect(interruptor).toBeChecked();
+            await expect(acciones).toHaveCount(2);
+          }
+        }
+        await lecturas.evaluate((l, otra) => l.cambiar(otra), familia === 'otra familia');
+        const sinPlanAnterior = async () => {
+          await expect(p.locator('.plan-hoy, .iti-item, .iti-ajustes')).toHaveCount(0);
+          await expect(p.getByText('Desayuno', { exact: true })).toHaveCount(0);
+          await expect(casilla).toHaveCount(0);
+          await expect(interruptor).toHaveCount(0);
+          await expect(acciones).toHaveCount(0);
+        };
+        await sinPlanAnterior();
+        // GuiaProvider vuelve al detalle incluso si sólo cambia la persona.
+        if (!inicio) {
+          await fila(p).click();
+          await expect(p.locator('.iti-scroll [role="status"]')).toBeVisible();
+        }
+        await expect.poll(() => lecturas.evaluate(l => l.segunda.pedida)).toBe(true);
+        if (tarde) {
+          await lecturas.evaluate(l => l.primera.liberar());
+          await expect.poll(() => lecturas.evaluate(l => l.primera.entregada)).toBe(true);
+          await p.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+          await sinPlanAnterior();
+        }
+        await lecturas.evaluate(l => l.segunda.liberar());
+        await expect(plan).toContainText('Paseo nuevo');
+        await expect(plan).not.toContainText('Desayuno');
+        await expect(inicio ? casilla : interruptor).toBeVisible();
+        await expect(inicio ? casilla : interruptor).not.toBeChecked();
+        await expect(acciones).toHaveCount(0);
+      });
+    }
+  }
+}
+
+test('Inicio desmarca y reemplaza el plan completo con la respuesta', async ({ page: p }) => {
+  await grupo(p);
+  const pedidos = await p.evaluateHandle(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const marcar = api.marcarActividad;
+    const enviados: object[] = [];
+    api.marcarActividad = async (id, item, realizado, reloj, signal) => {
+      enviados.push({ realizado, ...reloj });
+      const plan = await marcar(id, item, realizado, reloj, signal);
+      return { ...plan, items: plan.items.map(a => a.titulo === 'Paseo' ? { ...a, titulo: 'Paseo actualizado' } : a) };
+    };
+    return enviados;
+  });
+  await ir(p, '/home');
+  const hoy = p.locator('.plan-hoy');
+  const desayuno = hoy.getByRole('checkbox', { name: /Desayuno/ });
+  await expect(desayuno).toBeChecked();
+  await desayuno.click();
+  await expect(hoy).toContainText('Paseo actualizado');
+  await expect(desayuno).not.toBeChecked();
+  expect(await pedidos.jsonValue()).toEqual([{ realizado: false, fecha_local: '2026-10-05', hora_local: '11:30' }]);
+});
+
+test('Inicio cambia de día antes de enviar y no marca el día anterior', async ({ page: p }) => {
+  await grupo(p);
+  const envios = await p.evaluateHandle(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const contador = { total: 0 };
+    const marcar = api.marcarActividad;
+    api.marcarActividad = (...args) => { contador.total++; return marcar(...args); };
+    return contador;
+  });
+  await ir(p, '/home');
+  const hoy = p.locator('.plan-hoy');
+  const anterior = hoy.getByRole('checkbox', { name: /Louvre/ });
+  await expect(anterior).toBeVisible();
+  await p.clock.setFixedTime(new Date(2026, 9, 6, 0, 1));
+  await anterior.click();
+  await expect(hoy.getByRole('checkbox')).toHaveCount(1);
+  await expect(hoy).toContainText('Mañana en tren');
+  expect(await envios.jsonValue()).toEqual({ total: 0 });
+});
+
+for (const estado of [403, 404]) {
+  test(`Inicio oculta el plan ante un ${estado} al marcar`, async ({ page: p }) => {
+    await grupo(p);
+    await p.evaluate(async status => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const mock = '/src/api/mock/mockApi.ts';
+      const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+      if (status === 403) {
+        api.marcarActividad = async () => { throw new MockApiError(403, 'user_suspended'); };
+      } else {
+        const viajes = '/src/api/mock/viajes.ts';
+        const { viajeDelPlan } = await import(/* @vite-ignore */ viajes) as typeof import('../src/api/mock/viajes');
+        const marcar = api.marcarActividad;
+        api.marcarActividad = (id, item, ...resto) => {
+          // Otro integrante borró la actividad mientras la vista seguía abierta.
+          const v = viajeDelPlan(id);
+          v.itinerario = v.itinerario?.filter(a => a.id !== item);
+          return marcar(id, item, ...resto);
+        };
+      }
+    }, estado);
+    await ir(p, '/home');
+    const hoy = p.locator('.plan-hoy');
+    await hoy.getByRole('checkbox', { name: /Louvre/ }).click();
+    await expect(p.getByText('No pude guardarlo. Prueba de nuevo.')).toBeVisible();
+    await expect(hoy).toHaveCount(0);
+    await expect(p.locator('.viaje-burbuja').filter({ hasText: 'París' })).toBeVisible();
+  });
+}
+
+// La clave de GuiaProvider también remonta el conjunto. Se fijan por separado las
+// dos defensas locales que esa protección exterior podría enmascarar en el navegador.
+for (const [archivo, componente, campos] of [
+  ['HomeScreen.tsx', 'ViajesAbiertosEnInicio', 'session?.principal_id, session?.family_id'],
+  ['viajes/ViajeScreen.tsx', 'Itinerario', 'viajeId, session?.principal_id, session?.family_id'],
+] as const) {
+  test('Cambio de cuenta en la clave local de ' + componente, async () => {
+    const { readFileSync } = await import('node:fs');
+    const { parsear, elementosJsx, expresionDe, atributo } = await import('../src/arnes/jsxGuardas');
+    const fuente = parsear({ [archivo]: readFileSync('src/screens/' + archivo, 'utf8') })[archivo]!;
+    const sitios = elementosJsx(fuente, fuente).filter(s => s.tag === componente);
+    expect(sitios).toHaveLength(1);
+    expect(expresionDe(atributo(sitios[0]!, 'key'), fuente)?.replace(/\s/g, ''))
+      .toBe(`JSON.stringify([${campos}])`.replace(/\s/g, ''));
+  });
+}
