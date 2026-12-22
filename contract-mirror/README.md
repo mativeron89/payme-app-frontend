@@ -1,7 +1,7 @@
 ## Itinerario compartido · AF 0.318.0
 
-El inventario de contenido `52488b3339ee3466972717c4fe9fa042865a87bc` viene del candidato de AB 2.235.0 `e793f317794c0be9729f127dcc0b67a334f07d8d`.
-Huella del inventario sha256 `70121ce4e963d32ef52ce5f57697901537c8bbb383b704c0cb2cbbab40892927`. Son 196 entradas, **28 archivos espejados** y 168 fuentes por huella.
+El inventario de contenido `27529fdf88e7444270a8e561a28620370069fa8a` viene del candidato de AB 2.235.0 `4d50ac208a51da2ee37a6eaa8b5ff8747e131501`.
+Huella del inventario sha256 `0523f285908102c3f5d3a6ddfbd82001f99507566487be2e98310890ebf3df25`. Son 196 entradas, **28 archivos espejados** y 168 fuentes por huella.
 El itinerario y la marca de realizado piden la versión 17. El detalle conserva la 16. La interpretación 2 incluye el título de las dudas de fecha.
 
 ### Refresh anterior · Qué visitar con ubicación o ciudad · AF 0.317.0
