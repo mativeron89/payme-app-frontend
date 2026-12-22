@@ -1,3 +1,7 @@
+## 0.318.1 · 2026-12-22
+
+Si la conexión falla al renovar tu sesión, puedes volver a intentarlo sin tener que ingresar de nuevo. Cuando sales o tu sesión vence, la app olvida la solicitud pendiente para unirte a una mesa.
+
 ## 0.318.0 · 2026-12-22
 
 En Inicio puedes ver el plan de hoy debajo del viaje. Si una actividad se retrasa, verás cómo cambian los horarios. Al marcarla, el grupo verá las horas actualizadas. Puedes ocultar el plan en tu Inicio desde el itinerario.

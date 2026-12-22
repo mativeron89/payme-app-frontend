@@ -307,6 +307,9 @@ async function entrar(page: Page) {
   await page.goto(`/mesa/${CODE}`);
   await expect(page.getByRole('heading', { name: '¿Qué consumiste?' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Continuar$/ })).toBeEnabled();
+  await verificarFachada(page);
+}
+async function verificarFachada(page: Page) {
   const witness = await page.evaluate(async () => {
     const path = '/src/api/index.ts'; const railPath = '/src/api/moneyRail.ts';
     const cortePath = '/src/api/releaseGates.ts'; const ejemploPath = '/src/ayuda/ejemplo/estadoEjemplo.ts';
@@ -535,4 +538,29 @@ test('n422 rechazo tardío de otra identidad no abre una hoja para la nueva cuen
   await expect.poll(() => page.evaluate((marca) => (window as FixtureWindow).__n423Lecturas[marca] ?? null, held.marca))
     .toEqual({ body: 1, checkpoint: 1, render: 1, restaurante: 'Cuenta B' });
   await expect(hoja(page)).toHaveCount(0); expect(f.writes).toBe(1); expect(f.mutations).toBe(0);
+});
+
+test('Inicio permite volver a intentar cuando falla la renovación', async ({ page }) => {
+  await fixture(page, 'igual');
+  let renovaciones = 0;
+  let recuperada = false;
+  await page.route('**/api/auth/refresh', async route => {
+    renovaciones++;
+    if (!recuperada) return route.fulfill({ status: 503 });
+    return route.fulfill({ json: { access_token: 'fake-b', refresh_token: 'rb' } });
+  });
+  await page.route('**/api/mesas/open', async route => {
+    if (route.request().headers().authorization === 'Bearer fake-b') return route.fallback();
+    return route.fulfill({ status: 401, json: { error: 'auth_required' } });
+  });
+  await page.goto('/');
+  await verificarFachada(page);
+  const mesa = page.locator('.home-mesa');
+  await expect(mesa.getByText('Revisa la conexión y prueba de nuevo.')).toBeVisible();
+  expect(renovaciones).toBeGreaterThan(0);
+  expect(await page.evaluate(s => localStorage.getItem('payme_app_session') === JSON.stringify(s), SESION)).toBe(true);
+  recuperada = true;
+  await mesa.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.getByRole('button', { name: /^No tienes mesas abiertas/ })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('payme_app_session') ?? 'null')?.access_token === 'fake-b')).toBe(true);
 });

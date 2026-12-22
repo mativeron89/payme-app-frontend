@@ -1,3 +1,4 @@
+import { olvidarSolicitud } from './joinRequests';
 import { assertSessionStateWitness, createSession, invalidateSession, isCurrentSession, loadSession, persistSessionTombstone, replaceCurrentSession, saveSession, SessionStorageInvalidationError, type SessionStateWitness, type StoredSession } from './storage';
 import type { ApiError, LoginResponse, RegisterRequest, RegisterResponse, TokenPair } from './types';
 import { MAX_AVATAR_OUTPUT_BYTES, validatePrivateAvatarBlob, type PrivateAvatarBlob } from './profileIdentity';
@@ -9,8 +10,8 @@ import { decodeGoogleContinueResponse, decodeSocialSessionResponse } from './soc
  * - Refresh ROTATIVO (README_v2.5.2 §rotation): cada POST /auth/refresh
  *   devuelve un refresh_token NUEVO que reemplaza al anterior SIEMPRE.
  *   Reusar el viejo revoca la sesión (refresh_reuse_detected).
- * - Ante 401 en una request: un único intento de refresh + retry; si falla,
- *   se limpia la sesión y se avisa vía onSessionExpired.
+ * - Ante 401 en una request: un único intento de refresh + retry; un fallo pasajero
+ *   conserva la sesión y se comunica como error de red.
  */
 
 const BASE_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
@@ -77,10 +78,10 @@ export class HttpError extends Error {
   }
 }
 
-/** Rechazo del transporte antes de obtener una respuesta HTTP. */
+/** Fallo de transporte o renovación sin respuesta concluyente. */
 export class HttpNetworkError extends TypeError {
-  constructor(cause: unknown) {
-    super(cause instanceof Error ? cause.message : 'network_error', { cause });
+  constructor(cause: unknown, message = cause instanceof Error ? cause.message : 'network_error') {
+    super(message, { cause });
     this.name = 'HttpNetworkError';
   }
 }
@@ -121,6 +122,8 @@ export async function runWithSessionStateLock<T>(action: () => Promise<T> | T): 
  * intenta la limpieza física y recién entonces propaga el fallo de storage.
  */
 export async function invalidateSessionSerialized(session: StoredSession): Promise<boolean> {
+  // Antes de ceder el control: un cierre tardío de A no puede borrar la espera de B.
+  if (isCurrentSession(session)) olvidarSolicitud();
   try {
     persistSessionTombstone(session);
   } catch {
@@ -186,13 +189,15 @@ async function rawRequestAs<T>(
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       signal: ctrl.signal,
       ...(cache && { cache }),
-      ...(itinerario && { redirect: 'error' as const }),
+      ...((itinerario || path === '/auth/refresh') && { redirect: 'error' as const }),
     }).catch((cause: unknown) => {
       if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
       throw new HttpNetworkError(cause);
     });
     // El body puede colgar después de recibir headers: conservar el timer
     // hasta json() evita dejar un journal monetario en sending eterno.
+    // La renovación sólo admite 200. No se divulga el cuerpo del rechazo.
+    if (path === '/auth/refresh' && res.status !== 200) throw new HttpError(res.status, null);
     if (itinerario && res.status === 429) {
       throw new HttpError(429, await parseBody(res), res.headers.get('Retry-After') ?? undefined);
     }
@@ -294,6 +299,19 @@ function rawOcrUploadRequest<T>(
   });
 }
 
+type ParRenovado = Pick<TokenPair, 'access_token' | 'refresh_token'>;
+
+async function leerParRenovado(response: Response): Promise<ParRenovado> {
+  // No propagar un SyntaxError que pueda incluir parte del cuerpo.
+  const value: unknown = await response.json().catch(() => null);
+  if (!value || typeof value !== 'object'
+      || !('access_token' in value) || typeof value.access_token !== 'string' || !value.access_token.trim()
+      || !('refresh_token' in value) || typeof value.refresh_token !== 'string' || !value.refresh_token.trim()) {
+    throw new Error('invalid_refresh_response');
+  }
+  return { access_token: value.access_token, refresh_token: value.refresh_token };
+}
+
 /** Refresh con rotación: guarda el par nuevo de tokens antes de devolver. */
 async function tryRefresh(session: StoredSession): Promise<StoredSession | null> {
   if (!isCurrentSession(session)) {
@@ -312,20 +330,28 @@ async function tryRefresh(session: StoredSession): Promise<StoredSession | null>
       const current = loadSession();
       if (!current || current.family_id !== session.family_id || current.principal_id !== session.principal_id) return null;
       if (current.refresh_token !== session.refresh_token) return current;
+      // Si otra pestaña ya rotó, sólo sirve su par para esta misma familia.
+      const renovada = () => {
+        const otra = loadSession();
+        return otra && otra.family_id === session.family_id && otra.principal_id === session.principal_id
+          && otra.refresh_token !== session.refresh_token ? otra : null;
+      };
+      let par: ParRenovado;
       try {
-        // El refresh devuelve SOLO tokens (sin `user` — decisión G-02 v2.20).
-        const r = await rawRequest<TokenPair>('POST', '/auth/refresh', {
+        par = await rawRequestAs<ParRenovado>('POST', '/auth/refresh', {
           refresh_token: session.refresh_token,
-        });
-        const updated: StoredSession = {
-          access_token: r.access_token,
-          refresh_token: r.refresh_token,
-          user: session.user,
-          family_id: session.family_id,
-          principal_id: session.principal_id,
-        };
-        return replaceCurrentSession(session, updated) ? updated : null;
+        }, undefined, REQUEST_TIMEOUT_MS, leerParRenovado);
+      } catch (cause) {
+        const otra = renovada();
+        if (otra) return otra;
+        if (cause instanceof HttpError && [400, 401, 403].includes(cause.status)) return null;
+        throw new HttpNetworkError(cause, 'network_error');
+      }
+      const updated: StoredSession = { ...session, ...par };
+      try {
+        return replaceCurrentSession(session, updated) ? updated : renovada();
       } catch {
+        // Si el nuevo par no se pudo guardar, conservar el cierre seguro.
         return null;
       }
     });
