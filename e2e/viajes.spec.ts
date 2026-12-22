@@ -580,3 +580,170 @@ for (const idioma of ['es', 'en'] as const) for (const descuento of [0, 150]) {
     await expect(page.locator('.vjd-asignado')).toHaveText(esperado);
   });
 }
+
+// C409 · las respuestas y las elecciones son locales a cada página de prueba.
+type ControlTicket = typeof window & {
+  pedidos: { item_id: string; fraction_bps: number }[][];
+  responder?: () => void;
+  olvidos: number;
+};
+
+async function dosPlatos(page: Page) {
+  await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const original = api.getTicketDeViaje;
+    const control = window as ControlTicket;
+    control.pedidos = [];
+    api.getTicketDeViaje = async (...args) => {
+      const ticket = await original(...args);
+      const items = ticket.items.slice(0, 2).map((i, n) => ({
+        ...i, name: n ? 'Tacos' : 'Sopa', quantity: 1, price_cents: 12500, line_cents: 12500,
+        my_bps: 0, my_amount_cents: 0, remaining_bps: n || !control.pedidos.length ? 10000 : 0,
+      }));
+      return { ...ticket, items, lugar: localStorage.getItem('payme.app.mock.ticket_image.v1') ? 'Foto lista' : 'Prueba',
+        total_cents: 25000, monto_cents: 25000, te_toca_cents: 0, te_toca_platos_cents: 0 };
+    };
+  });
+  await ir(page, `/viaje-ticket/${CANCUN}.${MARISCOS}`);
+  await expect(page.locator('.vjt-lista .qc-libre')).toHaveCount(2);
+}
+
+const platos = (page: Page) => page.locator('.vjt-lista .qc-renglon');
+const continuarTicket = (page: Page) => page.locator('[data-guia="listo-consumos"]');
+
+test('C409 choque parcial · de dos platos sólo sale el del conflicto, incluso tras releer', async ({ page }) => {
+  await conViajes(page); await dosPlatos(page);
+  await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const mock = '/src/api/mock/mockApi.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+    const { pedidos } = window as ControlTicket;
+    api.elegirEnTicketDeViaje = async (id, ticket, pedido) => {
+      pedidos.push([...pedido.items]);
+      if (pedidos.length === 1) {
+        throw new MockApiError(409, 'viaje_fraction_exceeds_item', { item_id: pedido.items[0]!.item_id, remaining_bps: 0 });
+      }
+      return api.getTicketDeViaje(id, ticket);
+    };
+  });
+  await platos(page).first().locator('.qc-libre').click();
+  await platos(page).last().locator('.qc-libre').click();
+  await platos(page).last().getByRole('radio', { name: '½' }).click();
+  await continuarTicket(page).click();
+  await expect(platos(page).first().locator('.qc-otro')).toBeVisible();
+  await expect(platos(page).last().locator('.qc-pildora')).toHaveText('½');
+  await continuarTicket(page).click();
+  await expect(page.locator('.vjt-lista')).toHaveCount(0);
+  const pedidos = await page.evaluate(() => (window as ControlTicket).pedidos);
+  expect(pedidos).toHaveLength(2);
+  expect(pedidos[0]).toHaveLength(2);
+  expect(pedidos[1]).toEqual([{ item_id: pedidos[0]![1]!.item_id, fraction_bps: 5000 }]);
+});
+
+test('C409 la foto negociada tarde no reemplaza la porción elegida', async ({ page }) => {
+  await conViajes(page); await dosPlatos(page);
+  await platos(page).last().locator('.qc-libre').click();
+  await platos(page).last().getByRole('radio', { name: '½' }).click();
+  const activa = await page.evaluate(async () => {
+    const ruta = '/src/api/fotoDelTicket.ts';
+    const foto = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/fotoDelTicket');
+    localStorage.setItem(foto.CLAVE_FOTO_DEL_TICKET_MOCK, 'encendido');
+    return foto.aplicarConfigFotoDelTicket({ features: { ticket_image: foto.capacidadFotoDelTicketMock() } });
+  });
+  expect(activa).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Foto lista' })).toBeVisible();
+  await expect(platos(page).last().locator('.qc-pildora')).toHaveText('½');
+});
+
+for (const width of [320, 390]) {
+  test(`C409 porción y casillas a ${width} px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await conViajes(page); await dosPlatos(page);
+    const fila = platos(page).first();
+    await fila.locator('.qc-libre').click();
+    await expect(fila.locator('.qc-nombre')).toHaveText('Sopa');
+    await expect(fila.locator('.qc-parte')).toHaveText('$125');
+    await expect(fila.getByRole('radiogroup')).toBeVisible();
+    for (const selector of ['.qc-nombre', '.qc-parte', '.qc-porciones']) {
+      const dato = fila.locator(selector);
+      await expect(dato).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => dato.evaluate(el => {
+        const { left, top, width, bottom } = el.getBoundingClientRect();
+        return [top + 1, bottom - 1].every(y => el.contains(document.elementFromPoint(left + width / 2, y)));
+      })).toBe(true);
+    }
+    expect(await fila.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`porcion-${width}.png`) });
+    await ir(page, `/viaje-gasto/${CANCUN}`);
+    const grupo = page.getByRole('group', { name: '¿Quién pagó?', exact: true });
+    await grupo.getByRole('checkbox').nth(1).click();
+    await expect(grupo.locator('.vjt-casilla svg')).toHaveCount(2);
+    await expect(page.locator('[role="checkbox"] .vjt-radio')).toHaveCount(0);
+    await grupo.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    expect(await grupo.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`pagadores-${width}.png`) });
+  });
+}
+
+for (const camino of ['ticket', 'manual', 'nuevo', 'cerrado'] as const) {
+  test(`C409 ${camino} · un éxito tras desmontar respeta la pantalla actual`, async ({ page }) => {
+    await conViajes(page, { 'payme.app.mock.viajes.fecha.v1': '2026-10-09T14:20' });
+    await page.evaluate(async (caso) => {
+      const ruta = '/src/api/index.ts';
+      const cache = '/src/api/ultimoVisto.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const { alOlvidarLoDeViajes } = await import(/* @vite-ignore */ cache) as typeof import('../src/api/ultimoVisto');
+      const control = window as ControlTicket;
+      control.olvidos = 0;
+      alOlvidarLoDeViajes(() => { control.olvidos++; });
+      function demorar<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
+        return async (...args: A) => {
+          const respuesta = await fn(...args);
+          await new Promise<void>(resolve => { control.responder = resolve; });
+          return respuesta;
+        };
+      }
+      if (caso === 'ticket') api.elegirEnTicketDeViaje = demorar(api.elegirEnTicketDeViaje);
+      if (caso === 'manual') api.cargarGastoDeViaje = demorar(api.cargarGastoDeViaje);
+      if (caso === 'nuevo') api.cargarTicketDeViaje = demorar(api.cargarTicketDeViaje);
+      if (caso === 'cerrado') api.salirDeViaje = demorar(api.salirDeViaje);
+    }, camino);
+    if (camino === 'ticket') {
+      await ir(page, `/viaje-ticket/${CANCUN}.${MARISCOS}`);
+      await continuarTicket(page).click();
+    } else if (camino === 'manual') {
+      await ir(page, `/viaje-gasto/${CANCUN}`);
+      await page.getByLabel('Descripción', { exact: true }).fill('Prueba');
+      await page.getByLabel('Monto', { exact: true }).fill('50');
+      await page.getByRole('button', { name: /^(Listo|Continuar)$/ }).click();
+    } else if (camino === 'nuevo') {
+      await ir(page, `/viaje/${CANCUN}`);
+      await circuloDelViaje(page).click();
+      await sacarFoto(page);
+      await expect(page.locator('[role="checkbox"] .vjt-radio')).toHaveCount(0);
+      await expect(page.locator('[role="radio"] .vjt-radio').first()).toBeVisible();
+      await page.getByRole('button', { name: 'Compartir con el viaje', exact: true }).click();
+    } else {
+      await ir(page, `/viaje-cerrado/${OAXACA}`);
+      const salir = { name: 'Salir del viaje', exact: true };
+      await page.getByRole('button', salir).click();
+      await page.waitForTimeout(360); // Protección temporal del segundo toque.
+      await page.getByRole('dialog').getByRole('button', salir).click();
+    }
+    await expect.poll(() => page.evaluate(() => !!(window as ControlTicket).responder)).toBe(true);
+    await ir(page, '/viajes/cerrados');
+    await expect(page.getByText('Valle de Bravo', { exact: true })).toBeVisible();
+    const anterior = await page.evaluate(() => (window as ControlTicket).olvidos);
+    await page.evaluate(async () => {
+      (window as ControlTicket).responder!();
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    await expect(page).toHaveURL(/\/viajes\/cerrados$/);
+    await expect(page.getByText('Valle de Bravo', { exact: true })).toBeVisible();
+    if (camino === 'cerrado') {
+      expect(await page.evaluate(() => (window as ControlTicket).olvidos)).toBe(anterior + 1);
+    }
+  });
+}

@@ -198,6 +198,7 @@
   opacity: 0.7;
 }
 
+.vjt-casilla,
 .vjt-radio {
   box-sizing: border-box;
   position: relative;
@@ -209,6 +210,14 @@
   background: var(--surface);
 }
 
+.vjt-casilla {
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--action-2);
+}
+
+[aria-checked='true'] > .vjt-casilla,
 [aria-checked='true'] > .vjt-radio {
   border-color: var(--action-2);
 }

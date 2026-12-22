@@ -1,3 +1,4 @@
+import { olvidarLoDeViajes } from '../../api/ultimoVisto';
 import { FilaItinerario, Itinerario } from './Itinerario';
 import { InformacionDelConsumo } from '../../components/InformacionDelConsumo';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -83,6 +84,11 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
   const inicial = useRef<HTMLButtonElement | null>(null);
   const nombre = carga.estado === 'listo' ? carga.resumen.nombre : '';
   const confirmandoSalida = useRef(false);
+  const montada = useRef(true);
+  useEffect(() => {
+    montada.current = true;
+    return () => { montada.current = false; };
+  }, []);
   const cerrarHoja = () => { if (!confirmandoSalida.current) setHoja(null); };
 
   async function confirmarSalida() {
@@ -92,11 +98,14 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
     setEnviando(true);
     try {
       await api.salirDeViaje(viajeId);
+      olvidarLoDeViajes();
+      if (!montada.current) return;
       setHoja(null);
       toast(t('Saliste de {0}.', nombre), { sobreLaBarra: true });
       pedirInicioEnViajes();
       navigate('home');
     } catch (err) {
+      if (!montada.current) return;
       const e = errorDeViaje(err);
       if (e.tipo === 'transferencias_pendientes') setHoja({ tipo: 'no_puede', razon: { tipo: 'pendientes', pendientes: e.pendientes } });
       else if (e.tipo === 'no_puede_salir') setHoja({ tipo: 'no_puede', razon: { tipo: 'motivo', motivo: e.motivo } });
@@ -106,7 +115,7 @@ export function ViajeCerradoScreen({ viajeId }: { viajeId: string }) {
       } else toast(t('No pudimos guardarlo. Prueba de nuevo.'), { sobreLaBarra: true });
     } finally {
       confirmandoSalida.current = false;
-      setEnviando(false);
+      if (montada.current) setEnviando(false);
     }
   }
 

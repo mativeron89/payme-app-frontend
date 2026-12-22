@@ -112,11 +112,11 @@ describe('AF-VIAJES · 1i · elegir lo que consumí', () => {
     expect(html).toContain('$672.50');
   });
 
-  it('con la píldora abierta, el selector Entero · ½ · ⅓ · ¼ y «Soltar» en el mismo renglón', () => {
+  it('con la píldora abierta, el selector Entero · ½ · ⅓ · ¼ y «Soltar» debajo del plato', () => {
     const seleccion = seleccionGuardada(MARISCOS.items);
     seleccion.set('i2', 10000);
     const html = render(MARISCOS, { seleccion, abierto: 'i2' });
-    expect(html).toContain('qc-mia--abierta');
+    expect(html).toMatch(/Tacos de pescado .*?aria-expanded="true".*?class="qc-parte".*?class="qc-porciones"/);
     expect(html).toMatch(/role="radiogroup" aria-label="Porción de Tacos de pescado \(3\)"/);
     expect([...html.matchAll(/class="qc-opcion[^"]*">([^<]+)</g)].map((m) => m[1])).toEqual(['Entero', '½', '⅓', '¼']);
     expect(html).toContain('>Soltar</button>');
