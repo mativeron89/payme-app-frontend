@@ -98,8 +98,8 @@ async function fixture(page: Page, modo: 'igual' | 'consumo') {
     marca: string; entrada: ReturnType<typeof barrera>; salida: ReturnType<typeof barrera>;
   } | null = null;
   let fallarLecturas = false;
-  let contradictoria = false;
-  let comportamiento: 'ok' | 'rechazo' | 'commit_perdido' | 'incierto' = 'ok';
+  let comportamiento: 'ok' | 'rechazo' | 'commit_perdido' | 'incierto' | 'limite' = 'ok';
+  let ultimoTercio = false;
   const responder = (route: Route, body: unknown, status = 200, extra: Record<string, string> = {}) => route.fulfill({
     status, headers: { 'cache-control': 'private, no-store', vary: 'Authorization', ...extra },
     contentType: 'application/json', body: JSON.stringify(body),
@@ -189,7 +189,6 @@ async function fixture(page: Page, modo: 'igual' | 'consumo') {
         propiaGets += 1;
         if (fallarLecturas) { await responder(route, { error: 'unavailable' }, 503); return; }
         const r = respuestaPropia();
-        if (contradictoria) r.selection.items = [];
         await responder(route, r); return;
       }
       if (path === `/api/mesas/${CODE}`) {
@@ -250,6 +249,7 @@ async function fixture(page: Page, modo: 'igual' | 'consumo') {
       await responder(route, { error: 'validation_error' }, 400); return;
     }
     if (comportamiento === 'rechazo') { await responder(route, { error: 'validation_error' }, 400); return; }
+    if (comportamiento === 'limite') { await responder(route, { error: 'too_many_requests' }, 429); return; }
     if (comportamiento === 'incierto') { await responder(route, { error: 'unavailable' }, 503); return; }
     mutations += 1;
     if (method === 'PUT') {
@@ -264,8 +264,10 @@ async function fixture(page: Page, modo: 'igual' | 'consumo') {
       const request = body as { items: Array<{ item_id: string; fraction_bps?: number; fraction_denominator?: number }> };
       for (const r of request.items) {
         const i = mesa.items.find((x) => x.id === r.item_id)!;
-        i.my_bps = r.fraction_bps ?? Math.floor(10000 / r.fraction_denominator!);
-        i.my_releasable_bps = i.my_bps; i.remaining_bps = 10000 - i.my_bps;
+        const pedido = r.fraction_bps ?? Math.floor(10000 / r.fraction_denominator!);
+        // Respuesta sintética puntual del dueño, sin implementar su tolerancia.
+        i.my_bps = ultimoTercio && pedido === 3333 ? 3334 : pedido;
+        i.my_releasable_bps = i.my_bps; i.remaining_bps = ultimoTercio ? 0 : 10000 - i.my_bps;
         i.locked_by_me = true; i.status = 'locked';
       }
     }
@@ -299,7 +301,7 @@ async function fixture(page: Page, modo: 'igual' | 'consumo') {
       return { abrir: salida.abrir, entrado: entrada.espera, marca };
     },
     fallar(valor: boolean) { fallarLecturas = valor; },
-    contradecir() { contradictoria = true; },
+    ultimoTercio() { ultimoTercio = true; },
     comportamiento(valor: typeof comportamiento) { comportamiento = valor; },
   };
 }
@@ -432,15 +434,94 @@ test('PUT informativo guardado y cerrado con respuesta perdida converge al éxit
   expect(f.writes).toBe(2); expect(f.mutations).toBe(1); await expect(page).toHaveURL(new RegExp(`/mesa/${CODE}$`));
 });
 
-test('selección contradictoria tras resultado ambiguo mantiene bloqueo aun tras otro GET exitoso', async ({ page }) => {
-  const f = await fixture(page, 'igual'); await entrar(page); await elegir(page);
-  f.comportamiento('incierto'); f.contradecir(); await listo(page).click();
+for (const width of [320, 390]) {
+  test(`C409 tarjeta de recuperación a ${width} px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    const f = await fixture(page, 'consumo');
+    await entrar(page); await elegir(page);
+    f.comportamiento('incierto'); await listo(page).click();
+    const actualizar = page.getByRole('button', { name: 'Actualizar estado', exact: true });
+    await expect(actualizar).toBeEnabled();
+    await expect(page.getByRole('status').filter({ hasText: 'No pudimos reservar' })).toBeHidden();
+    await actualizar.scrollIntoViewIfNeeded();
+    await expect(actualizar).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath(`mesa-${width}.png`) });
+    expect([f.writes, f.mutations]).toEqual([1, 0]);
+  });
+}
+
+for (const modo of ['consumo', 'igual'] as const) {
+  for (const fallo of ['incierto', 'limite'] as const) {
+    test(`C409 ${modo} · ${fallo} conserva el plato y sólo escribe al volver a continuar`, async ({ page }) => {
+      const f = await fixture(page, modo);
+      await entrar(page); await elegir(page);
+      f.comportamiento(fallo); await listo(page).click();
+      const actualizar = page.getByRole('button', { name: 'Actualizar estado', exact: true });
+      const marcado = fila(page, 'Plato A').locator('[data-estado="mio"]');
+      if (fallo === 'incierto') {
+        await expect(actualizar).toBeEnabled();
+        await expect(listo(page)).toBeDisabled();
+        expect([f.writes, f.mutations]).toEqual([1, 0]);
+        f.fallar(true);
+        await actualizar.click();
+        await expect(page.getByText('No pudimos leer tu selección guardada. Reintenta la lectura antes de guardar.')).toBeVisible();
+        await expect(actualizar).toBeEnabled();
+        await expect(listo(page)).toBeDisabled();
+        expect([f.writes, f.mutations]).toEqual([1, 0]);
+        f.fallar(false);
+        const antes = f.mesaGets;
+        await actualizar.click();
+        await expect.poll(() => f.mesaGets).toBeGreaterThan(antes);
+        await expect(page.getByText('No pudimos confirmar el guardado. Conservamos tu selección para que reintentes.')).toBeVisible();
+      } else {
+        await expect(page.getByRole('status').filter({ hasText: 'No pudimos' })).toBeVisible();
+      }
+      await expect(actualizar).toHaveCount(0);
+      await expect(listo(page)).toBeEnabled();
+      await expect(marcado).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`/mesa/${CODE}$`));
+      expect([f.writes, f.mutations]).toEqual([1, 0]);
+      f.comportamiento('ok');
+      await listo(page).click();
+      await expect(page.locator('.mesa-guardado')).toContainText('Listo, quedó guardado');
+      expect([f.writes, f.mutations]).toEqual([2, 1]);
+      expect(f.cuerpos[1]).toEqual(f.cuerpos[0]);
+    });
+  }
+}
+
+test('C409 consumo · último tercio sin respuesta, sólo el segundo gesto reemplaza la porción', async ({ page }) => {
+  const f = await fixture(page, 'consumo');
+  f.mesa.original_participants = f.mesa.expected_participants = 3;
+  f.mesa.items[0]!.remaining_bps = 3334;
+  f.ultimoTercio();
+  await entrar(page); await elegir(page);
+  f.comportamiento('commit_perdido'); await listo(page).click();
   const actualizar = page.getByRole('button', { name: 'Actualizar estado', exact: true });
-  await expect(actualizar).toBeEnabled(); await expect(listo(page)).toBeDisabled();
-  const antes = f.propiaGets; await actualizar.click();
-  await expect.poll(() => f.propiaGets).toBeGreaterThan(antes);
-  await expect(actualizar).toBeEnabled(); await expect(listo(page)).toBeDisabled();
-  expect(f.writes).toBe(1); await expect(page).toHaveURL(new RegExp(`/mesa/${CODE}$`));
+  await expect(actualizar).toBeEnabled();
+  await expect(listo(page)).toBeDisabled();
+  await actualizar.click(); await expect(actualizar).toHaveCount(0);
+  expect([f.writes, f.mutations]).toEqual([1, 1]);
+  expect(f.cuerpos[0]).toEqual({ items: [{ item_id: A, fraction_denominator: 3 }] });
+  f.comportamiento('ok'); await listo(page).click();
+  await expect(page.locator('.mesa-guardado')).toContainText('Listo, quedó guardado');
+  expect([f.writes, f.mutations]).toEqual([2, 2]);
+  expect(f.cuerpos[1]).toEqual(f.cuerpos[0]);
+  expect(f.mesa.items.filter(i => i.my_bps > 0).map(i => i.my_releasable_bps)).toEqual([3334]);
+});
+
+test('C409 consumo · pedir medio con un cuarto propio reemplaza lo anterior y reconcilia sin repetir', async ({ page }) => {
+  const f = await fixture(page, 'consumo');
+  f.mesa.original_participants = f.mesa.expected_participants = 4;
+  await entrar(page); await elegir(page);
+  await fila(page, 'Plato A').getByRole('radio', { name: '½' }).click();
+  // Un cuarto propio ya figura en el preflight (otra pestaña). En la vista
+  // que ya muestra el cuarto registrado no se ofrece tomarlo de nuevo.
+  Object.assign(f.mesa.items[0]!, { my_bps: 2500, my_releasable_bps: 2500, remaining_bps: 7500,
+    locked_by_me: true, status: 'locked' });
+  f.comportamiento('commit_perdido'); await listo(page).click();
+  await expect(page.locator('.mesa-guardado')).toContainText('Listo, quedó guardado');
+  expect([f.writes, f.mutations, f.mesa.items[0]!.my_releasable_bps]).toEqual([1, 1, 5000]);
 });
 
 test('T3 · A propio completo + agua $0 libre + borrador vacío: Listo no escribe ni abre hoja', async ({ page }) => {
@@ -507,7 +588,9 @@ for (const mode of ['consumo', 'igual'] as const) {
     const actualizar = page.getByRole('button', { name: 'Actualizar estado', exact: true });
     await expect(actualizar).toBeEnabled(); await expect(listo(page)).toBeDisabled();
     expect(f.writes).toBe(2); expect(f.mutations).toBe(0);
-    await actualizar.click(); await expect(actualizar).toBeEnabled();
+    await actualizar.click(); await expect(actualizar).toHaveCount(0);
+    await expect(listo(page)).toBeEnabled();
+    await expect(fila(page, 'Plato A').locator('[data-estado="mio"]')).toBeVisible();
     expect(f.writes).toBe(2); expect(f.mutations).toBe(0); await expect(hoja(page)).toHaveCount(0);
   });
 }

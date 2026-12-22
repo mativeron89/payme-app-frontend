@@ -1546,18 +1546,25 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
     } else if (sinEdicionPosterior) confirmarGuardado(estadoGuardado, alGuardar);
   }
 
-  async function reconciliarSeleccion(): Promise<boolean> {
+  type Reconciliacion =
+    | { estado: 'confirmada' | 'sin_lectura' }
+    | { estado: 'no_figura'; foto: FotoPropia };
+
+  async function reconciliarSeleccion(): Promise<Reconciliacion> {
     const intento = intentoSeleccionRef.current;
-    if (!intento) return false;
+    if (!intento) return { estado: 'sin_lectura' };
     try {
       const foto = await leerMesaPropia();
-      if (!foto || intentoSeleccionRef.current !== intento) return false;
+      if (!foto || intentoSeleccionRef.current !== intento || foto.mesa.code !== code
+          || foto.mesa.division_mode !== intento.modo || (intento.modo === 'igual' && !foto.propia)
+          || !identityEpochRef.current.isCurrent(foto.identityEpoch)
+          || !mesaReadEpochRef.current.isCurrent(foto.readEpoch)) return { estado: 'sin_lectura' };
       const confirmada = intento.modo === 'consumo'
-        ? foto.mesa.division_mode === 'consumo' && consumoConfirmado(foto.mesa, intento.selected)
+        ? consumoConfirmado(foto.mesa, intento.selected)
         : foto.propia !== null && sameInformativeSelection(intento.request, foto.propia);
       // Un GET contradictorio no borra la incertidumbre ni convierte el
       // siguiente Listo en otro POST/PUT. Tampoco se reemplaza el borrador.
-      if (!confirmada) return false;
+      if (!confirmada) return { estado: 'no_figura', foto };
       aplicarFotoPropia(foto);
       intentoSeleccionRef.current = null; setSeleccionIncierta(false);
       if (intento.modo === 'igual' && foto.propia) {
@@ -1573,18 +1580,35 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
           if (sinEdicionPosterior) intento.alGuardar?.();
         } else if (sinEdicionPosterior) confirmarGuardado(undefined, intento.alGuardar);
       }
-      return true;
+      return { estado: 'confirmada' };
     } catch {
-      return false;
+      return { estado: 'sin_lectura' };
     }
   }
 
   async function actualizarSeleccionIncierta(): Promise<void> {
-    if (listoEnVueloRef.current) return;
+    const intento = intentoSeleccionRef.current;
+    if (!intento || listoEnVueloRef.current) return;
     listoEnVueloRef.current = true; setBusy(true);
     const identityEpoch = identityEpochRef.current.capture();
-    try { await reconciliarSeleccion(); }
-    finally {
+    try {
+      const resultado = await reconciliarSeleccion();
+      if (resultado.estado === 'confirmada' || !identityEpochRef.current.isCurrent(identityEpoch)
+          || intentoSeleccionRef.current !== intento) return;
+      if (resultado.estado !== 'no_figura' || !mesaReadEpochRef.current.isCurrent(resultado.foto.readEpoch)) {
+        toast(t('No pudimos leer tu selección guardada. Reintenta la lectura antes de guardar.'));
+        return;
+      }
+      // Sólo el gesto de actualizar permite otro intento. No guarda ni navega.
+      const { foto } = resultado;
+      borradorEditadoRef.current = true;
+      aplicarFotoPropia(foto);
+      intentoSeleccionRef.current = null;
+      setSeleccionIncierta(false);
+      toast(foto.mesa.status === 'open' || foto.mesa.status === 'partially_paid'
+        ? t('No pudimos confirmar el guardado. Conservamos tu selección para que reintentes.')
+        : t('La mesa cambió. Conservamos tu selección; revísala antes de continuar.'));
+    } finally {
       if (identityEpochRef.current.isCurrent(identityEpoch)) {
         listoEnVueloRef.current = false; setBusy(false);
       }
@@ -1756,7 +1780,7 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
         const { code: ec, extra, status } = extractApiError(err);
         if (!CORTE.allowsPay && !rechazoDefinitivoSeleccion(ec, status)) {
           setSeleccionIncierta(true);
-          if (!await reconciliarSeleccion() && vigente()) toast(t('No pudimos reservar lo que elegiste'));
+          if ((await reconciliarSeleccion()).estado !== 'confirmada' && vigente()) toast(t('No pudimos reservar lo que elegiste'));
           return;
         }
         intentoSeleccionRef.current = null;
@@ -1854,7 +1878,7 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
           const failure = extractApiError(err);
           if (!rechazoDefinitivoSeleccion(failure.code, failure.status)) {
             setSeleccionIncierta(true);
-            if (!await reconciliarSeleccion() && vigente()) {
+            if ((await reconciliarSeleccion()).estado !== 'confirmada' && vigente()) {
               toast(t('No pudimos confirmar el guardado. Conservamos tu selección para que reintentes.'));
             }
             return;
