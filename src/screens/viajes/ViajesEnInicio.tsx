@@ -1,3 +1,4 @@
+import { PlanEnInicio } from './PlanEnInicio';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { DetalleViaje, TipoLugar, ViajeEnLista } from '../../api/viajes';
 import { Icon } from '../../components/Icon';
@@ -242,6 +243,7 @@ export function ViajesAbiertosVista({ viajes, pendientes = null, fallo, onReinte
                 </>
               )}
             </div>
+            <PlanEnInicio id={v.id} abierto={v.estado === 'abierto'} />
             {(pendientes?.[v.id] ?? []).map((p) => {
               const lugar = p.lugar ?? etiquetaTipoLugar(p.tipo_lugar, t);
               return (

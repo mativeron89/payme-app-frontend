@@ -32,7 +32,7 @@ function Ubicacion({ estado, cerca, marcar, probar }: {
     </>}
     {(estado === 'pidiendo' || estado === 'lista') && <p>{t('Uso tu ubicación sólo para armar este recorrido. PayMe no la guarda.')}</p>}
     {estado === 'rechazada' && <p>{t('No pude usar tu ubicación. Escribe la ciudad.')}</p>}
-    {estado === 'negada' && <p>{t('No tengo tu ubicación. Escribe la ciudad.')} {t('Para usarla, permite la ubicación en tu navegador.')}</p>}
+    {estado === 'negada' && <p>{t('No tengo tu ubicación. Escribe la ciudad.')} {t('Para usar tu ubicación, permítela en tu navegador.')}</p>}
     {estado === 'sin-senal' && <>
       <p>{t('No pude saber dónde estás. Escribe la ciudad.')}</p>
       <button className="btn btn-ghost btn-tactil" onClick={probar}>{t('Probar de nuevo')}</button>

@@ -1,4 +1,10 @@
-## Qué visitar con ubicación o ciudad · AF 0.317.0
+## Itinerario compartido · AF 0.318.0
+
+El inventario de contenido `52488b3339ee3466972717c4fe9fa042865a87bc` viene del candidato de AB 2.235.0 `e793f317794c0be9729f127dcc0b67a334f07d8d`.
+Huella del inventario sha256 `70121ce4e963d32ef52ce5f57697901537c8bbb383b704c0cb2cbbab40892927`. Son 196 entradas, **28 archivos espejados** y 168 fuentes por huella.
+El itinerario y la marca de realizado piden la versión 17. El detalle conserva la 16. La interpretación 2 incluye el título de las dudas de fecha.
+
+### Refresh anterior · Qué visitar con ubicación o ciudad · AF 0.317.0
 
 AB 2.233.0 publicó el inventario de contenido `604e5b7724031852ce89c594652ebd4ec92bf183` en `6b190f82c1159a534d82562207803dc7d3c23a0c`.
 Huella del inventario sha256 `ae75b4b2bfacf8c3dd63358228b104bf197b8945abf40e1e07cd5756d9c5f8c7`. Son 195 entradas, **28 archivos espejados** y 167 fuentes por huella.

@@ -85,7 +85,7 @@ describe('D363 · la clasificación cubre toda la fachada', () => {
       .filter((m) => CLASIFICACION_DEL_EJEMPLO[m] === 'pasa').sort();
     expect(pasa).toEqual([
       'acceptFriendRequest', 'acceptInvitation', 'acceptInvitationLink', 'acceptLegal', 'aceptarViaje',
-      'acknowledgeFriendAvatarNotice', 'actualizarAnticipacion', 'addFriend', 'addGroupMember', 'agregarActividad', 'blockUser', 'borrarNotaDeViaje',
+      'acknowledgeFriendAvatarNotice', 'actualizarAnticipacion', 'addFriend', 'addGroupMember', 'agregarActividad', 'blockUser', 'borrarActividad', 'borrarNotaDeViaje',
       'cambiarLinkDeInvitacion', 'cancelFriendRequest', 'cancelarImportacion', 'cargarGastoDeViaje', 'cargarTicketDeViaje', 'cerrarViaje',
       'completeRecovery', 'confirmEmailChange', 'confirmarItinerario', 'corregirTicketDeViaje', 'crearNotaDeViaje', 'crearViaje', 'createGroup',
       'deleteAllNotifications', 'deleteGroup', 'deleteNotification', 'deletePresupuesto', 'deleteProfileAvatar', 'editarNotaDeViaje',
@@ -103,10 +103,10 @@ describe('D363 · la clasificación cubre toda la fachada', () => {
       // AF-5 · la vista previa del link: pública, sin sesión ni código de mesa (decidido a mano, como pide este test).
       'getVistaPreviaDelLink',
       'googleContinue', 'googleContinueLink', 'googleLink', 'googleLinkRedirectComplete', 'googleLinkRedirectStart',
-      'googleLogin', 'googleRedirectRedeem', 'googleRedirectSignup', 'googleRegister', 'grantFotoPerfilNoAmigos', 'invitarAlViaje', 'login',
-      'logout', 'marcarPresentesEnTicket', 'marcarTransferenciaDeViaje', 'markAllNotificationsRead',
+      'googleLogin', 'googleRedirectRedeem', 'googleRedirectSignup', 'googleRegister', 'grantFotoPerfilNoAmigos', 'guardarActividad', 'invitarAlViaje', 'login',
+      'logout', 'marcarActividad', 'marcarPresentesEnTicket', 'marcarTransferenciaDeViaje', 'markAllNotificationsRead',
       'markNotificationRead', 'mostrarPago', 'ocultarPago', 'onLegalAcceptanceRequired', 'onSessionExpired',
-      'onUsernameRequired', 'ordenarNotasDeViaje', 'postCerca', 'previsualizarItinerario', 'putCalificacionDeMesa', 'putNotificationPreferences',
+      'onUsernameRequired', 'ordenarNotasDeViaje', 'planEnInicio', 'postCerca', 'previsualizarItinerario', 'putCalificacionDeMesa', 'putNotificationPreferences',
       'putPresupuesto', 'putProfileAvatar', 'putUsername',
       'queVisitar', 'quitarFotoDeViaje', 'quitarMiembro', 'rechazarViaje', 'register', 'rejectFriendRequest', 'removeFriend', 'removeGroupMember',
       'requestEmailChange', 'requestRecovery', 'restoreSession', 'revisarTicketDeViaje', 'revokeFotoPerfilNoAmigos', 'salirDeViaje', 'searchUsernames',

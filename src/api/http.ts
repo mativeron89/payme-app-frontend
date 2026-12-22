@@ -794,7 +794,7 @@ export async function httpLogout(): Promise<void> {
 }
 
 /** El plan no se repite al rotar la sesión. La cabecera multipart la fija el navegador. */
-export function httpItinerario(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal) {
+export function httpItinerario(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal) {
   // Sólo la subida puede sumar los 30 s de interpretación a los 20 s de recepción.
   const espera = body instanceof FormData ? 60_000 : REQUEST_TIMEOUT_MS;
   return authenticatedRequest(undefined, session => rawRequestAs<unknown>(

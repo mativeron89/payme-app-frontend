@@ -56,3 +56,15 @@
   cursor: pointer;
 }
 .iti-columnas:disabled { opacity: .6; cursor: default; }
+
+.iti-ajustes label, .iti-edicion { display: flex; align-items: center; gap: 12px; }
+.iti-ajustes label { min-height: 48px; justify-content: space-between; font-weight: 600; }
+.iti-ajustes input { appearance: none; flex: none; margin: 0; box-sizing: border-box; width: 48px; height: 44px; border-radius: 22px; background: var(--text-muted); padding: 3px; border: 8px solid var(--surface); border-inline: 0; }
+.iti-ajustes input::after { content: ''; display: block; width: 22px; height: 22px; border-radius: 50%; background: white; }
+.iti-ajustes input:checked { background: var(--action); }
+.iti-ajustes input:checked::after { transform: translateX(20px); }
+.iti-ajustes button { margin-top: 8px; min-height: 44px; }
+.iti-edicion { flex-wrap: wrap; gap: 0 16px; }
+.iti-edicion button { padding: 0; background: none; border: 0; font: inherit; font-size: var(--fs-sm); color: var(--link); min-height: 44px; min-width: 44px; text-align: left; }
+.iti-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.iti-editor .input { margin-top: 4px; min-height: 44px; min-width: 0; width: 100%; }

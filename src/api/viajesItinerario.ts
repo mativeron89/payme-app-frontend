@@ -8,7 +8,7 @@ const motivos = ['fecha_invalida', 'fecha_heredada', 'fecha_sin_anio', 'hora_o_m
   'monto_invalido', 'moneda_no_admitida', 'link_invalido', 'lugar_invalido', 'notas_largas', 'titulo_largo',
   'valor_repetido', 'sin_actividad'] as const;
 export interface Duda {
-  fila: number; columna: number; valor?: string; motivo: typeof motivos[number]; fila_fecha?: number;
+  fila: number; columna: number; valor?: string; motivo: typeof motivos[number]; fila_fecha?: number; titulo?: string | null;
 }
 export interface Columna {
   indice: number; nombre: string | null; letra?: string; ejemplo: string; tipo_propuesto: Tipo; confianza: 'alta' | 'media' | 'baja';
@@ -33,6 +33,10 @@ export interface Actividad {
   moneda: string | null; origen: 'manual' | 'excel'; fila_origen: number | null;
 }
 export interface ItemPlan extends Actividad { id: string }
+export interface Renglon extends ItemPlan { realizado: boolean; puedo_editar: boolean }
+export interface Plan { items: Renglon[]; en_inicio: boolean }
+export interface Reloj { fecha_local: string; hora_local: string }
+export type Edicion = Pick<Actividad, 'fecha' | 'hora' | 'titulo' | 'lugar' | 'notas'>;
 export interface Previo extends Resultado { items: Actividad[]; items_total: number }
 export type Resolucion = { fila: number; accion: 'dejar_fuera' } | { fila: number; columna: number } & (
   { accion: 'usar_como'; tipo: 'hora' | 'monto' } | { accion: 'usar_fecha'; fecha: string } | { accion: 'sin_valor' }
@@ -91,7 +95,8 @@ export function dudasDeFecha(v: unknown, columnas: number, error = false, primer
   const filas = new Set<number>();
   for (const d of v) {
     const valor = !error && d && Object.hasOwn(d, 'valor');
-    objeto(d, 'fila columna motivo' + (valor ? ' valor' : ''));
+    objeto(d, 'fila columna motivo' + (valor ? ' valor' : '') + (error ? '' : ' titulo'));
+    exigir(error || d.titulo === null || texto(d.titulo, 120));
     exigir(numero(d.fila, 2000, primera) && !filas.has(d.fila) && numero(d.columna, columnas - 1)
       && (d.motivo === 'fecha_invalida' || d.motivo === 'fecha_sin_anio' || d.motivo === 'fecha_heredada')
       && (!valor || texto(d.valor, 60)));
@@ -140,10 +145,12 @@ export function decodeVista(v: unknown): VistaPlan {
   return v as unknown as VistaPlan;
 }
 
-function actividades(items: unknown, confirmado: boolean) {
+function actividades(items: unknown, confirmado: boolean, compartido = false) {
   exigir(Array.isArray(items) && items.length <= 300);
   for (const a of items) {
-    objeto(a, 'fecha hora tipo titulo lugar link notas monto_cents moneda origen fila_origen' + (confirmado ? ' id' : ''));
+    objeto(a, 'fecha hora tipo titulo lugar link notas monto_cents moneda origen fila_origen' + (confirmado ? ' id' : '')
+      + (compartido ? ' realizado puedo_editar' : ''));
+    exigir(!compartido || (typeof a.realizado === 'boolean' && typeof a.puedo_editar === 'boolean'));
     exigir((!confirmado || uuid(a.id)) && fecha(a.fecha) && (a.hora === null || (typeof a.hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(a.hora)))
       && ['alojamiento', 'actividad', 'transporte', 'otro'].some(t => t === a.tipo) && texto(a.titulo, 120) && a.titulo.trim()
       && (a.lugar === null || texto(a.lugar, 120)) && (a.notas === null || texto(a.notas, 500)) && (a.link === null || enlace(a.link))
@@ -165,10 +172,13 @@ export function decodeResumen(v: unknown): ResumenPlan {
     && numero(v.items_importados, 300, 1) && numero(v.filas_importadas, v.items_importados, 1));
   return v as unknown as ResumenPlan;
 }
-export function decodeItinerario(v: unknown): ItemPlan[] {
-  objeto(v, 'items');
-  actividades(v.items, true);
-  return v.items as ItemPlan[];
+export function decodeItinerario(v: unknown): Plan {
+  objeto(v, 'items en_inicio');
+  exigir(typeof v.en_inicio === 'boolean');
+  actividades(v.items, true, true);
+  const items = v.items as Renglon[];
+  exigir(new Set(items.map(a => a.id)).size === items.length);
+  return { items, en_inicio: v.en_inicio };
 }
 
 const impRuta = (imp: string) => '/viajes/itinerario/importaciones/' + encodeURIComponent(imp);
@@ -207,12 +217,12 @@ export const itinerarioReal = {
     assertViajesHabilitado();
     const form = new FormData();
     form.append('archivo', archivo);
-    const ruta = '/viajes/itinerario/importaciones?interpretacion=1' + (hoja === undefined ? '' : '&hoja=' + encodeURIComponent(hoja));
+    const ruta = '/viajes/itinerario/importaciones?interpretacion=2' + (hoja === undefined ? '' : '&hoja=' + encodeURIComponent(hoja));
     return decodeVista(await httpItinerario('POST', ruta, form, signal));
   },
   async getImportacion(imp: string, signal?: AbortSignal) {
     assertViajesHabilitado();
-    const vista = decodeVista(await httpItinerario('GET', impRuta(imp) + '?interpretacion=1', undefined, signal));
+    const vista = decodeVista(await httpItinerario('GET', impRuta(imp) + '?interpretacion=2', undefined, signal));
     exigir(vista.id === imp);
     return vista;
   },
@@ -234,8 +244,37 @@ export const itinerarioReal = {
     exigir(respuesta.viaje_id === id && respuesta.importacion_id === imp);
     return respuesta;
   },
+  async guardarActividad(id: string, item: string | null, { fecha, hora, titulo, lugar, notas }: Edicion, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    const ruta = viajeRuta(id);
+    const campos = { fecha, hora, titulo, lugar, notas };
+    const v = item === null
+      ? await httpItinerario('POST', ruta, { ...campos, tipo: 'actividad' }, signal)
+      : await httpItinerario('PATCH', ruta + '/' + encodeURIComponent(item), campos, signal);
+    objeto(v, 'item');
+    actividades([v.item], true);
+    const recibido = v.item as ItemPlan;
+    exigir(item === null ? recibido.origen === 'manual' : recibido.id === item);
+    return recibido;
+  },
+  async borrarActividad(id: string, item: string, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    exigir(await httpItinerario('DELETE', viajeRuta(id) + '/' + encodeURIComponent(item), undefined, signal) === undefined);
+  },
+  async planEnInicio(id: string, en_inicio: boolean, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    const v = await httpItinerario('PUT', viajeRuta(id) + '/en-inicio', { en_inicio }, signal);
+    objeto(v, 'en_inicio');
+    exigir(typeof v.en_inicio === 'boolean' && v.en_inicio === en_inicio);
+    return v.en_inicio;
+  },
+  async marcarActividad(id: string, item: string, realizado: boolean, { fecha_local, hora_local }: Reloj, signal?: AbortSignal) {
+    assertViajesHabilitado();
+    const ruta = viajeRuta(id) + '/' + encodeURIComponent(item) + '/realizado?viaje_version=17';
+    return decodeItinerario(await httpItinerario('PUT', ruta, { realizado, fecha_local, hora_local }, signal));
+  },
   async getItinerario(id: string, signal?: AbortSignal) {
     assertViajesHabilitado();
-    return decodeItinerario(await httpItinerario('GET', viajeRuta(id), undefined, signal));
+    return decodeItinerario(await httpItinerario('GET', viajeRuta(id) + '?viaje_version=17', undefined, signal));
   },
 };

@@ -55,7 +55,7 @@ it('explica el cupo, el vencimiento y el límite sin revelar el error del servid
   const { mensajePlan } = await import('./ImportarPlan');
   const { MockApiError } = await import('../../api/mock/mockApi');
   const mensaje = (status: number, code: string) => mensajePlan(new MockApiError(status, code), t);
-  expect(mensaje(403, 'viaje_not_creator')).toEqual(['No pudimos guardarlo. Prueba de nuevo.']);
+  expect(mensaje(403, 'viaje_not_creator')).toEqual(['Sólo quien creó el viaje puede reemplazar el plan.']);
   expect(mensaje(409, 'viaje_closed')).toEqual(['Este viaje ya se cerró.']);
   expect(mensaje(409, 'itinerario_lleno')).toEqual(['El itinerario llega a 300 actividades. Quita filas de la planilla y vuelve a importarla.']);
   expect(mensaje(404, 'importacion_no_encontrada')).toEqual(mensaje(410, 'importacion_vencida'));
@@ -130,4 +130,45 @@ it('clasifica sólo fallos transitorios tras la subida', async () => {
   expect(reintentable(new DOMException('', 'AbortError'))).toBe(true);
   expect(reintentable(new DOMException('', 'TimeoutError'))).toBe(true);
   expect(reintentable(new Error('respuesta inválida'))).toBe(false);
+});
+
+it('sólo ofrece editar y borrar con permiso explícito en una vista editable', () => {
+  const acciones = { editar: () => {}, borrar: () => {}, ocupado: false };
+  for (const permiso of [true, false, 1, 'true', null, undefined]) {
+    const fila = { ...vuelo, id: 'primera', realizado: false, puedo_editar: permiso };
+    const html = renderToStaticMarkup(<Dias items={[fila]} lectura acciones={acciones} />);
+    for (const texto of ['Editar', 'Borrar']) {
+      expect(html.includes(texto)).toBe(permiso === true);
+      expect(renderToStaticMarkup(<Dias items={[fila]} lectura />)).not.toContain(texto);
+    }
+  }
+});
+
+it('omite la ciudad repetida, conserva el sitio diferente y el destino completo de Maps', async () => {
+  const { detalleLugar } = await import('./Itinerario');
+  const museo = { ...vuelo, lugar: 'Louvre, Lima', titulo: 'Louvre' };
+  expect(detalleLugar(museo, 'Lima')).toBeNull();
+  expect(detalleLugar({ ...museo, titulo: 'Visita' }, 'Lima')).toBe('Louvre');
+  expect(detalleLugar({ ...museo, titulo: 'Visita' }, 'Lyon')).toBe('Louvre, Lima');
+  const html = renderToStaticMarkup(<Dias items={[museo]} lectura />);
+  expect(html.split('Lima</')).toHaveLength(2);
+  expect(html).toContain(encodeURIComponent(museo.lugar));
+});
+
+it('dudas de fecha con título o con la fila sola, nunca null', async () => {
+  const { DudasPlan } = await import('./ColumnasPlan');
+  const html = renderToStaticMarkup(<DudasPlan dudas={[{ ...dudas[0]!, titulo: 'Louvre' }, { ...dudas[1]!, titulo: null }]}
+    resolver={() => {}} omitir={() => {}} />);
+  expect(html).toContain('Fila 2 · Louvre</strong>');
+  expect(html).toContain('Fila 3</strong>');
+  expect(html).not.toContain('null');
+});
+
+it('reemplazo sólo por el creador con el viaje abierto', async () => {
+  const { puedeReemplazar } = await import('./ImportarPlan');
+  for (const permiso of [true, false, null, 'true', 1, undefined]) {
+    const puedo_cerrar = permiso as boolean;
+    expect(puedeReemplazar({ estado: 'abierto', puedo_cerrar })).toBe(permiso === true);
+    expect(puedeReemplazar({ estado: 'cerrado', puedo_cerrar })).toBe(false);
+  }
 });

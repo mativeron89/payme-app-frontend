@@ -1,5 +1,5 @@
 import { assertViajesHabilitado } from '../viajes';
-import { decodeManual, decodeItinerario, decodePrevio, decodeResumen, decodeVista, type Actividad, type Columna, type Duda,
+import { decodeManual, decodeItinerario, decodePrevio, decodeResumen, decodeVista, type Actividad, type ItemPlan, type Columna, type Duda,
   type FechaPlan, type itinerarioReal, type PedidoPrevio, type ResumenPlan, type Tipo, type VistaPlan } from '../viajesItinerario';
 import { MockApiError } from './mockApi';
 import { state } from './store';
@@ -76,7 +76,9 @@ function ejemplo(hoja: number | null, caso: string, vence: number): VistaPlan {
     return { id: crypto.randomUUID(), expira_en: new Date(vence).toISOString(), columnas, filas_total: 63,
       sin_fechas: false, nombre_sugerido: 'Siete ciudades', sin_encabezados: false, hojas: hoja === null ? [] : ['Plan'],
       hoja, rango: plan.rango, filas_con_dudas: plan.filas_con_dudas,
-      interpretacion: { origen: caso === 'fechas' ? 'ia' : 'reglas', ...plan } };
+      interpretacion: { origen: caso === 'fechas' ? 'ia' : 'reglas', ...plan, filas_con_dudas: plan.filas_con_dudas.map(d => ({
+        ...d, titulo: d.fila === 13 ? 'Mirador de Valdenube' : null,
+      })) } };
   }
   agregar(sin ? 'Cuándo' : 'Día', '5/10/2026', sin ? 'no_usar' : 'fecha');
   agregar('Ciudad', 'Cancún', 'lugar');
@@ -198,6 +200,7 @@ export const itinerarioMock: typeof itinerarioReal = {
     signal?.throwIfAborted();
     const b = buscar(imp);
     const v = viajeDelPlan(id, true);
+    if (pedido.modo === 'reemplazar' && v.creado_por !== state.user.id) throw new MockApiError(403, 'viaje_not_creator');
     if (b.recibo) {
       if (b.recibo.viaje_id !== id) throw new MockApiError(404, 'importacion_no_encontrada');
       return decodeResumen(b.recibo);
@@ -225,10 +228,79 @@ export const itinerarioMock: typeof itinerarioReal = {
     b.recibo = { viaje_id: id, importacion_id: imp, modo: pedido.modo, filas_importadas: items.length, items_importados: items.length };
     return decodeResumen(b.recibo);
   },
+  async guardarActividad(id, item, campos, signal) {
+    assertViajesHabilitado();
+    signal?.throwIfAborted();
+    const v = viajeDelPlan(id, true);
+    const items = v.itinerario ?? [];
+    const anterior = item === null ? null : buscarItem(v, item, true);
+    const nuevo: ItemPlan = { ...(anterior ?? { id: crypto.randomUUID(), origen: 'manual', fila_origen: null,
+      tipo: 'actividad', link: null, moneda: null, monto_cents: null }), ...campos };
+    guardarPlan(id, anterior ? items.map(a => a === anterior ? nuevo : a) : [...items, nuevo]);
+    return structuredClone(nuevo);
+  },
+  async borrarActividad(id, item, signal) {
+    assertViajesHabilitado();
+    signal?.throwIfAborted();
+    const v = viajeDelPlan(id, true);
+    buscarItem(v, item, true);
+    guardarPlan(id, (v.itinerario ?? []).filter(a => a.id !== item));
+  },
+  async planEnInicio(id, visible, signal) {
+    assertViajesHabilitado();
+    signal?.throwIfAborted();
+    const v = viajeDelPlan(id, true);
+    const oculto = new Set(v.planOculto);
+    if (visible) oculto.delete(state.user.id);
+    else oculto.add(state.user.id);
+    v.planOculto = [...oculto];
+    guardarPlan(id, v.itinerario ?? []);
+    return visible;
+  },
+  async marcarActividad(id, item, realizado, reloj, signal) {
+    assertViajesHabilitado();
+    signal?.throwIfAborted();
+    const v = viajeDelPlan(id, true);
+    const a = buscarItem(v, item, false);
+    const hechos = new Set(v.hechosPlan);
+    const items = v.itinerario ?? [];
+    const hora = a.hora;
+    if (realizado && hora && a.fecha === reloj.fecha_local && !v.corridosPlan?.includes(item)) {
+      const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+      const delta = minutos(reloj.hora_local) - minutos(hora);
+      const posteriores = items.filter(b => b.fecha === a.fecha && b.hora && b.hora > hora);
+      if (delta > 0 && delta <= 180 && !posteriores.some(b => hechos.has(b.id))) {
+        (v.corridosPlan ??= []).push(item);
+        for (const b of posteriores) {
+          const m = Math.min(1439, minutos(b.hora!) + delta);
+          b.hora = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+        }
+      }
+    }
+    if (realizado) hechos.add(item);
+    else hechos.delete(item);
+    v.hechosPlan = [...hechos];
+    guardarPlan(id, items);
+    return itinerarioMock.getItinerario(id, signal);
+  },
   async getItinerario(id, signal) {
     assertViajesHabilitado();
     signal?.throwIfAborted();
-    const items = structuredClone(viajeDelPlan(id).itinerario ?? []);
-    return decodeItinerario({ items: items.sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora ?? '99').localeCompare(b.hora ?? '99')) });
+    const v = viajeDelPlan(id);
+    const items = (v.itinerario ?? []).map(a => ({ ...a, realizado: v.hechosPlan?.includes(a.id) ?? false,
+      puedo_editar: editable(v, a.id) }));
+    return decodeItinerario({ en_inicio: !v.planOculto?.includes(state.user.id),
+      items: items.sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora ?? '99').localeCompare(b.hora ?? '99')) });
   },
 };
+
+type Viaje = ReturnType<typeof viajeDelPlan>;
+function editable(v: Viaje, id: string) {
+  return v.creado_por === state.user.id || v.autoresPlan?.[id] === state.user.id;
+}
+function buscarItem(v: Viaje, id: string, editar: boolean) {
+  const item = v.itinerario?.find(a => a.id === id);
+  if (!item) throw new MockApiError(404, 'itinerario_item_no_encontrado');
+  if (editar && !editable(v, id)) throw new MockApiError(403, 'itinerario_item_ajeno');
+  return item;
+}

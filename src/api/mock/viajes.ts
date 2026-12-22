@@ -149,6 +149,10 @@ export interface TransferenciaMock {
 
 export interface ViajeMock {
   itinerario?: ItemPlan[];
+  planOculto?: string[];
+  autoresPlan?: Record<string, string>;
+  hechosPlan?: string[];
+  corridosPlan?: string[];
   tipos_de_cambio?: TipoAplicado[];
   destino_pais?: string | null;
   moneda?: string;
@@ -1032,7 +1036,6 @@ function puedeLeerPlan(v: ViajeMock) {
 export function viajeDelPlan(id: string, escribir = false) {
   const v = viajeDe(id);
   if (!v || !puedeLeerPlan(v)) throw new MockApiError(404, 'viaje_not_found');
-  if (escribir && v.creado_por !== yo()) throw new MockApiError(403, 'viaje_not_creator');
   if (escribir && v.estado !== 'abierto') throw new MockApiError(409, 'viaje_closed');
   return v;
 }
@@ -1040,6 +1043,11 @@ export function viajeDelPlan(id: string, escribir = false) {
 export function guardarPlan(id: string, items: ItemPlan[]) {
   const v = viajeDelPlan(id, true);
   if (items.length > 300) throw new MockApiError(409, 'itinerario_lleno');
+  const anteriores = new Set(v.itinerario?.map(a => a.id));
+  const ids = new Set(items.map(a => a.id));
+  v.autoresPlan = Object.fromEntries(items.map(a => [a.id, anteriores.has(a.id) ? v.autoresPlan?.[a.id] ?? v.creado_por : yo()]));
+  v.hechosPlan = v.hechosPlan?.filter(x => ids.has(x));
+  v.corridosPlan = v.corridosPlan?.filter(x => ids.has(x));
   v.itinerario = items;
   guardar();
 }

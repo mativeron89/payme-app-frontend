@@ -14,6 +14,10 @@ import { corregir, omitirColumna } from './dudasPlan';
 import { cantidad, Dias, FilaPlan, TituloPlan } from './Itinerario';
 import type { T } from './viajesView';
 
+export function puedeReemplazar(viaje: Pick<DetalleViaje, 'estado' | 'puedo_cerrar'>) {
+  return viaje.estado === 'abierto' && viaje.puedo_cerrar === true;
+}
+
 type Paso = 'inicio' | 'leyendo' | 'columnas' | 'previa' | 'fallo';
 type CampoFecha = Pick<Duda, 'fila' | 'columna'>;
 type Reintento =
@@ -38,6 +42,7 @@ export function reintentable(err: unknown) {
 
 export function mensajePlan(err: unknown, t: T) {
   const { status, code } = extractApiError(err);
+  if (status === 403 && code === 'viaje_not_creator') return [t('Sólo quien creó el viaje puede reemplazar el plan.')];
   if (status === 429) return [t('Muchos intentos seguidos'), t('Prueba de nuevo en unos minutos.')];
   if (status === 408) return [t('La subida tardó demasiado'), t('Prueba otra vez con mejor señal.')];
   if (status === 404 || status === 410) return [t('Pasó demasiado tiempo. Sube el archivo otra vez.')];
@@ -358,7 +363,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     <button className="btn btn-ghost" type="button" disabled={ocupado} onClick={() => ir('previa')}>{t('Ver')}</button></div>
   </section> : <FilaPlan importar desactivada={ocupado} resumen={total ? cantidad(total, t) : t('Excel')}
     abrir={origen => { foco.current = origen; abrir('subir'); }} />;
-  const inicio = (preparar || (viaje?.estado === 'abierto' && viaje.puedo_cerrar && viaje.itinerario)) ? <>
+  const inicio = (preparar || (viaje?.estado === 'abierto' && viaje.itinerario)) ? <>
     {fila}
     {dialogo === 'subir' && <HojaDeDecision titulo={t('Importar mi plan')} detalle={t('Con fechas, lugares u hoteles. No hace falta un formato.')}
       cancelar={t('Cancelar')} onCancelar={cerrarHoja}>
@@ -410,7 +415,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     {dialogo === 'modo' && viaje && <HojaDeDecision titulo={t('Este viaje ya tiene itinerario')} detalle={t('¿Qué hago con lo que ya está?')}
       cancelar={t('Cancelar')} onCancelar={cerrarHoja}>
       <button type="button" className="btn btn-navy" onClick={() => void confirmar(viaje.id, pedidoPara('sumar'))}>{t('Sumar lo nuevo')}</button>
-      <button type="button" className="btn btn-ghost btn-texto-peligro" onClick={() => void confirmar(viaje.id, pedidoPara('reemplazar'))}>{t('Reemplazar todo')}</button>
+      {puedeReemplazar(viaje) && <button type="button" className="btn btn-ghost btn-texto-peligro" onClick={() => void confirmar(viaje.id, pedidoPara('reemplazar'))}>{t('Reemplazar todo')}</button>}
     </HojaDeDecision>}
   </div> : null;
   // El viaje ya existe. Al reintentar o salir, nunca se repite el alta.

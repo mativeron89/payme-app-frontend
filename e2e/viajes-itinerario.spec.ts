@@ -191,7 +191,8 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await expect(p.locator('.iti-dia')).toHaveCount(3);
     await expect(p.locator('.iti-dia .vjv-chip')).toHaveText(en ? 'Today' : 'Hoy');
     await expect(p.locator('.iti-scroll button.visita-dia')).toHaveCount(3);
-    await expect(p.locator('.iti-scroll button:not(.visita-dia)')).toHaveCount(0);
+    await expect(p.locator('.iti-edicion')).toHaveCount(4);
+    await expect(p.getByRole('switch')).toBeChecked();
     await foto('10-itinerario');
     await p.locator('.iti-scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
     const libre = await p.evaluate(() => document.querySelector('.iti-dia:last-child')!.getBoundingClientRect().bottom
@@ -332,14 +333,14 @@ test('Permisos y lectura en abierto, esperando pagos en ambas vistas y cerrado',
       return { ...v, puedo_cerrar: false, itinerario: { total: 1 },
         transferencias: resto ? v.transferencias.map(tr => ({ ...tr, mia: null })) : v.transferencias };
     };
-    api.getItinerario = async () => [{ id: crypto.randomUUID(), tipo: 'otro', fecha: '2026-10-05', hora: null,
-      titulo: 'Paseo de prueba', lugar: null, notas: null, link: null, monto_cents: null, moneda: null, origen: 'excel', fila_origen: 2 }];
+    api.getItinerario = async () => ({ en_inicio: true, items: [{ realizado: false, puedo_editar: false, id: crypto.randomUUID(), tipo: 'otro', fecha: '2026-10-05', hora: null,
+      titulo: 'Paseo de prueba', lugar: null, notas: null, link: null, monto_cents: null, moneda: null, origen: 'excel', fila_origen: 2 }] });
   });
   await ir(p, viaje);
   await expect(fila(p)).toContainText('Paseo de prueba');
   await configurar(p);
   await expect(p.locator('.vjcfg-viaje')).toBeVisible();
-  await expect(fila(p)).toHaveCount(0);
+  await expect(fila(p)).toContainText('Importar mi plan');
   for (const [ruta, resto] of [[viaje.slice(0, -1) + '2', false], [viaje.slice(0, -1) + '2', true],
     ['/viaje-cerrado/d1000000-0000-4000-8000-000000000003', false]] as const) {
     await ir(p, '/mas');
@@ -375,12 +376,13 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
       const original = api.getViaje;
       const sitios = ['Café & Sol', null, 'Parque Central', 'Museo', 'Museo', 'Mercado', 'Palacio', 'Teatro', 'Plaza', 'Río'];
       api.getViaje = async id => ({ ...await original(id), itinerario: { total: sitios.length } });
-      api.getItinerario = async () => sitios.map((lugar, i) => ({
+      api.getItinerario = async () => ({ en_inicio: true, items: sitios.map((lugar, i) => ({
+        realizado: false, puedo_editar: false,
         id: crypto.randomUUID(), tipo: 'actividad', fecha: i === 0 ? '2026-10-05' : i === 1 ? '2026-10-06' : '2026-10-07',
         hora: String(8 + i).padStart(2, '0') + ':00', titulo: ['Desayuno', 'Día libre', 'Paseo', 'Exposición',
           'Visita guiada', 'Almuerzo', 'Jardines', 'Función', 'Merienda', 'Atardecer'][i]!,
         lugar, notas: null, link: null, monto_cents: null, moneda: null, origen: 'excel', fila_origen: i + 2,
-      }));
+      })) });
     });
     await ir(p, viaje);
     await expect(fila(p)).toContainText('Desayuno');
@@ -1084,7 +1086,7 @@ test('Plan armado en pantalla hace sólo dos fetch y confirma sin mapeo', async 
   await agregar(p).click();
   await expect(fila(p)).toContainText('Mirador');
   expect(await p.evaluate(() => (window as unknown as { llamadas: unknown[] }).llamadas)).toEqual([
-    ['POST', '/api/viajes/itinerario/importaciones?interpretacion=1', null],
+    ['POST', '/api/viajes/itinerario/importaciones?interpretacion=2', null],
     ['POST', expect.stringMatching(/^\/api\/viajes\/[^/]+\/itinerario\/importaciones\/[^/]+\/confirmar$/),
       { interpretacion: true, modo: 'sumar', resoluciones: [] }],
   ]);
@@ -1175,3 +1177,147 @@ for (const conItems of [false, true]) {
     }
   });
 }
+
+async function grupo(p: Page, en = false) {
+  await iniciar(p, en);
+  await ir(p, '/mas');
+  await p.locator('.viaje-grupo').first().waitFor({ state: 'detached' });
+  await p.clock.setFixedTime(new Date(2026, 9, 5, 11, 30));
+  await p.evaluate(async () => {
+    const ruta = '/src/api/mock/viajes.ts';
+    const { viajeDelPlan, VIAJES_SEMILLA } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/mock/viajes');
+    const v = viajeDelPlan(VIAJES_SEMILLA.cancun);
+    const yo = v.creado_por;
+    v.creado_por = v.miembros.find(m => m.user_id !== yo && m.estado === 'activo')!.user_id;
+    v.nombre = 'París';
+    v.itinerario = ['Desayuno', 'Louvre', 'Jardín', 'Paseo', 'Mañana en tren'].map((titulo, i) => ({
+      id: crypto.randomUUID(), tipo: 'actividad', titulo, lugar: titulo + ', París', fecha: i === 4 ? '2026-10-06' : '2026-10-05',
+      hora: ['09:00', '11:00', '13:00', null, '07:00'][i]!, origen: 'excel', fila_origen: i + 2,
+      monto_cents: null, moneda: null, notas: null, link: null,
+    }));
+    v.autoresPlan = { [v.itinerario[0]!.id]: yo };
+    v.hechosPlan = [v.itinerario[0]!.id];
+  });
+}
+
+for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en', 390, 844]] as const) {
+  test('C405 grupo ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    test.setTimeout(60000);
+    const en = idioma === 'en';
+    await p.setViewportSize({ width, height });
+    await grupo(p, en);
+    const foto = async (escena: string) => {
+      await p.evaluate(() => document.fonts.ready.then(() => true));
+      expect(await p.evaluate(() => [document.documentElement, ...document.querySelectorAll('.iti-scroll,.iti-dia,.plan-hoy,.iti-editor')]
+        .every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+      await p.screenshot({ path: info.outputPath('grupo-' + idioma + '-' + width + '-' + escena + '.png'), animations: 'disabled', scale: 'css' });
+    };
+    await ir(p, '/home');
+    const hoy = p.locator('.plan-hoy');
+    await expect(hoy.locator('time')).toHaveText(['09:00', '11:30', '13:30']);
+    await expect(hoy.getByRole('checkbox')).toHaveCount(4);
+    await expect(hoy.getByRole('checkbox').first()).toBeChecked();
+    await expect(hoy).toContainText('+30 min');
+    await expect(hoy).not.toContainText('Mañana en tren');
+    await hoy.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await foto('inicio');
+    await hoy.getByRole('checkbox').nth(1).click();
+    await expect(hoy.getByRole('checkbox').nth(1)).toBeChecked();
+    await expect(hoy.locator('time')).toHaveText(['09:00', '11:00', '13:30']);
+    await p.locator('.viaje-burbuja').filter({ hasText: 'París' }).click();
+    await fila(p).click();
+    const interruptor = p.getByRole('switch');
+    await expect(interruptor).toHaveAccessibleName(en ? "Show today's plan on Home" : 'Ver el plan de hoy en Inicio');
+    await expect(interruptor).toBeChecked();
+    await expect(p.locator('.iti-edicion')).toHaveCount(1);
+    await expect(p.locator('.iti-item').first()).toContainText(en ? 'Edit' : 'Editar');
+    await expect(p.locator('.iti-item').nth(1).getByRole('button')).toHaveCount(0);
+    await foto('permisos');
+    const dia = p.locator('.iti-dia').first();
+    await expect(dia.locator('time')).toHaveText(/ · París$/);
+    await expect(dia.locator('.vjc-arroba').filter({ hasText: 'París' })).toHaveCount(0);
+    await expect(dia.locator('a').first()).toHaveAttribute('href', /Louvre%2C%20Par%C3%ADs/);
+    await dia.evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await foto('ciudad');
+    await interruptor.click();
+    await expect(interruptor).not.toBeChecked();
+    await expect(interruptor).toBeEnabled();
+    await atras(p);
+    await ir(p, '/home');
+    await expect(p.locator('.viaje-burbuja').filter({ hasText: 'París' })).toBeVisible();
+    await expect(hoy).toHaveCount(0);
+    await ir(p, viaje);
+    await configurar(p);
+    await subir(p, 'fechas.xlsx');
+    const dudas = p.locator('.iti-duda');
+    await expect(dudas.locator('strong')).toHaveText([en ? 'Row 13 · Mirador de Valdenube' : 'Fila 13 · Mirador de Valdenube', en ? 'Row 14' : 'Fila 14']);
+    await dudas.first().evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await foto('dudas');
+    await dudas.first().locator('input').fill('2026-10-06');
+    await dudas.last().locator('button').click();
+    await agregar(p).click();
+    const dialogo = p.getByRole('dialog');
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.getByRole('button')).toHaveCount(2);
+    await expect(dialogo).not.toContainText(/Reemplazar|Replace/);
+    await foto('sumar');
+    await dialogo.locator('.btn-navy').click();
+    await expect(fila(p)).toBeVisible();
+    expect((await conteo(p)).modos).toEqual(['sumar']);
+    await limpio(p, info, 'grupo');
+  });
+}
+
+test('C405 reversión de preferencia y cambios de actividades en grupo', async ({ page: p }) => {
+  await grupo(p);
+  await ir(p, viaje);
+  await fila(p).click();
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    api.planEnInicio = async () => { throw new Error('sin conexión'); };
+  });
+  const control = p.getByRole('switch');
+  await control.click();
+  await expect(p.getByText('No pude guardarlo. Prueba de nuevo.')).toBeVisible();
+  await expect(control).toBeChecked();
+  await p.getByText('Agregar actividad', { exact: true }).click();
+  const editor = p.locator('.iti-editor');
+  await editor.getByLabel('Actividad').fill('Biblioteca');
+  await editor.getByLabel('Hora').fill('16:00');
+  await editor.getByText('Guardar').click();
+  const nueva = p.locator('.iti-item').filter({ hasText: 'Biblioteca' });
+  await nueva.getByText('Editar').click();
+  await editor.getByLabel('Actividad').fill('Biblioteca central');
+  await editor.getByText('Guardar').click();
+  await expect(nueva).toContainText('Biblioteca central');
+  await nueva.getByText('Borrar').click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+  await expect(nueva).toHaveCount(0);
+  await p.evaluate(async () => {
+    const ruta = '/src/api/mock/viajes.ts';
+    const { viajeDelPlan, VIAJES_SEMILLA } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/mock/viajes');
+    viajeDelPlan(VIAJES_SEMILLA.cancun).autoresPlan = {};
+  });
+  await p.locator('.iti-edicion').getByText('Borrar').click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+  await expect(p.getByText('No puedes cambiar esta actividad.')).toBeVisible();
+});
+
+test('C405 si el viaje se cerró, Inicio conserva las marcas de hoy sin permitir cambios', async ({ page: p }) => {
+  await grupo(p);
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const lista = api.getViajes;
+    api.getViajes = async (...args) => {
+      const r = await lista(...args);
+      return { ...r, viajes: r.viajes.map(v => ({ ...v, estado: 'cerrado' as const })) };
+    };
+  });
+  await ir(p, '/home');
+  const casillas = p.locator('.plan-hoy').getByRole('checkbox');
+  await expect(casillas).toHaveCount(4);
+  await expect(casillas.first()).toBeChecked();
+  for (const casilla of await casillas.all()) await expect(casilla).toBeDisabled();
+});

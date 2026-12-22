@@ -239,3 +239,19 @@
   display: flex;
   color: var(--text-muted);
 }
+
+.plan-hoy {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 16px 6px;
+  font-size: var(--fs-sm);
+}
+.plan-hoy h3, .plan-hoy label { display: flex; gap: 10px; align-items: center; }
+.plan-hoy h3 { margin: 0 0 4px; font-size: inherit; justify-content: space-between; }
+.plan-hoy h3 span { background: var(--warning-tint); padding: 3px 9px; border-radius: 16px; }
+.plan-hoy label { min-height: 44px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.plan-hoy input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--action); }
+.plan-hoy label span:first-of-type { flex: 0 0 44px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.plan-hoy input:checked ~ span:last-child { color: var(--text-muted); text-decoration: line-through; }

@@ -113,7 +113,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
         if (turno === lectura.current) localizar();
         else situar('lista');
       }).catch(() => { /* Sin perfil confirmado sólo se usa la ciudad. */ });
-      void api.getItinerario(viaje.id, c.signal).then(plan => {
+      void api.getItinerario(viaje.id, c.signal).then(({ items: plan }) => {
         if (c.signal.aborted) return;
         guardarItems(plan);
         const ciudad = ciudadInicial(plan, fecha, fechaLocal(new Date()));

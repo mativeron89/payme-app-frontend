@@ -46,7 +46,7 @@ export function horaCupo(fin: string, idioma: Idioma, t: T, zona = Intl.DateTime
 export async function sumarEnOrden(id: string, fecha: string, paradas: Parada[], ciudad: string, reanudar: boolean,
   signal: AbortSignal, avance: (confirmadas: number) => void) {
   // Un POST puede haberse confirmado en el servidor pese a perderse la respuesta.
-  const items = reanudar ? await api.getItinerario(id, signal) : [];
+  const items = reanudar ? (await api.getItinerario(id, signal)).items : [];
   const guardadas = new Set(items.filter(a => a.fecha === fecha && a.origen === 'manual').map(a => a.titulo));
   for (const [i, p] of paradas.entries()) {
     signal.throwIfAborted();

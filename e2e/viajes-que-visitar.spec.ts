@@ -496,6 +496,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await modo(p, 'negada');
     await p.locator(fila).click();
     await expect(p.locator('.visita-ubicacion')).toContainText(en ? 'I don’t have' : 'No tengo');
+    await expect(p.locator('.visita-ubicacion')).toContainText(en ? 'To use your location, allow it in your browser.' : 'Para usar tu ubicación, permítela en tu navegador.');
     await expect(p.locator('.visita-ubicacion button')).toHaveCount(0);
     await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
     await captura('14-negada');
@@ -596,7 +597,7 @@ test('Viaje cerrado sin entradas y esperando pagos sin alta', async ({ page: p }
 
 test('Alta sin permiso, viaje cerrado o itinerario lleno', async ({ page: p }) => {
   await iniciar(p);
-  for (const [codigo, mensaje] of [['403', 'Sólo quien creó'], ['cerrado', 'Este viaje ya no admite'], ['lleno', '300 actividades']] as const) {
+  for (const [codigo, mensaje] of [['403', 'No tienes permiso'], ['cerrado', 'Este viaje ya no admite'], ['lleno', '300 actividades']] as const) {
     await alta(p, codigo);
     await p.locator(fila).click();
     await p.locator(chip).waitFor();
@@ -697,7 +698,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     });
     await p.locator('.iti-fila').click();
     await expect(p.locator('.iti-dia time')).toHaveText(/ · Lyon$/);
-    await expect(p.locator('.iti-dia .vjc-arroba')).toHaveText(['Lyon', 'Lyon']);
+    await expect(p.locator('.iti-dia .vjc-arroba')).toHaveText(idioma === 'en' ? ['Activity', 'Activity'] : ['Actividad', 'Actividad']);
     await foto(p, info, idioma + '-' + width + '-dia');
     await p.locator('.visita-dia').click();
     await p.locator(chip).click();
@@ -730,4 +731,65 @@ test('C403B sin ciudad del día y con ubicación lista se puede enviar', async (
   await p.locator(armar).click();
   await expect(p.locator('.visita-error a')).toHaveAttribute('href', 'https://www.google.com/maps/');
   expect((await estado(p)).pedidos).toEqual(['exacta']);
+});
+
+test('C405 recupera la ubicación tras perder señal y descarta el punto al quitar la selección', async ({ page: p }) => {
+  await iniciar(p);
+  await modo(p, 'sin-senal');
+  await p.locator(fila).click();
+  const probar = p.getByRole('button', { name: 'Probar de nuevo' });
+  await expect(probar).toBeVisible();
+  await modo(p, 'realSimulado');
+  await probar.click();
+  await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
+  await p.locator(chip).click();
+  await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
+  await p.locator(chip).click();
+  await expect.poll(async () => (await estado(p)).lecturas).toBe(3);
+  await expect(p.locator(chip)).toHaveAttribute('aria-pressed', 'true');
+  await caso(p, 'no_disponible');
+  await p.locator(armar).click();
+  await expect(p.locator('.visita-error a')).toHaveAttribute('href', 'https://www.google.com/maps/');
+  await expect(p.locator('.iti-resumen strong')).toBeEmpty();
+  await expect(p.locator('.visita')).not.toContainText('Cancún');
+  expect((await estado(p)).pedidos).toEqual(['exacta']);
+  await limpio(p);
+});
+
+test('C405 el mismo 400 con ciudad conserva la búsqueda y no culpa a la ubicación', async ({ page: p }) => {
+  await iniciar(p);
+  await caso(p, '400');
+  await p.locator(fila).click();
+  await p.locator(chip).click();
+  await expect(p.locator('#visita-ciudad')).toHaveValue('Cancún');
+  await p.locator(armar).click();
+  await expect(p.locator('.visita-error')).toContainText('No pude armar el recorrido');
+  await expect(p.locator('.iti-resumen strong')).toHaveText('Cancún');
+  await expect(p.locator('.visita-ubicacion')).toHaveCount(0);
+  expect((await estado(p)).pedidos).toEqual(['ciudad']);
+  await limpio(p);
+});
+
+test('C405 al enviar por ciudad el plan tardío no cambia el lugar elegido', async ({ page: p }) => {
+  await iniciar(p);
+  await edad(p, false);
+  await p.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const original = api.getItinerario;
+    api.getItinerario = async (...args) => {
+      await new Promise<void>(ok => { (window as unknown as Prueba).prueba.resolver = () => ok(); });
+      return original(...args);
+    };
+  });
+  await p.locator(fila).click();
+  await p.locator('#visita-ciudad').fill('Mérida');
+  await p.locator(armar).click();
+  await expect.poll(async () => (await estado(p)).pedidos).toEqual(['ciudad']);
+  await p.evaluate(() => (window as unknown as Prueba).prueba.resolver!());
+  await expect(p.locator(otra)).toBeVisible();
+  await expect(p.locator('.iti-resumen strong')).toHaveText('Mérida');
+  await p.locator('.iti-resumen button').click();
+  await expect(p.locator('#visita-ciudad')).toHaveValue('Mérida');
+  await limpio(p);
 });

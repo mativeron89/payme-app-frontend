@@ -545,14 +545,17 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
   if (visita && viaje && viaje.estado !== 'cerrado') return <QueVisitar viaje={viaje} fecha={visita.fecha}
     volver={cerrarVisita} alGuardar={refrescar} verPlan={() => { verPlan(true); cerrarVisita(); }} />;
   if (leyendoPlan && viaje) return <div className="screen has-appbar">
-    <Itinerario id={viajeId} volver={cerrarPlan} visitar={viaje.estado === 'cerrado' ? undefined : fecha => setVisita({ fecha })} />
+    <Itinerario key={JSON.stringify([viajeId, session?.principal_id, session?.family_id])} id={viajeId} volver={cerrarPlan} abierto={viaje.estado === 'abierto'} alCambiar={refrescar} visitar={viaje.estado === 'cerrado' ? undefined : fecha => setVisita({ fecha })} />
     <AppBottomBar active={null} center={circuloDelViaje(viaje, t)} />
   </div>;
   if (configuracion && viaje?.estado === 'abierto') {
     return (
       <div className="screen has-appbar">
         <ConfiguracionDelViaje
-          plan={plan.entrada}
+          plan={<>{plan.entrada}
+            {viaje.itinerario?.total === 0 && <button type="button" className="btn btn-ghost iti-vacio"
+              onClick={() => verPlan(true)}>{t('Agregar actividad')}</button>}
+          </>}
           viaje={viaje}
           nombreDePila={primerNombre(session) ?? undefined}
           foto={viaje.has_photo ? fotoDelViaje.fotoDe(viaje.id) : null}

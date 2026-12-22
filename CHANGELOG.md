@@ -1,3 +1,11 @@
+## 0.318.0 · 2026-12-22
+
+En Inicio puedes ver el plan de hoy debajo del viaje. Si una actividad se retrasa, verás cómo cambian los horarios. Al marcarla, el grupo verá las horas actualizadas. Puedes ocultar el plan en tu Inicio desde el itinerario.
+
+Todos pueden sumar actividades, subir su plan o agregar un recorrido de Qué visitar. Puedes editar y borrar lo que agregaste. Quien creó el viaje puede cambiar cualquier actividad y reemplazar todo el plan.
+
+Si una fecha del archivo necesita revisión, verás el nombre de la actividad cuando esté disponible. La ciudad queda en el encabezado del día.
+
 ## 0.317.0 · 2026-12-21
 
 - En Qué visitar, con «Cerca de donde estoy» se pide el recorrido por ubicación y se oculta la ciudad. Sólo se ofrece a adultos confirmados. Al desmarcar, al fallar la ubicación o ante un 400 de validación por ubicación, se puede escribir la ciudad.

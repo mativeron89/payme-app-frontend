@@ -1,6 +1,6 @@
 import { queVisitar, type Pedido as PedidoVisita, type Recorrido } from './viajesQueVisitar';
 import { queVisitarMock } from './mock/queVisitar';
-import { itinerarioReal, type VistaPlan, type Previo, type Confirmacion, type ResumenPlan, type PedidoPrevio, type ItemPlan, type AltaManual } from './viajesItinerario';
+import { itinerarioReal, type VistaPlan, type Previo, type Confirmacion, type ResumenPlan, type PedidoPrevio, type ItemPlan, type AltaManual, type Edicion, type Plan, type Reloj } from './viajesItinerario';
 import { itinerarioMock } from './mock/itinerario';
 import { negociarRecorte } from './recortePorConsumo';
 import type { SelectionClosureConfirmation } from './types';
@@ -816,7 +816,11 @@ export interface Api {
   confirmarItinerario(id: string, imp: string, pedido: Confirmacion, signal?: AbortSignal): Promise<ResumenPlan>;
   queVisitar(id: string, pedido: PedidoVisita, signal?: AbortSignal, adulto?: boolean | null): Promise<Recorrido>;
   agregarActividad(id: string, pedido: AltaManual, signal?: AbortSignal): Promise<ItemPlan>;
-  getItinerario(id: string, signal?: AbortSignal): Promise<ItemPlan[]>;
+  getItinerario(id: string, signal?: AbortSignal): Promise<Plan>;
+  guardarActividad(id: string, item: string | null, campos: Edicion, signal?: AbortSignal): Promise<ItemPlan>;
+  borrarActividad(id: string, item: string, signal?: AbortSignal): Promise<void>;
+  planEnInicio(id: string, visible: boolean, signal?: AbortSignal): Promise<boolean>;
+  marcarActividad(id: string, item: string, realizado: boolean, reloj: Reloj, signal?: AbortSignal): Promise<Plan>;
   aceptarViaje(id: string): Promise<DetalleViaje>;
   rechazarViaje(id: string): Promise<void>;
   actualizarAnticipacion(id: string, dias: number): Promise<number>;

@@ -58,7 +58,8 @@ it('alta en serie y relectura por día, origen y título antes de reanudar', asy
   });
   const leer = vi.spyOn(api, 'getItinerario').mockImplementation(async () => {
     orden.push('leer');
-    return [item, { ...item, titulo: 'Museo', origen: 'excel' }, { ...item, titulo: 'Museo', fecha: '2026-10-08' }];
+    return { en_inicio: true, items: [item, { ...item, titulo: 'Museo', origen: 'excel' as const }, { ...item, titulo: 'Museo', fecha: '2026-10-08' }]
+      .map(a => ({ ...a, realizado: false, puedo_editar: true })) };
   });
   try {
     const sumar = (reanudar: boolean) => sumarEnOrden('viaje', fecha, paradas, 'a'.repeat(80), reanudar, new AbortController().signal, vi.fn());

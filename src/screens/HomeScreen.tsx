@@ -538,6 +538,7 @@ export function HomeScreen() {
         {conViajes && (
           <ViajesAbiertosEnInicio
             viajes={viajesEnInicio}
+            key={JSON.stringify([session?.principal_id, session?.family_id])}
             pendientes={pendientesDeViajes}
             fallo={viajesFallaron}
             onReintentar={() => void cargarViajes()}

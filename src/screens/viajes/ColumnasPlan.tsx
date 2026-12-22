@@ -66,11 +66,12 @@ export function DudasPlan({
       <h2 className="vjc-etiqueta">{t('Con dudas')}</h2>
       {dudas.map(d => {
         const { fila, columna } = d;
+        const etiqueta = t('Fila {0}', fila) + (d.titulo == null ? '' : ' · ' + d.titulo);
         const opciones = opcionesDeDuda(d);
         const invalida = fechaRechazada?.fila === fila && fechaRechazada.columna === columna;
         const mostrarValor = d.valor && d.motivo !== 'fecha_invalida' && d.motivo !== 'hora_o_monto';
-        return <div key={[fila, columna, d.motivo].join('-')} className="iti-duda" role="group" aria-label={t('Fila {0}', fila)}>
-          <strong>{t('Fila {0}', fila)}</strong>
+        return <div key={[fila, columna, d.motivo].join('-')} className="iti-duda" role="group" aria-label={etiqueta}>
+          <strong>{etiqueta}</strong>
           <p>{mostrarValor && <bdi>{d.valor} · </bdi>}{explicar(d, t)}</p>
           <div className="iti-acciones">
             {opciones.includes('usar_fecha') && <input type="date" min="1900-01-01" className="input vjc-input" aria-label={t('Fecha de la fila {0}', fila)}

@@ -7,7 +7,7 @@ export const EN_VISITA: Record<string, string> = {
   'Cerca de donde estoy': 'Near where I am',
   'Armo el recorrido con la ciudad.': 'I’ll build the route from the city.',
   'No tengo tu ubicación. Escribe la ciudad.': 'I don’t have your location. Enter the city.',
-  'Para usarla, permite la ubicación en tu navegador.': 'To use it, allow location in your browser.',
+  'Para usar tu ubicación, permítela en tu navegador.': 'To use your location, allow it in your browser.',
   'No pude saber dónde estás. Escribe la ciudad.': 'I couldn’t find where you are. Enter the city.',
   '¿Dónde?': 'Where?',
   'Ciudad o zona': 'City or area',
@@ -67,7 +67,7 @@ export const EN_VISITA: Record<string, string> = {
   'No pude agregar todo': 'I couldn’t add everything',
   'Agregué {0} de {1} al {2}. Prueba de nuevo para sumar las que faltan.': 'I added {0} of {1} to {2}. Try again to add the rest.',
   'Sumar las que faltan': 'Add the rest',
-  'Sólo quien creó el viaje puede agregarlo al itinerario.': 'Only the person who created the trip can add it to the itinerary.',
+  'No tienes permiso para agregarlo al itinerario.': 'You don’t have permission to add it to the itinerary.',
   'Este viaje ya no admite cambios en el itinerario.': 'This trip no longer accepts itinerary changes.',
   'El itinerario ya tiene 300 actividades. No caben más.': 'The itinerary already has 300 activities. There’s no room for more.',
 };
