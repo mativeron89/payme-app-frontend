@@ -146,7 +146,7 @@ const headers = [
  *
  * Artefacto desconocido: NINGUNA cabecera, igual que rewrites y headers.
  */
-const HASH_SCRIPT_IDIOMA_LANDING = "'sha256-5Ihk/cvKktV+BpxQN9glC04SKFHkhchiSVcb1RLusI0='";
+const HASH_SCRIPT_IDIOMA_LANDING = "'sha256-cZc+tPpnb609zj4QoUxD/cQFGLcvIx3VvEXMri38p6s='";
 const HASH_STYLE_SPLASH_APP = "'sha256-9bTJeJOpjapqxklUaewKrpEq5hwW0rTWKg6V97OA748='";
 /** El `<style>` que inyecta `gsi/client` (medido el 2026-09-26, igual al de producción; re-medido el 2026-09-28). */
 const HASH_STYLE_GIS = "'sha256-RU4sU0AaS8IBGZx8XrGt/pa9A5SLA3dQszGeqT5L3Kw='";
@@ -199,10 +199,18 @@ const cspApp = politica([
   ['frame-ancestors', "'none'"],
 ]);
 
+const comunes = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self)' },
+];
 const cabecerasCsp = esApp
-  ? [{ source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: cspApp }] }]
+  ? [{ source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: cspApp }, ...comunes] }]
   : esLanding
-    ? [{ source: '/(.*)', headers: [{ key: 'Content-Security-Policy', value: cspLanding }] }]
+    ? [{ source: '/(.*)', headers: [
+        { key: 'Content-Security-Policy', value: cspLanding },
+        ...comunes,
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+      ] }]
     : [];
 
 /**

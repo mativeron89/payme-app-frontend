@@ -9,6 +9,11 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FUENTE = readFileSync(join(RAIZ, 'vercel.ts'), 'utf8');
 const DOC = readFileSync(join(RAIZ, 'docs', 'HARDENING_LANDING_LOCAL.md'), 'utf8');
 const PATHS = ['/privacy', '/facebook-data-deletion/:code'];
+const GLOBALES = [
+  { key: 'Content-Security-Policy', value: expect.stringContaining("default-src 'self'") },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self)' },
+];
 const PARES = [
   { key: 'Cache-Control', value: 'no-store' },
   { key: 'Referrer-Policy', value: 'no-referrer' },
@@ -73,7 +78,7 @@ describe('vercel.ts · aislamiento causal por identidad de proyecto', () => {
     // (sus directivas las fija `csp.test.ts`); las dos reglas Meta siguen exactamente iguales.
     const [csp, ...resto] = r.config!['headers'] as Array<{ source: string; headers: Array<{ key: string }> }>;
     expect(csp?.source).toBe('/(.*)');
-    expect(csp?.headers.map((h) => h.key)).toEqual(['Content-Security-Policy']);
+    expect(csp?.headers).toEqual(GLOBALES);
     // AF-VERSION-NUEVA · al final, `/version.json` sin caché, exacta y sin más.
     const meta = resto.slice(0, -1);
     expect(meta).toEqual(PATHS.map((source) => ({ source, headers: PARES })));
@@ -85,10 +90,10 @@ describe('vercel.ts · aislamiento causal por identidad de proyecto', () => {
     expect(r.status, r.salida).toBe(0);
     exigirComun(r.config!);
     expect(r.config!['rewrites']).toEqual([]);
-    // n186 · SÓLO su CSP obligatoria sobre `/(.*)`: ninguna regla ni cabecera Meta.
+    // n186 · Un bloque global, sin reglas particulares de la app.
     const headers = r.config!['headers'] as Array<{ source: string; headers: Array<{ key: string }> }>;
     expect(headers.map((h) => h.source)).toEqual(['/(.*)']);
-    expect(headers[0]?.headers.map((h) => h.key)).toEqual(['Content-Security-Policy']);
+    expect(headers[0]?.headers).toEqual([...GLOBALES, { key: 'Referrer-Policy', value: 'no-referrer' }]);
   });
 
   /**

@@ -314,9 +314,7 @@ loginTrigger.addEventListener('click', function (e) {
   var isOpen = loginMenu.classList.toggle('open');
   loginTrigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 });
-document.addEventListener('click', function (e) {
-  if (!loginMenu.contains(e.target)) closeMenu();
-});
+document.addEventListener('click', closeMenu);
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') closeMenu();
 });

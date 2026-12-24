@@ -29,9 +29,8 @@ const modulo = join(temporal, 'vercel.mjs');
 writeFileSync(modulo, readFileSync(join(raizRepo, 'vercel.ts'), 'utf8'));
 const { config } = await import(pathToFileURL(modulo).href);
 rmSync(temporal, { recursive: true, force: true });
-const cabecera = config.headers
-  .find((r) => r.source === '/(.*)')
-  ?.headers.find((h) => h.key === 'Content-Security-Policy' || h.key === 'Content-Security-Policy-Report-Only');
+const globales = config.headers.find((r) => r.source === '/(.*)')?.headers ?? [];
+const cabecera = globales.find((h) => h.key === 'Content-Security-Policy' || h.key === 'Content-Security-Policy-Report-Only');
 if (!cabecera) {
   console.error(`vercel.ts no genera CSP para «${artefacto}»`);
   process.exit(1);
@@ -55,6 +54,12 @@ function archivo(ruta) {
 createServer((req, res) => {
   // SPA: lo que no es un archivo del build cae en index.html (como el rewrite de Vercel).
   const f = archivo(req.url ?? '/') ?? join(raiz, 'index.html');
+  for (const { source, headers } of config.headers) {
+    const ruta = (req.url ?? '/').split('?')[0];
+    if (source !== '/(.*)' && source !== ruta &&
+        !(source === '/facebook-data-deletion/:code' && /^\/facebook-data-deletion\/[^/]+$/.test(ruta))) continue;
+    for (const { key, value } of headers) res.setHeader(key, value);
+  }
   res.setHeader('Content-Security-Policy', cabecera.value);
   res.setHeader('X-Payme-Csp-Origen', cabecera.key);
   res.setHeader('Content-Type', TIPOS[extname(f)] ?? 'application/octet-stream');

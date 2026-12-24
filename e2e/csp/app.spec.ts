@@ -1,3 +1,4 @@
+import { codificarQr } from '../../src/qr/codificarQr';
 import { expect, test } from '@playwright/test';
 import { abrirMesaConLink, ingresar } from '../_app';
 import { vigilarCsp, violaciones } from './violaciones';
@@ -79,4 +80,66 @@ test('los orígenes reales de Google y Stripe pasan; uno ajeno no', async ({ pag
   expect(r).toEqual({ gsi: true, stripe: true, ajeno: false, api: true });
   // La ÚNICA violación es la del origen ajeno: los marcos y el fetch pasaron.
   expect(await violaciones(page)).toEqual([{ directiva: 'script-src-elem', bloqueado: 'https://evil.example.test/x.js' }]);
+});
+
+test('Cabeceras comunes y excepciones de la app', async ({ request }) => {
+  for (const path of ['/', '/scan', '/viaje/ejemplo', '/terminos', '/version.json', '/privacy', '/facebook-data-deletion/ejemplo']) {
+    const r = await request.get(path);
+    expect(r.headers(), path).toMatchObject({
+      'x-content-type-options': 'nosniff',
+      'permissions-policy': 'camera=(self), geolocation=(self)',
+    });
+    const publica = path === '/privacy' || path.startsWith('/facebook-data-deletion/');
+    expect(r.headers()['referrer-policy'], path).toBe(publica ? 'no-referrer' : undefined);
+    expect(r.headers()['cache-control'], path).toBe(publica || path === '/version.json' ? 'no-store' : undefined);
+  }
+});
+
+test('El lector procesa un QR de mesa en el mismo origen', async ({ page }) => {
+  await ingresar(page);
+  const matriz = codificarQr(new URL('/#/mesa/PA-2847', page.url()).href)!.modulos;
+  const png = await page.evaluate(filas => {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = lienzo.height = (filas.length + 12) * 8;
+    const ctx = lienzo.getContext('2d')!;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.fillStyle = 'black';
+    filas.forEach((fila, y) => fila.forEach((negro, x) => {
+      if (negro) ctx.fillRect((x + 6) * 8, (y + 6) * 8, 8, 8);
+    }));
+    return lienzo.toDataURL().split(',')[1]!;
+  }, matriz);
+  await page.getByRole('button', { name: 'Unirme con QR', exact: true }).click();
+  await page.locator('input[data-camara]').setInputFiles({
+    name: 'mesa.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+  });
+  await expect(page.locator('.mesa-selection-title')).toBeVisible();
+  await expect(page).toHaveURL(/\/mesa\/PA-2847$/);
+  expect(await violaciones(page)).toEqual([]);
+});
+
+test('El origen permite la cámara y la ubicación del adulto de prueba', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 19.4, longitude: -99.1 });
+  await page.addInitScript(() => localStorage.setItem('payme.app.mock.viajes.v1', 'encendido'));
+  await ingresar(page);
+  expect(await page.evaluate(() => {
+    const politica = (document as Document & { featurePolicy: { allowsFeature(nombre: string): boolean } }).featurePolicy;
+    return ['camera', 'geolocation'].map(nombre => politica.allowsFeature(nombre));
+  })).toEqual([true, true]);
+  // Semilla privada del backend simulado del build, sin modificar la sesión.
+  await page.evaluate(() => {
+    const clave = 'payme_mock_state_v1';
+    const datos = JSON.parse(localStorage.getItem(clave)!);
+    datos.user.is_adult = true;
+    localStorage.setItem(clave, JSON.stringify(datos));
+  });
+  await page.goto('/viaje/d1000000-0000-4000-8000-000000000001');
+  await page.locator('.visita-fila').click();
+  await expect(page.locator('.visita .vj-pie button')).toBeEnabled();
+  await expect(page.locator('#visita-ciudad')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Armar recorrido' }).click();
+  await expect(page.locator('.visita-resultado')).toBeVisible();
+  expect(await violaciones(page)).toEqual([]);
 });

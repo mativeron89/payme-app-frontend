@@ -108,8 +108,10 @@ describe('n186 · Landing: CSP OBLIGATORIA', () => {
   const politica = cabeceraGlobal(landing, CSP) ?? '';
   const d = directivasCsp(politica);
 
-  it('🔴 obligatoria sobre `/(.*)`, sin Report-Only, sin rewrites ni otras cabeceras', () => {
-    expect(landing.headers).toEqual([{ source: '/(.*)', headers: [{ key: CSP, value: politica }] }]);
+  it('🔴 obligatoria sobre `/(.*)`, sin Report-Only, sin rewrites ni otra CSP', () => {
+    expect(landing.headers).toHaveLength(1);
+    expect(todasLasClaves(landing).filter(k => k === CSP || k === CSP_RO)).toEqual([CSP]);
+    expect(politica.length).toBeGreaterThan(50);
     expect(landing.rewrites).toEqual([]);
   });
 

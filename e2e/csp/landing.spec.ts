@@ -62,3 +62,30 @@ test('D785: sin promesa de privacidad en ES/EN y los otros perks cambian de idio
     await page.locator('#lang-toggle').click();
   }
 });
+
+test('El menú se cierra con Escape, al tocar fuera y al seguir la fila interna', async ({ page }) => {
+  const r = await page.goto('/');
+  expect(r?.headers()).toMatchObject({
+    'x-content-type-options': 'nosniff',
+    'permissions-policy': 'camera=(self), geolocation=(self)',
+    'referrer-policy': 'no-referrer',
+  });
+  const abrir = page.locator('#login-trigger');
+  const panel = page.locator('.login-panel');
+  await abrir.focus();
+  await page.keyboard.press('Enter');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await abrir.click();
+  await expect(panel).toBeVisible();
+  await page.locator('.nav-wordmark').click();
+  await expect(panel).toBeHidden();
+  await abrir.click();
+  await panel.locator('a[href="#como-funciona"] span').click();
+  await expect(abrir).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/#como-funciona$/);
+  await expect(page.locator('#como-funciona')).toBeInViewport();
+  expect(await violaciones(page)).toEqual([]);
+});
