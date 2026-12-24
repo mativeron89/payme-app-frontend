@@ -13,22 +13,25 @@
     "intereses": ["comida", "museos", "naturaleza", "playa", "historia", "compras", "vida_nocturna", "para_ninos"],
     "regla_intereses": "Lista de cero a ocho valores distintos del conjunto indicado",
     "idioma": ["es", "en"],
-    "ubicacion": { "descripcion": "Opcional, con permiso y cercanía marcada. Sólo se envía al proveedor con mayoría de edad acreditada. Para menores o edad desconocida se ignora y se consulta por ciudad. Si falta la ciudad, 400 validation_error antes de reservar ambos cupos y sin llamar al proveedor.", "lat": "número de -90 a 90", "lon": "número de -180 a 180", "ambos_obligatorios": true, "campos_adicionales": false }
+    "ubicacion": { "descripcion": "Opcional, con permiso y cercanía marcada. Sólo se envía el centro redondeado a Geoapify con mayoría de edad acreditada. Para menores o edad desconocida se ignora y se consulta por ciudad. Si falta la ciudad, 400 validation_error antes de reservar ambos cupos y sin llamar al proveedor.", "lat": "número de -90 a 90", "lon": "número de -180 a 180", "ambos_obligatorios": true, "campos_adicionales": false }
   },
+  "radios_m": { "a_pie": 2000, "transporte": 15000, "auto": 40000 },
+  "cercania": "Desde 2.236.0, Geoapify Places recibe el centro a tres decimales. El servidor usa ese centro para el radio en línea recta, el orden, la localidad y el corte a 30. Haiku recibe los lugares numerados alfabéticamente con nombre y categoría, sin coordenadas ni distancias. Puede inferir la zona de tres decimales, sin más precisión sobre la persona. El mapa admite 20 consultas diarias por cuenta y proceso, 100 para las exentas. Si se agotan responde 503. La app muestra atribución a Geoapify y OpenStreetMap al solicitar con ubicación.",
   "cupo_diario": 5,
   "tope_mensual_micro_usd": 10000000,
   "zona": "America/Mexico_City",
   "renueva_en": "Próxima medianoche del día de reserva en Ciudad de México, ISO 8601 UTC",
   "200": {
-    "ciudad": "Opcional, sólo si el pedido no trae ciudad. Nombre reconocido de 1 a 80 puntos de código, sin repetir coordenadas. Si falta o es inválido, 502 y se cuenta el 2xx del proveedor.",
+    "ciudad": "Opcional, sólo si el pedido no trae ciudad. Localidad más cercana o zona administrativa de la lista de 1 a 80 puntos de código, sin repetir coordenadas. Si falta o es inválido, 503 sin consultar a Haiku.",
     "paradas": "Lista de 1 a 5 objetos con sólo nombre (texto de 1 a 80), porque (texto de 1 a 90) y minutos (entero de 5 a 240)",
-    "restantes_hoy": "Entero de 0 a 4 después de reservar. Cuentan los 2xx del proveedor, incluso inválidos. Se devuelve el lugar por plazo agotado, error de red o respuesta no 2xx.",
+    "restantes_hoy": "Entero de 0 a 4 después de reservar. Las cuentas exentas del límite diario reciben siempre 4 y conservan el tope mensual. Cuentan los 2xx de Haiku, incluso inválidos. Se devuelve el lugar por plazo agotado, error de red o respuesta no 2xx.",
     "renueva_en": "ISO 8601 UTC"
   },
   "errores": {
     "400": { "error": "validation_error" },
     "401": { "error": "auth_required" },
     "404": { "error": "viaje_not_found" },
+    "422": { "error": "que_visitar_sin_lugares_cerca" },
     "429": { "error": "que_visitar_cupo_diario", "restantes_hoy": 0, "renueva_en": "ISO 8601 UTC" },
     "502": { "error": "que_visitar_respuesta_invalida" },
     "503": { "error": "que_visitar_no_disponible" },

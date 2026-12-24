@@ -71,11 +71,12 @@ export async function queVisitar(id: string, pedido: Pedido, signal?: AbortSigna
 }
 
 export type Fallo = { tipo: 'cupo'; renueva: string } |
-  { tipo: 'sesion' | 'viaje' | 'limite' | 'invalida' | 'apagado' | 'tiempo' | 'generico' | 'red' };
+  { tipo: 'sesion' | 'viaje' | 'sinLugares' | 'limite' | 'invalida' | 'apagado' | 'tiempo' | 'generico' | 'red' };
 export function falloRecorrido(err: unknown): Fallo {
   const { code, status, extra } = extractApiError(err);
   if (status === 401) return { tipo: 'sesion' };
   if (status === 404 && code === 'viaje_not_found') return { tipo: 'viaje' };
+  if (status === 422 && code === 'que_visitar_sin_lugares_cerca') return { tipo: 'sinLugares' };
   if (status === 429) {
     if (code !== 'que_visitar_cupo_diario') return { tipo: 'limite' };
     if (extra.restantes_hoy === 0 && instante(extra.renueva_en)) return { tipo: 'cupo', renueva: extra.renueva_en };

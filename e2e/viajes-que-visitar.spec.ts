@@ -11,7 +11,7 @@ const otra = '.visita-otra';
 const volver = '.hdr-back';
 type Modo = 'realSimulado' | 'espera' | 'negada' | 'sin-senal' | 'invalida';
 type Prueba = Window & { prueba: {
-  perfil: unknown; resuelto: boolean; consultas: number; completar?: (valor?: unknown) => void; modo: Modo; lecturas: number; pedidos: string[]; abortados: number; resolver?: (anterior?: boolean) => void; filtracion: boolean;
+  sinLugares?: boolean; perfil: unknown; resuelto: boolean; consultas: number; completar?: (valor?: unknown) => void; modo: Modo; lecturas: number; pedidos: string[]; abortados: number; resolver?: (anterior?: boolean) => void; filtracion: boolean;
 } };
 const estado = (p: Page) => p.evaluate(() => {
   const { lecturas, pedidos, abortados } = (window as unknown as Prueba).prueba;
@@ -95,11 +95,14 @@ async function iniciar(p: Page, en = false, plan = true) {
       else if (s.modo === 'realSimulado') geo(ok, error, opciones);
       else error?.({ code: s.modo === 'negada' ? 1 : 2, message: String(punto.latitude) } as GeolocationPositionError);
     };
+    const http = '/src/api/http.ts';
+    const { HttpError } = await import(/* @vite-ignore */ http) as typeof import('../src/api/http');
     const consulta = api.queVisitar;
     api.queVisitar = (id, pedido, signal, adulto) => {
       const { ubicacion } = pedido;
       s.pedidos.push(!('ubicacion' in pedido) && !!pedido.ciudad ? 'ciudad' : !('ciudad' in pedido) && ubicacion?.lat === punto.latitude && ubicacion.lon === punto.longitude ? 'exacta' : 'otra');
       signal?.addEventListener('abort', () => { s.abortados++; });
+      if (s.sinLugares && ubicacion) return Promise.reject(new HttpError(422, { error: 'que_visitar_sin_lugares_cerca' }));
       return consulta(id, pedido, signal, adulto);
     };
     const revisar = (v: string) => {
@@ -933,5 +936,43 @@ for (const idioma of ['es', 'en'] as const) for (const width of [320, 390]) {
     }
     expect((await estado(p)).pedidos).toEqual(['exacta', 'ciudad', 'exacta']);
     expect(externos).toEqual([]);
+  });
+}
+
+for (const en of [false, true]) {
+  test('C411 · 422 sin lugares conserva el formulario · ' + (en ? 'EN' : 'ES'), async ({ page: p }, info) => {
+    await p.setViewportSize({ width: 320, height: 568 });
+    await iniciar(p, en);
+    await p.locator(fila).click();
+    await p.locator(otraCiudad).check();
+    await p.locator('#visita-ciudad').fill('Mérida');
+    await p.locator(actual).check();
+    const elegidos = [en ? 'Morning' : 'Mañana', en ? 'Car' : 'Auto', en ? 'Museums' : 'Museos'];
+    const chip = (name: string) => p.getByRole('button', { name, exact: true });
+    for (const nombre of elegidos) await chip(nombre).click();
+    await p.evaluate(() => { (window as unknown as Prueba).prueba.sinLugares = true; });
+    await p.locator(armar).click();
+    const aviso = p.locator('.visita-error');
+    await expect(aviso).toBeFocused();
+    await expect(aviso.locator('strong')).toHaveText(en ? "We didn't find places nearby" : 'No encontramos lugares cerca');
+    await expect(aviso.locator('p')).toHaveText(en
+      ? 'Try another way to get around or choose another city or area.'
+      : 'Prueba con otra forma de moverte o elige otra ciudad o zona.');
+    await expect(p.locator('.visita-fuentes')).toHaveCount(0);
+    await expect(aviso.getByRole('button')).toHaveCount(1);
+    await expect(p.getByRole('button', { name: /Reintentar|Retry|Try again/ })).toHaveCount(0);
+    await foto(p, info, (en ? 'en' : 'es') + '-320-422');
+    await chip(en ? 'Change search' : 'Cambiar búsqueda').press('Enter');
+    await expect(p.locator(actual)).toBeFocused();
+    await expect(p.locator(actual)).toBeChecked();
+    for (const nombre of elegidos) await expect(chip(nombre)).toHaveAttribute('aria-pressed', 'true');
+    expect((await estado(p)).pedidos).toEqual(['exacta']);
+    await p.locator(otraCiudad).check();
+    await expect(p.locator('#visita-ciudad')).toHaveValue('Mérida');
+    await p.locator(armar).click();
+    await expect(p.locator(otra)).toBeVisible();
+    await expect(p.locator('.iti-resumen strong')).toHaveText('Mérida');
+    expect((await estado(p)).pedidos).toEqual(['exacta', 'ciudad']);
+    await limpio(p);
   });
 }

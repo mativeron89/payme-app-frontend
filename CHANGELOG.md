@@ -2,7 +2,7 @@
 
 En «Qué visitar», si eres mayor de edad, puedes elegir entre «Mi ubicación actual» y «Otra ciudad o zona» incluso mientras se busca tu ubicación. Si cambias de opción, se conserva la ciudad que escribiste. Si falla la ubicación, puedes escribir una ciudad o volver a elegir tu ubicación para intentarlo de nuevo.
 
-Los recorridos que pides con tu ubicación muestran al pie los enlaces a Geoapify y OpenStreetMap.
+Los recorridos que pides con tu ubicación muestran al pie los enlaces a Geoapify y OpenStreetMap. Si no hay lugares cerca, puedes cambiar la búsqueda sin perder lo que elegiste.
 
 ## 0.318.2 · 2026-12-22
 
