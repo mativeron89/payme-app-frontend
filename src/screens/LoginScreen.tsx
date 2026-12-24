@@ -1948,7 +1948,8 @@ export function LoginScreen({
         <LemaDelIngreso rail={moneyRail} />
       </header>
 
-      <div className="ingreso-burbuja">
+      {/* El subtítulo de la vuelta puede ocupar varias líneas. La pantalla ya tiene desplazamiento. */}
+      <div style={altaVuelta === 'completar' ? { flexShrink: 0 } : undefined} className="ingreso-burbuja">
         {/* D285 · el mismo formato que la tarjeta de título: «Entrar» en «Log in»; «Persona con +» en el alta. */}
         <FilaDeTitulo icono={!pasoVincular && altaVuelta === 'nada' && mode === 'login' ? 'entrar' : 'persona-mas'}>
           <div className="ingreso-burbuja-titulo">

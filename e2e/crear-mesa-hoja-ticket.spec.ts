@@ -160,9 +160,23 @@ for (const width of [320, 390]) for (const en of [false, true]) {
           await ruta.fulfill({ response: respuesta, body: `
             import { api as fachada } from '/src/api/index.ts';
             if (sessionStorage.getItem('regresos')) {
+              // Fallar después de que lleguen los otros textos. Mientras están en vuelo,
+              // su propia guarda podría ocultar la falta de la que se está probando.
+              const aviso = '${metodo}' === 'getPrivacyNotice';
+              const otro = aviso ? 'getLegalText' : 'getPrivacyNotice';
+              const pendientes = new Set(aviso ? ['terminos_uso', 'aviso_privacidad_simplificado'] : ['aviso']);
+              const cargar = fachada[otro].bind(fachada);
+              let listo;
+              const resto = new Promise(resolve => { listo = resolve; });
+              fachada[otro] = async (...args) => {
+                const resultado = await cargar(...args);
+                pendientes.delete(aviso ? args[0] : 'aviso');
+                if (!pendientes.size) listo();
+                return resultado;
+              };
               const leer = fachada.${metodo}.bind(fachada);
               fachada.${metodo} = async (...args) => {
-                if (!window.conRed) throw new TypeError('red');
+                if (!window.conRed) { await resto; throw new TypeError('red'); }
                 return leer(...args);
               };
             }
@@ -178,6 +192,14 @@ for (const width of [320, 390]) for (const en of [false, true]) {
         await boton.click();
         const form = page.locator('.ingreso-alta-vuelta');
         await medir(page, form.getByText(red, { exact: true }), metodo);
+        const contenido = await page.locator('.ingreso-burbuja').evaluate(el => {
+          const caja = el.getBoundingClientRect();
+          return ['.ingreso-burbuja-titulo', '.ingreso-burbuja-sub'].every(selector => {
+            const r = el.querySelector(selector)!.getBoundingClientRect();
+            return r.top >= caja.top && r.bottom <= caja.bottom && r.left >= caja.left && r.right <= caja.right;
+          });
+        });
+        expect(contenido).toBe(true);
         const crear = form.locator('button[type=submit]');
         await expect(form.locator('.casillas-legales')).toHaveCount(0);
         await expect(crear).toBeDisabled();
@@ -230,7 +252,16 @@ for (const width of [320, 390]) for (const en of [false, true]) {
       await page.goto('/#/mas');
       const panel = page.locator('.cuentas-conectadas');
       await panel.getByRole('button', { name: en ? 'Link Google' : 'Vincular Google', exact: true }).click();
-      await medir(page, panel.getByRole('alert'), 'vincular');
+      const alerta = panel.getByRole('alert');
+      await expect(alerta).toBeVisible();
+      // Que la barra inferior fija no tape el aviso ni sus acciones en la captura.
+      await alerta.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await medir(page, alerta, 'vincular');
+      expect(await alerta.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return [r.left + 4, r.right - 4].every(x =>
+          el.contains(document.elementFromPoint(x, r.top + r.height / 2)));
+      })).toBe(true);
       await expect(panel.getByRole('alert')).toContainText(red);
       await panel.getByRole('button', { name: retry }).click();
       const continuar = panel.getByRole('button', { name: google, exact: true });
