@@ -15,9 +15,19 @@
   font-size: var(--fs-sm);
   line-height: 1.45;
 }
-.visita-ubicacion { padding-top: var(--sp-3); margin-top: var(--sp-3); border-top: 1px solid var(--border); }
-.visita-ubicacion p:first-child { margin-top: 0; }
-.visita-ubicacion .btn, .visita-error .btn { margin-top: var(--sp-3); }
+.visita-ubicacion { margin-bottom: var(--sp-3); }
+.visita-opciones { display: grid; gap: var(--sp-2); }
+.visita-opciones label {
+  display: flex; align-items: center; gap: var(--sp-3); min-height: 48px; padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border); border-radius: var(--r-md); color: var(--text); cursor: pointer;
+  font: 600 var(--fs-body)/1.35 var(--font-body); overflow-wrap: anywhere;
+}
+.visita-opciones label:has(:checked) {
+  background: var(--teal-l); border-color: var(--action-2); box-shadow: inset 0 0 0 1px var(--action-2);
+}
+.visita-opciones label:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: 2px; }
+.visita-opciones input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--action); }
+.visita-error .btn { margin-top: var(--sp-3); }
 .visita-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 .visita-modos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); }
 .visita-temas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -40,6 +50,16 @@
 }
 .visita-lista p { margin-top: 0; color: var(--text); }
 .visita-tiempo { display: flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); margin-top: var(--sp-2); }
+.visita-fuentes {
+  flex: none; margin: 0; text-align: center; color: var(--text-muted); background: var(--surface);
+  font-size: var(--fs-sm); line-height: 1.45; border-radius: var(--r-md); padding: 0 var(--sp-2);
+}
+.visita-fuentes span { display: inline-block; }
+.visita-fuentes a {
+  display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; vertical-align: middle;
+  color: var(--link); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere;
+}
+.visita-fuentes a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .visita-mapas { display: grid; gap: var(--sp-2); max-height: 38dvh; overflow-y: auto; }
 .visita-mapas .btn { padding-inline: var(--sp-2); }
 .visita-listo .nts-fila { padding-inline: 0; box-shadow: none; opacity: 1; cursor: default; }

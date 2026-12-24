@@ -130,18 +130,23 @@ export function NotasScreen({ viajeId, miembroId }: { viajeId: string; miembroId
     setCarga((c) => (c.tipo === 'listo' ? { tipo: 'listo', pizarron: conMiApartado(c.pizarron, mio) } : c));
   }
 
+  // La identidad distingue incluso dos aperturas consecutivas de la misma nota.
+  function actualizarHojaPropia(siguiente: Hoja | null) {
+    setHoja(actual => actual === hoja ? siguiente : actual);
+  }
+
   /** Aplica la reacción a un error y devuelve qué hace la hoja (si había). */
   function reaccionar(err: unknown, accion: AccionDeNotas, tipo: 'nota' | 'lista'): ResultadoDeGuardar {
     const r = reaccionAlError(errorDeNotas(err), accion, tipo, t);
     if (r.noDisponible) {
-      setHoja(null);
+      actualizarHojaPropia(null);
       setCarga({ tipo: 'no_disponible' });
       return { cerrar: true };
     }
     if (r.apartado) aplicarMio(r.apartado);
     if (r.refrescar) void pedir(true);
     if (r.cerrarHoja) {
-      setHoja(null);
+      actualizarHojaPropia(null);
       if (r.mensaje) toast(r.mensaje, { sobreLaBarra: true });
       return { cerrar: true };
     }
@@ -153,11 +158,11 @@ export function NotasScreen({ viajeId, miembroId }: { viajeId: string; miembroId
     if (r.apartado && hoja && (hoja.tipo === 'nota' || hoja.tipo === 'lista') && hoja.entrada) {
       const nueva = r.apartado.entradas.find((x) => x.id === hoja.entrada!.id);
       if (!nueva) {
-        setHoja(null);
+        actualizarHojaPropia(null);
         toast(t('Ya no estaba'), { sobreLaBarra: true });
         return { cerrar: true };
       }
-      setHoja(nueva.tipo === 'nota' ? { tipo: 'nota', entrada: nueva } : { tipo: 'lista', entrada: nueva });
+      actualizarHojaPropia(nueva.tipo === 'nota' ? { tipo: 'nota', entrada: nueva } : { tipo: 'lista', entrada: nueva });
     }
     return { cerrar: false, mensaje: r.mensaje, nuevaClave: r.nuevaClave };
   }
@@ -172,7 +177,7 @@ export function NotasScreen({ viajeId, miembroId }: { viajeId: string; miembroId
         : (await api.crearNotaDeViaje(viajeId, { idempotency_key: clave, tipo: 'nota', texto })).apartado;
       if (!vivo.current || !ultimoVisto.esDeAhora(turno)) return { cerrar: true };
       aplicarMio(mio);
-      setHoja(null);
+      actualizarHojaPropia(null);
       toast(entrada ? t('Nota guardada') : t('Nota agregada'), { sobreLaBarra: true });
       return { cerrar: true };
     } catch (err) {
@@ -191,7 +196,7 @@ export function NotasScreen({ viajeId, miembroId }: { viajeId: string; miembroId
         : (await api.crearNotaDeViaje(viajeId, { idempotency_key: clave, tipo: 'lista', titulo, items: items.map((i) => ({ texto: i.texto })) })).apartado;
       if (!vivo.current || !ultimoVisto.esDeAhora(turno)) return { cerrar: true };
       aplicarMio(mio);
-      setHoja(null);
+      actualizarHojaPropia(null);
       toast(entrada ? t('Lista guardada') : t('Lista agregada'), { sobreLaBarra: true });
       return { cerrar: true };
     } catch (err) {

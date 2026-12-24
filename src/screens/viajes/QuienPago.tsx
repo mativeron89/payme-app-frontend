@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { textoDeMonto } from '../../utils/textoDeMonto';
 import { useId } from 'react';
 import type { MiembroViaje, PagadorPedido } from '../../api/viajes';
@@ -189,7 +190,7 @@ export function SelectorDeQuienPago({ moneda = 'MXN', opciones, elegido, total, 
               className="vjt-opcion vjq-opcion"
               onClick={() => { if (!ultimo) onCambio(alternarPagador(elegido, o.id, opciones)); }}
             >
-              <span className="vjt-radio" aria-hidden="true" />
+              <span className="vjt-casilla" aria-hidden="true">{marcado && <Icon name="check" size={16} />}</span>
               <span className="vjt-crece vjt-opcion-titulo">{o.nombre}</span>
               {varios && marcado && !reparto.ajustado && typeof parte === 'number' && (
                 <span className="vjq-parte">{formatMoneda(parte, moneda)}</span>

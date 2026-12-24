@@ -7,8 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { ItemDelTicket, MiembroViaje, PersonaDelTicket, TicketDelViaje } from '../../api/viajes';
 import { IdiomaProvider, traducir } from '../../i18n/idioma';
-import { avisoDelTicket, textoYaEligio, TicketScreen, TicketEstadoVista, TicketVista, type TicketVistaProps } from './TicketScreen';
-import { ausentesDelTicket, seleccionGuardada } from './ticketView';
+import { avisoDelTicket, seleccionDelBorrador, textoYaEligio, TicketScreen, TicketEstadoVista, TicketVista, type TicketVistaProps } from './TicketScreen';
+import { ausentesDelTicket, pedidoDeSeleccion, seleccionGuardada } from './ticketView';
 
 const nada = () => undefined;
 
@@ -66,6 +66,20 @@ function render(ticket: TicketDelViaje, extra: Partial<TicketVistaProps> = {}) {
   );
 }
 
+describe('C413 · porciones tras un choque', () => {
+  it.each([0, 2500])('respeta lo releído (%i bps), otro cambio y una renuncia expresa', guardado => {
+    const items = [item('a', 'Sopa', 12000, { my_bps: guardado, remaining_bps: 0 }),
+      item('b', 'Tacos', 8000), item('c', 'Pan', 1000, { my_bps: 5000 })];
+    const cambios = new Map([['b', 5000], ['c', 0]]);
+    const seleccion = seleccionDelBorrador(items, cambios);
+    expect(pedidoDeSeleccion(items, seleccion)).toEqual([
+      ...(guardado ? [{ item_id: 'a', fraction_bps: 2500 }] : []),
+      { item_id: 'b', fraction_bps: 5000 },
+    ]);
+    expect(cambios.has('a')).toBe(false);
+  });
+});
+
 describe('AF-VIAJES · 1i · elegir lo que consumí', () => {
   it('título y subtítulo: lugar · fecha · quién pagó · cómo se divide', () => {
     const html = render(MARISCOS);
@@ -112,11 +126,11 @@ describe('AF-VIAJES · 1i · elegir lo que consumí', () => {
     expect(html).toContain('$672.50');
   });
 
-  it('con la píldora abierta, el selector Entero · ½ · ⅓ · ¼ y «Soltar» en el mismo renglón', () => {
+  it('con la píldora abierta, el selector Entero · ½ · ⅓ · ¼ y «Soltar» debajo del plato', () => {
     const seleccion = seleccionGuardada(MARISCOS.items);
     seleccion.set('i2', 10000);
     const html = render(MARISCOS, { seleccion, abierto: 'i2' });
-    expect(html).toContain('qc-mia--abierta');
+    expect(html).toMatch(/Tacos de pescado .*?aria-expanded="true".*?class="qc-parte".*?class="qc-porciones"/);
     expect(html).toMatch(/role="radiogroup" aria-label="Porción de Tacos de pescado \(3\)"/);
     expect([...html.matchAll(/class="qc-opcion[^"]*">([^<]+)</g)].map((m) => m[1])).toEqual(['Entero', '½', '⅓', '¼']);
     expect(html).toContain('>Soltar</button>');

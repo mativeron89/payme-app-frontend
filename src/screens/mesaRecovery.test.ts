@@ -50,11 +50,15 @@ describe('n423 · evidencia de recuperación', () => {
     expect(consumoConfirmado({ ...mesa, items: [{ ...plato, my_releasable_bps: 3334 }] }, new Map([['a', 3333]]))).toBe(false);
   });
 
+  it('429 rechaza la selección antes de la escritura', () => {
+    expect(rechazoDefinitivoSeleccion('desconocido', 429)).toBe(true);
+  });
+
   it('un código conocido en 5xx no prueba rechazo, ni un 409 desconocido', () => {
     expect(rechazoDefinitivoSeleccion('informative_selection_read_only', 409)).toBe(true);
     expect(rechazoDefinitivoSeleccion('fraction_not_available', 409)).toBe(true);
     expect(rechazoDefinitivoSeleccion('validation_error', 400)).toBe(true);
-    for (const status of [null, 408, 425, 429, 500, 503]) {
+    for (const status of [null, 408, 425, 500, 503]) {
       expect(rechazoDefinitivoSeleccion('informative_selection_read_only', status)).toBe(false);
     }
     expect(rechazoDefinitivoSeleccion('desconocido', 409)).toBe(false);

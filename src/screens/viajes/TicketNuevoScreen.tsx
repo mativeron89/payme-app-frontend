@@ -169,7 +169,9 @@ export function TicketNuevoScreen({ viajeId }: { viajeId: string }) {
         return;
       }
       olvidarLoDeViajes();
-      olvidarTicketEscaneado();
+      // Una respuesta tardía sólo puede descartar el escaneo que se envió.
+      if (ticketEscaneadoDe(viajeId) === ocr) olvidarTicketEscaneado();
+      if (!vivo.current) return;
       if (r.ticket.personal) {
         // D276-3 · es todo mío: no hay nada que elegir.
         replaceRoute('viaje', viajeId);
@@ -425,7 +427,7 @@ export function ListaDePresentes({ candidatos, ausentes, onAlternar, deshabilita
             className="vjt-opcion"
             onClick={() => { if (!ultimo) onAlternar(c.id); }}
           >
-            <span className="vjt-radio" aria-hidden="true" />
+            <span className="vjt-casilla" aria-hidden="true">{marcado && <Icon name="check" size={16} />}</span>
             <span className="vjt-crece">
               <span className="vjt-opcion-titulo">{c.nombre}</span>
               {c.arroba && <span className="vjt-opcion-sub">@{c.arroba}</span>}

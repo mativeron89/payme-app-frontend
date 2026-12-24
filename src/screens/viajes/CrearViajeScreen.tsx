@@ -1,5 +1,5 @@
 import { useImportarPlan } from './ImportarPlan';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, newIdempotencyKey } from '../../api';
 import { extractApiError } from '../../api/errors';
 import { errorDeViaje } from '../../api/viajes';
@@ -54,6 +54,11 @@ export function CrearViajeScreen() {
 
   const [destino, setDestino] = useState(sinDestino);
   const [nombre, setNombre] = useState('');
+  const vivo = useRef(true);
+  useEffect(() => {
+    vivo.current = true;
+    return () => { vivo.current = false; };
+  }, []);
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
   const [hora, setHora] = useState(HORA_DE_CIERRE_POR_DEFECTO);
@@ -65,7 +70,7 @@ export function CrearViajeScreen() {
 
   const plan = useImportarPlan({
     ocupado: enviando, moneda: destino.destino_pais ? destino.moneda : undefined,
-    alTerminarCreacion: id => navigate('viaje', id),
+    alTerminarCreacion: id => { if (vivo.current) navigate('viaje', id); },
     preparar: (vista, previo) => {
       cambio();
       setNombre(actual => completarCampo(actual, vista.nombre_sugerido));
@@ -102,6 +107,7 @@ export function CrearViajeScreen() {
       const viaje = await api.crearViaje({ ...contenido, idempotency_key: actual.clave });
       // D265 · un viaje abierto más: Inicio no muestra lo guardado sin él.
       olvidarLoDeViajes();
+      if (!vivo.current) return;
       await plan.confirmarCreado(viaje.id);
     } catch (err) {
       // Defensivo: si el dueño dice que esta llave ya es de otro pedido, la próxima es nueva.

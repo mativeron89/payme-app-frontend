@@ -45,6 +45,13 @@ it('valida todas las claves y los límites del recorrido', () => {
   }
 });
 
+it('sólo el 422 con el código de cercanía indica que no hay lugares', () => {
+  const error = 'que_visitar_sin_lugares_cerca';
+  expect(falloRecorrido(new HttpError(422, { error }))).toEqual({ tipo: 'sinLugares' });
+  expect(falloRecorrido(new HttpError(422, { error: 'otro' }))).toEqual({ tipo: 'generico' });
+  expect(falloRecorrido(new HttpError(500, { error }))).toEqual({ tipo: 'generico' });
+});
+
 it('códigos de sugerencia y de alta, sin confundir los dos límites', () => {
   for (const [status, error, tipo] of [[400, 'validation_error', 'generico'], [401, 'auth_required', 'sesion'],
     [404, 'viaje_not_found', 'viaje'], [429, 'que_visitar_cupo_diario', 'cupo'], [429, 'otro', 'limite'],

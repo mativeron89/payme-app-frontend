@@ -68,6 +68,8 @@ const HOSTS_PERMITIDOS = [
   { host: 'js.stripe.com', egress: true, porque: 'SDK de Stripe · dependencia externa ratificada del cobro' },
   { host: 'localhost', egress: false, porque: 'default de desarrollo; no es un destino de producción' },
   { host: 'wa.me', egress: false, porque: 'DESTINO DE NAVEGACIÓN al tocar compartir, no un recurso que se cargue solo' },
+  { host: 'www.geoapify.com', egress: false, porque: 'Enlace de atribución de Geoapify (D1261) que abre la persona, sin carga automática' },
+  { host: 'www.openstreetmap.org', egress: false, porque: 'Enlace de atribución de OpenStreetMap (D1261) que abre la persona, sin carga automática' },
   { host: 'www.google.com', egress: false, porque: 'DESTINO DE NAVEGACIÓN al tocar «Ver en Google Maps» del itinerario (D1190), no un recurso que se cargue solo' },
   {
     host: 'www.facebook.com',
@@ -371,6 +373,10 @@ describe.each([0, 1])('artefacto distribuible #%i', (i) => {
     // rojo. Esto afirma que lo autorizado se acepta.
     const destinos = new Set<string>(HOSTS_PERMITIDOS.filter(h => !h.egress).map(h => h.host));
     expect(destinos.has(new URL('https://www.google.com/maps/dir/?api=1&destination=x').hostname)).toBe(true);
+    expect(destinos.has(new URL('https://www.geoapify.com/').hostname)).toBe(true);
+    expect(destinos.has(new URL('https://www.openstreetmap.org/copyright').hostname)).toBe(true);
+    expect(HOSTS_PERMITIDOS.some(h => h.host === new URL('https://api.geoapify.com/').hostname)).toBe(false);
+    expect(HOSTS_PERMITIDOS.some(h => h.host === new URL('https://www.geoapify.com.ejemplo.com/').hostname)).toBe(false);
     expect(HOSTS_PERMITIDOS.some(h => h.host === new URL('https://maps.googleapis.com/x').hostname)).toBe(false);
     expect(HOSTS_PERMITIDOS.some(h => h.host === new URL('https://www.google.com.ejemplo.com/maps').hostname)).toBe(false);
     const reales = HOSTS_PERMITIDOS.filter((h) => h.egress);

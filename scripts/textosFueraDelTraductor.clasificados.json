@@ -782,5 +782,19 @@
   "grupo": "c",
   "veces": 1,
   "motivo": "legal: frase literal del alta del paquete legal 3.1.0 (D456/D457); no se traduce"
+ },
+ {
+  "archivo": "src/screens/viajes/ResultadoVisita.tsx",
+  "texto": "Powered by",
+  "grupo": "decision",
+  "veces": 1,
+  "motivo": "D1261 · la atribución de Geoapify exige esta frase en inglés en ambos idiomas"
+ },
+ {
+  "archivo": "src/screens/viajes/ResultadoVisita.tsx",
+  "texto": "Geoapify",
+  "grupo": "marca",
+  "veces": 1,
+  "motivo": "D1261 · nombre de la marca en la atribución del recorrido con ubicación"
  }
 ]

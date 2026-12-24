@@ -52,8 +52,8 @@ export function PieMapa({ paradas, ciudad }: { paradas: Parada[]; ciudad: string
   </div>;
 }
 
-export function ResultadoVisita({ recorrido, ciudad, quitar, otra, destino, agotado, bloquear }: {
-  recorrido: Recorrido; ciudad: string; quitar: (i: number) => void; otra: () => void;
+export function ResultadoVisita({ recorrido, ciudad, conPunto, quitar, otra, destino, agotado, bloquear }: {
+  recorrido: Recorrido; ciudad: string; conPunto: boolean; quitar: (i: number) => void; otra: () => void;
   destino: Destino; agotado: boolean; bloquear: (valor: boolean) => void;
 }) {
   const { t, idioma } = useIdioma();
@@ -69,6 +69,12 @@ export function ResultadoVisita({ recorrido, ciudad, quitar, otra, destino, agot
       {n > 0 && <Icon name="chevron-right" size={18} />}
     </button>
     {!n && <p className="visita-nota">{horaCupo(renueva_en, idioma, t)}</p>}
+    {conPunto && <p className="visita-fuentes">
+      <span lang="en">Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a> · </span>
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+        {t('© colaboradores de OpenStreetMap')}
+      </a>
+    </p>}
   </>;
 }
 
@@ -82,6 +88,7 @@ export function ErrorVisita({ fallo, ciudad, cambiar, volver, repetir }: {
   const [titulo, detalle] = {
     cupo: [t('Llegaste al límite de hoy'), t('Ya pediste todos los recorridos de hoy.')],
     apagado: [t('No puedo armar recorridos por ahora'), t('Prueba de nuevo más tarde. Mientras, puedes buscar en Google Maps.')],
+    sinLugares: [t('No encontramos lugares cerca'), t('Prueba con otra forma de moverte o elige otra ciudad o zona.')],
     viaje: [t('No pude abrir este viaje'), t('Es posible que ya no tengas acceso.')],
     limite: [t('Muchos intentos seguidos'), t('Prueba de nuevo en unos minutos.')],
     tiempo: [t('No pude armar el recorrido'), t('Tardó demasiado. Prueba otra vez en un momento.')],
@@ -89,11 +96,11 @@ export function ErrorVisita({ fallo, ciudad, cambiar, volver, repetir }: {
     invalida: [t('No pude armar el recorrido'), t('Prueba con una ciudad o zona más conocida, o intenta otra vez.')],
     generico: [t('No pude armar el recorrido'), t('Algo falló de nuestro lado. Prueba otra vez en un momento.')],
   }[tipo];
-  return <div tabIndex={-1} role="alert" className={'visita-error ' + (mapa ? 'state-warn' : 'state-error')}>
+  return <div tabIndex={-1} role="alert" className={'visita-error ' + (mapa || tipo === 'sinLugares' ? 'state-warn' : 'state-error')}>
     <strong>{titulo}</strong><p>{detalle} {fallo.tipo === 'cupo' && horaCupo(fallo.renueva, idioma, t)}</p>
     {mapa ? <a href={buscar(ciudad)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">{t('Buscar en Google Maps')}</a>
       : tipo === 'viaje' ? <button className="btn btn-ghost" onClick={volver}>{t('Volver')}</button>
-      : tipo !== 'limite' && <button className="btn btn-ghost" onClick={repetir}>{t('Reintentar')}</button>}
-    {tipo === 'invalida' && <button className="btn btn-ghost" onClick={cambiar}>{t('Cambiar búsqueda')}</button>}
+      : tipo !== 'limite' && tipo !== 'sinLugares' && <button className="btn btn-ghost" onClick={repetir}>{t('Reintentar')}</button>}
+    {(tipo === 'invalida' || tipo === 'sinLugares') && <button className="btn btn-ghost" onClick={cambiar}>{t('Cambiar búsqueda')}</button>}
   </div>;
 }

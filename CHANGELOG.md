@@ -1,3 +1,25 @@
+## 0.319.1 · 2026-12-24
+
+En el viaje, «Itinerario» muestra la próxima actividad pendiente. Desde «Configuración», «Agregar actividad» abre el formulario y al volver regresas al viaje. Si el itinerario no carga, puedes volver a intentarlo.
+
+Si se corta la conexión al agregar una actividad, la app revisa el plan antes de que vuelvas a guardarla. Si alguien ya eliminó una actividad que estabas editando, se actualiza la lista.
+
+Al invitar, editar el viaje o cambiar la foto, la confirmación se conserva aunque falle la actualización de la pantalla. Las respuestas tardías respetan la nota que tienes abierta y la pantalla en la que estás.
+
+Si otra persona elige parte de un plato y tu cambio ya no cabe, conservas la porción que habías guardado. Un ticket que terminó de guardarse después de salir de la pantalla no vuelve a aparecer para que lo cargues otra vez.
+
+## 0.319.0 · 2026-12-24
+
+En «Qué visitar», si eres mayor de edad, puedes elegir entre «Mi ubicación actual» y «Otra ciudad o zona» incluso mientras se busca tu ubicación. Si cambias de opción, se conserva la ciudad que escribiste. Si falla la ubicación, puedes escribir una ciudad o volver a elegir tu ubicación para intentarlo de nuevo.
+
+Los recorridos que pides con tu ubicación muestran al pie los enlaces a Geoapify y OpenStreetMap. Si no hay lugares cerca, puedes cambiar la búsqueda sin perder lo que elegiste.
+
+## 0.318.2 · 2026-12-22
+
+Si no pudimos confirmar lo que elegiste en la mesa, puedes actualizar el estado sin perder tu selección. Si todavía no figura, vuelve a tocar «Continuar» para guardarla.
+
+En los viajes, si otra persona eligió un plato, conservas los demás. Al elegir una porción sigues viendo el plato y el importe. Las casillas indican cuándo puedes marcar a varias personas. Si cambias de pantalla mientras se guarda un gasto o sales de un viaje cerrado, la respuesta respeta tu nueva ubicación.
+
 ## 0.318.1 · 2026-12-22
 
 Si la conexión falla al renovar tu sesión, puedes volver a intentarlo sin tener que ingresar de nuevo. Cuando sales o tu sesión vence, la app olvida la solicitud pendiente para unirte a una mesa.
@@ -12,7 +34,7 @@ Si una fecha del archivo necesita revisión, verás el nombre de la actividad cu
 
 ## 0.317.0 · 2026-12-21
 
-- En Qué visitar, con «Cerca de donde estoy» se pide el recorrido por ubicación y se oculta la ciudad. Sólo se ofrece a adultos confirmados. Al desmarcar, al fallar la ubicación o ante un 400 de validación por ubicación, se puede escribir la ciudad.
+- En Qué visitar, al elegir la ubicación actual se pide el recorrido por ubicación y se oculta la ciudad. Sólo se ofrece a adultos confirmados. Al desmarcar, al fallar la ubicación o ante un 400 de validación por ubicación, se puede escribir la ciudad.
 - El recorrido muestra la ciudad reconocida y la usa en los enlaces de Maps. Sólo al confirmar Agregar al itinerario se envía «sitio, ciudad», con el límite vigente de 120 caracteres. En el mock las altas manuales quedan en memoria.
 - La cabecera del día, los subtítulos y la ciudad propuesta quitan sólo el prefijo exacto del sitio. Maps conserva el lugar completo.
 - Una interpretación sin fechas ni actividades abre la elección de columnas. Espejo de AB 2.233.0.
@@ -29,11 +51,11 @@ Al subir tu plan, verás el itinerario organizado por día. Si hay fechas dudosa
 
 En el viaje o en un día del itinerario, «Qué visitar» te propone hasta cinco paradas. Puedes elegir la ciudad, tus intereses y cómo te mueves, quitar paradas y abrir el recorrido en Google Maps. Si creaste el viaje, puedes agregarlo al final de un día.
 
-Si eres mayor de edad y das permiso, puedes usar tu ubicación exacta para ese recorrido. Puedes desmarcar «Cerca de donde estoy» para usar sólo la ciudad. PayMe no guarda tu ubicación.
+Si eres mayor de edad y das permiso, puedes usar tu ubicación exacta para ese recorrido. Puedes desmarcar la opción de ubicación para usar sólo la ciudad. PayMe no guarda tu ubicación.
 
 Al abrir «Qué visitar» comprobamos tu perfil sin guardar tu edad. Conservamos tu elección al cambiar la búsqueda o cancelar y descartamos las ubicaciones tardías. Si no hay próximos lugares, puedes escribir la ciudad. Ajustamos los botones del itinerario, los avisos, el foco y el texto del límite diario.
 
-Si tu ubicación o tu perfil tardan en llegar, el primer recorrido usa la ciudad. Al volver al formulario, el foco regresa a «¿Dónde?». Si tienes «Cerca de donde estoy» marcado, al armar otro recorrido se vuelve a consultar tu ubicación.
+Si tu ubicación o tu perfil tardan en llegar, el primer recorrido usa la ciudad. Al volver al formulario, el foco regresa a «¿Dónde?». Si tienes marcada la opción de ubicación, al armar otro recorrido se vuelve a consultar tu ubicación.
 
 ## 0.314.0 · 2026-12-20
 

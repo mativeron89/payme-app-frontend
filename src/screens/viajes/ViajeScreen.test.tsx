@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { FilaDeslizable } from '../../components/FilaDeslizable';
 import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { api } from '../../api';
+import { UltimoVisto, ultimoVisto } from '../../api/ultimoVisto';
+import { HttpError, HttpNetworkError } from '../../api/http';
+import { Dias, Itinerario } from './Itinerario';
+import { EditarActividad } from './EditarActividad';
+import { HojaDeLista, HojaDeNota, NotasScreen, PizarronVista } from './NotasScreen';
 import { MockApiError } from '../../api/mock/mockApi';
 import { IdiomaProvider, traducir } from '../../i18n/idioma';
 import type { DetalleViaje, MiembroViaje, TicketEnViaje, TransferenciaViaje, VistaPreviaCierre } from '../../api/viajes';
@@ -701,8 +706,8 @@ function nodosPrueba(node: unknown): NodoPrueba[] {
   const n = node as NodoPrueba;
   return [n, ...nodosPrueba(n.props.children)];
 }
-function montarPrueba(component: () => unknown, initial: unknown) {
-  const state = { slots: [] as unknown[], i: 0, initial };
+function montarPrueba(component: () => unknown, initial: unknown, slots: unknown[] = []) {
+  const state = { slots, i: 0, initial };
   let tree: unknown;
   const render = () => { state.i = 0; montaje = state; try { tree = component(); } finally { montaje = null; } };
   render();
@@ -1195,4 +1200,160 @@ it('entrada sin itinerario en abierto y en ambas vistas de pagos pendientes', ()
     expect(html.match(/visita-fila/g)).toHaveLength(1);
     expect(html).not.toContain('iti-fila');
   }
+});
+
+describe('C413 · respuestas tardías en el viaje', () => {
+  for (const caso of ['red', 'timeout', '500', 'otra', 'lectura fallida']) {
+    it('reconcilia el alta sólo si falta la respuesta · ' + caso, async () => {
+      const campos = { fecha: '2027-01-03', titulo: 'Museo', hora: '11:00', notas: null, lugar: null };
+      const item = { ...campos, id: 'a', tipo: 'actividad' as const, origen: 'manual' as const, fila_origen: null,
+        link: null, moneda: null, monto_cents: null, realizado: false, puedo_editar: true };
+      const plan = { en_inicio: false, items: [item] };
+      const error = caso === '500' ? new HttpError(500, null)
+        : caso === 'timeout' ? new DOMException('', 'AbortError') : new HttpNetworkError(null);
+      const enviar = vi.spyOn(api, 'guardarActividad').mockRejectedValue(error);
+      const leer = vi.spyOn(api, 'getItinerario').mockResolvedValue({ ...plan,
+        items: [item, { ...item, id: 'b', notas: caso === 'otra' ? 'Otra' : null }] });
+      if (caso === 'lectura fallida') leer.mockRejectedValue(new HttpNetworkError(null));
+      const alCambiar = vi.fn(async () => {});
+      // Versión y primera lectura del plan. El resto de los estados pertenece al componente.
+      const m = montarPrueba(() => Itinerario({ id: 'v', volver: vi.fn(), abierto: true, agregar: true, alCambiar }),
+        0, [0, { plan }]);
+      const guardar = m.componente(EditarActividad).props.guardar as (c: typeof campos) => void;
+      guardar(campos);
+      guardar(campos);
+      await microtareas();
+      m.render();
+      expect(enviar).toHaveBeenCalledTimes(1);
+      expect(leer).toHaveBeenCalledTimes(caso === '500' ? 0 : 1);
+      if (caso === 'red' || caso === 'timeout') {
+        expect(m.componente(EditarActividad)).toBeUndefined();
+        expect(alCambiar).toHaveBeenCalledTimes(1);
+        expect(avisosPrueba).not.toHaveBeenCalled();
+      } else {
+        expect(m.componente(EditarActividad)).toBeDefined();
+        expect(m.componente(EditarActividad).props.ocupado).toBe(false);
+        expect(alCambiar).not.toHaveBeenCalled();
+        expect(avisosPrueba).toHaveBeenCalledWith('No pude guardarlo. Prueba de nuevo.', { sobreLaBarra: true });
+        if (caso === 'otra') {
+          (m.componente(EditarActividad).props.cancelar as () => void)();
+          m.render();
+          expect(m.componente(Dias).props.items).toEqual([item, { ...item, id: 'b', notas: 'Otra' }]);
+        }
+      }
+    });
+  }
+
+  it('una edición sin respuesta conserva el formulario sin reconciliar un alta', async () => {
+    const item = { id: 'a', fecha: '2027-01-03', titulo: 'Museo', hora: null, notas: null, lugar: null,
+      tipo: 'actividad' as const, origen: 'manual' as const, fila_origen: null, link: null, moneda: null, monto_cents: null,
+      realizado: false, puedo_editar: true };
+    const enviar = vi.spyOn(api, 'guardarActividad').mockRejectedValue(new HttpNetworkError(null));
+    const leer = vi.spyOn(api, 'getItinerario').mockResolvedValue({ en_inicio: true, items: [item] });
+    const m = montarPrueba(() => Itinerario({ id: 'v', volver: vi.fn(), abierto: true }), 0,
+      [0, { plan: { en_inicio: true, items: [item] } }]);
+    const acciones = m.componente(Dias).props.acciones as { editar: (a: typeof item) => void };
+    acciones.editar(item);
+    m.render();
+    (m.componente(EditarActividad).props.guardar as (a: typeof item) => void)({ ...item, titulo: 'Parque' });
+    await microtareas();
+    m.render();
+    expect(enviar).toHaveBeenCalledTimes(1);
+    expect(enviar.mock.calls[0]?.[1]).toBe(item.id);
+    expect(leer).not.toHaveBeenCalled();
+    expect(m.componente(EditarActividad).props.item).toBe(item);
+    expect(m.componente(EditarActividad).props.ocupado).toBe(false);
+  });
+
+  it.each(['editar', 'borrar'])('404 al %s solicita otra lectura y cierra la operación', async accion => {
+    const item = { id: 'a', fecha: '2027-01-03', titulo: 'Museo', hora: '11:00', notas: null, lugar: null,
+      tipo: 'actividad', origen: 'manual', fila_origen: null, link: null, moneda: null, monto_cents: null,
+      realizado: false, puedo_editar: true };
+    const plan = { en_inicio: true, items: [item] };
+    const estados = [0, { plan }];
+    const rechazo = new MockApiError(404, 'itinerario_item_no_encontrado');
+    vi.spyOn(api, 'guardarActividad').mockRejectedValue(rechazo);
+    vi.spyOn(api, 'borrarActividad').mockRejectedValue(rechazo);
+    const m = montarPrueba(() => Itinerario({ id: 'v', volver: vi.fn(), abierto: true }), 0, estados);
+    const acciones = m.componente(Dias).props.acciones as Record<string, (a: typeof item) => void>;
+    acciones[accion]!(item);
+    m.render();
+    if (accion === 'editar') (m.componente(EditarActividad).props.guardar as (a: typeof item) => void)(item);
+    else (m.boton('Borrar').props.onClick as () => void)();
+    await microtareas();
+    m.render();
+    expect(estados[0]).toBe(1); // La versión es la dependencia de useLectura.
+    expect(avisosPrueba).toHaveBeenCalledWith('Ya no estaba', { sobreLaBarra: true });
+    expect(m.componente(EditarActividad)).toBeUndefined();
+    expect(m.componente(HojaDeDecision)).toBeUndefined();
+  });
+
+  it.each(['sin acceso', 'nota ausente', '409 sin entrada', '409 con entrada'] as const)(
+    'un error tardío deja intacta la segunda hoja · %s', async caso => {
+      const cuenta = new UltimoVisto(() => 'cuenta-de-prueba');
+      vi.spyOn(ultimoVisto, 'turno').mockImplementation(() => cuenta.turno());
+      vi.spyOn(ultimoVisto, 'esDeAhora').mockImplementation(turno => cuenta.esDeAhora(turno));
+      const fecha = '2026-10-05T12:00:00Z';
+      const entrada = { tipo: 'nota', id: 'n', version: 1, texto: 'Original', creado_en: fecha, actualizado_en: fecha };
+      const apartado = { miembro_id: 'm', es_yo: true, entradas: [entrada], first_name: null, last_name: null,
+        username: null, eliminada: false, has_avatar: false, actualizado_en: fecha };
+      const pizarron = { viaje_id: 'v', nombre: 'Viaje', estado: 'abierto', apartados: [apartado], limites: { caracteres_nota: 500 } };
+      const actual = caso === '409 sin entrada' ? { ...apartado, entradas: [], actualizado_en: null }
+        : { ...apartado, entradas: [{ ...entrada, version: 2, texto: 'Cambio' }] };
+      const error = caso === 'sin acceso' ? new MockApiError(404, 'viaje_not_found')
+        : caso === 'nota ausente' ? new MockApiError(404, 'viaje_nota_not_found')
+        : new MockApiError(409, 'viaje_nota_version_conflict', { apartado: actual });
+      const leer = vi.spyOn(api, 'getNotasDeViaje').mockRejectedValue(new HttpNetworkError(null));
+      const enviar = vi.spyOn(api, 'editarNotaDeViaje').mockRejectedValue(error);
+      // Al perder acceso, el pizarrón se oculta junto con las hojas. Medir también la identidad en el estado.
+      const estados: unknown[] = [{ tipo: 'listo', pizarron }, { current: null }, { tipo: 'nota', entrada }];
+      const m = montarPrueba(() => NotasScreen({ viajeId: 'v', miembroId: null }), estados[0], estados);
+      const guardar = m.componente(HojaDeNota).props.onGuardar as (texto: string, clave: string) => Promise<unknown>;
+      const respuesta = guardar('Primera', 'clave');
+      (m.componente(PizarronVista).props.onNueva as (s: string) => void)('lista');
+      m.render();
+      expect(m.componente(HojaDeLista)).toBeDefined();
+      const segunda = estados[2];
+      await respuesta;
+      await microtareas();
+      m.render();
+      expect(enviar).toHaveBeenCalledTimes(1);
+      expect(estados[2]).toBe(segunda);
+      expect(leer).toHaveBeenCalledTimes(caso === 'nota ausente' ? 1 : 0);
+      if (caso === 'sin acceso') {
+        expect(m.componente(PizarronVista).props.carga).toEqual({ tipo: 'no_disponible' });
+        expect(m.componente(HojaDeLista)).toBeUndefined();
+      } else {
+        expect(m.componente(HojaDeLista)).toBeDefined();
+        if (caso.startsWith('409')) {
+          expect(m.componente(PizarronVista).props.carga).toMatchObject({ pizarron: { apartados: [actual] } });
+        }
+      }
+    },
+  );
+
+  it.each(['nota', 'lista'])('el éxito de la primera %s no cierra otra hoja', async tipo => {
+    const cuenta = new UltimoVisto(() => 'cuenta-de-prueba');
+    vi.spyOn(ultimoVisto, 'turno').mockImplementation(() => cuenta.turno());
+    vi.spyOn(ultimoVisto, 'esDeAhora').mockImplementation(turno => cuenta.esDeAhora(turno));
+    const apartado = { miembro_id: 'm', es_yo: true, entradas: [], first_name: null, last_name: null,
+      username: null, eliminada: false, has_avatar: false, actualizado_en: null };
+    const pizarron = { viaje_id: 'v', nombre: 'Viaje', estado: 'abierto', apartados: [apartado], limites: { caracteres_nota: 500 } };
+    const enviar = vi.spyOn(api, 'crearNotaDeViaje').mockResolvedValue({ apartado, entrada_id: 'n' });
+    const m = montarPrueba(() => NotasScreen({ viajeId: 'v', miembroId: null }), { tipo: 'listo', pizarron });
+    const abrir = (clase: string) => {
+      (m.componente(PizarronVista).props.onNueva as (s: string) => void)(clase);
+      m.render();
+    };
+    abrir(tipo);
+    const primera = m.componente(tipo === 'nota' ? HojaDeNota : HojaDeLista);
+    const guardar = primera.props.onGuardar as (...args: unknown[]) => Promise<unknown>;
+    const respuesta = tipo === 'nota' ? guardar('Una', 'clave') : guardar('Una', [{ texto: 'Pan' }], 'clave');
+    abrir('nota');
+    await respuesta;
+    m.render();
+    expect(enviar).toHaveBeenCalledTimes(1);
+    expect(avisosPrueba).toHaveBeenCalledTimes(1);
+    expect(m.componente(HojaDeNota)).toBeDefined();
+  });
 });
