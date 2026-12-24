@@ -50,6 +50,16 @@
 }
 .visita-lista p { margin-top: 0; color: var(--text); }
 .visita-tiempo { display: flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); margin-top: var(--sp-2); }
+.visita-fuentes {
+  flex: none; margin: 0; text-align: center; color: var(--text-muted); background: var(--surface);
+  font-size: var(--fs-sm); line-height: 1.45; border-radius: var(--r-md); padding: 0 var(--sp-2);
+}
+.visita-fuentes span { display: inline-block; }
+.visita-fuentes a {
+  display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; vertical-align: middle;
+  color: var(--link); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere;
+}
+.visita-fuentes a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .visita-mapas { display: grid; gap: var(--sp-2); max-height: 38dvh; overflow-y: auto; }
 .visita-mapas .btn { padding-inline: var(--sp-2); }
 .visita-listo .nts-fila { padding-inline: 0; box-shadow: none; opacity: 1; cursor: default; }

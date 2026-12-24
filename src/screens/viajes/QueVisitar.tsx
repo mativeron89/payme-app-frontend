@@ -211,7 +211,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
       </div>}
       {vista === 'error' && fallo && <ErrorVisita fallo={fallo} ciudad={ciudad} cambiar={cambiar} volver={volver} repetir={() => pedir(true)} />}
       {resultado && <div hidden={vista !== 'resultado'} className="visita-resultado">
-        <ResultadoVisita key={numero} recorrido={resultado} ciudad={ciudad}
+        <ResultadoVisita key={numero} conPunto={conPunto} recorrido={resultado} ciudad={ciudad}
         quitar={i => guardar({ ...resultado, paradas: resultado.paradas.filter((_, j) => j !== i) })}
         otra={() => pedir(true)} destino={{ viaje, fecha, items, alGuardar, verPlan }} agotado={fallo?.tipo === 'cupo'} bloquear={bloquear} />
       </div>}

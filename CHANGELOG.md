@@ -2,6 +2,8 @@
 
 En «Qué visitar», si eres mayor de edad, puedes elegir entre «Mi ubicación actual» y «Otra ciudad o zona» incluso mientras se busca tu ubicación. Si cambias de opción, se conserva la ciudad que escribiste. Si falla la ubicación, puedes escribir una ciudad o volver a elegir tu ubicación para intentarlo de nuevo.
 
+Los recorridos que pides con tu ubicación muestran al pie los enlaces a Geoapify y OpenStreetMap.
+
 ## 0.318.1 · 2026-12-22
 
 Si la conexión falla al renovar tu sesión, puedes volver a intentarlo sin tener que ingresar de nuevo. Cuando sales o tu sesión vence, la app olvida la solicitud pendiente para unirte a una mesa.

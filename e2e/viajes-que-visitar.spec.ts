@@ -870,3 +870,68 @@ for (const en of [false, true]) {
     }
   });
 }
+
+for (const idioma of ['es', 'en'] as const) for (const width of [320, 390]) {
+  test('C411 · fuentes del recorrido · ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    const externos: string[] = [];
+    await p.route(/^https?:\/\/(?:[^/]+\.)?(?:geoapify\.com|openstreetmap\.org)\//, route => {
+      externos.push(new URL(route.request().url()).hostname);
+      return route.abort();
+    });
+    await p.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await iniciar(p, idioma === 'en');
+    await p.locator(fila).click();
+    await expect(p.locator(actual)).toBeChecked();
+    const pie = p.locator('.visita-fuentes');
+    const credito = idioma === 'es' ? '© colaboradores de OpenStreetMap' : '© OpenStreetMap contributors';
+    const geo = pie.getByRole('link', { name: 'Geoapify', exact: true });
+    const osm = pie.getByRole('link', { name: credito, exact: true });
+    for (const origen of ['actual', 'ciudad', 'otra vez']) {
+      if (origen !== 'actual') {
+        await p.locator('.iti-resumen button').click();
+        await p.locator(origen === 'ciudad' ? otraCiudad : actual).check();
+      }
+      await p.locator(armar).click();
+      await expect(p.locator(otra)).toBeVisible();
+      if (origen === 'ciudad') {
+        await expect(pie).toHaveCount(0);
+        await expect(p.locator('.visita')).not.toContainText(/Geoapify|OpenStreetMap/);
+        continue;
+      }
+      await expect(pie).toHaveText('Powered by Geoapify · ' + credito);
+      await expect(geo).toHaveAttribute('href', 'https://www.geoapify.com/');
+      await expect(osm).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+      await expect(pie.getByRole('link')).toHaveCount(2);
+      await p.locator(otra).focus();
+      for (const link of [geo, osm]) {
+        await p.keyboard.press('Tab');
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+        await expect(link).toHaveCSS('outline-style', 'solid');
+        await expect(link).toHaveAttribute('target', '_blank');
+        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      }
+      const contraste = await pie.evaluate(el => {
+        function luminancia(color: string) {
+          const [r, g, b] = color.match(/\d+/g)!.map(n => {
+            const c = Number(n) / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+        }
+        const fondo = luminancia(getComputedStyle(el).backgroundColor);
+        return [el, ...el.querySelectorAll('a')].map(e => {
+          const texto = luminancia(getComputedStyle(e).color);
+          return (Math.max(fondo, texto) + 0.05) / (Math.min(fondo, texto) + 0.05);
+        });
+      });
+      expect(Math.min(...contraste)).toBeGreaterThanOrEqual(4.5);
+      if (origen === 'actual') {
+        await pie.scrollIntoViewIfNeeded();
+        await foto(p, info, idioma + '-' + width + '-fuentes');
+      }
+    }
+    expect((await estado(p)).pedidos).toEqual(['exacta', 'ciudad', 'exacta']);
+    expect(externos).toEqual([]);
+  });
+}

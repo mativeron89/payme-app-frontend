@@ -1,5 +1,6 @@
 export const EN_VISITA: Record<string, string> = {
   'Qué visitar': 'What to visit',
+  '© colaboradores de OpenStreetMap': '© OpenStreetMap contributors',
   'Qué visitar el {0}': 'What to visit on {0}',
   'Viaje a {0}': 'Trip to {0}',
   'Uso tu ubicación sólo para armar este recorrido. PayMe no la guarda.': 'I use your location only to build this route. PayMe doesn’t store it.',
