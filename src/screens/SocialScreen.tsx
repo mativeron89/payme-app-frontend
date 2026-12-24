@@ -170,6 +170,7 @@ export function SocialScreen() {
   const [outgoing, setOutgoing] = useState<OutgoingRowView[]>(
     () => ultimoVisto.leer<SolicitudesGuardadas>('amigos.solicitudes')?.outgoing ?? [],
   );
+  const [estadoSolicitudes, setEstadoSolicitudes] = useState<'cargando' | 'listas' | 'error'>('cargando');
   const [reqBusy, setReqBusy] = useState<string | null>(null);
   // D237 · la primera carga dice «Cargando…» sólo si tarda más de 300 ms.
   const esperaAmigosVisible = useEsperaVisible(friends === null);
@@ -181,6 +182,7 @@ export function SocialScreen() {
   const loadRequests = useCallback(() => {
     const expected = sesionDeLaCuenta(session);
     if (!expected) return;
+    setEstadoSolicitudes('cargando');
     const epoch = requestsEpoch.current.next();
     // T-01 · la cuenta del caché se toma AL PEDIR.
     const turno = ultimoVisto.turno();
@@ -196,11 +198,17 @@ export function SocialScreen() {
         if (!g) return;
         setIncoming(g.valor.incoming);
         setOutgoing(g.valor.outgoing);
+        setEstadoSolicitudes('listas');
         // D230 · la burbuja de «Amigos» sigue a esta misma carga: al entrar, al
         // volver y después de aceptar o rechazar.
         publicarSolicitudesPendientes(expected, entrantes.requests.length);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!ultimoVisto.esDeAhora(turno)) return;
+        if (!requestsEpoch.current.isCurrent(epoch) || !isCurrentSession(expected)) return;
+        ultimoVisto.olvidar('amigos.solicitudes');
+        setEstadoSolicitudes('error');
+      });
   }, [session]);
 
   const loadFriends = useCallback(() => {
@@ -542,7 +550,13 @@ export function SocialScreen() {
 
           {/* Solicitudes NO es lanzador: necesita los botones de acción ahí
               mismo, así que muestra directo dentro de la tarjeta montada. */}
-          {tab === 'solicitudes' && (
+          {tab === 'solicitudes' && estadoSolicitudes === 'error' && (
+            <div className="state-error" role="alert">
+              <div className="state-error-title">{t('No pudimos cargar las solicitudes.')}</div>
+              <button type="button" className="btn btn-ghost" onClick={loadRequests}>{t('Reintentar')}</button>
+            </div>
+          )}
+          {tab === 'solicitudes' && (estadoSolicitudes === 'listas' || incoming.length > 0 || outgoing.length > 0) && (
             <SolicitudesPanel
               incoming={incoming}
               outgoing={outgoing}

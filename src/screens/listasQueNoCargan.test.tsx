@@ -1,6 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpError } from '../api/http';
+import { publicarSolicitudesPendientes } from '../amigos/solicitudesPendientes';
 import { ultimoVisto } from '../api/ultimoVisto';
 import { CardsPanel } from '../components/CardsPanel';
 import { HojaDeDecision } from '../components/HojaDeDecision';
@@ -435,4 +436,75 @@ it('D2 · un borrado sin confirmar no invalida la recarga en curso', async () =>
   enVuelo.responder({ notifications: [fila('original'), fila('nueva')] });
   await esperar();
   expect(vista().textos).toContain('nueva');
+});
+
+describe('D1273 · solicitudes de amistad', () => {
+  const error = 'No pudimos cargar las solicitudes.';
+  const requests = [{ id: 'pedido', user: { id: 'una', full_name: 'Una', first_name: 'Una' } }];
+  function abrir() {
+    const { vista, cargar } = montar(casos[0]);
+    vista().buscar(n => !!n.props.onSelect).props.onSelect!('solicitudes');
+    const panel = () => vista().nodos.find(n => !!n.props.onBlock);
+    return { vista, cargar, panel };
+  }
+
+  for (const metodo of ['getIncomingFriendRequests', 'getOutgoingFriendRequests'] as const) {
+    it(metodo + ' distingue la falla del vacío y recupera las dos lecturas', async () => {
+      api[metodo].mockRejectedValueOnce(falla);
+      const { vista, panel } = abrir();
+      expect(panel()).toBeUndefined();
+      await esperar();
+      expect(vista().clase('state-error').props.role).toBe('alert');
+      expect(vista().textos).toContain(error);
+      expect(panel()).toBeUndefined();
+      expect(publicarSolicitudesPendientes).not.toHaveBeenCalled();
+      vista().boton('Reintentar')();
+      expect(panel()).toBeUndefined();
+      await esperar();
+      expect(api.getIncomingFriendRequests).toHaveBeenCalledTimes(2);
+      expect(api.getOutgoingFriendRequests).toHaveBeenCalledTimes(2);
+      expect(vista().textos).not.toContain(error);
+      const lista = panel()!;
+      const vacio = (lista.type as (props: Nodo['props']) => ReactNode)(lista.props);
+      expect(inspeccionar(vacio).textos).toContain('No tienes solicitudes pendientes.');
+      expect(publicarSolicitudesPendientes).toHaveBeenCalledWith(expect.anything(), 0);
+    });
+
+    it(metodo + ' conserva los datos y la burbuja si falla la actualización', async () => {
+      api.getIncomingFriendRequests.mockResolvedValueOnce({ requests });
+      api.getOutgoingFriendRequests.mockResolvedValueOnce({ requests: [{ id: 'recibo', requested_at: '2026-01-01' }] });
+      const { vista, cargar, panel } = abrir();
+      await esperar();
+      api[metodo].mockRejectedValueOnce(falla);
+      cargar();
+      await esperar();
+      expect(vista().textos).toContain(error);
+      expect(panel()?.props).toMatchObject({
+        incoming: [{ userId: 'una' }], outgoing: [{ requestId: 'recibo' }],
+      });
+      expect(publicarSolicitudesPendientes).toHaveBeenCalledTimes(1);
+      expect(publicarSolicitudesPendientes).toHaveBeenCalledWith(expect.anything(), 1);
+      vista().boton('Reintentar')();
+      await esperar();
+      expect(vista().textos).not.toContain(error);
+      expect(panel()?.props).toMatchObject({ incoming: [], outgoing: [] });
+    });
+  }
+
+  it.each(['cuenta', 'turno', 'época'])('descarta el fallo tardío si cambia la %s', async cambio => {
+    const anterior = pendiente();
+    api.getIncomingFriendRequests.mockReturnValueOnce(anterior.pedido).mockResolvedValueOnce({ requests });
+    const { vista, cargar, panel } = abrir();
+    if (cambio === 'cuenta') datos.sesion = { ...datos.sesion, principal_id: 'otra' };
+    if (cambio === 'turno') ultimoVisto.vaciar();
+    if (cambio === 'época') cargar();
+    await esperar();
+    anterior.fallar(falla);
+    await esperar();
+    expect(vista().textos).not.toContain(error);
+    if (cambio === 'época') {
+      expect(panel()?.props.incoming?.[0]?.userId).toBe('una');
+      expect(ultimoVisto.leer('amigos.solicitudes')).toBeDefined();
+    } else expect(panel()).toBeUndefined();
+  });
 });
