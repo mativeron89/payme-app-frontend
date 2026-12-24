@@ -61,6 +61,7 @@ export type EstadoCuentas =
   | { readonly fase: 'oculto' }
   /** Falla transitoria al leer el estado: se puede reintentar. */
   | { readonly fase: 'error_carga' }
+  | { readonly fase: 'error_boton'; readonly state?: string }
   | { readonly fase: 'vinculada'; readonly aviso: AvisoVinculo | null }
   | { readonly fase: 'no_vinculada'; readonly error?: ErrorVinculo }
   /** AF-VINCULAR-GOOGLE · pidiendo el intento de vincular en la misma pestaña (`start`). */
@@ -83,6 +84,7 @@ export type EventoCuentas =
   | { readonly tipo: 'cargada'; readonly vinculada: boolean }
   | { readonly tipo: 'carga_desconocida' }
   | { readonly tipo: 'carga_fallida' }
+  | { readonly tipo: 'boton_fallido' }
   | { readonly tipo: 'reintentar' }
   | { readonly tipo: 'empezar' }
   /** AF-VINCULAR-GOOGLE · «Vincular Google» con la capability: se pide el intento. */
@@ -127,7 +129,11 @@ export function reducirCuentas(estado: EstadoCuentas, evento: EventoCuentas): Es
       return estado.fase === 'cargando' ? { fase: 'oculto' } : estado;
     case 'carga_fallida':
       return estado.fase === 'cargando' ? { fase: 'error_carga' } : estado;
+    case 'boton_fallido':
+      return estado.fase === 'eligiendo' ? { fase: 'error_boton', state: estado.state } : estado;
     case 'reintentar':
+      // El intento sigue en memoria. Sólo se vuelve a montar el botón.
+      if (estado.fase === 'error_boton') return { fase: 'eligiendo', error: null, state: estado.state };
       return estado.fase === 'error_carga' ? { fase: 'cargando' } : estado;
     case 'empezar':
       return estado.fase === 'no_vinculada' ? { fase: 'eligiendo', error: null } : estado;
@@ -172,7 +178,7 @@ export function reducirCuentas(estado: EstadoCuentas, evento: EventoCuentas): Es
       // AF-VINCULAR-GOOGLE · al volver de Google no se leyó el estado (se fue
       // directo a la contraseña): cancelar lo lee, en vez de afirmar «No vinculada».
       if (estado.fase === 'contrasena' && estado.idToken === null) return { fase: 'cargando' };
-      return estado.fase === 'eligiendo' || estado.fase === 'contrasena'
+      return estado.fase === 'error_boton' || estado.fase === 'eligiendo' || estado.fase === 'contrasena'
         ? { fase: 'no_vinculada' }
         : estado;
   }
@@ -249,7 +255,7 @@ export function CuentasConectadasVista({
   if (estado.fase === 'oculto' && !cambioCorreo) return null;
 
   const vinculada = estado.fase === 'vinculada';
-  const enFlujo = estado.fase === 'eligiendo' || estado.fase === 'contrasena' || estado.fase === 'enviando';
+  const enFlujo = estado.fase === 'error_boton' || estado.fase === 'eligiendo' || estado.fase === 'contrasena' || estado.fase === 'enviando';
   const enviando = estado.fase === 'enviando';
   const error = estado.fase === 'eligiendo' || estado.fase === 'contrasena' ? estado.error : null;
   // AF-VINCULAR-GOOGLE · un intento que terminó o no pudo empezar: se dice junto
@@ -310,6 +316,20 @@ export function CuentasConectadasVista({
           {estado.aviso === 'recien'
             ? t('Listo: ya puedes entrar con Google.')
             : t('Esta cuenta de Google ya estaba vinculada.')}
+        </div>
+      )}
+
+      {estado.fase === 'error_boton' && (
+        <div className="cuentas-conectadas-paso">
+          <div className="cuentas-conectadas-error" role="alert">
+            <span>{textoDeError('red', t)}</span>
+            <button type="button" className="login-toggle" onClick={onReintentar}>
+              {t('Reintentar')}
+            </button>
+          </div>
+          <button type="button" className="login-toggle cuentas-conectadas-cancelar" onClick={onCancelar}>
+            {t('Cancelar')}
+          </button>
         </div>
       )}
 
@@ -491,10 +511,13 @@ function CuentasConectadasActiva({ webClientId, session, redirectLink, onVincula
         onCredential: (idToken) => despachar({ tipo: 'credencial', idToken }),
       });
     } catch {
-      despachar({ tipo: 'cancelar' });
+      despachar({ tipo: 'boton_fallido' });
       return;
     }
     handleRef.current = handle;
+    void handle.ready.catch(() => {
+      if (handleRef.current === handle) despachar({ tipo: 'boton_fallido' });
+    });
     return () => {
       handle.dispose();
       if (handleRef.current === handle) handleRef.current = null;

@@ -10,6 +10,7 @@ import {
   pisoDe,
   tituloStepper,
 } from './divisionModo';
+import { useDeslizarParaCerrar } from '../components/useDeslizarParaCerrar';
 import { useIdioma } from '../i18n/idioma';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { olvidarLoDeMesas } from '../api/ultimoVisto';
@@ -247,6 +248,23 @@ function lineTotalCents(it: EditItem): number | null {
   return totalDeLinea(it.priceStr, it.quantity);
 }
 
+export function errorRestaurante(err: unknown, t: ReturnType<typeof useIdioma>['t']) {
+  return extractApiError(err).status === 404
+    ? t('No encontramos ese restaurante.')
+    : t('No pudimos conectar. Prueba de nuevo.');
+}
+
+// La referencia se conecta cuando aparece la hoja, después de montar el flujo.
+function CapaTicket({ hoja, bloqueada, cerrar, children }: {
+  hoja: React.RefObject<HTMLDivElement>;
+  bloqueada: boolean;
+  cerrar: () => void;
+  children: React.ReactNode;
+}) {
+  useDeslizarParaCerrar(hoja, () => !bloqueada && !hoja.current?.closest('[inert]'), cerrar);
+  return <div className="ticket-sheet-layer sheet-overlay">{children}</div>;
+}
+
 /**
  * AF-VIAJES · D242 · con `viajeId`, la cámara de siempre escanea un ticket del
  * viaje: pide `trip_version=1`, no resuelve restaurante, no ofrece «Cargarlo a
@@ -432,7 +450,6 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
    */
   const [ticketPulse, setTicketPulse] = useState(false);
   const ticketRef = useRef<HTMLDivElement | null>(null);
-  const ticketTouchStartY = useRef<number | null>(null);
   const ticketTriggerRef = useRef<HTMLButtonElement | null>(null);
   const cuerpoDivision = useRef<HTMLDivElement>(null);
   const [divisionDesplazable, setDivisionDesplazable] = useState(false);
@@ -838,9 +855,9 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
         setRestaurant(r.restaurant);
         setRestaurantRecordOnly(false);
       })
-      .catch(() =>
-        alive && setRestaurantError(t('No encontramos ese restaurante.')),
-      );
+      .catch((err) => {
+        if (alive) setRestaurantError(errorRestaurante(err, t));
+      });
     return () => {
       alive = false;
     };
@@ -942,8 +959,10 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
         return result;
       })
       .catch((err) => {
-        if (resolutionRef.current?.promise === promise) resolutionRef.current = null;
-        setRestaurantError(t('No encontramos ese restaurante.'));
+        if (resolutionRef.current?.promise === promise) {
+          resolutionRef.current = null;
+          setRestaurantError(errorRestaurante(err, t));
+        }
         throw err;
       });
     resolutionRef.current = { sessionId, fingerprint, promise };
@@ -3406,13 +3425,13 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
         </div>
         </div>
         {ticketVisible && (
-          <div className="ticket-sheet-layer">
+          <CapaTicket hoja={ticketRef} bloqueada={ticketForcedOpen} cerrar={() => setTicketAbierto(false)}>
             {totalMismatch ? (
-              <div className="ticket-sheet-overlay" aria-hidden="true" />
+              <div className="ticket-sheet-overlay" style={{ background: 'transparent' }} aria-hidden="true" />
             ) : (
               <button
                 type="button"
-                className="ticket-sheet-overlay"
+                className="ticket-sheet-overlay" style={{ background: 'transparent' }}
                 aria-label={t('Cerrar ticket tocando fuera')}
                 onClick={() => setTicketAbierto(false)}
               />
@@ -3427,15 +3446,8 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
               tabIndex={-1}
               aria-modal="true"
               aria-labelledby="ticket-sheet-title"
-              onTouchStart={(event) => { ticketTouchStartY.current = event.touches[0]?.clientY ?? null; }}
-              onTouchEnd={(event) => {
-                const start = ticketTouchStartY.current;
-                const end = event.changedTouches[0]?.clientY;
-                ticketTouchStartY.current = null;
-                if (!totalMismatch && start !== null && end !== undefined && end - start > 50) setTicketAbierto(false);
-              }}
             >
-              <div className="ticket-sheet-head">
+              <div className="ticket-sheet-head" data-cabecera-hoja>
                 <span id="ticket-sheet-title">{t('Ticket')} · {editItems.length === 1
                   ? t('1 consumo')
                   : t('{0} consumos', editItems.length)}</span>
@@ -3750,7 +3762,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
               </div>
             )}
           </div>
-          </div>
+          </CapaTicket>
         )}
         <AppBottomBar
           active={null}

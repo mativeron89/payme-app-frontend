@@ -1651,6 +1651,19 @@ export function LoginScreen({
     setGoogleGeneration((value) => value + 1);
   }
 
+  const errorLegal = (legal.status === 'error' || paquete.status === 'error') && (
+    <div className="ingreso-error" role="alert">
+      <div>{t('No pudimos conectar. Prueba de nuevo.')}</div>
+      <button
+        type="button"
+        className="login-toggle"
+        onClick={() => setLegalAttempt((value) => value + 1)}
+      >
+        {t('Reintentar')}
+      </button>
+    </div>
+  );
+
   /**
    * AF2 · las dos casillas aprobadas (`registro_y_puerta.txt`): sin marcar, y
    * nada avanza hasta marcarlas. La misma pieza sirve al alta con correo, al
@@ -2019,6 +2032,7 @@ export function LoginScreen({
                 </label>
               </>
             )}
+            {altaVuelta === 'completar' && errorLegal}
             {altaVuelta === 'completar' && casillasLegales}
             {altaVuelta === 'completar' && !paqueteVigente && legal.status === 'ready' && (
               <p className="ingreso-legal">
@@ -2181,18 +2195,7 @@ export function LoginScreen({
           {mode === 'register' && legal.status === 'loading' && (
             <div className="legal-notice-state" role="status">{t('Cargando…')}</div>
           )}
-          {mode === 'register' && (legal.status === 'error' || paquete.status === 'error') && (
-            <div className="ingreso-error" role="alert">
-              <div>{t('No pudimos conectar. Prueba de nuevo.')}</div>
-              <button
-                type="button"
-                className="login-toggle"
-                onClick={() => setLegalAttempt((value) => value + 1)}
-              >
-                {t('Reintentar')}
-              </button>
-            </div>
-          )}
+          {mode === 'register' && errorLegal}
           {mode === 'register' && legal.status === 'ready' && paquete.status === 'ready' && (
             <>
               {!casillasEnRanura && casillasLegales}

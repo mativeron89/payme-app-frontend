@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ocrFailureIssue, rechazoLocalDeImagen, ticketOpeningRoute } from './CreateMesaFlow';
+import { HttpError } from '../api/http';
+import { errorRestaurante, ocrFailureIssue, rechazoLocalDeImagen, ticketOpeningRoute } from './CreateMesaFlow';
 import { EN } from '../i18n/en';
 
 describe('n179 · apertura desde ticket sin QR', () => {
@@ -79,4 +80,18 @@ describe('n81 · foto de ticket demasiado pequeña', () => {
     expect(EN['La foto es demasiado pequeña para leer el ticket.']).toBe('The photo is too small to read the receipt.');
     expect(EN['Toma otra más cerca, con buena luz y sin recortarla.']).toBe('Take another one closer, in good light, without cropping it.');
   });
+});
+
+describe('Crear mesa · sólo el 404 confirma que falta el restaurante', () => {
+  const t = (texto: string) => texto;
+
+  it('reserva el mensaje de ausencia para el 404', () => {
+    expect(errorRestaurante(new HttpError(404, null), t)).toBe('No encontramos ese restaurante.');
+  });
+
+  it.each([new TypeError('red'), new HttpError(403, null), new HttpError(503, null)])(
+    'ofrece otro intento ante %s', error => {
+      expect(errorRestaurante(error, t)).toBe('No pudimos conectar. Prueba de nuevo.');
+    },
+  );
 });

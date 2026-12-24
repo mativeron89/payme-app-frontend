@@ -16,16 +16,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('cada contenedor inferior tiene exactamente una manija común como primer hijo', () => {
-  const nombres = ['DiagnosticoPantalla', 'GuiaAgregarAInicio', 'HojaDeDecision', 'HojaDeLaMesa',
+it('cada hoja tiene una manija común, salvo el ticket que usa sólo su encabezado', () => {
+  const nombres = ['CreateMesaFlow', 'DiagnosticoPantalla', 'GuiaAgregarAInicio', 'HojaDeDecision', 'HojaDeLaMesa',
     'InformacionDeAmigo', 'AvisosScreen', 'MesaDetailView', 'MesasScreen', 'SocialScreen',
     'HojaParaQueViaje', 'NotasScreen', 'SelectorDeMoneda', 'ViajeScreen'];
   const hojas = execFileSync('git', ['ls-files', 'src/**/*.tsx'], { encoding: 'utf8' }).trim().split('\n')
     .filter(p => !p.endsWith('.test.tsx'))
     .map(p => ({ nombre: basename(p, '.tsx'), codigo: readFileSync(p, 'utf8') }))
-    .filter(({ codigo }) => /className="sheet-overlay\b/.test(codigo));
+    .filter(({ codigo }) => /className="(?:[^"]* )?sheet-overlay\b/.test(codigo));
   expect(hojas.map(h => h.nombre).sort()).toEqual(nombres.sort());
   for (const { nombre, codigo } of hojas) {
+    if (nombre === 'CreateMesaFlow') {
+      expect(codigo).toContain('useDeslizarParaCerrar(hoja,');
+      expect(codigo).toContain('className="ticket-sheet-head" data-cabecera-hoja');
+      expect(codigo.match(/data-cabecera-hoja/g)).toHaveLength(1);
+      expect(codigo).not.toContain('ticketTouchStartY');
+      continue;
+    }
     expect(codigo.match(/<ManijaDeLaHoja\s*\/>/g), nombre).toHaveLength(1);
     expect(codigo, nombre).toMatch(/className="sheet(?: [^"]*)?"[^]*?stopPropagation\(\)\}\s*>\s*<ManijaDeLaHoja \/>/);
     expect(codigo, nombre).not.toMatch(/vjv-hoja-asa|nts-hoja-agarradera/);

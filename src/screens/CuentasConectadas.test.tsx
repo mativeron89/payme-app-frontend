@@ -343,3 +343,19 @@ describe('AF-VINCULAR-GOOGLE · la máquina con la misma pestaña', () => {
     expect(conAviso).toContain('Vincular Google');
   });
 });
+
+describe('Vincular cuando falla la carga del botón', () => {
+  it.each([undefined, 'vincular:' + 'x'.repeat(24)])('conserva el modo y el intento %s', state => {
+    const elegir: EstadoCuentas = { fase: 'eligiendo', state, error: null };
+    const error = reducirCuentas(elegir, { tipo: 'boton_fallido' });
+    const html = renderToStaticMarkup(<CuentasConectadasVista estado={error} password="" />);
+    expect(html).toContain('No pudimos conectar. Prueba de nuevo.');
+    expect(html).toContain('Reintentar');
+    expect(html).not.toContain('social-google-container');
+    expect(reducirCuentas(error, { tipo: 'credencial', idToken: TOKEN })).toBe(error);
+    expect(reducirCuentas(error, { tipo: 'reintentar' })).toEqual(elegir);
+    const cancelado = reducirCuentas(error, { tipo: 'cancelar' });
+    expect(cancelado).toEqual({ fase: 'no_vinculada' });
+    expect(reducirCuentas(cancelado, { tipo: 'boton_fallido' })).toBe(cancelado);
+  });
+});

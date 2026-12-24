@@ -1,0 +1,245 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { omitirGuiaEnFixture } from './_app';
+import { camaraSimulada, sacarFoto } from './_camara';
+import { configurarTicketSinQr } from './fixtures/ticket-sin-qr';
+
+// Sólo contra la fachada del servidor de desarrollo en modo mock.
+async function entrar(page: Page, en = false) {
+  await omitirGuiaEnFixture(page);
+  await camaraSimulada(page);
+  await page.goto('/');
+  await page.getByLabel('Email', { exact: true }).fill('luna@example.test');
+  await page.getByLabel('Contraseña', { exact: true }).fill('demo'.repeat(3));
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
+  if (en) {
+    await page.evaluate(() => localStorage.setItem('payme.app.idioma.v1', 'en'));
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Scan', exact: true })).toBeVisible();
+  }
+}
+
+// El mock exige una imagen que se pueda decodificar y supere el piso de tamaño.
+async function ticketSintetico(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 1200;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'black';
+    ctx.font = '32px monospace';
+    for (let i = 1; i <= 20; i++) ctx.fillText('Plato ' + i + '                 10.00', 40, 50 * i);
+    ctx.fillText('Total                   200.00', 40, 1120);
+    return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]!;
+  });
+  return { name: 'ticket.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') };
+}
+
+async function medir(page: Page, aviso: Locator, nombre: string) {
+  await expect(aviso).toBeVisible();
+  await aviso.scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  const dentro = await aviso.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.left >= -1 && r.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1
+      && document.documentElement.scrollWidth <= innerWidth + 1;
+  });
+  expect(dentro).toBe(true);
+  await page.screenshot({ path: test.info().outputPath(nombre + '.png'), animations: 'disabled' });
+}
+
+async function arrastrar(page: Page, zona: Locator) {
+  const caja = (await zona.boundingBox())!;
+  const x = caja.x + caja.width / 2;
+  const y = caja.y + 16;
+  const sesion = await page.context().newCDPSession(page);
+  try {
+    await sesion.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 10; i++) {
+      await sesion.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + i * 18 }] });
+    }
+    await sesion.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await sesion.detach();
+  }
+}
+
+for (const forzada of [false, true]) {
+  test('Ticket de 20 filas, total ' + (forzada ? 'distinto' : 'correcto'), async ({ page }) => {
+    await configurarTicketSinQr(page);
+    await entrar(page);
+    await page.evaluate(async distinta => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const scan = api.scanTicket.bind(api);
+      api.scanTicket = async (...args) => {
+        const r = await scan(...args);
+        return { ...r, total_cents: 20000, total_detected_cents: distinta ? 20500 : 20000,
+          items: Array.from({ length: 20 }, (_, i) => ({
+            ...r.items[0]!, name: 'Plato ' + (i + 1), quantity: 1, price_cents: 1000,
+          })) };
+      };
+    }, forzada);
+    await page.getByRole('button', { name: 'Escanear', exact: true }).click();
+    await sacarFoto(page, await ticketSintetico(page));
+    const abrir = page.getByRole('button', { name: 'Ver el ticket' });
+    if (!forzada) await abrir.click();
+    const hoja = page.getByRole('dialog', { name: /Ticket · 20 consumos/ });
+    const lista = hoja.locator('.ticket-sheet-scroll');
+    await expect(lista).toBeVisible();
+    await lista.evaluate(el => { el.scrollTop = 300; });
+    await arrastrar(page, lista);
+    await expect.poll(() => lista.evaluate(el => el.scrollTop)).toBeLessThan(300);
+    await hoja.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished)); });
+    await expect(hoja).toBeVisible();
+    await arrastrar(page, hoja.locator('.ticket-sheet-head'));
+    if (forzada) {
+      await expect(hoja.locator('.ticket-recovery')).toBeVisible();
+      await expect(hoja).toHaveCSS('transform', 'none');
+    } else {
+      await expect(hoja).toHaveCount(0);
+      await abrir.click();
+      await arrastrar(page, hoja.locator('.ticket-sheet-head'));
+      await expect(hoja).toHaveCount(0);
+    }
+  });
+}
+
+for (const width of [320, 390]) for (const en of [false, true]) {
+  test.describe((en ? 'EN ' : 'ES ') + width, () => {
+    test.use({ viewport: { width, height: width === 320 ? 568 : 844 } });
+    const red = en ? "We couldn't connect. Try again." : 'No pudimos conectar. Prueba de nuevo.';
+    const retry = en ? 'Retry' : 'Reintentar';
+    const google = en ? 'Continue with Google' : 'Continuar con Google';
+
+    for (const metodo of ['getRestaurant', 'resolveRestaurant'] as const) {
+      for (const estado of [404, 0]) {
+        test(metodo + (estado ? ' 404' : ' sin red'), async ({ page }) => {
+          if (metodo === 'resolveRestaurant') await configurarTicketSinQr(page);
+          await entrar(page, en);
+          await page.evaluate(async ({ metodo, estado }) => {
+            const ruta = '/src/api/index.ts', mock = '/src/api/mock/mockApi.ts';
+            const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+            const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+            api[metodo] = async () => {
+              if (estado) throw new MockApiError(estado, 'restaurant_not_found');
+              throw new TypeError('red');
+            };
+          }, { metodo, estado });
+          await page.getByRole('button', { name: en ? 'Scan' : 'Escanear', exact: true }).click();
+          if (metodo === 'resolveRestaurant') {
+            await sacarFoto(page, await ticketSintetico(page), { usar: false });
+            await page.getByRole('button', { name: en ? 'Use photo' : 'Usar foto', exact: true }).click();
+          }
+          const texto = en ? "We couldn't find that restaurant." : 'No encontramos ese restaurante.';
+          const aviso = page.getByText(estado ? texto : red, { exact: true });
+          await medir(page, aviso, metodo + '-' + estado);
+          await expect(page.getByText(estado ? red : texto, { exact: true })).toHaveCount(0);
+        });
+      }
+    }
+
+    for (const metodo of ['getPrivacyNotice', 'getLegalText']) {
+      test('Alta con un solo regreso de Google y error en ' + metodo, async ({ page }) => {
+        await page.addInitScript(en => {
+          localStorage.setItem('payme.app.idioma.v1', en ? 'en' : 'es');
+          for (const clave of ['public_signup', 'google_sin_cuenta', 'google_redirect', 'google_redirect_signup']) {
+            localStorage.setItem('payme.app.mock.' + clave + '.v1', 'true');
+          }
+          localStorage.setItem('payme.app.mock.legal_3_0_0.v1', 'on');
+          if (location.hash.startsWith('#google_signup=')) {
+            sessionStorage.removeItem('payme.app.google_alta_contexto.v1');
+            sessionStorage.setItem('regresos', String(Number(sessionStorage.getItem('regresos')) + 1));
+          }
+        }, en);
+        // En el documento de vuelta, sostener el corte hasta la acción de la persona.
+        await page.route('**/src/main.tsx*', async ruta => {
+          const respuesta = await ruta.fetch();
+          await ruta.fulfill({ response: respuesta, body: `
+            import { api as fachada } from '/src/api/index.ts';
+            if (sessionStorage.getItem('regresos')) {
+              const leer = fachada.${metodo}.bind(fachada);
+              fachada.${metodo} = async (...args) => {
+                if (!window.conRed) throw new TypeError('red');
+                return leer(...args);
+              };
+            }
+            ${await respuesta.text()}` });
+        });
+        await page.goto('/');
+        await page.getByRole('button', { name: en ? 'Create your account' : 'Crea tu cuenta', exact: true }).click();
+        const boton = page.getByRole('button', { name: google, exact: true });
+        await expect(boton).toHaveAttribute('data-state', /^crear:/);
+        const checks = page.locator('.casillas-legales input[type=checkbox]');
+        await checks.nth(0).check();
+        await checks.nth(1).check();
+        await boton.click();
+        const form = page.locator('.ingreso-alta-vuelta');
+        await medir(page, form.getByText(red, { exact: true }), metodo);
+        const crear = form.locator('button[type=submit]');
+        await expect(form.locator('.casillas-legales')).toHaveCount(0);
+        await expect(crear).toBeDisabled();
+        await page.evaluate(() => { Object.assign(window, { conRed: true }); });
+        await form.getByRole('button', { name: retry }).click();
+        await expect(form.getByRole('alert')).toHaveCount(0);
+        await expect(checks.nth(0)).toBeVisible();
+        await expect(checks.nth(0)).not.toBeChecked();
+        await expect(checks.nth(1)).not.toBeChecked();
+        await checks.nth(0).check();
+        await expect(crear).toBeDisabled();
+        await checks.nth(1).check();
+        await expect(crear).toBeEnabled();
+        await checks.nth(0).uncheck();
+        await expect(crear).toBeDisabled();
+        await checks.nth(0).check();
+        await expect(crear).toBeEnabled();
+        await crear.click();
+        await expect(page.getByRole('button', { name: en ? 'Scan' : 'Escanear', exact: true })).toBeVisible();
+        await expect(form).toHaveCount(0);
+        expect(await page.evaluate(() => Object.keys(JSON.parse(
+          localStorage.getItem('payme.app.mock.google_signup_pending.v1') ?? '{}',
+        )))).toHaveLength(0);
+        expect(await page.evaluate(() => sessionStorage.getItem('regresos'))).toBe('1');
+      });
+    }
+
+    test('Vincular tras un rechazo del botón de Google', async ({ page }) => {
+      const errores: Error[] = [];
+      page.on('pageerror', e => errores.push(e));
+      await page.addInitScript(() => {
+        localStorage.setItem('payme.app.mock.google_redirect.v1', 'true');
+        localStorage.setItem('payme.app.mock.google_redirect_link.v1', 'true');
+      });
+      // El botón local entrega el mismo rechazo de ready que un script que no cargó.
+      await page.route('**/src/api/googleIdentity.ts', async ruta => {
+        await ruta.fulfill({ contentType: 'text/javascript', body: `
+          export * from '/src/api/googleIdentity.ts?local';
+          import { renderGoogleIdentityButton as montar } from '/src/api/googleIdentity.ts?local';
+          let fallo = true;
+          export function renderGoogleIdentityButton(opciones) {
+            if (fallo && opciones.container.closest('.cuentas-conectadas')) {
+              fallo = false;
+              return { ready: Promise.reject(new Error('red')), dispose() {} };
+            }
+            return montar(opciones);
+          }` });
+      });
+      await entrar(page, en);
+      await page.goto('/#/mas');
+      const panel = page.locator('.cuentas-conectadas');
+      await panel.getByRole('button', { name: en ? 'Link Google' : 'Vincular Google', exact: true }).click();
+      await medir(page, panel.getByRole('alert'), 'vincular');
+      await expect(panel.getByRole('alert')).toContainText(red);
+      await panel.getByRole('button', { name: retry }).click();
+      const continuar = panel.getByRole('button', { name: google, exact: true });
+      await expect(continuar).toHaveAttribute('data-ux-mode', 'redirect');
+      await continuar.click();
+      await panel.locator('input[type=password]').fill('demo'.repeat(3));
+      await panel.getByRole('button', { name: en ? 'Link' : 'Vincular', exact: true }).click();
+      await expect(panel.getByText(en ? 'Linked' : 'Vinculada', { exact: true })).toBeVisible();
+      expect(errores).toEqual([]);
+    });
+  });
+}
