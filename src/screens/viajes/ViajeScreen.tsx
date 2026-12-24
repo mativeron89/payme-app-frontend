@@ -89,6 +89,7 @@ export type CargaDeViaje =
  */
 export function useDetalleViaje(viajeId: string): {
   readonly carga: CargaDeViaje;
+  readonly vivo: { readonly current: boolean };
   readonly mostrar: (v: DetalleViaje) => void;
   readonly cargar: () => void;
   readonly refrescar: () => Promise<void>;
@@ -144,7 +145,7 @@ export function useDetalleViaje(viajeId: string): {
     cargar();
   }, [cargar]);
 
-  return { carga, mostrar, cargar, refrescar, noDisponible };
+  return { carga, mostrar, cargar, refrescar, noDisponible, vivo };
 }
 
 /**
@@ -199,7 +200,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
   const { t } = useIdioma();
   const { session } = useAuth();
   const toast = useToast();
-  const { carga, mostrar, cargar, refrescar, noDisponible } = useDetalleViaje(viajeId);
+  const { carga, mostrar, cargar, refrescar, noDisponible, vivo } = useDetalleViaje(viajeId);
   const [hoja, setHoja] = useState<Hoja | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [marcando, setMarcando] = useState<string | null>(null);
@@ -235,6 +236,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
   }, [hoja]);
   /** D255-8 · Configuración, una vista dentro del viaje (no una ruta). */
   const [configuracion, setConfiguracion] = useState(false);
+  const cerrarConfiguracion = useCallback(() => setConfiguracion(false), []);
   const inicial = useRef<HTMLButtonElement | null>(null);
 
   const viaje = carga.tipo === 'listo' ? carga.viaje : null;
@@ -328,6 +330,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
       await api.salirDeViaje(viajeId);
       // D265 · su burbuja de Inicio se va.
       olvidarLoDeViajes();
+      if (!vivo.current) return;
       setHoja(null);
       toast(t('Saliste de {0}.', nombre), { sobreLaBarra: true });
       // H02 · a Inicio › Viajes: el viaje ya no está.
@@ -360,6 +363,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
     };
     try {
       const r = await api.marcarTransferenciaDeViaje(viajeId, transferenciaId, accion);
+      if (!vivo.current) return;
       alConfirmar?.();
       if (r.viaje_estado === 'cerrado') {
         toast(t('{0} quedó cerrado. Todos pagaron y ya está en Cerrados.', nombre), { sobreLaBarra: true });
@@ -536,7 +540,7 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
     </>
   );
 
-  const [leyendoPlan, verPlan] = useState(false);
+  const [leyendoPlan, verPlan] = useState<boolean | 'agregar'>(false);
   const [visita, setVisita] = useState<{ fecha: string | null } | null>(null);
   const cerrarVisita = useCallback(() => setVisita(null), []);
   const cerrarPlan = useCallback(() => verPlan(false), []);
@@ -545,7 +549,9 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
   if (visita && viaje && viaje.estado !== 'cerrado') return <QueVisitar viaje={viaje} fecha={visita.fecha}
     volver={cerrarVisita} alGuardar={refrescar} verPlan={() => { verPlan(true); cerrarVisita(); }} />;
   if (leyendoPlan && viaje) return <div className="screen has-appbar">
-    <Itinerario key={JSON.stringify([viajeId, session?.principal_id, session?.family_id])} id={viajeId} volver={cerrarPlan} abierto={viaje.estado === 'abierto'} alCambiar={refrescar} visitar={viaje.estado === 'cerrado' ? undefined : fecha => setVisita({ fecha })} />
+    <Itinerario key={JSON.stringify([viajeId, session?.principal_id, session?.family_id])} id={viajeId}
+      agregar={leyendoPlan === 'agregar'} desde={viaje.fecha_desde} hasta={viaje.fecha_hasta}
+      volver={cerrarPlan} abierto={viaje.estado === 'abierto'} alCambiar={refrescar} visitar={viaje.estado === 'cerrado' ? undefined : fecha => setVisita({ fecha })} />
     <AppBottomBar active={null} center={circuloDelViaje(viaje, t)} />
   </div>;
   if (configuracion && viaje?.estado === 'abierto') {
@@ -554,13 +560,13 @@ export function ViajeScreen({ viajeId }: { viajeId: string }) {
         <ConfiguracionDelViaje
           plan={<>{plan.entrada}
             {viaje.itinerario?.total === 0 && <button type="button" className="btn btn-ghost iti-vacio"
-              onClick={() => verPlan(true)}>{t('Agregar actividad')}</button>}
+              onClick={() => verPlan('agregar')}>{t('Agregar actividad')}</button>}
           </>}
           viaje={viaje}
           nombreDePila={primerNombre(session) ?? undefined}
           foto={viaje.has_photo ? fotoDelViaje.fotoDe(viaje.id) : null}
           onFotoCambiada={() => fotoDelViaje.recargar(viaje.id)}
-          onVolver={() => setConfiguracion(false)}
+          onVolver={cerrarConfiguracion}
           onActualizado={mostrar}
           onYaSeCerro={() => {
             setConfiguracion(false);

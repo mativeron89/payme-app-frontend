@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { traducir } from '../../i18n/idioma';
 import { EN_ITINERARIO } from '../../i18n/viajes/itinerario';
-import { FilaItinerario, resumenProximo, Dias } from './Itinerario';
+import { fechaPropuesta } from './EditarActividad';
+import { altaConfirmada, FilaItinerario, resumenProximo, Dias } from './Itinerario';
 import { corregir, opcionesDeDuda } from './dudasPlan';
 import type { Actividad, Duda } from '../../api/viajesItinerario';
 
@@ -171,4 +172,43 @@ it('reemplazo sólo por el creador con el viaje abierto', async () => {
     expect(puedeReemplazar({ estado: 'abierto', puedo_cerrar })).toBe(permiso === true);
     expect(puedeReemplazar({ estado: 'cerrado', puedo_cerrar })).toBe(false);
   }
+});
+
+describe('C413 · actividad siguiente y alta manual', () => {
+  const ahora = new Date(2027, 0, 3, 10, 15);
+  const desayuno = { ...vuelo, titulo: 'Desayuno', realizado: true };
+  const museo = { ...vuelo, titulo: 'Museo', hora: '09:45', realizado: false };
+  const tren = { ...vuelo, titulo: 'Tren', fecha: '2027-01-04' };
+
+  it('omite lo realizado y muestra la misma demora que Inicio, sin mover el plan', () => {
+    expect(resumenProximo([desayuno, museo, tren], ahora, 'es', t)).toBe('Hoy 10:15 · Museo');
+    expect(museo.hora).toBe('09:45');
+    expect(resumenProximo([desayuno, { ...museo, hora: '06:00' }], ahora, 'es', t)).toBe('Hoy 06:00 · Museo');
+    expect(resumenProximo([desayuno, { ...museo, hora: null }], ahora, 'es', t)).toBe('Hoy · Museo');
+    expect(resumenProximo([desayuno, tren], ahora, 'es', t)).toBe('Mañana 08:40 · Tren');
+    expect(resumenProximo([desayuno], ahora, 'es', t)).toBe('1 actividad');
+  });
+
+  it('propone hoy dentro del rango inclusivo o sin fechas, y el inicio fuera del rango', () => {
+    const inicio = '2027-01-03', fin = '2027-01-05';
+    for (const hoy of [inicio, '2027-01-04', fin]) expect(fechaPropuesta(hoy, inicio, fin)).toBe(hoy);
+    for (const hoy of ['2027-01-02', '2027-01-06']) expect(fechaPropuesta(hoy, inicio, fin)).toBe(inicio);
+    expect(fechaPropuesta(fin, null, null)).toBe(fin);
+    expect(fechaPropuesta(fin, null, inicio)).toBe(fin);
+    expect(fechaPropuesta(fin, undefined, inicio)).toBe(fin);
+    expect(fechaPropuesta(inicio, fin, null)).toBe(fin);
+  });
+
+  it('exige un id nuevo, alta manual y coincidencia de cada campo enviado', () => {
+    const campos = { fecha: vuelo.fecha, hora: null, titulo: 'Museo', lugar: 'Centro', notas: null };
+    const previo = { ...vuelo, ...campos, id: 'a', realizado: false, puedo_editar: true,
+      origen: 'manual' as const, tipo: 'actividad' as const, link: null, fila_origen: null, monto_cents: null, moneda: null };
+    const nuevo = { ...previo, id: 'b' };
+    expect(altaConfirmada([previo], [previo], campos)).toBe(false);
+    expect(altaConfirmada([previo], [previo, nuevo], campos)).toBe(true);
+    for (const cambio of [{ fecha: tren.fecha }, { hora: '12:00' }, { titulo: 'Jardín' }, { lugar: null },
+      { notas: 'Otra' }, { origen: 'excel' as const }, { tipo: 'otro' as const }]) {
+      expect(altaConfirmada([previo], [previo, { ...nuevo, ...cambio }], campos)).toBe(false);
+    }
+  });
 });

@@ -157,9 +157,14 @@ describe('D255-8 · el cableado', () => {
   const config = readFileSync(new URL('./ConfiguracionDelViaje.tsx', import.meta.url), 'utf8');
   const viaje = readFileSync(new URL('./ViajeScreen.tsx', import.meta.url), 'utf8');
 
+  it('una relectura fallida no publica datos ni se confunde con un rechazo del guardado', () => {
+    expect(config).toContain('const actual = await api.getViaje(viaje.id).catch(() => null);');
+    expect(config).toContain('if (actual) onActualizado(actual);');
+  });
+
   it('cada «Agregar» manda UNA persona a la ruta existente, y con la respuesta se actualiza el viaje y se avisa', () => {
     expect(config).toMatch(/await api\.invitarAlViaje\(viaje\.id, miembrosDelPedido\(\[c\]\)\);/);
-    expect(config).toMatch(/onActualizado\(await api\.getViaje\(viaje\.id\)\);\s*toast\(t\('Le mandamos la invitación a \{0\}\.', /);
+    expect(config).toMatch(/await releer\(\);\s*toast\(t\('Le mandamos la invitación a \{0\}\.', /);
     expect(config).toMatch(/const buscador = useBuscadorDeMiembros\(invitadosAhora, enElViaje\);/);
   });
 
@@ -170,7 +175,9 @@ describe('D255-8 · el cableado', () => {
   it('Configuración es una vista dentro del viaje abierto (plan OK, respuesta A): sin ruta nueva', () => {
     expect(viaje).toMatch(/if \(configuracion && viaje\?\.estado === 'abierto'\) \{/);
     expect(viaje).toMatch(/onConfiguracion=\{\(\) => setConfiguracion\(true\)\}/);
-    expect(viaje).toMatch(/onVolver=\{\(\) => setConfiguracion\(false\)\}/);
+    expect(viaje).toContain('onVolver={cerrarConfiguracion}');
+    expect(viaje).toContain('useCallback(() => setConfiguracion(false), [])');
+    expect(config).toContain('apilarCentinela(onVolver)');
   });
 });
 
@@ -217,12 +224,12 @@ describe('D255 · el cableado de nombre y fechas, color y foto', () => {
   });
 
   it('editar va por `PATCH` y actualiza el viaje; el color, apenas se elige', () => {
-    expect(config).toMatch(/await api\.editarViaje\(viaje\.id, cambios\);\s*onActualizado\(await api\.getViaje\(viaje\.id\)\);/);
+    expect(config).toMatch(/await api\.editarViaje\(viaje\.id, cambios\);\s*await releer\(\);/);
     expect(config).toMatch(/onColor=\{\(color\) => void editar\(\{ color \}\)\}/);
   });
 
   it('subir o quitar la foto: después se vuelve a pedir la foto y el viaje (`has_photo`)', () => {
-    expect(config).toMatch(/if \(archivo\) await api\.subirFotoDeViaje\(viaje\.id, archivo\);\s*else await api\.quitarFotoDeViaje\(viaje\.id, session\);\s*onFotoCambiada\(\);\s*onActualizado\(await api\.getViaje\(viaje\.id\)\);/);
+    expect(config).toMatch(/if \(archivo\) await api\.subirFotoDeViaje\(viaje\.id, archivo\);\s*else await api\.quitarFotoDeViaje\(viaje\.id, session\);\s*onFotoCambiada\(\);\s*await releer\(\);/);
   });
 });
 

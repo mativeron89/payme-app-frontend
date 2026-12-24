@@ -1,3 +1,13 @@
+## 0.319.1 · 2026-12-24
+
+En el viaje, «Itinerario» muestra la próxima actividad pendiente. Desde «Configuración», «Agregar actividad» abre el formulario y al volver regresas al viaje. Si el itinerario no carga, puedes volver a intentarlo.
+
+Si se corta la conexión al agregar una actividad, la app revisa el plan antes de que vuelvas a guardarla. Si alguien ya eliminó una actividad que estabas editando, se actualiza la lista.
+
+Al invitar, editar el viaje o cambiar la foto, la confirmación se conserva aunque falle la actualización de la pantalla. Las respuestas tardías respetan la nota que tienes abierta y la pantalla en la que estás.
+
+Si otra persona elige parte de un plato y tu cambio ya no cabe, conservas la porción que habías guardado. Un ticket que terminó de guardarse después de salir de la pantalla no vuelve a aparecer para que lo cargues otra vez.
+
 ## 0.319.0 · 2026-12-24
 
 En «Qué visitar», si eres mayor de edad, puedes elegir entre «Mi ubicación actual» y «Otra ciudad o zona» incluso mientras se busca tu ubicación. Si cambias de opción, se conserva la ciudad que escribiste. Si falla la ubicación, puedes escribir una ciudad o volver a elegir tu ubicación para intentarlo de nuevo.

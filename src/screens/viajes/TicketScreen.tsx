@@ -74,12 +74,22 @@ type Estado =
   | { readonly fase: 'no_disponible' }
   | { readonly fase: 'listo'; readonly ticket: TicketDelViaje; readonly viaje: DetalleViaje };
 
+// Un cambio de 0 es una renuncia expresa. Sin cambio local manda la última lectura.
+export function seleccionDelBorrador(items: readonly ItemDelTicket[], cambios: ReadonlyMap<string, number>) {
+  const seleccion = seleccionGuardada(items);
+  for (const [id, bps] of cambios) {
+    if (bps > 0) seleccion.set(id, bps);
+    else seleccion.delete(id);
+  }
+  return seleccion;
+}
+
 export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId: string }) {
   const { t } = useIdioma();
   const toast = useToast();
   const { session } = useAuth();
   const [estado, setEstado] = useState<Estado>({ fase: 'cargando' });
-  const [seleccion, setSeleccion] = useState<Map<string, number>>(() => new Map());
+  const [cambios, setCambios] = useState<Map<string, number>>(() => new Map());
   const [abierto, setAbierto] = useState<string | null>(null);
   const [ausentes, setAusentes] = useState<Set<string>>(() => new Set());
   const [guardando, setGuardando] = useState(false);
@@ -88,6 +98,7 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
   const corrigiendoEnCurso = useRef(false);
   const vivo = useRef(true);
   const lectura = useRef(0);
+  const [releyendoChoque, setReleyendoChoque] = useState(false);
   const [choque, setChoque] = useState(false);
 
   useEffect(() => {
@@ -97,9 +108,10 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
 
   const mostrar = useCallback((ticket: TicketDelViaje, viaje: DetalleViaje) => {
     lectura.current++;
+    setReleyendoChoque(false);
     setChoque(false);
     setEstado({ fase: 'listo', ticket, viaje });
-    setSeleccion(seleccionGuardada(ticket.items));
+    setCambios(new Map());
     setAusentes(ausentesDelTicket(ticket.personas));
     setAbierto(null);
   }, []);
@@ -111,10 +123,13 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
       if (!vivo.current || turno !== lectura.current) return;
       // Una foto tardía o un choque refrescan los datos del dueño. La edición
       // en curso (incluso cambios durante la lectura) sigue siendo local.
-      if (conservarEdicion) setEstado({ fase: 'listo', ticket, viaje });
-      else mostrar(ticket, viaje);
+      if (conservarEdicion) {
+        setReleyendoChoque(false);
+        setEstado({ fase: 'listo', ticket, viaje });
+      } else mostrar(ticket, viaje);
     }, (err: unknown) => {
       if (!vivo.current || turno !== lectura.current) return;
+      setReleyendoChoque(false);
       const e = errorDeViaje(err);
       if (e.tipo === 'no_abierto') replaceRoute('viaje-cerrado', viajeId);
       else if (e.tipo === 'no_disponible') setEstado({ fase: 'no_disponible' });
@@ -141,28 +156,27 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
     [ticket, viaje, t],
   );
 
+  const seleccion = useMemo(() => seleccionDelBorrador(ticket?.items ?? [], cambios), [ticket, cambios]);
   const personas = ticket?.personas.length ?? 0;
   const tomar = (item: ItemDelTicket) => {
     const bps = porcionInicial(item, personas);
     if (bps === null) return;
     setChoque(false);
-    setSeleccion((s) => new Map(s).set(item.id, bps));
+    setCambios((s) => new Map(s).set(item.id, bps));
     setAbierto(porcionesDelPlato(item, personas).length > 1 ? item.id : null);
   };
   const elegirPorcion = (id: string, d: number) => {
-    setSeleccion((s) => new Map(s).set(id, denominatorBps(d)));
+    setCambios((s) => new Map(s).set(id, denominatorBps(d)));
     setAbierto(null);
   };
   const soltar = (id: string) => {
-    setSeleccion((s) => {
-      const n = new Map(s);
-      n.delete(id);
-      return n;
-    });
+    setChoque(false);
+    setCambios((s) => new Map(s).set(id, 0));
     setAbierto(null);
   };
 
-  const sinEleccionTrasChoque = choque && ticket !== null && pedidoDeSeleccion(ticket.items, seleccion).length === 0;
+  const sinEleccionTrasChoque = releyendoChoque
+    || (choque && ticket !== null && pedidoDeSeleccion(ticket.items, seleccion).length === 0);
   async function listo() {
     if (!ticket || guardando || sinEleccionTrasChoque) return;
     setGuardando(true);
@@ -176,7 +190,17 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
       const e = errorDeViaje(err);
       if (e.tipo === 'fraccion_excede') {
         toast(t('Alguien ya eligió parte de ese plato. Revisa lo que queda.'), { sobreLaBarra: true });
-        if (e.itemId !== null) soltar(e.itemId);
+        // El pedido reemplaza toda la selección. Sólo se descarta la edición rechazada.
+        const id = e.itemId;
+        if (id !== null) {
+          setCambios((actual) => {
+            const siguientes = new Map(actual);
+            siguientes.delete(id);
+            return siguientes;
+          });
+          setAbierto(null);
+        }
+        setReleyendoChoque(true);
         setChoque(true);
         cargar(true, true);
       } else if (e.tipo === 'no_presente') {

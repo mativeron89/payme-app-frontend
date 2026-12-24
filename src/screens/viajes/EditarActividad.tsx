@@ -3,12 +3,17 @@ import type { Edicion, Renglon } from '../../api/viajesItinerario';
 import { useIdioma } from '../../i18n/idioma';
 import { relojLocal } from './planHoy';
 
-export function EditarActividad({ item, ocupado, guardar, cancelar }: {
+export function fechaPropuesta(hoy: string, desde?: string | null, hasta?: string | null) {
+  return desde && (hoy < desde || (hasta && hoy > hasta)) ? desde : hoy;
+}
+
+export function EditarActividad({ item, ocupado, guardar, cancelar, desde, hasta }: {
+  desde?: string | null; hasta?: string | null;
   item: Renglon | null; ocupado: boolean; guardar: (campos: Edicion) => void; cancelar: () => void;
 }) {
   const { t } = useIdioma();
   const [titulo, titular] = useState(item?.titulo ?? '');
-  const [fecha, fechar] = useState(item?.fecha ?? relojLocal(new Date()).fecha_local);
+  const [fecha, fechar] = useState(() => item?.fecha ?? fechaPropuesta(relojLocal(new Date()).fecha_local, desde, hasta));
   const [hora, horario] = useState(item?.hora ?? '');
   const [lugar, situar] = useState(item?.lugar ?? '');
   const [notas, anotar] = useState(item?.notas ?? '');
