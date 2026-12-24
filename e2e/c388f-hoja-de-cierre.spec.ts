@@ -29,6 +29,11 @@ async function iniciar(page: Page, idioma: string, monedas: string[], modo: stri
 
 async function medir(page: Page, info: TestInfo, escena: string) {
   await page.evaluate(() => document.fonts.ready.then(() => true));
+  // Mientras la hoja se desplaza, el alto transformado puede medir 43,99997 px en lugar de 44.
+  await page.evaluate(async () => {
+    const hoja = document.querySelector('.sheet.vjv-sheet');
+    if (hoja) await Promise.all(hoja.getAnimations().map(animacion => animacion.finished));
+  });
   const filas = page.locator('.vj-cambio, .vjv-hoja-botones button');
   const errores = await filas.evaluateAll(nodos => {
     const rects = nodos.map(el => el.getBoundingClientRect());
