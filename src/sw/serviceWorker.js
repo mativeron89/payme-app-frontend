@@ -80,13 +80,29 @@ function esGuardable(response) {
   return !tipo.includes('text/html');
 }
 
+async function guardarSiSePuede(cache, request, respuesta) {
+  try {
+    await cache.put(request, respuesta.clone());
+  } catch {
+    // El próximo pedido volverá a la red.
+  }
+}
+
 async function desdeCacheOLaRed(evento) {
   const request = evento.request;
-  const cache = await caches.open(CACHE);
-  const guardada = await cache.match(request);
-  if (guardada) return guardada;
+  let cache;
+  try {
+    cache = await caches.open(CACHE);
+    const guardada = await cache.match(request);
+    if (guardada) return guardada;
+  } catch {
+    return fetch(request);
+  }
   const respuesta = await fetch(request);
-  if (esGuardable(respuesta)) evento.waitUntil(cache.put(request, respuesta.clone()));
+  if (esGuardable(respuesta)) {
+    // Si no queda espacio, la respuesta de red sigue siendo válida.
+    evento.waitUntil(guardarSiSePuede(cache, request, respuesta));
+  }
   return respuesta;
 }
 

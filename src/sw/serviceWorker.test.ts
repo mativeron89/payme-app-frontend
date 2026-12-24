@@ -149,7 +149,7 @@ function montar(fuente: string, cachesPrevias: string[] = []) {
     await Promise.all(esperas);
   }
 
-  return { oyentes, almacen, fetchFalso, self, buscar, activar };
+  return { oyentes, almacen, cacheStorage, fetchFalso, self, buscar, activar };
 }
 
 const SW = construirServiceWorker(PLANTILLA, VERSION);
@@ -356,5 +356,28 @@ describe('registrar · sólo en el build real de producción', () => {
     // Se deja correr el rechazo: si no estuviera atrapado, vitest lo reporta.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(register).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Un fallo del almacenamiento no invalida el archivo de la red', () => {
+  const archivo = pedido(ORIGEN + '/assets/index-B4mqsBxp.js');
+  it.each(['open', 'match', 'put'] as const)('rechazo en %s', async metodo => {
+    const { cacheStorage, buscar, fetchFalso } = montar(SW);
+    const cache = await cacheStorage.open(CACHE_ACTUAL);
+    const fallo = metodo === 'open' ? vi.spyOn(cacheStorage, metodo) : vi.spyOn(cache, metodo);
+    fallo.mockRejectedValueOnce(new Error('almacenamiento'));
+    const recibida = await buscar(archivo).respuesta();
+    expect(fallo).toHaveBeenCalledOnce();
+    expect(fetchFalso).toHaveBeenCalledExactlyOnceWith(archivo);
+    expect(recibida.cuerpo).toBe('// del servidor');
+  });
+
+  it('sin almacenamiento ni red propaga el error de red una sola vez', async () => {
+    const { cacheStorage, buscar, fetchFalso } = montar(SW);
+    vi.spyOn(cacheStorage, 'open').mockRejectedValueOnce(new Error('almacenamiento'));
+    const corte = new TypeError('red');
+    fetchFalso.mockRejectedValueOnce(corte);
+    await expect(buscar(archivo).respuesta()).rejects.toBe(corte);
+    expect(fetchFalso).toHaveBeenCalledOnce();
   });
 });
