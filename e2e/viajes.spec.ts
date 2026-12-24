@@ -701,8 +701,8 @@ for (const inicial of [2500, 0] as const) {
 
 test('C413B · soltar el cuarto después del choque libera la porción', async ({ page }) => {
   await conViajes(page);
-  // El dueño simulado conserva la selección. Sólo cambia la elección de otra
-  // persona entre la primera lectura y el pedido de media porción.
+  await expect(page.getByRole('tab', { name: 'Viajes', exact: true })).toBeVisible();
+  // Otra persona elige entre la primera lectura y el pedido de media porción.
   const item = await page.evaluate(async ([viaje, ticket]) => {
     const ruta = '/src/api/index.ts';
     const datos = '/src/api/mock/viajes.ts';
