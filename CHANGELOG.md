@@ -1,3 +1,9 @@
+## 0.320.0 · 2026-12-24
+
+En «Qué visitar», al ir a pie o en auto puedes ver cuánto tardas entre paradas. Si tenemos todos los tiempos, el total incluye las visitas y los traslados. Al quitar una parada se actualizan los tiempos.
+
+Google Maps se abre con el medio que elegiste. Si vas en transporte público y tienes más de dos paradas, usa «Cómo llegar» para ver cada tramo.
+
 ## 0.319.1 · 2026-12-24
 
 En el viaje, «Itinerario» muestra la próxima actividad pendiente. Desde «Configuración», «Agregar actividad» abre el formulario y al volver regresas al viaje. Si el itinerario no carga, puedes volver a intentarlo.

@@ -33,6 +33,12 @@ export const EN_VISITA: Record<string, string> = {
   'Armando tu recorrido…': 'Building your route…',
   'Esto puede tardar un momento.': 'This can take a moment.',
   'Cerca de ti': 'Near you',
+  '{0} min en total': '{0} min in total',
+  'unas {0} h en total': 'about {0} h in total',
+  '{0} a pie': '{0} on foot',
+  '{0} en auto': '{0} by car',
+  '{0} de visita y {1} de traslados. Google Maps muestra sólo los traslados y puede variar.':
+    '{0} visiting and {1} traveling. Google Maps shows only travel time, which may vary.',
   'No incluye los traslados.': 'Travel time is not included.',
   'Cómo llegar': 'Get directions',
   'Cómo llegar de {0} a {1} en transporte público': 'Get directions from {0} to {1} by public transit',

@@ -1,3 +1,4 @@
+import { lugarParada } from './planVisita';
 import type { Actividad } from '../../api/viajesItinerario';
 import type { Busqueda, Parada } from '../../api/viajesQueVisitar';
 
@@ -29,7 +30,7 @@ export function recorridosDelDia(actividades: readonly Pick<Actividad, 'lugar'>[
 
 export function mapaVisita(paradas: Parada[], ciudad: string, como: Busqueda['como']) {
   const modo = ({ a_pie: 'walking', auto: 'driving', transporte: 'transit' } as const)[como];
-  const lugares = paradas.map(p => codificar(p.nombre + ', ' + ciudad));
+  const lugares = paradas.map(p => codificar(lugarParada(p, ciudad)));
   const rutas = dividir(lugares, modo, paradas);
   return como === 'transporte' && paradas.length > 2 ? { pie: [], tramos: rutas } : { pie: rutas, tramos: [] };
 }

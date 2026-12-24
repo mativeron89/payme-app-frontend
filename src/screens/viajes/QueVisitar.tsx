@@ -12,7 +12,7 @@ import { apilarCentinela } from '../../utils/centinelaDeAtras';
 import type { Destino } from './AgregarVisita';
 import { etiquetasVisita, FormularioVisita, usaUbicacion, type EstadoPosicion } from './FormularioVisita';
 import { fechaLocal, TituloPlan } from './Itinerario';
-import { ciudadInicial, nombrePais } from './planVisita';
+import { ciudadInicial, nombrePais, planVisible } from './planVisita';
 import { ErrorVisita, PieMapa, ResultadoVisita } from './ResultadoVisita';
 import { mapaVisita } from './recorrido';
 import './queVisitar.css';
@@ -52,6 +52,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
   const [vista, mostrar] = useState<Vista>('formulario');
   const [numero, siguiente] = useState(0);
   const [resultado, guardar] = useState<Recorrido | null>(null);
+  const [quitadas, quitar] = useState<number[]>([]);
   const [fallo, informar] = useState<Fallo | null>(null);
   const [conPunto, indicar] = useState(false);
   const [ocupado, bloquear] = useState(false);
@@ -170,6 +171,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
       const r = await api.queVisitar(viaje.id, pedido, c.signal, adulto.current);
       if (c.signal.aborted) return;
       siguiente(n => n + 1);
+      quitar([]);
       guardar(r);
       mostrar('resultado');
     } catch (e) {
@@ -194,7 +196,8 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
 
   const porUbicacion = usaUbicacion(estado);
   const ciudad = resultado?.ciudad ?? (conPunto && vista === 'error' ? '' : datos.ciudad.trim());
-  const mapa = resultado && mapaVisita(resultado.paradas, ciudad, datos.como);
+  const plan = resultado && planVisible(resultado, quitadas);
+  const mapa = plan && mapaVisita(plan.paradas, ciudad, datos.como);
   const etiquetas = etiquetasVisita(t);
   const contexto = [conPunto && t('Cerca de ti'), etiquetas[datos.momento], etiquetas[datos.como],
     datos.intereses.map(x => etiquetas[x]).join(', ')].filter(Boolean).join(' · ');
@@ -212,9 +215,10 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
         {fallo?.tipo !== 'sinLugares' && <button className="btn btn-ghost btn-sm" disabled={ocupado} onClick={cambiar}>{t('Cambiar')}</button>}
       </div>}
       {vista === 'error' && fallo && <ErrorVisita fallo={fallo} ciudad={ciudad} cambiar={cambiar} volver={volver} repetir={() => pedir(true)} />}
-      {resultado && mapa && <div hidden={vista !== 'resultado'} className="visita-resultado">
-        <ResultadoVisita key={numero} tramos={mapa.tramos} conPunto={conPunto} recorrido={resultado} ciudad={ciudad}
-        quitar={i => guardar({ ...resultado, paradas: resultado.paradas.filter((_, j) => j !== i) })}
+      {resultado && plan && mapa && <div hidden={vista !== 'resultado'} className="visita-resultado">
+        <ResultadoVisita key={numero} tramos={mapa.tramos} conPunto={conPunto} ciudad={ciudad}
+        recorrido={resultado} paradas={plan.paradas} tiempos={plan.tramos} como={datos.como}
+        quitar={i => quitar(prev => [...prev, plan.indices[i]!])}
         otra={() => pedir(true)} destino={{ viaje, fecha, items, alGuardar, verPlan }} agotado={fallo?.tipo === 'cupo'} bloquear={bloquear} />
       </div>}
     </div>

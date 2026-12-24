@@ -41,7 +41,7 @@ it('dos entradas, incluso sin lugar, y ninguna en el viaje cerrado', () => {
 });
 
 it('permite quitar con dos paradas, nunca con una, y enlaza cada nombre con su ciudad', () => {
-  const html = (n: number) => renderToStaticMarkup(<Paradas tramos={[]} paradas={paradas.slice(0, n)} ciudad="Mérida" quitar={vi.fn()} />);
+  const html = (n: number) => renderToStaticMarkup(<Paradas como="a_pie" tiempos={[]} tramos={[]} paradas={paradas.slice(0, n)} ciudad="Mérida" quitar={vi.fn()} />);
   expect(html(1)).not.toContain('Quitar');
   expect(html(2)).toContain('Quitar Museo');
   expect(html(2)).toContain('Jardín, ver en Google Maps');
@@ -120,7 +120,7 @@ it('el transporte enlaza dentro de la lista sin contar viajes como paradas y pas
   for (const visibles of [todas, [todas[0]!, todas[2]!], [todas[2]!]]) {
     const { pie, tramos } = mapaVisita(visibles, 'Mérida', 'transporte');
     const html = renderToStaticMarkup(<>
-      <Paradas paradas={visibles} tramos={tramos} ciudad="Mérida" quitar={vi.fn()} />
+      <Paradas como="transporte" tiempos={[]} paradas={visibles} tramos={tramos} ciudad="Mérida" quitar={vi.fn()} />
       <PieMapa tramos={pie} />
     </>);
     expect(html.match(/<li>/g)).toHaveLength(visibles.length);
@@ -138,4 +138,38 @@ it('el transporte enlaza dentro de la lista sin contar viajes como paradas y pas
       expect(html).not.toContain('Museo');
     }
   }
+});
+
+it('las búsquedas, rutas y altas usan la ciudad de cada parada o la del recorrido', async () => {
+  const visibles = [{ ...paradas[0]!, ciudad: 'Norte' }, { ...paradas[1]!, ciudad: null }];
+  const ruta = new URL(mapaVisita(visibles, 'Centro', 'auto').pie[0]!).searchParams;
+  expect(ruta.get('origin')).toBe('Jardín, Norte');
+  expect(ruta.get('destination')).toBe('Museo, Centro');
+  const html = renderToStaticMarkup(<Paradas como="auto" tiempos={[12]} tramos={[]} paradas={visibles} ciudad="Centro" quitar={vi.fn()} />);
+  expect(html).toContain(encodeURIComponent('Jardín, Norte'));
+  expect(html).toContain(encodeURIComponent('Museo, Centro'));
+  expect(html).toContain('42 min en total');
+  expect(html).toContain('12 min en auto');
+  const alta = vi.spyOn(api, 'agregarActividad').mockResolvedValue(item);
+  try {
+    await sumarEnOrden('viaje', fecha, visibles, 'Centro', false, new AbortController().signal, vi.fn());
+    expect(alta.mock.calls.map(([, a]) => a.lugar)).toEqual(['Jardín, Norte', 'Museo, Centro']);
+  } finally { alta.mockRestore(); }
+});
+
+it('distingue tiempo de visita, tramos y total sin contar los traslados como paradas', () => {
+  const visibles = [30, 30, 30, 40].map((minutos, i) => ({ ...parada, minutos, nombre: 'Plaza ' + i }));
+  const ver = (tiempos: (number | null)[]) => renderToStaticMarkup(
+    <Paradas como="a_pie" tiempos={tiempos} tramos={[]} paradas={visibles} ciudad="Centro" quitar={vi.fn()} />);
+  const html = ver([12, 20, 13]);
+  expect(html).toContain('4 paradas · unas 3 h en total');
+  expect(html).toContain('2 h 10 min de visita y 45 min de traslados. Google Maps muestra sólo los traslados y puede variar.');
+  expect(html.match(/<li>/g)).toHaveLength(4);
+  expect(html.match(/class="visita-traslado"/g)).toHaveLength(3);
+  const parcial = ver([12, null, 90]);
+  expect(parcial).toContain('4 paradas · unas 2 h de visita');
+  expect(parcial).toContain('No incluye los traslados.');
+  expect(parcial).not.toContain('en total');
+  expect(parcial).toContain('12 min a pie');
+  expect(parcial).toContain('1 h 30 min a pie');
 });

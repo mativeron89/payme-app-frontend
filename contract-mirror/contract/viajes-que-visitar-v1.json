@@ -5,7 +5,8 @@
   "acceso": "Sesión y miembro activo, incluso si el viaje está cerrado. No modifica el itinerario. 404 si no existe, o no sos miembro activo (invitado, rechazaste, saliste o ajeno): byte por byte igual (n325).",
   "pedido": {
     "requeridos": ["momento", "como", "idioma"],
-    "opcionales": ["ciudad", "intereses", "ubicacion"],
+    "opcionales": ["ciudad", "intereses", "ubicacion", "traslados"],
+    "traslados": "Desde 2.237.0 sólo admite el booleano true. Si se omite, no se incluyen traslados ni paradas[].ciudad.",
     "campos_adicionales": false,
     "ciudad": "Requerida salvo con ubicación válida y mayoría de edad acreditada. Texto bien formado de 1 a 80 puntos de código después de recortar espacios.",
     "momento": ["manana", "tarde", "todo_el_dia"],
@@ -23,7 +24,10 @@
   "renueva_en": "Próxima medianoche del día de reserva en Ciudad de México, ISO 8601 UTC",
   "200": {
     "ciudad": "Opcional, sólo si el pedido no trae ciudad. Localidad más cercana o zona administrativa de la lista de 1 a 80 puntos de código, sin repetir coordenadas. Si falta o es inválido, 503 sin consultar a Haiku.",
-    "paradas": "Lista de 1 a 5 objetos con sólo nombre (texto de 1 a 80), porque (texto de 1 a 90) y minutos (entero de 5 a 240)",
+    "paradas": "Lista de 1 a 5 objetos con nombre (texto de 1 a 80), porque (texto de 1 a 90) y minutos (entero de 5 a 240)",
+    "paradas[].ciudad": "Sólo con traslados solicitado. Localidad del lugar de 1 a 80 puntos de código o null sin ubicación, sin localidad válida o si repite una coordenada.",
+    "traslados": "Sólo con traslados solicitado. Matriz dirigida cuadrada en el orden de paradas. [i][j] son minutos de i a j redondeados al entero más cercano, mínimo 1, diagonal 0 y null sin ruta. Matriz null sin ubicación, en transporte, con una parada o si falla el cálculo.",
+    "orden": "Con ubicación, primero el sitio más cercano al centro redondeado y luego el menor tiempo total en segundos. Se minimizan primero los pares sin ruta. Sin matriz se minimizan metros en línea recta. Los empates y los pedidos por ciudad conservan el orden de selección.",
     "restantes_hoy": "Entero de 0 a 4 después de reservar. Las cuentas exentas del límite diario reciben siempre 4 y conservan el tope mensual. Cuentan los 2xx de Haiku, incluso inválidos. Se devuelve el lugar por plazo agotado, error de red o respuesta no 2xx.",
     "renueva_en": "ISO 8601 UTC"
   },
