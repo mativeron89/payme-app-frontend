@@ -194,6 +194,8 @@ describe('C413 · actividad siguiente y alta manual', () => {
     for (const hoy of [inicio, '2027-01-04', fin]) expect(fechaPropuesta(hoy, inicio, fin)).toBe(hoy);
     for (const hoy of ['2027-01-02', '2027-01-06']) expect(fechaPropuesta(hoy, inicio, fin)).toBe(inicio);
     expect(fechaPropuesta(fin, null, null)).toBe(fin);
+    expect(fechaPropuesta(fin, null, inicio)).toBe(fin);
+    expect(fechaPropuesta(fin, undefined, inicio)).toBe(fin);
     expect(fechaPropuesta(inicio, fin, null)).toBe(fin);
   });
 

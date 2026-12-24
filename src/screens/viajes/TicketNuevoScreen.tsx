@@ -169,8 +169,9 @@ export function TicketNuevoScreen({ viajeId }: { viajeId: string }) {
         return;
       }
       olvidarLoDeViajes();
+      // Una respuesta tardía sólo puede descartar el escaneo que se envió.
+      if (ticketEscaneadoDe(viajeId) === ocr) olvidarTicketEscaneado();
       if (!vivo.current) return;
-      olvidarTicketEscaneado();
       if (r.ticket.personal) {
         // D276-3 · es todo mío: no hay nada que elegir.
         replaceRoute('viaje', viajeId);

@@ -1556,6 +1556,17 @@ for (const idioma of ['es', 'en']) for (const width of [320, 390]) {
   });
 }
 
+for (const hoy of ['2026-09-27', '2026-10-20']) {
+  test('C413 · fecha propuesta fuera del viaje · ' + hoy, async ({ page: p }) => {
+    await iniciar(p);
+    await p.clock.setFixedTime(new Date(hoy + 'T12:00:00'));
+    await ir(p, viaje);
+    await configurar(p);
+    await p.locator('.iti-vacio').click();
+    await expect(p.locator('.iti-editor input[type=date]')).toHaveValue('2026-10-05');
+  });
+}
+
 for (const accion of ['Editar', 'Borrar']) {
   test('C413 · 404 al intentar ' + accion, async ({ page: p }) => {
     await grupo(p);
@@ -1620,6 +1631,12 @@ for (const caso of ['guardada', 'distinta', '500', 'sin lectura'] as const) {
       await expect(editor.getByLabel('Actividad')).toHaveValue('Biblioteca');
       await expect(guardar).toBeEnabled();
       if (caso === '500') await expect(p.locator('body')).not.toHaveAttribute('data-relectura', 'pendiente');
+      if (caso === 'distinta') {
+        await editor.getByRole('button', { name: 'Cancelar' }).click();
+        const otra = p.locator('.iti-item').filter({ hasText: 'Biblioteca' });
+        await expect(otra).toHaveCount(1);
+        await expect(otra).toContainText('Otra persona');
+      }
     }
   });
 }

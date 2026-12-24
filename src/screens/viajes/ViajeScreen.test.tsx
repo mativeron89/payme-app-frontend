@@ -1235,9 +1235,35 @@ describe('C413 · respuestas tardías en el viaje', () => {
         expect(m.componente(EditarActividad).props.ocupado).toBe(false);
         expect(alCambiar).not.toHaveBeenCalled();
         expect(avisosPrueba).toHaveBeenCalledWith('No pude guardarlo. Prueba de nuevo.', { sobreLaBarra: true });
+        if (caso === 'otra') {
+          (m.componente(EditarActividad).props.cancelar as () => void)();
+          m.render();
+          expect(m.componente(Dias).props.items).toEqual([item, { ...item, id: 'b', notas: 'Otra' }]);
+        }
       }
     });
   }
+
+  it('una edición sin respuesta conserva el formulario sin reconciliar un alta', async () => {
+    const item = { id: 'a', fecha: '2027-01-03', titulo: 'Museo', hora: null, notas: null, lugar: null,
+      tipo: 'actividad' as const, origen: 'manual' as const, fila_origen: null, link: null, moneda: null, monto_cents: null,
+      realizado: false, puedo_editar: true };
+    const enviar = vi.spyOn(api, 'guardarActividad').mockRejectedValue(new HttpNetworkError(null));
+    const leer = vi.spyOn(api, 'getItinerario').mockResolvedValue({ en_inicio: true, items: [item] });
+    const m = montarPrueba(() => Itinerario({ id: 'v', volver: vi.fn(), abierto: true }), 0,
+      [0, { plan: { en_inicio: true, items: [item] } }]);
+    const acciones = m.componente(Dias).props.acciones as { editar: (a: typeof item) => void };
+    acciones.editar(item);
+    m.render();
+    (m.componente(EditarActividad).props.guardar as (a: typeof item) => void)({ ...item, titulo: 'Parque' });
+    await microtareas();
+    m.render();
+    expect(enviar).toHaveBeenCalledTimes(1);
+    expect(enviar.mock.calls[0]?.[1]).toBe(item.id);
+    expect(leer).not.toHaveBeenCalled();
+    expect(m.componente(EditarActividad).props.item).toBe(item);
+    expect(m.componente(EditarActividad).props.ocupado).toBe(false);
+  });
 
   it.each(['editar', 'borrar'])('404 al %s solicita otra lectura y cierra la operación', async accion => {
     const item = { id: 'a', fecha: '2027-01-03', titulo: 'Museo', hora: '11:00', notas: null, lugar: null,
@@ -1261,6 +1287,50 @@ describe('C413 · respuestas tardías en el viaje', () => {
     expect(m.componente(EditarActividad)).toBeUndefined();
     expect(m.componente(HojaDeDecision)).toBeUndefined();
   });
+
+  it.each(['sin acceso', 'nota ausente', '409 sin entrada', '409 con entrada'] as const)(
+    'un error tardío deja intacta la segunda hoja · %s', async caso => {
+      const cuenta = new UltimoVisto(() => 'cuenta-de-prueba');
+      vi.spyOn(ultimoVisto, 'turno').mockImplementation(() => cuenta.turno());
+      vi.spyOn(ultimoVisto, 'esDeAhora').mockImplementation(turno => cuenta.esDeAhora(turno));
+      const fecha = '2026-10-05T12:00:00Z';
+      const entrada = { tipo: 'nota', id: 'n', version: 1, texto: 'Original', creado_en: fecha, actualizado_en: fecha };
+      const apartado = { miembro_id: 'm', es_yo: true, entradas: [entrada], first_name: null, last_name: null,
+        username: null, eliminada: false, has_avatar: false, actualizado_en: fecha };
+      const pizarron = { viaje_id: 'v', nombre: 'Viaje', estado: 'abierto', apartados: [apartado], limites: { caracteres_nota: 500 } };
+      const actual = caso === '409 sin entrada' ? { ...apartado, entradas: [], actualizado_en: null }
+        : { ...apartado, entradas: [{ ...entrada, version: 2, texto: 'Cambio' }] };
+      const error = caso === 'sin acceso' ? new MockApiError(404, 'viaje_not_found')
+        : caso === 'nota ausente' ? new MockApiError(404, 'viaje_nota_not_found')
+        : new MockApiError(409, 'viaje_nota_version_conflict', { apartado: actual });
+      const leer = vi.spyOn(api, 'getNotasDeViaje').mockRejectedValue(new HttpNetworkError(null));
+      const enviar = vi.spyOn(api, 'editarNotaDeViaje').mockRejectedValue(error);
+      // Al perder acceso, el pizarrón se oculta junto con las hojas. Medir también la identidad en el estado.
+      const estados: unknown[] = [{ tipo: 'listo', pizarron }, { current: null }, { tipo: 'nota', entrada }];
+      const m = montarPrueba(() => NotasScreen({ viajeId: 'v', miembroId: null }), estados[0], estados);
+      const guardar = m.componente(HojaDeNota).props.onGuardar as (texto: string, clave: string) => Promise<unknown>;
+      const respuesta = guardar('Primera', 'clave');
+      (m.componente(PizarronVista).props.onNueva as (s: string) => void)('lista');
+      m.render();
+      expect(m.componente(HojaDeLista)).toBeDefined();
+      const segunda = estados[2];
+      await respuesta;
+      await microtareas();
+      m.render();
+      expect(enviar).toHaveBeenCalledTimes(1);
+      expect(estados[2]).toBe(segunda);
+      expect(leer).toHaveBeenCalledTimes(caso === 'nota ausente' ? 1 : 0);
+      if (caso === 'sin acceso') {
+        expect(m.componente(PizarronVista).props.carga).toEqual({ tipo: 'no_disponible' });
+        expect(m.componente(HojaDeLista)).toBeUndefined();
+      } else {
+        expect(m.componente(HojaDeLista)).toBeDefined();
+        if (caso.startsWith('409')) {
+          expect(m.componente(PizarronVista).props.carga).toMatchObject({ pizarron: { apartados: [actual] } });
+        }
+      }
+    },
+  );
 
   it.each(['nota', 'lista'])('el éxito de la primera %s no cierra otra hoja', async tipo => {
     const cuenta = new UltimoVisto(() => 'cuenta-de-prueba');
