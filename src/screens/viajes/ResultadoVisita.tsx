@@ -4,7 +4,6 @@ import type { EstadoViaje } from '../../api/viajes';
 import type { Fallo, Parada, Recorrido } from '../../api/viajesQueVisitar';
 import { AgregarVisita, type Destino } from './AgregarVisita';
 import { horaCupo, nombrePais } from './planVisita';
-import { recorridosDelDia } from './recorrido';
 
 export function FilaVisita({ estado, pais, abrir }: { estado: EstadoViaje; pais: string | null; abrir: () => void }) {
   const { t, idioma } = useIdioma();
@@ -19,13 +18,18 @@ export function FilaVisita({ estado, pais, abrir }: { estado: EstadoViaje; pais:
 const buscar = (texto: string) => !texto ? 'https://www.google.com/maps/' : 'https://www.google.com/maps/search/?api=1&query='
   + encodeURIComponent(texto.replace(/\p{Surrogate}/gu, '\uFFFD'));
 
-export function Paradas({ paradas, ciudad, quitar }: { paradas: Parada[]; ciudad: string; quitar: (i: number) => void }) {
+export function Paradas({ paradas, ciudad, tramos, quitar }: {
+  paradas: Parada[]; ciudad: string; tramos: string[]; quitar: (i: number) => void;
+}) {
   const { t } = useIdioma();
   const minutos = paradas.reduce((n, p) => n + p.minutos, 0);
   return <>
-    <h2 tabIndex={-1} className="vj-seccion">{paradas.length === 1 ? t('1 parada') : t('{0} paradas', paradas.length)}
-      {' · '}{minutos < 90 ? t('{0} min de visita', minutos) : t('unas {0} h de visita', Math.round(minutos / 60))}</h2>
-    <ol className="vj-card visita-lista">
+    <div className="visita-duracion">
+      <h2 tabIndex={-1} className="vj-seccion">{paradas.length === 1 ? t('1 parada') : t('{0} paradas', paradas.length)}
+        {' · '}{minutos < 90 ? t('{0} min de visita', minutos) : t('unas {0} h de visita', Math.round(minutos / 60))}</h2>
+      <p className="visita-nota">{t('No incluye los traslados.')}</p>
+    </div>
+    <ol role="list" className="vj-card visita-lista">
       {paradas.map(({ nombre, porque, minutos }, i) => <li key={i}>
         <span className="visita-numero" aria-hidden="true">{i + 1}</span>
         <div>
@@ -36,14 +40,18 @@ export function Paradas({ paradas, ciudad, quitar }: { paradas: Parada[]; ciudad
         </div>
         {paradas.length > 1 && <button aria-label={t('Quitar {0}', nombre)} onClick={() => quitar(i)}>
           <Icon name="x" size={18} /></button>}
+        {tramos[i] && <a className="visita-tramo" href={tramos[i]} target="_blank" rel="noopener noreferrer"
+          aria-label={t('Cómo llegar de {0} a {1} en transporte público', nombre, paradas[i + 1]!.nombre)}>
+          <Icon name="map" size={18} />{t('Cómo llegar')}<span aria-hidden="true">↗</span>
+        </a>}
       </li>)}
     </ol>
   </>;
 }
 
-export function PieMapa({ paradas, ciudad }: { paradas: Parada[]; ciudad: string }) {
+export function PieMapa({ tramos }: { tramos: string[] }) {
   const { t } = useIdioma();
-  const tramos = recorridosDelDia(paradas.map(p => ({ lugar: p.nombre + ', ' + ciudad })));
+  if (!tramos.length) return null;
   return <div className="vj-pie visita-mapas">
     {tramos.map((href, i) => <a key={i} href={href} target="_blank" rel="noopener noreferrer" className="btn btn-navy">
       <Icon name="map" size={20} />
@@ -52,8 +60,8 @@ export function PieMapa({ paradas, ciudad }: { paradas: Parada[]; ciudad: string
   </div>;
 }
 
-export function ResultadoVisita({ recorrido, ciudad, conPunto, quitar, otra, destino, agotado, bloquear }: {
-  recorrido: Recorrido; ciudad: string; conPunto: boolean; quitar: (i: number) => void; otra: () => void;
+export function ResultadoVisita({ recorrido, tramos, ciudad, conPunto, quitar, otra, destino, agotado, bloquear }: {
+  recorrido: Recorrido; tramos: string[]; ciudad: string; conPunto: boolean; quitar: (i: number) => void; otra: () => void;
   destino: Destino; agotado: boolean; bloquear: (valor: boolean) => void;
 }) {
   const { t, idioma } = useIdioma();
@@ -61,7 +69,7 @@ export function ResultadoVisita({ recorrido, ciudad, conPunto, quitar, otra, des
   return <>
     {agotado && <div tabIndex={-1} role="alert" className="state-warn"><strong>{t('Llegaste al límite de hoy')}</strong>
       <p>{t('Ya pediste todos los recorridos de hoy. Este sigue disponible.')}</p></div>}
-    <Paradas paradas={paradas} ciudad={ciudad} quitar={quitar} />
+    <Paradas tramos={tramos} paradas={paradas} ciudad={ciudad} quitar={quitar} />
     <AgregarVisita paradas={paradas} ciudad={ciudad} destino={destino} bloquear={bloquear} />
     <button className="nts-fila visita-otra" onClick={otra} disabled={!n} aria-disabled={!n}>
       <Icon name="refresh" size={20} />{t('Otra sugerencia')}<span className="nts-fila-espacio" />

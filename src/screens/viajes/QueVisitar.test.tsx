@@ -2,8 +2,9 @@ import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Dias } from './Itinerario';
 import { ciudadInicial, diasDelPlan, sumarEnOrden, nombrePais, horaCupo } from './planVisita';
-import { FilaVisita, Paradas } from './ResultadoVisita';
+import { FilaVisita, Paradas, PieMapa } from './ResultadoVisita';
 import type { ItemPlan } from '../../api/viajesItinerario';
+import { mapaVisita } from './recorrido';
 import { api } from '../../api';
 import { traducir } from '../../i18n/idioma';
 
@@ -40,7 +41,7 @@ it('dos entradas, incluso sin lugar, y ninguna en el viaje cerrado', () => {
 });
 
 it('permite quitar con dos paradas, nunca con una, y enlaza cada nombre con su ciudad', () => {
-  const html = (n: number) => renderToStaticMarkup(<Paradas paradas={paradas.slice(0, n)} ciudad="Mérida" quitar={vi.fn()} />);
+  const html = (n: number) => renderToStaticMarkup(<Paradas tramos={[]} paradas={paradas.slice(0, n)} ciudad="Mérida" quitar={vi.fn()} />);
   expect(html(1)).not.toContain('Quitar');
   expect(html(2)).toContain('Quitar Museo');
   expect(html(2)).toContain('Jardín, ver en Google Maps');
@@ -110,6 +111,31 @@ it('separa sólo el prefijo exacto del sitio en el día, en las filas y en la b�
       expect(html).toContain('class="vjc-arroba">Florencia</div>');
       expect(html).not.toContain('class="vjc-arroba">' + titulo + ', ');
       if (lectura) expect(html).toContain(encodeURIComponent(lugar));
+    }
+  }
+});
+
+it('el transporte enlaza dentro de la lista sin contar viajes como paradas y pasa al pie al quitar', () => {
+  const todas = [...paradas, { ...parada, nombre: 'Plaza' }];
+  for (const visibles of [todas, [todas[0]!, todas[2]!], [todas[2]!]]) {
+    const { pie, tramos } = mapaVisita(visibles, 'Mérida', 'transporte');
+    const html = renderToStaticMarkup(<>
+      <Paradas paradas={visibles} tramos={tramos} ciudad="Mérida" quitar={vi.fn()} />
+      <PieMapa tramos={pie} />
+    </>);
+    expect(html.match(/<li>/g)).toHaveLength(visibles.length);
+    expect(html).toContain(visibles.length * 15 + ' min de visita');
+    expect(html).toContain('No incluye los traslados.');
+    expect(html).not.toContain('waypoints');
+    expect(html.match(/travelmode=transit/g)).toHaveLength(visibles.length === 3 ? 2 : 1);
+    expect(html.includes('visita-mapas')).toBe(visibles.length < 3);
+    if (visibles.length === 3) {
+      expect(html).toContain('Cómo llegar de Jardín a Museo en transporte público');
+      expect(html).toContain('Cómo llegar de Museo a Plaza en transporte público');
+      expect(html.match(/rel="noopener noreferrer"/g)).toHaveLength(5);
+    } else {
+      expect(html).not.toContain('Cómo llegar');
+      expect(html).not.toContain('Museo');
     }
   }
 });

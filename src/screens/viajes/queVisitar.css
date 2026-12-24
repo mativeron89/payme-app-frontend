@@ -38,6 +38,7 @@
   font: 600 var(--fs-sm)/1.35 var(--font-body); cursor: pointer;
 }
 .visita-chip[aria-pressed="true"] { background: var(--teal-l); border-color: var(--action-2); box-shadow: inset 0 0 0 1px var(--action-2); }
+.visita-duracion, .visita-tiempo, .visita-mapas .btn { overflow-wrap: anywhere; }
 .visita-lista { list-style: none; margin: 0; padding-block: var(--sp-1); }
 .visita-lista li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--sp-2); padding-block: var(--sp-3); }
 .visita-lista li + li { border-top: 1px solid var(--border); }
@@ -48,6 +49,11 @@
   display: flex; align-items: center; overflow-wrap: anywhere; min-height: 44px; gap: var(--sp-1); color: var(--link);
   text-decoration: none; font-family: var(--font-display); font-weight: 700; line-height: 1.35;
 }
+.visita-lista .visita-tramo {
+  grid-column: 1 / -1; justify-content: center; gap: var(--sp-2); padding: var(--sp-2);
+  font-size: var(--fs-sm); background: var(--teal-l); border-radius: var(--r-md);
+}
+.visita-tramo svg, .visita-tiempo svg { flex: none; }
 .visita-lista p { margin-top: 0; color: var(--text); }
 .visita-tiempo { display: flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); margin-top: var(--sp-2); }
 .visita-fuentes {
