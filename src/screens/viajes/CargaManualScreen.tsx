@@ -62,6 +62,7 @@ export function CargaManualScreen({ viajeId }: { viajeId: string }) {
     try {
       const ticket = await api.cargarGastoDeViaje(viajeId, { ...pedido, idempotency_key: llave.current.key });
       olvidarLoDeViajes();
+      if (!vivo.current) return;
       goBack('viaje', viajeId);
       // D276-3 · si quedé sólo yo y pagué yo, es un gasto personal.
       toast(ticket.personal ? t('Guardaste el gasto personal.') : t('Cargaste el gasto.'), { sobreLaBarra: true });

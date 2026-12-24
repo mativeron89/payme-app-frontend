@@ -87,6 +87,8 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
   const [corrigiendo, setCorrigiendo] = useState(false);
   const corrigiendoEnCurso = useRef(false);
   const vivo = useRef(true);
+  const lectura = useRef(0);
+  const [choque, setChoque] = useState(false);
 
   useEffect(() => {
     vivo.current = true;
@@ -94,18 +96,25 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
   }, []);
 
   const mostrar = useCallback((ticket: TicketDelViaje, viaje: DetalleViaje) => {
+    lectura.current++;
+    setChoque(false);
     setEstado({ fase: 'listo', ticket, viaje });
     setSeleccion(seleccionGuardada(ticket.items));
     setAusentes(ausentesDelTicket(ticket.personas));
     setAbierto(null);
   }, []);
 
-  const cargar = useCallback((silencioso = false) => {
+  const cargar = useCallback((silencioso = false, conservarEdicion = false) => {
+    const turno = ++lectura.current;
     if (!silencioso) setEstado({ fase: 'cargando' });
     Promise.all([api.getTicketDeViaje(viajeId, ticketId), api.getViaje(viajeId)]).then(([ticket, viaje]) => {
-      if (vivo.current) mostrar(ticket, viaje);
+      if (!vivo.current || turno !== lectura.current) return;
+      // Una foto tardía o un choque refrescan los datos del dueño. La edición
+      // en curso (incluso cambios durante la lectura) sigue siendo local.
+      if (conservarEdicion) setEstado({ fase: 'listo', ticket, viaje });
+      else mostrar(ticket, viaje);
     }, (err: unknown) => {
-      if (!vivo.current) return;
+      if (!vivo.current || turno !== lectura.current) return;
       const e = errorDeViaje(err);
       if (e.tipo === 'no_abierto') replaceRoute('viaje-cerrado', viajeId);
       else if (e.tipo === 'no_disponible') setEstado({ fase: 'no_disponible' });
@@ -125,7 +134,7 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
     // Una sola vez: un dueño que no la publica aun negociada no provoca un bucle.
     if (!capacidadFoto || !sinNegociarFoto || fotoReintentada.current) return;
     fotoReintentada.current = true;
-    cargar(true);
+    cargar(true, true);
   }, [capacidadFoto, sinNegociarFoto, cargar]);
   const candidatos = useMemo(
     () => (ticket && viaje ? candidatosDelTicket(ticket.personas, viaje.miembros, t) : []),
@@ -136,6 +145,7 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
   const tomar = (item: ItemDelTicket) => {
     const bps = porcionInicial(item, personas);
     if (bps === null) return;
+    setChoque(false);
     setSeleccion((s) => new Map(s).set(item.id, bps));
     setAbierto(porcionesDelPlato(item, personas).length > 1 ? item.id : null);
   };
@@ -152,11 +162,13 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
     setAbierto(null);
   };
 
+  const sinEleccionTrasChoque = choque && ticket !== null && pedidoDeSeleccion(ticket.items, seleccion).length === 0;
   async function listo() {
-    if (!ticket || guardando) return;
+    if (!ticket || guardando || sinEleccionTrasChoque) return;
     setGuardando(true);
     try {
       await api.elegirEnTicketDeViaje(viajeId, ticketId, { items: pedidoDeSeleccion(ticket.items, seleccion), listo: true });
+      if (!vivo.current) return;
       toast(t('Guardamos lo que consumiste.'), { sobreLaBarra: true });
       goBack('viaje', viajeId);
     } catch (err) {
@@ -164,7 +176,9 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
       const e = errorDeViaje(err);
       if (e.tipo === 'fraccion_excede') {
         toast(t('Alguien ya eligió parte de ese plato. Revisa lo que queda.'), { sobreLaBarra: true });
-        cargar(true);
+        if (e.itemId !== null) soltar(e.itemId);
+        setChoque(true);
+        cargar(true, true);
       } else if (e.tipo === 'no_presente') {
         // D276-4 · me desmarcaron mientras elegía: se dice, sin pantalla de error, y el ticket de nuevo.
         toast(t('No estuviste en este ticket: no eliges nada.'), { sobreLaBarra: true });
@@ -309,8 +323,9 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
           guardando={guardando}
           onTomar={tomar}
           onSoltar={soltar}
-          onAbrir={setAbierto}
+          onAbrir={(id) => setAbierto((actual) => actual === id ? null : id)}
           onPorcion={elegirPorcion}
+          sinEleccionTrasChoque={sinEleccionTrasChoque}
           onListo={() => void listo()}
           onPresente={(id) => setAusentes((a) => alternarPresente(a, id, candidatos))}
           onGuardarPresentes={() => void guardarPresentes()}
@@ -396,6 +411,7 @@ export interface TicketVistaProps {
   onSoltar: (id: string) => void;
   onAbrir: (id: string) => void;
   onPorcion: (id: string, denominador: number) => void;
+  sinEleccionTrasChoque?: boolean;
   onListo: () => void;
   onPresente: (id: string) => void;
   onGuardarPresentes: () => void;
@@ -681,7 +697,7 @@ function ConsumoVista(props: TicketVistaProps) {
           <button
             type="button"
             className="btn btn-navy"
-            disabled={guardando}
+            disabled={guardando || props.sinEleccionTrasChoque}
             aria-busy={guardando || undefined}
             data-guia="listo-consumos"
             onClick={onListo}
@@ -754,13 +770,17 @@ function LoQueElegisteDelViaje({ ticket, viajeId }: Pick<TicketVistaProps, 'tick
 /**
  * La lista de «¿Qué consumiste?» con el aspecto de la mesa (decisión 90 y
  * D240-3): renglones del mismo alto, lo propio en teal con la píldora de
- * porción y tu parte, la píldora abre el selector en el mismo renglón, «Queda
+ * porción y tu parte, la píldora abre el selector debajo del renglón, «Queda
  * ½» y «Lo eligió otro» sin nombre. Sin poder elegir, sólo se ve.
  */
 function ListaParaElegir({ ticket, viajeId, seleccion, abierto, guardando, onTomar, onSoltar, onAbrir, onPorcion }: TicketVistaProps) {
   const { t } = useIdioma();
   const personas = ticket.personas.length;
   const editable = ticket.puedo_elegir && !guardando;
+  const filaAbierta = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    filaAbierta.current?.scrollIntoView({ block: 'nearest' });
+  }, [abierto]);
   return (
     <div className="qc-lista vjt-lista">
       {ticket.items.map((i) => {
@@ -779,11 +799,44 @@ function ListaParaElegir({ ticket, viajeId, seleccion, abierto, guardando, onTom
 
         if (bps > 0) {
           const etiqueta = etiquetaPorcion(bps, t);
-          if (editable && abierto === i.id) {
-            return (
-              <div key={i.id} className="qc-renglon">
-                {informacion}
-                <div className="qc-fila qc-mia qc-mia--abierta" data-estado="mio">
+          const abierta = editable && abierto === i.id;
+          return (
+            <div key={i.id} ref={abierta ? filaAbierta : null} className="qc-renglon">
+              {informacion}
+              <div className="qc-fila qc-mia" data-estado="mio" role="group" aria-label={nombreAria}>
+                {editable ? (
+                  <button
+                    type="button"
+                    className="qc-circulo qc-circulo--marcado"
+                    aria-label={t('Soltar {0}', nombre)}
+                    onClick={() => onSoltar(i.id)}
+                  >
+                    <Icon name="check" size={14} />
+                  </button>
+                ) : (
+                  <span className="qc-circulo qc-circulo--marcado" aria-hidden="true">
+                    <Icon name="check" size={14} />
+                  </span>
+                )}
+                {titulo('qc-nombre qc-nombre--mio')}
+                {editable && opciones.length > 1 ? (
+                  <button
+                    type="button"
+                    className={abierta ? 'qc-pildora qc-pildora--abierta' : 'qc-pildora'}
+                    aria-label={t('Cambiar la porción de {0}: {1}', nombreAria, etiqueta)}
+                    aria-expanded={abierta}
+                    onClick={() => onAbrir(i.id)}
+                  >
+                    {etiqueta}
+                    <Icon name="chevron-down" size={12} />
+                  </button>
+                ) : (
+                  <span className="qc-pildora qc-pildora--fija">{etiqueta}</span>
+                )}
+                <span className="qc-parte">{formatMoneda(montoDelPlato(i, bps), ticket.moneda)}</span>
+              </div>
+              {abierta && (
+                <div className="qc-porciones">
                   <div data-guia="porcion" className="qc-selector" role="radiogroup" aria-label={t('Porción de {0}', nombreAria)}>
                     {opciones.map((d) => {
                       const elegida = bps === denominatorBps(d);
@@ -805,44 +858,7 @@ function ListaParaElegir({ ticket, viajeId, seleccion, abierto, guardando, onTom
                     {t('Soltar')}
                   </button>
                 </div>
-              </div>
-            );
-          }
-          return (
-            <div key={i.id} className="qc-renglon">
-              {informacion}
-              <div className="qc-fila qc-mia" data-estado="mio" role="group" aria-label={nombreAria}>
-                {editable ? (
-                  <button
-                    type="button"
-                    className="qc-circulo qc-circulo--marcado"
-                    aria-label={t('Soltar {0}', nombre)}
-                    onClick={() => onSoltar(i.id)}
-                  >
-                    <Icon name="check" size={14} />
-                  </button>
-                ) : (
-                  <span className="qc-circulo qc-circulo--marcado" aria-hidden="true">
-                    <Icon name="check" size={14} />
-                  </span>
-                )}
-                {titulo('qc-nombre qc-nombre--mio')}
-                {editable && opciones.length > 1 ? (
-                  <button
-                    type="button"
-                    className="qc-pildora"
-                    aria-label={t('Cambiar la porción de {0}: {1}', nombreAria, etiqueta)}
-                    aria-expanded={false}
-                    onClick={() => onAbrir(i.id)}
-                  >
-                    {etiqueta}
-                    <Icon name="chevron-down" size={12} />
-                  </button>
-                ) : (
-                  <span className="qc-pildora qc-pildora--fija">{etiqueta}</span>
-                )}
-                <span className="qc-parte">{formatMoneda(montoDelPlato(i, bps), ticket.moneda)}</span>
-              </div>
+              )}
             </div>
           );
         }

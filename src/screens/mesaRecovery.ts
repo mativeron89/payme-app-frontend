@@ -33,8 +33,8 @@ export function lecturaCompatible(mesa: MesaDetail, propia: InformativeSelection
  * Evidencia conservadora de un lock incierto: todos los platos pedidos deben
  * publicar exactamente la fracción propia liberable. Sin ese dato o con una
  * fracción distinta no afirmamos guardado. No fabricamos tokens ni reenviamos.
- * Un tercio absorbido por tolerancia puede quedar inconcluso: se conserva el
- * bloqueo, antes que atribuirle al intento una escritura que no podemos probar.
+ * Un tercio absorbido por tolerancia puede quedar inconcluso: sólo una lectura
+ * expresa permite reintentar sin atribuir al intento un éxito que no probamos.
  */
 export function consumoConfirmado(mesa: MesaDetail, intento: ReadonlyMap<string, number>): boolean {
   return intento.size > 0 && [...intento].every(([id, bps]) => {
@@ -45,7 +45,8 @@ export function consumoConfirmado(mesa: MesaDetail, intento: ReadonlyMap<string,
 
 /** Rechazos de dominio anteriores a la escritura en el dueño d203. */
 export function rechazoDefinitivoSeleccion(code: string, status: number | null): boolean {
-  if (isDefinitiveMutationError(code, status)) return true;
+  // El límite de estas dos rutas se aplica antes de procesar la selección.
+  if (status === 429 || isDefinitiveMutationError(code, status)) return true;
   return status === 409 && [
     'selection_closure_confirmation_required',
     'selection_closure_state_changed',
