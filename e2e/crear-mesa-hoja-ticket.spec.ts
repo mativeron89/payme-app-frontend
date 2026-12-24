@@ -107,12 +107,106 @@ for (const forzada of [false, true]) {
   });
 }
 
+type VentanaQR = typeof window & {
+  pruebaQR: {
+    pedidos: string[];
+    altas: string[];
+    recuperar: () => void;
+    responder: () => void;
+  };
+};
+
+async function prepararQR(page: Page, en: boolean, ausente: boolean) {
+  const id = 'b0000000-0000-4000-8000-000000000001';
+  await page.addInitScript(() => localStorage.setItem('payme.app.mock.money_rail.v1', 'disabled'));
+  await entrar(page, en);
+  await page.goto('/?r=' + id);
+  const escanear = page.getByRole('button', { name: en ? 'Scan' : 'Escanear', exact: true });
+  await expect(escanear).toBeVisible();
+  await page.evaluate(async ausente => {
+    const ruta = '/src/api/index.ts', mock = '/src/api/mock/mockApi.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+    const buscar = api.getRestaurant.bind(api);
+    const crear = api.createMesa.bind(api);
+    let disponible = false;
+    let responder!: () => void;
+    const espera = new Promise<void>(resolve => { responder = resolve; });
+    const pedidos: string[] = [];
+    const altas: string[] = [];
+    (window as VentanaQR).pruebaQR = { pedidos, altas, recuperar: () => { disponible = true; }, responder };
+    api.getRestaurant = async id => {
+      pedidos.push(id);
+      if (ausente) throw new MockApiError(404, 'restaurant_not_found');
+      if (!disponible) throw new TypeError('red');
+      await espera;
+      return buscar(id);
+    };
+    api.createMesa = async (pedido, intento) => {
+      altas.push(pedido.restaurant_id);
+      return crear(pedido, intento);
+    };
+  }, ausente);
+  await escanear.click();
+  const mensaje = ausente
+    ? en ? "We couldn't find that restaurant." : 'No encontramos ese restaurante.'
+    : en ? "We couldn't connect. Try again." : 'No pudimos conectar. Prueba de nuevo.';
+  await expect(page.locator('.note-orange[role="alert"]')).toHaveText(mensaje);
+  await sacarFoto(page, await ticketSintetico(page), { usar: false });
+  await page.getByRole('button', { name: en ? 'Use photo' : 'Usar foto', exact: true }).click();
+  await page.getByRole('radio', { name: en ? /Split evenly/ : /En partes iguales/ }).click();
+  const mas = page.getByRole('button', { name: en ? 'One more diner' : 'Un comensal más' });
+  await mas.click();
+  await mas.click();
+  const alerta = page.locator('.ticket-flow-scroll .form-error[role="alert"]');
+  await expect(alerta).toHaveText(mensaje);
+  const continuar = page.getByRole('button', { name: en ? 'Continue' : 'Continuar', exact: true });
+  const llamadas = () => page.evaluate(() => {
+    const { pedidos, altas } = (window as VentanaQR).pruebaQR;
+    return { pedidos, altas };
+  });
+  // StrictMode puede repetir el efecto al montar. Medimos el incremento desde el error.
+  const inicial = await llamadas();
+  expect(inicial.pedidos.length).toBeGreaterThan(0);
+  expect(new Set(inicial.pedidos)).toEqual(new Set([id]));
+  expect(inicial.altas).toEqual([]);
+  return { id, alerta, mensaje, continuar, llamadas, inicial };
+}
+
 for (const width of [320, 390]) for (const en of [false, true]) {
   test.describe((en ? 'EN ' : 'ES ') + width, () => {
     test.use({ viewport: { width, height: width === 320 ? 568 : 844 } });
     const red = en ? "We couldn't connect. Try again." : 'No pudimos conectar. Prueba de nuevo.';
     const retry = en ? 'Retry' : 'Reintentar';
     const google = en ? 'Continue with Google' : 'Continuar con Google';
+
+    test('QR recuperado · dos toques hacen un pedido y después se crea una sola mesa', async ({ page }) => {
+      const { id, alerta, continuar, llamadas, inicial } = await prepararQR(page, en, false);
+      await page.evaluate(() => (window as VentanaQR).pruebaQR.recuperar());
+      await continuar.click();
+      await continuar.click();
+      const pedidos = [...inicial.pedidos, id];
+      expect(await llamadas()).toEqual({ pedidos, altas: [] });
+      await expect(alerta).toHaveText(en
+        ? 'Identifying the restaurant… try again in a moment.'
+        : 'Identificando el restaurante… prueba de nuevo en un momento.');
+      await medir(page, alerta, 'qr-reintento');
+      await page.evaluate(() => (window as VentanaQR).pruebaQR.responder());
+      await expect(alerta).toHaveCount(0);
+      expect(await llamadas()).toEqual({ pedidos, altas: [] });
+      await continuar.click();
+      await expect(page.getByRole('heading', { name: en ? 'Share the table' : 'Compartir la mesa' })).toBeVisible();
+      expect(await llamadas()).toEqual({ pedidos, altas: [id] });
+    });
+
+    test('QR ausente · Continuar conserva el 404 sin pedir de nuevo ni crear mesa', async ({ page }) => {
+      const { alerta, mensaje, continuar, llamadas, inicial } = await prepararQR(page, en, true);
+      await continuar.click();
+      await expect(continuar).toBeEnabled();
+      await expect(alerta).toBeVisible();
+      await expect(alerta).toHaveText(mensaje);
+      expect(await llamadas()).toEqual(inicial);
+    });
 
     for (const metodo of ['getRestaurant', 'resolveRestaurant'] as const) {
       for (const estado of [404, 0]) {

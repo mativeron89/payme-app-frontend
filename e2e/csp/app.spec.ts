@@ -137,9 +137,16 @@ test('El origen permite la cámara y la ubicación del adulto de prueba', async 
   });
   await page.goto('/viaje/d1000000-0000-4000-8000-000000000001');
   await page.locator('.visita-fila').click();
+  const actual = page.getByRole('radiogroup', { name: '¿Dónde?' }).getByRole('radio', { name: 'Mi ubicación actual' });
+  await expect(actual).toBeChecked();
   await expect(page.locator('.visita .vj-pie button')).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'A pie', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#visita-ciudad')).toHaveCount(0);
   await page.getByRole('button', { name: 'Armar recorrido' }).click();
   await expect(page.locator('.visita-resultado')).toBeVisible();
+  // El mock sólo devuelve la ciudad cuando el pedido lleva la posición.
+  await expect(page.locator('.iti-resumen strong')).toHaveText('Valladolid');
+  await expect(page.locator('.visita-resultado .visita-lista').getByRole('listitem')).toHaveCount(5);
+  await expect(page.locator('.visita-mapas a')).toHaveAttribute('href', /[?&]travelmode=walking(?:&|$)/);
   expect(await violaciones(page)).toEqual([]);
 });
