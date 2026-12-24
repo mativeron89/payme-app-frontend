@@ -254,6 +254,93 @@ export function errorRestaurante(err: unknown, t: ReturnType<typeof useIdioma>['
     : t('No pudimos conectar. Prueba de nuevo.');
 }
 
+type Traducir = ReturnType<typeof useIdioma>['t'];
+
+export function NotaErrorRestaurante({ mensaje }: { mensaje: string }) {
+  return <div role="alert" className="note note-orange">{mensaje}</div>;
+}
+
+// Una carga por QR. Sólo «Continuar» reintenta después de una falla transitoria.
+// El resultado identifica el restaurante, nunca abre una mesa por su cuenta.
+export function iniciarCargaQR(
+  pedir: () => ReturnType<typeof api.getRestaurant>,
+  guardar: (restaurant: Restaurant) => void,
+  avisar: (mensaje: string | null) => void,
+  t: Traducir,
+) {
+  let vigente = true;
+  let estado: 'pendiente' | 'reintentable' | 'ausente' | 'listo' = 'pendiente';
+
+  async function cargar() {
+    estado = 'pendiente';
+    try {
+      const { restaurant } = await pedir();
+      if (!vigente) return;
+      estado = 'listo';
+      guardar(restaurant);
+      avisar(null);
+    } catch (err) {
+      if (!vigente) return;
+      estado = extractApiError(err).status === 404 ? 'ausente' : 'reintentable';
+      avisar(errorRestaurante(err, t));
+    }
+  }
+
+  void cargar();
+  return {
+    continuar() {
+      if (!vigente || estado === 'ausente' || estado === 'listo') return;
+      avisar(t('Identificando el restaurante… prueba de nuevo en un momento.'));
+      if (estado === 'reintentable') void cargar();
+    },
+    cancelar() { vigente = false; },
+  };
+}
+
+interface ResolucionTicket {
+  sessionId: string;
+  fingerprint: string;
+  promise: ReturnType<typeof api.resolveRestaurant>;
+}
+
+export function resolverRestauranteTicket(
+  resolutionRef: { current: ResolucionTicket | null },
+  { sessionId, fingerprint }: Pick<ResolucionTicket, 'sessionId' | 'fingerprint'>,
+  pedir: () => ReturnType<typeof api.resolveRestaurant>,
+  { setRestaurant, setRestaurantRecordOnly, setRestaurantError, t }: {
+    setRestaurant: (restaurant: Restaurant) => void;
+    setRestaurantRecordOnly: (privado: boolean) => void;
+    setRestaurantError: (mensaje: string | null) => void;
+    t: Traducir;
+  },
+) {
+  const current = resolutionRef.current;
+  if (current && current.sessionId === sessionId && current.fingerprint === fingerprint) {
+    return current.promise;
+  }
+  setRestaurantError(null);
+  let promise: ReturnType<typeof api.resolveRestaurant>;
+  promise = pedir()
+    .then((result) => {
+      // Si apareció un QR/fallback verificado, o arrancó otra resolución,
+      // este resultado privado quedó obsoleto. Se devuelve al caller que lo
+      // inició, pero no muta la identidad que usa la apertura de la mesa.
+      if (resolutionRef.current?.promise !== promise) return result;
+      setRestaurant(result.restaurant);
+      setRestaurantRecordOnly(result.record_only);
+      return result;
+    })
+    .catch((err) => {
+      if (resolutionRef.current?.promise === promise) {
+        resolutionRef.current = null;
+        setRestaurantError(errorRestaurante(err, t));
+      }
+      throw err;
+    });
+  resolutionRef.current = { sessionId, fingerprint, promise };
+  return promise;
+}
+
 // La referencia se conecta cuando aparece la hoja, después de montar el flujo.
 function CapaTicket({ hoja, bloqueada, cerrar, children }: {
   hoja: React.RefObject<HTMLDivElement>;
@@ -805,11 +892,8 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
   const [nombreErrorEnPantalla, setNombreErrorEnPantalla] = useState(false);
   const campoNombreRef = useRef<HTMLInputElement | null>(null);
   const ticketFallbackRef = useRef<string | null>(null);
-  const resolutionRef = useRef<{
-    sessionId: string;
-    fingerprint: string;
-    promise: ReturnType<typeof api.resolveRestaurant>;
-  } | null>(null);
+  const resolutionRef = useRef<ResolucionTicket | null>(null);
+  const cargaQR = useRef<ReturnType<typeof iniciarCargaQR> | null>(null);
   // Los handlers de captura atraviesan awaits del OCR. Estas refs les permiten
   // consultar la fuente vigente después del await, en vez de la del render que
   // inició la captura.
@@ -839,7 +923,6 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
       setRestaurantError(null);
       return;
     }
-    let alive = true;
     // El fallback demo depende de una capability asíncrona: el OCR puede haber
     // empezado sin `restaurantId` y seguir resolviendo un registro privado
     // cuando el config habilita el restaurante verificado. Esa resolución ya
@@ -848,18 +931,18 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
     setRestaurant(null);
     setRestaurantRecordOnly(false);
     setRestaurantError(null);
-    api
-      .getRestaurant(restaurantId)
-      .then((r) => {
-        if (!alive) return;
-        setRestaurant(r.restaurant);
+    const carga = iniciarCargaQR(
+      () => api.getRestaurant(restaurantId),
+      restaurant => {
+        setRestaurant(restaurant);
         setRestaurantRecordOnly(false);
-      })
-      .catch((err) => {
-        if (alive) setRestaurantError(errorRestaurante(err, t));
-      });
+      },
+      setRestaurantError, t,
+    );
+    cargaQR.current = carga;
     return () => {
-      alive = false;
+      carga.cancelar();
+      cargaQR.current = null;
     };
   }, [restaurantId, ejemplo]);
 
@@ -942,31 +1025,10 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
       // D504 · otra lectura del mismo comercio que ahora trae la dirección es otro pedido.
       address: request.address ?? null,
     });
-    const current = resolutionRef.current;
-    if (current && current.sessionId === sessionId && current.fingerprint === fingerprint) {
-      return current.promise;
-    }
-    setRestaurantError(null);
-    let promise: ReturnType<typeof api.resolveRestaurant>;
-    promise = api.resolveRestaurant(request)
-      .then((result) => {
-        // Si apareció un QR/fallback verificado, o arrancó otra resolución,
-        // este resultado privado quedó obsoleto. Se devuelve al caller que lo
-        // inició, pero no muta la identidad que usa la apertura de la mesa.
-        if (resolutionRef.current?.promise !== promise) return result;
-        setRestaurant(result.restaurant);
-        setRestaurantRecordOnly(result.record_only);
-        return result;
-      })
-      .catch((err) => {
-        if (resolutionRef.current?.promise === promise) {
-          resolutionRef.current = null;
-          setRestaurantError(errorRestaurante(err, t));
-        }
-        throw err;
-      });
-    resolutionRef.current = { sessionId, fingerprint, promise };
-    return promise;
+    return resolverRestauranteTicket(
+      resolutionRef, { sessionId, fingerprint }, () => api.resolveRestaurant(request),
+      { setRestaurant, setRestaurantRecordOnly, setRestaurantError, t },
+    );
   }
   // D5: el total SIEMPRE sale de lo que el usuario ve/editó — guardarraíl:
   // si el total está mal, la división está mal.
@@ -2413,6 +2475,10 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
         volverAlPrincipioDelEjemplo();
         return;
       }
+      if (!restaurant && restaurantIdRef.current) {
+        cargaQR.current?.continuar();
+        return;
+      }
       let resolved = restaurant;
       let recordOnly = restaurantRecordOnly;
       if (!resolved) {
@@ -2840,7 +2906,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
               el paso al que vuelve la app después de una recarga. */}
           {!enViaje && avisoApertura()}
           {/* G-01: un QR roto/suspendido se avisa acá, antes de armar nada. */}
-          {!enViaje && restaurantError && <div className="note note-orange">{restaurantError}</div>}
+          {!enViaje && restaurantError && <NotaErrorRestaurante mensaje={restaurantError} />}
             {(scanIssue === 'budget_exhausted' || scanIssue === 'budget_unavailable') && (
               <div className="state-error" role="alert">
                 <div className="state-error-row">
@@ -3799,7 +3865,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
               if (!ticketContinueInFlightRef.current.tryEnter()) return;
               setTicketContinuing(true);
               setError(null);
-              setRestaurantError(null);
+              if (!restaurantIdRef.current) setRestaurantError(null);
               // C3 · sin garantía no hay tarjeta que elegir ni paso que
               // mostrar: se crea la mesa y se va al link. Pedirle a alguien que
               // "garantice" en un modo donde el dueño rechaza la garantía sería

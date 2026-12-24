@@ -432,6 +432,29 @@ export function CuentasConectadas({ linking, webClientId, session, redirectLink 
   return <CuentasConectadasActiva cambioCorreo={cambioCorreo} webClientId={webClientId} session={session} redirectLink={redirectLink} onVinculada={onVinculada} />;
 }
 
+export function montarBotonDeVinculo(
+  render: () => GoogleButtonHandle,
+  handleRef: { current: GoogleButtonHandle | null },
+  despachar: (evento: EventoCuentas) => void,
+) {
+  let handle: GoogleButtonHandle;
+  try {
+    handle = render();
+  } catch {
+    // Configuración inválida: cargar el mismo botón otra vez no la corrige.
+    despachar({ tipo: 'cancelar' });
+    return;
+  }
+  handleRef.current = handle;
+  void handle.ready.catch(() => {
+    if (handleRef.current === handle) despachar({ tipo: 'boton_fallido' });
+  });
+  return () => {
+    handle.dispose();
+    if (handleRef.current === handle) handleRef.current = null;
+  };
+}
+
 function CuentasConectadasActiva({ webClientId, session, redirectLink, onVinculada, cambioCorreo }: {
   cambioCorreo: ReactNode;
   onVinculada?: () => void;
@@ -492,36 +515,22 @@ function CuentasConectadasActiva({ webClientId, session, redirectLink, onVincula
     // 🔴 AF-VINCULAR-GOOGLE · con la capability encendida, NUNCA popup: sin el
     // `state` del intento no se dibuja ningún botón.
     if (redirectLink && stateVincular === null) return;
-    let handle: GoogleButtonHandle;
-    try {
-      handle = renderGoogleIdentityButton({
-        container: contenedor,
-        clientId: webClientId,
-        locale: idioma === 'en' ? 'en' : 'es',
-        mockLabel: t('Continuar con Google'),
-        ...(stateVincular !== null
-          ? {
-              redirect: {
-                loginUri: GOOGLE_REDIRECT_LOGIN_URI,
-                state: stateVincular,
-                simularEnMock: (credencial: string) => { void simularIdaYVueltaVincularMock(credencial, stateVincular); },
-              },
-            }
-          : {}),
-        onCredential: (idToken) => despachar({ tipo: 'credencial', idToken }),
-      });
-    } catch {
-      despachar({ tipo: 'boton_fallido' });
-      return;
-    }
-    handleRef.current = handle;
-    void handle.ready.catch(() => {
-      if (handleRef.current === handle) despachar({ tipo: 'boton_fallido' });
-    });
-    return () => {
-      handle.dispose();
-      if (handleRef.current === handle) handleRef.current = null;
-    };
+    return montarBotonDeVinculo(() => renderGoogleIdentityButton({
+      container: contenedor,
+      clientId: webClientId,
+      locale: idioma === 'en' ? 'en' : 'es',
+      mockLabel: t('Continuar con Google'),
+      ...(stateVincular !== null
+        ? {
+            redirect: {
+              loginUri: GOOGLE_REDIRECT_LOGIN_URI,
+              state: stateVincular,
+              simularEnMock: (credencial: string) => { void simularIdaYVueltaVincularMock(credencial, stateVincular); },
+            },
+          }
+        : {}),
+      onCredential: (idToken) => despachar({ tipo: 'credencial', idToken }),
+    }), handleRef, despachar);
   }, [eligiendo, stateVincular, redirectLink, generacionGoogle, webClientId, idioma, t]);
 
   /**

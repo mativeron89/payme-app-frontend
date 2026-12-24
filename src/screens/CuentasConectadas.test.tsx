@@ -11,6 +11,7 @@ import {
   claseDeErrorDeVinculo,
   esEstadoDesconocido,
   estadoInicialCuentas,
+  montarBotonDeVinculo,
   reducirCuentas,
   type EstadoCuentas,
   type EventoCuentas,
@@ -357,5 +358,35 @@ describe('Vincular cuando falla la carga del botón', () => {
     const cancelado = reducirCuentas(error, { tipo: 'cancelar' });
     expect(cancelado).toEqual({ fase: 'no_vinculada' });
     expect(reducirCuentas(cancelado, { tipo: 'boton_fallido' })).toBe(cancelado);
+  });
+});
+
+describe('Montaje del botón de Google', () => {
+  const eligiendo: EstadoCuentas = { fase: 'eligiendo', error: null };
+
+  it('un error sincrónico de configuración cancela la elección sin ofrecer Reintentar', () => {
+    const eventos: EventoCuentas[] = [];
+    const ref = { current: null };
+    const limpiar = montarBotonDeVinculo(() => { throw new Error('google_client_id_invalid'); },
+      ref, evento => eventos.push(evento));
+    expect(eventos).toEqual([{ tipo: 'cancelar' }]);
+    expect(correr(eventos, eligiendo)).toEqual({ fase: 'no_vinculada' });
+    expect(limpiar).toBeUndefined();
+    expect(ref.current).toBeNull();
+  });
+
+  it('el rechazo de ready permite reintentar sólo si el botón sigue montado', async () => {
+    for (const activo of [true, false]) {
+      const eventos: EventoCuentas[] = [];
+      const limpiar = montarBotonDeVinculo(
+        () => ({ ready: Promise.reject(new TypeError('red')), dispose() {} }),
+        { current: null }, evento => eventos.push(evento),
+      );
+      if (!activo) limpiar?.();
+      await Promise.resolve();
+      expect(eventos).toEqual(activo ? [{ tipo: 'boton_fallido' }] : []);
+      expect(correr(eventos, eligiendo).fase).toBe(activo ? 'error_boton' : 'eligiendo');
+      if (activo) limpiar?.();
+    }
   });
 });
