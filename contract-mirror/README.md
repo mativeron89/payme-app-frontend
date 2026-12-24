@@ -1,4 +1,10 @@
-## Qué visitar con lugares cercanos · AF 0.319.0
+## Qué visitar con traslados · AF 0.320.0
+
+El inventario de contenido `2110171a2fe694f6bf87435990c0d9258faaa6f9` viene del candidato de AB 2.237.0 `f518226aec43bbbe6da4f4f1c28bcd7f587d692e`.
+Huella del inventario sha256 `1eed938c12c0d15823349258e3f459ac9c57da823aa1b75b12b33dd268c837a2`. Son 197 entradas, **28 archivos espejados** y 169 fuentes por huella.
+Al pedir traslados, la respuesta incluye la localidad de cada parada y una matriz dirigida de minutos o un valor nulo.
+
+### Refresh anterior · Qué visitar con lugares cercanos · AF 0.319.0
 
 El inventario de contenido `696aa7fda06a365b84f9716da6b43e87bb61f8d5` proviene de AB 2.236.0 `128c532540671a0c0d4ae2fb834870d52a298391`.
 Huella del inventario sha256 `ada2fe98c7ab7ed83f36ad1c4c6e3ac46ddc9e45a622229d13edf991ce7d1193`. Son 197 entradas, **28 archivos espejados** y 169 fuentes por huella.

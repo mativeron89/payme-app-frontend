@@ -38,9 +38,10 @@
   font: 600 var(--fs-sm)/1.35 var(--font-body); cursor: pointer;
 }
 .visita-chip[aria-pressed="true"] { background: var(--teal-l); border-color: var(--action-2); box-shadow: inset 0 0 0 1px var(--action-2); }
+.visita-duracion, .visita-tiempo, .visita-mapas .btn { overflow-wrap: anywhere; }
 .visita-lista { list-style: none; margin: 0; padding-block: var(--sp-1); }
-.visita-lista li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--sp-2); padding-block: var(--sp-3); }
-.visita-lista li + li { border-top: 1px solid var(--border); }
+.visita-lista li:not(.visita-separador) { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--sp-2); padding-block: var(--sp-3); }
+.visita-lista li:not(.visita-separador) + li:not(.visita-separador) { border-top: 1px solid var(--border); }
 .visita-numero, .visita-lista button { display: grid; place-items: center; color: var(--text); }
 .visita-numero { margin-top: var(--sp-1); width: 36px; height: 36px; border-radius: var(--r-full); background: var(--teal-l); font-weight: 700; }
 .visita-lista button { width: 44px; height: 44px; background: transparent; border: 0; cursor: pointer; }
@@ -48,6 +49,17 @@
   display: flex; align-items: center; overflow-wrap: anywhere; min-height: 44px; gap: var(--sp-1); color: var(--link);
   text-decoration: none; font-family: var(--font-display); font-weight: 700; line-height: 1.35;
 }
+.visita-separador { display: flex; align-items: center; gap: var(--sp-2); }
+.visita-separador::before, .visita-separador::after {
+  content: ''; flex: 1 0 var(--sp-2); height: 1px; background: var(--border);
+}
+.visita-lista .visita-tramo, .visita-traslado {
+  display: flex; align-items: center; justify-content: center; gap: var(--sp-1);
+  min-width: 0; min-height: 44px; padding: var(--sp-2); overflow-wrap: anywhere;
+  font-size: var(--fs-sm); background: var(--teal-l); border-radius: var(--r-md);
+}
+.visita-traslado { color: var(--text); font-weight: 600; }
+.visita-traslado svg, .visita-tramo svg, .visita-tiempo svg { flex: none; }
 .visita-lista p { margin-top: 0; color: var(--text); }
 .visita-tiempo { display: flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); margin-top: var(--sp-2); }
 .visita-fuentes {

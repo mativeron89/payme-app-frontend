@@ -10,7 +10,8 @@ import { pedirExacta } from './ubicacionExacta';
 const parada = { nombre: 'Parque', porque: 'Sus senderos', minutos: 45 };
 const renueva_en = '2026-10-06T06:00:00.000Z';
 const valido = { paradas: [parada], restantes_hoy: 3, renueva_en };
-const busqueda = { ciudad: 'Mérida', momento: 'tarde', como: 'auto', idioma: 'es', intereses: ['playa'] } as const;
+const ampliado = { ...valido, paradas: [{ ...parada, ciudad: null }], traslados: null };
+const busqueda = { traslados: true, ciudad: 'Mérida', momento: 'tarde', como: 'auto', idioma: 'es', intereses: ['playa'] } as const;
 const punto = { lat: 18.12345671, lon: -91.12345679 };
 const { ciudad, ...opciones } = busqueda;
 const soloPunto = { ...opciones, ubicacion: punto };
@@ -80,7 +81,7 @@ it('sólo ofrece alta precisión al adulto y descarta posiciones fuera de rango'
 it('sólo el cuerpo del POST recibe el punto exacto con las cuatro condiciones', async () => {
   for (const edad of [true, false, null, 'true', 1, undefined]) for (const marcada of [true, false]) {
     const datos = sesion();
-    const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(JSON.parse(String(_init.body)).ubicacion ? { ...valido, ciudad } : valido));
+    const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(JSON.parse(String(_init.body)).ubicacion ? { ...ampliado, ciudad } : ampliado));
     vi.stubGlobal('fetch', fetcher);
     const entrada = { ...busqueda, extra: true, ubicacion: punto };
     const pedido = pedidoRecorrido(entrada, edad, marcada, punto);
@@ -96,7 +97,7 @@ it('sólo el cuerpo del POST recibe el punto exacto con las cuatro condiciones',
 
 it('el transporte descarta incluso un punto ya incluido sin confirmación adulta', async () => {
   const datos = sesion();
-  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(JSON.parse(String(_init.body)).ubicacion ? { ...valido, ciudad } : valido));
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(JSON.parse(String(_init.body)).ubicacion ? { ...ampliado, ciudad } : ampliado));
   vi.stubGlobal('fetch', fetcher);
   const completo: typeof busqueda = Object.assign({}, busqueda, { ubicacion: punto });
   for (const edad of [false, null, undefined, 'true', 1, true]) {
@@ -149,4 +150,39 @@ it('la ubicación sola sin adulto confirmado nunca llega a la red', async () => 
     await expect(api.queVisitar(id, soloPunto, undefined, edad as boolean)).rejects.toThrow();
   }
   expect(enviar).not.toHaveBeenCalled();
+});
+
+it('C417 distingue la respuesta previa y la ampliada, incluida la ciudad por parada', () => {
+  expect(decodeRecorrido(ampliado, false, 'auto')).toEqual(ampliado);
+  expect(() => decodeRecorrido(ampliado)).toThrow();
+  expect(() => decodeRecorrido(valido, false, 'auto')).toThrow();
+  const conCiudad = { ...ampliado, ciudad };
+  expect(decodeRecorrido(conCiudad, true, 'a_pie')).toEqual(conCiudad);
+  for (const cambios of [
+    { traslados: [[0]] }, { traslados: undefined }, { paradas: [parada] }, { extra: 'x' },
+    { paradas: [{ ...parada, ciudad, extra: true }] },
+    ...['', '  ', 'a'.repeat(81), '\0', '\ud800', 1, false].map(c => ({ paradas: [{ ...parada, ciudad: c }] })),
+  ]) expect(() => decodeRecorrido({ ...conCiudad, ...cambios }, true, 'auto')).toThrow();
+  expect(() => decodeRecorrido({ ...ampliado, paradas: [{ ...parada, ciudad }] }, false, 'auto')).toThrow();
+});
+
+it('C417 comprueba tamaño, diagonal, enteros, dirección y ausencia de ruta', () => {
+  const paradas = [{ ...parada, ciudad: 'Norte' }, { ...parada, ciudad: null }];
+  const respuesta = { ...valido, ciudad, paradas, traslados: [[0, 12], [null, 0]] };
+  expect(decodeRecorrido(respuesta, true, 'auto')).toEqual(respuesta);
+  expect(() => decodeRecorrido(respuesta, true, 'transporte')).toThrow();
+  expect(() => decodeRecorrido({ ...valido, paradas: [ampliado.paradas[0], ampliado.paradas[0]],
+    traslados: respuesta.traslados }, false, 'auto')).toThrow();
+  for (const traslados of [[], 'x', [[0, 1]], [[0, 1], null], [[0, 1], [1]], [[1, 2], [3, 0]], [[0, null], [2, null]],
+    ...[0, -1, 1.5, '2', true, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1].map(n => [[0, n], [2, 0]])]) {
+    expect(() => decodeRecorrido({ ...respuesta, traslados }, true, 'a_pie')).toThrow();
+  }
+});
+
+it('la API siempre solicita la matriz y rechaza el formato anterior si se pidió', async () => {
+  sesion();
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => Response.json(valido));
+  vi.stubGlobal('fetch', fetcher);
+  await expect(api.queVisitar(id, { ...opciones, ciudad, traslados: undefined })).rejects.toThrow();
+  expect(JSON.parse(String(fetcher.mock.calls[0]![1].body))).toEqual(busqueda);
 });

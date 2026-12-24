@@ -1,10 +1,16 @@
-## 0.319.2 · 2026-12-24
+## 0.320.1 · 2026-12-24
 
 Si al volver de Google no carga el Aviso de privacidad o los Términos, puedes volver a intentarlo sin repetir el paso de Google. En «Cuentas conectadas» también puedes reintentar si no aparece el botón de Google.
 
-Al crear una mesa, puedes recorrer la lista del ticket sin cerrar la hoja. Para cerrarla, desliza el encabezado hacia abajo. Si el total no cuadra, la hoja sigue abierta. Si falla la conexión al buscar el restaurante, la app te avisa para que lo intentes de nuevo.
+Al crear una mesa, puedes recorrer la lista del ticket sin cerrar la hoja. Para cerrarla, desliza el encabezado hacia abajo. Si el total no cuadra, la hoja sigue abierta. Si falla la conexión al buscar el restaurante del QR, toca «Continuar» para volver a buscarlo.
 
 Si falla el almacenamiento del navegador, la app puede descargar los archivos de la red. En el sitio web, el menú «Iniciar sesión» se cierra al elegir una opción. Ambas webs incorporan cabeceras de seguridad para la cámara, la ubicación y el tipo de archivo.
+
+## 0.320.0 · 2026-12-24
+
+En «Qué visitar», al ir a pie o en auto puedes ver cuánto tardas entre paradas. Si tenemos todos los tiempos, el total incluye las visitas y los traslados. Al quitar una parada se actualizan los tiempos.
+
+Google Maps se abre con el medio que elegiste. Si vas en transporte público y tienes más de dos paradas, usa «Cómo llegar» para ver cada tramo.
 
 ## 0.319.1 · 2026-12-24
 

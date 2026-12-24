@@ -1,6 +1,6 @@
 import { api } from '../../api';
 import type { Actividad, ItemPlan } from '../../api/viajesItinerario';
-import type { Parada } from '../../api/viajesQueVisitar';
+import type { Parada, Recorrido } from '../../api/viajesQueVisitar';
 import type { Idioma } from '../../i18n/idioma';
 import type { T } from './viajesView';
 
@@ -51,11 +51,38 @@ export async function sumarEnOrden(id: string, fecha: string, paradas: Parada[],
   for (const [i, p] of paradas.entries()) {
     signal.throwIfAborted();
     if (!guardadas.has(p.nombre)) {
-      const lugar = p.nombre + ', ' + ciudad;
+      const lugar = lugarParada(p, ciudad);
       await api.agregarActividad(id, { fecha, tipo: 'actividad', titulo: p.nombre,
         lugar: Array.from(lugar).length > 120 ? p.nombre : lugar, notas: p.porque }, signal);
     }
     signal.throwIfAborted();
     avance(i + 1);
   }
+}
+
+export function lugarParada(p: Parada, ciudad: string) {
+  return p.nombre + ', ' + (p.ciudad?.trim() ?? ciudad);
+}
+
+// La matriz siempre pertenece al recorrido original, incluso después de varios cambios.
+export function planVisible(recorrido: Recorrido, quitadas: readonly number[]) {
+  const indices = recorrido.paradas.map((_, i) => i).filter(i => !quitadas.includes(i));
+  const paradas = indices.map(i => recorrido.paradas[i]!);
+  const tramos = indices.slice(1).map((destino, i) => recorrido.traslados?.[indices[i]!]?.[destino] ?? null);
+  return { indices, paradas, tramos };
+}
+
+export function duracionVisita(paradas: Parada[], tramos: readonly (number | null)[]) {
+  const visita = paradas.reduce((suma, p) => suma + p.minutos, 0);
+  const completos = tramos.length > 0 && tramos.length === paradas.length - 1 && tramos.every(m => m !== null);
+  const traslado = completos ? tramos.reduce<number>((suma, m) => suma + (m ?? 0), 0) : null;
+  return { visita, traslado, total: traslado === null ? null : visita + traslado };
+}
+
+// Los símbolos de hora y minuto son iguales en ES y EN.
+export function duracionExacta(minutos: number, enHoras = false) {
+  if (minutos < (enHoras ? 60 : 90)) return minutos + ' min';
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return horas + ' h' + (resto ? ' ' + resto + ' min' : '');
 }

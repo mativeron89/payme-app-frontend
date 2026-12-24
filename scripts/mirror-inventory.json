@@ -1,7 +1,7 @@
 {
   "_comentario": "GENERADO por scripts/generar-inventario-mirror.js. No editar a mano.",
   "version": 1,
-  "commit": "696aa7fda06a365b84f9716da6b43e87bb61f8d5",
+  "commit": "2110171a2fe694f6bf87435990c0d9258faaa6f9",
   "total": 197,
   "archivos": [
     {
@@ -163,8 +163,8 @@
     {
       "origen": "contract/viajes-que-visitar-v1.json",
       "destino": "contract/viajes-que-visitar-v1.json",
-      "sha256": "d40f4b9a6418c59960324995c38684d3525d76a3c7c81b96bbc8f335975f46ac",
-      "bytes": 3352
+      "sha256": "8fccd1e9ba43b277265be627228e5bba4970b33c11dc15f1ebb7f9363b96aaec",
+      "bytes": 4235
     },
     {
       "origen": "contract/viajes-v1.json",
@@ -721,8 +721,8 @@
     {
       "origen": "routes/ocr.js",
       "destino": "routes/ocr.js",
-      "sha256": "b33f691558d7d49616b0380b660e7444f118a7161be5e1f9085a134b78b0ab77",
-      "bytes": 32297
+      "sha256": "d90d15bc9b374de3e1c0787582904ab3c62058b9e6a4d58996e49871a1602345",
+      "bytes": 32563
     },
     {
       "origen": "routes/payment-methods.js",
@@ -853,8 +853,8 @@
     {
       "origen": "services/externalIdentities.js",
       "destino": "services/externalIdentities.js",
-      "sha256": "99bd48752adcca16af5a9d858d5225d2d90df708bb79ac865a7f4b5e6416c9e3",
-      "bytes": 40652
+      "sha256": "adf3ab2c42172fe645c93b33c9c3783e7fd4826c0022de297d5bf68ef90cccb9",
+      "bytes": 40660
     },
     {
       "origen": "services/facebookDataRights.js",
@@ -925,8 +925,8 @@
     {
       "origen": "services/lugaresCercanos.js",
       "destino": "services/lugaresCercanos.js",
-      "sha256": "9ba1b9b9b72d37b54986cbecb863e6090aaa167fcec465591f0d742f8a879866",
-      "bytes": 6200
+      "sha256": "b60e04e7b2d216e84a0ca7e335f6fc6be22448e160358b1342196f53a98f57f9",
+      "bytes": 12773
     },
     {
       "origen": "services/mesaPresentation.js",
@@ -1087,8 +1087,8 @@
     {
       "origen": "services/ticketImages.js",
       "destino": "services/ticketImages.js",
-      "sha256": "c6208db16e52189c72bfea0d2c36c096a646b9dbb1a4a6461102c4aef9b425cc",
-      "bytes": 28690
+      "sha256": "ba668ab393044b0c8b1b7cc616e6e3fcdc3f5f52d0820b5e9f0cf16fe6aac843",
+      "bytes": 28788
     },
     {
       "origen": "services/tiposDeCambio.js",
@@ -1141,8 +1141,8 @@
     {
       "origen": "services/viajesQueVisitar.js",
       "destino": "services/viajesQueVisitar.js",
-      "sha256": "8a4a6bf4557a44db048ff8246665736e97e527d7014c2bef2b6ce52152c167b2",
-      "bytes": 17400
+      "sha256": "06491ecb2b8f83cd9f4ae9a52434a008d3cf51adfa35c4d0f6f687340d696515",
+      "bytes": 17943
     },
     {
       "origen": "services/viajesVisitas.js",

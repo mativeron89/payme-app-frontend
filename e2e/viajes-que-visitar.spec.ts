@@ -976,3 +976,118 @@ for (const en of [false, true]) {
     await limpio(p);
   });
 }
+
+for (const idioma of ['es', 'en'] as const) for (const width of [320, 390]) {
+  test('C418 · medios, paradas y letra grande · ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    const en = idioma === 'en';
+    const externos: string[] = [];
+    await p.route(/^https?:\/\//, route => {
+      const host = new URL(route.request().url()).hostname;
+      if (host === 'localhost' || host === '127.0.0.1') return route.continue();
+      externos.push(host);
+      return route.abort();
+    });
+    await p.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await iniciar(p, en);
+    await p.evaluate(async () => {
+      const ruta = '/src/api/index.ts', contrato = '/src/api/viajesQueVisitar.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const { decodeRecorrido } = await import(/* @vite-ignore */ contrato) as typeof import('../src/api/viajesQueVisitar');
+      const consultar = api.queVisitar;
+      api.queVisitar = async (id, pedido, signal, adulto) => {
+        if (pedido.traslados !== true) throw new Error('Falta pedir los traslados');
+        const r = await consultar(id, pedido, signal, adulto);
+        const andando = pedido.como === 'a_pie';
+        return decodeRecorrido({
+          ...r, paradas: r.paradas.map((p, i) => ({ ...p, ciudad: i === 1 ? 'Norte' : null })),
+          traslados: pedido.como === 'transporte' ? null : [
+            [0, andando ? 12 : 6, 13, 14, 15], [21, 0, 8, 24, 25], [31, 32, 0, 10, 35],
+            [41, 42, 43, 0, 15], [51, 52, 53, 54, 0],
+          ],
+        }, true, pedido.como);
+      };
+    });
+    await p.locator(fila).click();
+    await expect(p.locator(actual)).toBeChecked();
+    const pie = p.locator('.visita-mapas a');
+    const tramos = p.locator('.visita-tramo');
+    const lista = p.locator('.visita-lista').getByRole('listitem');
+    for (const [i, medio] of ['walking', 'transit', 'driving'].entries()) {
+      if (i) await p.locator('.iti-resumen button').click();
+      await p.locator('.visita-modos button').nth(i).click();
+      await p.locator(armar).click();
+      await expect(lista).toHaveCount(5);
+      const transporte = medio === 'transit';
+      const andando = medio === 'walking';
+      const duracion = p.locator('.visita-duracion');
+      const tiempos = p.locator('.visita-traslado');
+      await expect(tiempos).toHaveCount(transporte ? 0 : 4);
+      if (transporte) {
+        await expect(duracion.locator('p')).toHaveCount(0);
+        await expect(duracion.locator('h2')).toHaveText(en ? '5 stops · about 5 h of visiting' : '5 paradas · unas 5 h de visita');
+      } else {
+        const min = andando ? 45 : 39;
+        await expect(duracion.locator('h2')).toHaveText(en ? '5 stops · about 6 h in total' : '5 paradas · unas 6 h en total');
+        const modo = andando ? en ? 'on foot' : 'a pie' : en ? 'by car' : 'en auto';
+        const primero = (andando ? '12 min ' : '6 min ') + modo;
+        await expect(duracion.locator('p')).toHaveText((en ? '5 h visiting + ' : '5 h de visita + ') + min + ' min ' + modo);
+        await expect(tiempos.first()).toHaveText('↓' + primero);
+        await expect(tiempos.first()).toHaveAccessibleName(primero + (en ? ' to ' : ' hasta ') + 'Calzada de los Frailes');
+      }
+      await expect(p.locator('.visita-separador')).toHaveCount(4);
+      await expect(p.locator('.visita-lista > li:not(.visita-separador) + .visita-separador + li')).toHaveCount(4);
+      await expect(pie).toHaveCount(transporte ? 0 : 1);
+      await expect(tramos).toHaveCount(transporte ? 4 : 0);
+      const enlaces = transporte ? tramos : pie;
+      const lugares = ['Parque Francisco Cantón Rosado, Valladolid', 'Calzada de los Frailes, Norte',
+        'Convento de San Bernardino de Siena, Valladolid', 'Cenote de la plaza, Valladolid', 'Mercado municipal, Valladolid'];
+      for (const [j, link] of (await enlaces.all()).entries()) {
+        const params = new URL((await link.getAttribute('href'))!).searchParams;
+        expect(params.get('travelmode')).toBe(medio);
+        expect(params.get('origin')).toBe(lugares[j]);
+        expect(params.get('destination')).toBe(lugares[transporte ? j + 1 : 4]);
+        expect(params.get('waypoints')).toBe(transporte ? null : lugares.slice(1, 4).join('|'));
+        if (transporte) await expect(link).toContainText(en ? 'Get directions' : 'Cómo llegar');
+      }
+      const nombre = 'c418-' + idioma + '-' + width + '-' + medio;
+      const tramo = (transporte ? tramos : tiempos).first();
+      await duracion.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await foto(p, info, nombre);
+      await tramo.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await foto(p, info, nombre + '-tramo');
+      const recortes = await p.locator('.visita').evaluate(el => {
+        const textos = [...el.querySelectorAll<HTMLElement>('.visita-duracion > *, .visita-lista :is(a, p, .visita-tiempo, .visita-traslado), .visita-mapas a')];
+        const tamanos = textos.map(t => parseFloat(getComputedStyle(t).fontSize));
+        textos.forEach((t, i) => t.style.fontSize = 2 * tamanos[i]! + 'px');
+        return textos.filter(t => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1).map(t => t.tagName);
+      });
+      expect(recortes).toEqual([]);
+      await duracion.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await foto(p, info, nombre + '-inicio-doble');
+      await duracion.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+      await foto(p, info, nombre + '-nota-doble');
+      await tramo.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await foto(p, info, nombre + '-doble');
+      if (!transporte) {
+        for (const indice of [1, 1]) await lista.nth(indice).getByRole('button').click();
+        await expect(tiempos).toHaveCount(2);
+        await expect(tiempos.first()).toContainText('14 min');
+        await expect(tiempos.first()).toHaveAccessibleName(/Cenote de la plaza$/);
+        await expect(duracion.locator('p')).toContainText(en ? '3 h visiting + 29 min' : '3 h de visita + 29 min');
+      } else {
+        for (const indice of [1, 1, 2]) await lista.nth(indice).getByRole('button').click();
+        await expect(lista).toHaveCount(2);
+        await expect(tramos).toHaveCount(0);
+        const ruta = new URL((await pie.getAttribute('href'))!).searchParams;
+        expect(ruta.get('origin')).toBe('Parque Francisco Cantón Rosado, Valladolid');
+        expect(ruta.get('destination')).toBe('Cenote de la plaza, Valladolid');
+        expect(ruta.get('travelmode')).toBe('transit');
+        await lista.first().getByRole('button').click();
+        await expect(lista).toHaveCount(1);
+        await expect(pie).toHaveAttribute('href', /destination=Cenote.*&travelmode=transit$/);
+      }
+    }
+    await limpio(p);
+    expect(externos).toEqual([]);
+  });
+}
