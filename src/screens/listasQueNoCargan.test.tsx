@@ -32,17 +32,23 @@ vi.mock('react-dom', async original => ({
 }));
 vi.mock('../components/useHojaModal', () => ({ useHojaModal: vi.fn() }));
 const datos = vi.hoisted(() => ({
-  sesion: { family_id: 'familia', principal_id: 'cuenta' },
+  sesion: { family_id: 'familia', principal_id: 'cuenta', access_token: 1, refresh_token: 1 },
+  toast: vi.fn(),
   api: {
     getFriends: vi.fn(), getGroups: vi.fn(), getNotifications: vi.fn(), getPaymentMethods: vi.fn(),
     getPendingInvitations: vi.fn(), getIncomingFriendRequests: vi.fn(), getOutgoingFriendRequests: vi.fn(),
     removePaymentMethod: vi.fn(), blockUser: vi.fn(), removeFriend: vi.fn(), deleteGroup: vi.fn(),
-    getGroup: vi.fn(), deleteNotification: vi.fn(), markAllNotificationsRead: vi.fn(),
+    markNotificationRead: vi.fn(), getGroup: vi.fn(), deleteNotification: vi.fn(), markAllNotificationsRead: vi.fn(),
   },
 }));
 vi.mock('../api', () => ({ api: datos.api, IS_MOCK: true }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ session: datos.sesion }) }));
-vi.mock('../api/storage', () => ({ isCurrentSession: (s: unknown) => s === datos.sesion, loadSession: () => datos.sesion }));
+vi.mock('../api/storage', () => ({
+  loadSession: () => datos.sesion,
+  isCurrentSession: (s: typeof datos.sesion) => s.family_id === datos.sesion.family_id
+    && s.principal_id === datos.sesion.principal_id && s.access_token === datos.sesion.access_token
+    && s.refresh_token === datos.sesion.refresh_token,
+}));
 vi.mock('../api/ultimoVisto', async original => ({
   ...await original<typeof import('../api/ultimoVisto')>(), useEsperaVisible: () => false,
 }));
@@ -55,7 +61,7 @@ vi.mock('../api/viajes', () => ({ useViajesHabilitado: () => false }));
 vi.mock('../amigos/solicitudesPendientes', () => ({ publicarSolicitudesPendientes: vi.fn() }));
 vi.mock('./InvitacionEnInicio', () => ({ useAceptarInvitacion: () => ({ ocupada: null, aceptar: vi.fn() }) }));
 vi.mock('../components/ui', async original => ({
-  ...await original<typeof import('../components/ui')>(), useToast: () => vi.fn(),
+  ...await original<typeof import('../components/ui')>(), useToast: () => datos.toast,
 }));
 vi.mock('../i18n/idioma', async original => {
   const real = await original<typeof import('../i18n/idioma')>();
@@ -73,6 +79,8 @@ type Caso = typeof casos[number];
 type Nodo = ReactElement<{
   className?: string; children?: ReactNode; tabs?: ReactNode; disabled?: boolean;
   onClick?: () => unknown; onSelect?: (tab: string) => void; onInformacion?: () => void;
+  onOpen?: () => Promise<void>; onBlock?: (id: string, quien: string) => void;
+  incoming?: Array<{ userId: string }>;
   onEliminar?: () => void; onBloquear?: () => void; onConfirmar?: () => Promise<void>;
   'aria-busy'?: boolean; 'aria-describedby'?: string; 'aria-labelledby'?: string; role?: string; id?: string;
 }> & { ref?: (el: { inert: boolean }) => void };
@@ -133,6 +141,7 @@ function montar([nombre, pantalla]: Caso) {
 }
 
 beforeEach(() => {
+  datos.sesion = { family_id: 'familia', principal_id: 'cuenta', access_token: 1, refresh_token: 1 };
   hooks.celdas = [];
   ultimoVisto.vaciar();
   vi.resetAllMocks();
@@ -212,6 +221,24 @@ for (const caso of casos) {
   });
 }
 
+async function prepararAccion(accion: string, vista: ReturnType<typeof montar>['vista'], quitar: ReturnType<typeof fila>) {
+  if (accion === 'tarjeta') return vista().clase('back-btn').props.onClick!;
+  if (accion === 'aviso') return vista().clase('aviso-borrar').props.onClick!;
+  if (accion === 'grupo') {
+    api.getGroup.mockResolvedValueOnce({ group: quitar, members: [] });
+    await vista().clase('list-row').props.onClick!();
+    vista().boton('Eliminar grupo')();
+  } else {
+    const amigo = vista().clase('amigo-deslizable');
+    if (accion === 'quitar') amigo.props.onEliminar!();
+    else {
+      amigo.props.onInformacion!();
+      vista().buscar(n => !!n.props.onBloquear).props.onBloquear!();
+    }
+  }
+  return vista().buscar(n => !!n.props.onConfirmar).props.onConfirmar!;
+}
+
 it.each(['bloquear', 'quitar', 'grupo', 'tarjeta', 'aviso'])('tras confirmar %s y fallar la recarga sólo queda la otra fila', async accion => {
   const caso = accion === 'tarjeta' ? casos[3] : accion === 'aviso' ? casos[2] : accion === 'grupo' ? casos[1] : casos[0];
   const [nombre, , metodo, campo] = caso;
@@ -220,31 +247,13 @@ it.each(['bloquear', 'quitar', 'grupo', 'tarjeta', 'aviso'])('tras confirmar %s 
   const { vista } = montar(caso);
   await esperar();
   expect(vista().textos).toContain(quitar.id);
-  if (accion === 'tarjeta') {
-    await vista().clase('back-btn').props.onClick!();
-    expect(api.removePaymentMethod).toHaveBeenCalledWith(quitar.id);
-  } else if (accion === 'aviso') {
-    api.deleteNotification.mockRejectedValueOnce(new HttpError(404, null));
-    await vista().clase('aviso-borrar').props.onClick!();
-    expect(api.deleteNotification).toHaveBeenCalledWith(quitar.id);
-  } else {
-    if (accion === 'grupo') {
-      api.getGroup.mockResolvedValueOnce({ group: quitar, members: [] });
-      await vista().clase('list-row').props.onClick!();
-      vista().boton('Eliminar grupo')();
-    } else {
-      const amigo = vista().clase('amigo-deslizable');
-      if (accion === 'quitar') amigo.props.onEliminar!();
-      else {
-        amigo.props.onInformacion!();
-        vista().buscar(n => !!n.props.onBloquear).props.onBloquear!();
-      }
-    }
-    const confirmar = accion === 'grupo' ? api.deleteGroup : accion === 'quitar' ? api.removeFriend : api.blockUser;
-    expect(confirmar).not.toHaveBeenCalled();
-    await vista().buscar(n => !!n.props.onConfirmar).props.onConfirmar!();
-    expect(confirmar).toHaveBeenCalledWith(quitar.id);
-  }
+  if (accion === 'aviso') api.deleteNotification.mockRejectedValueOnce(new HttpError(404, null));
+  const confirmar = accion === 'tarjeta' ? api.removePaymentMethod : accion === 'aviso' ? api.deleteNotification
+    : accion === 'grupo' ? api.deleteGroup : accion === 'quitar' ? api.removeFriend : api.blockUser;
+  const ejecutar = await prepararAccion(accion, vista, quitar);
+  expect(confirmar).not.toHaveBeenCalled();
+  await ejecutar();
+  expect(confirmar).toHaveBeenCalledWith(quitar.id);
   await esperar();
   const v = vista();
   expect(v.textos).toContain('No pudimos cargar tus ' + nombre + '.');
@@ -302,4 +311,128 @@ it.each([undefined, 'Detalle'])('HojaDeDecision vincula sólo descripciones pres
     expect(dialogo.props['aria-describedby']).toBeUndefined();
     expect(v.nodos.some(n => n.type === 'p')).toBe(false);
   }
+});
+
+for (const [accion, caso, mutacion, mensaje] of [
+  ['bloquear', casos[0], api.blockUser, 'Bloqueaste a A-quitar'],
+  ['quitar', casos[0], api.removeFriend, 'Amigo quitado'],
+  ['grupo', casos[1], api.deleteGroup, 'Grupo eliminado'],
+  ['tarjeta', casos[3], api.removePaymentMethod, 'Tarjeta eliminada'],
+] as const) {
+  it.each(['renovación', 'otra cuenta', 'otra familia'])('D1 y D3 · ' + accion + ' con %s durante la acción', async cambio => {
+    const [, , metodo, campo] = caso;
+    const quitar = fila('A-quitar');
+    const filas = [quitar, fila('B-conservar')];
+    const confirmacion = pendiente();
+    mutacion.mockReturnValueOnce(confirmacion.pedido);
+    api[metodo].mockResolvedValueOnce({ [campo]: filas });
+    const { vista } = montar(caso);
+    await esperar();
+    const ejecutar = await prepararAccion(accion, vista, quitar);
+    const fin = ejecutar();
+    expect(mutacion).toHaveBeenCalledWith(quitar.id);
+    datos.sesion = {
+      ...datos.sesion, access_token: 2, refresh_token: 2,
+      principal_id: cambio === 'otra cuenta' ? 'segunda' : 'cuenta',
+      family_id: cambio === 'otra familia' ? 'nueva' : 'familia',
+    };
+    // La renovación puede disparar una lectura antes de que se confirme la baja.
+    const vieja = pendiente();
+    if (cambio === 'renovación') {
+      api[metodo].mockReturnValueOnce(vieja.pedido).mockRejectedValueOnce(falla);
+      vista();
+      hooks.efectos[0]!();
+    }
+    confirmacion.responder({});
+    await fin;
+    await esperar();
+    if (cambio !== 'renovación') {
+      expect(datos.toast).not.toHaveBeenCalled();
+      expect(api[metodo]).toHaveBeenCalledTimes(1);
+      if (accion === 'grupo') expect(vista().textos).toContain('Eliminar grupo');
+      else expect(vista().textos).toContain(quitar.id);
+      return;
+    }
+    expect(datos.toast.mock.calls.map(llamada => llamada[0])).toEqual([mensaje]);
+    expect(api[metodo]).toHaveBeenCalledTimes(3);
+    vieja.responder({ [campo]: filas });
+    await esperar();
+    const actual = vista();
+    expect(actual.textos).not.toContain(quitar.id);
+    expect(actual.textos).toContain('B-conservar');
+    expect(actual.textos).toContain('Reintentar');
+  });
+}
+
+it('D3 · bloquear retira sólo la solicitud entrante de esa persona si la recarga falla', async () => {
+  const requests = ['una', 'otra'].map(id => ({ id: 'pedido-' + id, user: { id, full_name: id, first_name: id } }));
+  api.getIncomingFriendRequests.mockResolvedValueOnce({ requests }).mockRejectedValueOnce(falla);
+  const { vista } = montar(casos[0]);
+  await esperar();
+  vista().buscar(n => !!n.props.onSelect).props.onSelect!('solicitudes');
+  const panel = () => vista().buscar(n => !!n.props.onBlock).props;
+  expect(panel().incoming?.map(r => r.userId)).toEqual(['una', 'otra']);
+  panel().onBlock!('una', 'Una');
+  await vista().buscar(n => !!n.props.onConfirmar).props.onConfirmar!();
+  await esperar();
+  expect(api.blockUser).toHaveBeenCalledWith('una');
+  expect(panel().incoming?.map(r => r.userId)).toEqual(['otra']);
+});
+
+it.each(['éxito', 'falla'])('D2 · borrar invalida la carga anterior de avisos (%s) pero conserva las invitaciones', async fin => {
+  const anterior = { notifications: [fila('borrada'), fila('conservada')] };
+  const enVuelo = pendiente();
+  const invitaciones = pendiente();
+  api.getNotifications.mockResolvedValueOnce(anterior).mockReturnValueOnce(enVuelo.pedido);
+  api.getPendingInvitations.mockResolvedValueOnce({ invitations: [] }).mockReturnValueOnce(invitaciones.pedido);
+  const { vista, cargar } = montar(casos[2]);
+  await esperar();
+  await vista().boton('Marcar leídos')();
+  expect(api.getNotifications).toHaveBeenCalledTimes(2);
+  await vista().clase('aviso-borrar').props.onClick!();
+  expect(vista().textos).not.toContain('borrada');
+  if (fin === 'éxito') enVuelo.responder(anterior);
+  else enVuelo.fallar(falla);
+  invitaciones.responder({ invitations: [{ id: 'nueva', mesa_joinable: true }] });
+  await esperar();
+  expect(vista().textos).not.toContain('borrada');
+  expect(vista().textos).toContain('conservada');
+  expect(vista().textos).toContain('Sumarme');
+  expect(vista().textos).not.toContain('Reintentar');
+  expect(ultimoVisto.leer('avisos.lista')).toBeUndefined();
+  api.getNotifications.mockResolvedValueOnce({ notifications: [fila('posterior')] });
+  cargar();
+  await esperar();
+  expect(vista().textos).toContain('posterior');
+});
+
+it('D2 · una reconciliación de lectura pendiente tampoco repone el aviso borrado', async () => {
+  const anterior = { notifications: [{ ...fila('borrada'), type: 'viaje_member_removed' }, fila('conservada')] };
+  const enVuelo = pendiente();
+  api.markNotificationRead.mockRejectedValueOnce(new HttpError(404, null));
+  api.getNotifications.mockResolvedValueOnce(anterior).mockReturnValueOnce(enVuelo.pedido);
+  const { vista } = montar(casos[2]);
+  await esperar();
+  const leer = vista().buscar(n => !!n.props.onOpen).props.onOpen!();
+  await esperar();
+  expect(api.getNotifications).toHaveBeenCalledTimes(2);
+  await vista().clase('aviso-borrar').props.onClick!();
+  enVuelo.responder(anterior);
+  await leer;
+  expect(vista().textos).not.toContain('borrada');
+  expect(vista().textos).toContain('conservada');
+});
+
+it('D2 · un borrado sin confirmar no invalida la recarga en curso', async () => {
+  const enVuelo = pendiente();
+  api.getNotifications.mockResolvedValueOnce({ notifications: [fila('original')] }).mockReturnValueOnce(enVuelo.pedido);
+  api.deleteNotification.mockRejectedValueOnce(falla);
+  const { vista, cargar } = montar(casos[2]);
+  await esperar();
+  cargar();
+  await vista().clase('aviso-borrar').props.onClick!();
+  expect(vista().textos).toContain('original');
+  enVuelo.responder({ notifications: [fila('original'), fila('nueva')] });
+  await esperar();
+  expect(vista().textos).toContain('nueva');
 });

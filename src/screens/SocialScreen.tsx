@@ -18,7 +18,7 @@ import { navigate } from '../router';
 import { useWalletRail } from '../api/walletRail';
 import { fold, relTime } from '../utils/format';
 import { fullName, primerNombre } from '../utils/identity';
-import { isCurrentSession } from '../api/storage';
+import { isCurrentSession, loadSession, type StoredSession } from '../api/storage';
 import { publicarSolicitudesPendientes } from '../amigos/solicitudesPendientes';
 import { olvidarLoDeAmigos, ultimoVisto, useEsperaVisible } from '../api/ultimoVisto';
 import { RequestEpoch } from '../utils/requestEpoch';
@@ -81,6 +81,14 @@ const ICONOS_GRUPO = ['👨‍👩‍👧', '💼', '🎉', '⚽', '🎓', '🏠
 interface SolicitudesGuardadas {
   readonly incoming: IncomingRowView[];
   readonly outgoing: OutgoingRowView[];
+}
+
+// Una renovación durante una acción conserva la cuenta. Las recargas toman
+// la sesión vigente y su propia época para descartar respuestas anteriores.
+function sesionDeLaCuenta(origen: StoredSession | null): StoredSession | null {
+  const actual = loadSession();
+  return actual && origen && actual.principal_id === origen.principal_id && actual.family_id === origen.family_id
+    ? actual : null;
 }
 
 export function SocialScreen() {
@@ -171,8 +179,8 @@ export function SocialScreen() {
   const requestsEpoch = useRef(new RequestEpoch());
 
   const loadRequests = useCallback(() => {
-    if (!session || !isCurrentSession(session)) return;
-    const expected = session;
+    const expected = sesionDeLaCuenta(session);
+    if (!expected) return;
     const epoch = requestsEpoch.current.next();
     // T-01 · la cuenta del caché se toma AL PEDIR.
     const turno = ultimoVisto.turno();
@@ -196,13 +204,13 @@ export function SocialScreen() {
   }, [session]);
 
   const loadFriends = useCallback(() => {
-    if (!session || !isCurrentSession(session)) return;
+    const expected = sesionDeLaCuenta(session);
+    if (!expected) return;
     // E173-3 · decisión 175: cada carga de la lista revalida las fotos en
     // segundo plano. Las guardadas en memoria se siguen viendo mientras tanto;
     // un 404 las retira. Al llegar la lista, salen las de quienes ya no están
     // o tienen `has_avatar: false`.
     setFriendsRevision((value) => value + 1);
-    const expected = session;
     setFalloAmigos(false);
     const epoch = friendsEpoch.current.next();
     const turno = ultimoVisto.turno();
@@ -223,8 +231,8 @@ export function SocialScreen() {
   }, [session]);
 
   const loadGroups = useCallback(() => {
-    if (!session || !isCurrentSession(session)) return;
-    const expected = session;
+    const expected = sesionDeLaCuenta(session);
+    if (!expected) return;
     setFalloGrupos(false);
     const epoch = groupsEpoch.current.next();
     const turno = ultimoVisto.turno();
@@ -303,7 +311,7 @@ export function SocialScreen() {
     olvidarLoDeAmigos();
     try {
       await api.blockUser(userId);
-      if (!session || !isCurrentSession(session)) return;
+      if (!sesionDeLaCuenta(session)) return;
       olvidarLoDeAmigos();
       setFriends(actual => actual?.filter(f => f.id !== userId) ?? null);
       setIncoming(actual => actual.filter(r => r.userId !== userId));
@@ -326,7 +334,7 @@ export function SocialScreen() {
       olvidarLoDeAmigos();
       try {
         await api.removeFriend(f.id);
-        if (!session || !isCurrentSession(session)) return;
+        if (!sesionDeLaCuenta(session)) return;
         olvidarLoDeAmigos();
         setFriends(actual => actual?.filter(item => item.id !== f.id) ?? null);
         toast(t('Amigo quitado'));
@@ -477,7 +485,7 @@ export function SocialScreen() {
               try {
                 olvidarLoDeAmigos();
                 await api.deleteGroup(detail.group.id);
-                if (!session || !isCurrentSession(session)) return;
+                if (!sesionDeLaCuenta(session)) return;
                 olvidarLoDeAmigos();
                 setGroups(actual => actual?.filter(g => g.id !== detail.group.id) ?? null);
                 toast(t('Grupo eliminado'));

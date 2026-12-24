@@ -304,9 +304,13 @@ export function AvisosScreen() {
   const [cargaInvitaciones, setCargaInvitaciones] = useState<'pendiente' | 'lista' | 'fallo'>('pendiente');
   const [falloLista, setFalloLista] = useState(false);
   const cargaLista = useRef(0);
+  // Un borrado invalida las lecturas anteriores de avisos, pero la carga
+  // de invitaciones del mismo turno todavía puede llegar.
+  const revisionBorrado = useRef(0);
 
   function load() {
     const carga = ++cargaLista.current;
+    const revision = revisionBorrado.current;
     setFalloLista(false);
     // Una lista vacía anterior no confirma que esta carga ya llegó.
     setNotifs(actual => actual?.length ? actual : null);
@@ -315,7 +319,7 @@ export function AvisosScreen() {
     const turno = ultimoVisto.turno();
     api.getNotifications()
       .then((r) => {
-        if (carga !== cargaLista.current) return;
+        if (carga !== cargaLista.current || revision !== revisionBorrado.current) return;
         const g = ultimoVisto.guardar(turno, 'avisos.lista', r.notifications);
         // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): ni se muestra ni poda las fotos de la
         // de ahora. C334D · e14:H1 · lo de antes se saca, la lista deja de estar inerte y se pide con el turno de ahora.
@@ -332,7 +336,7 @@ export function AvisosScreen() {
       })
       .catch(() => {
         if (!ultimoVisto.esDeAhora(turno)) return;
-        if (carga !== cargaLista.current) return;
+        if (carga !== cargaLista.current || revision !== revisionBorrado.current) return;
         // D1055: olvidar para la próxima visita. Una copia visible sigue inerte hasta revalidarla.
         ultimoVisto.olvidar('avisos.lista');
         setFalloLista(true);
@@ -398,6 +402,7 @@ export function AvisosScreen() {
     setBorrandoId(notification.id);
     try {
       await api.deleteNotification(notification.id);
+      revisionBorrado.current++;
       // D1055 · criterio 6 · lo de la memoria ya no es cierto: la próxima visita pide de cero.
       olvidarLoDeAvisos();
       setNotifs((current) => (current ? sinLaNotificacion(current, notification.id) : current));
@@ -405,6 +410,7 @@ export function AvisosScreen() {
       if (actual) fotosEnMemoria.retirar(actual, claveInvitador(notification.id));
     } catch (err) {
       if (extractApiError(err).status === 404) {
+        revisionBorrado.current++;
         olvidarLoDeAvisos();
         setNotifs(actual => actual ? sinLaNotificacion(actual, notification.id) : actual);
         load();
@@ -420,6 +426,7 @@ export function AvisosScreen() {
     setBorrandoTodas(true);
     try {
       await api.deleteAllNotifications();
+      revisionBorrado.current++;
       olvidarLoDeAvisos();
       setConfirmarBorrarTodas(false);
       setNotifs([]);
@@ -482,6 +489,7 @@ export function AvisosScreen() {
       return;
     }
     if (openingNotificationId !== null) return;
+    const revision = revisionBorrado.current;
     setOpeningNotificationId(notification.id);
     try {
       // El punto y el peso cambian sólo después del 2xx del dueño. El 404
@@ -499,6 +507,7 @@ export function AvisosScreen() {
       if (status === 404) {
         try {
           const refreshed = await api.getNotifications();
+          if (revision !== revisionBorrado.current) return;
           olvidarLoDeAvisos();
           setNotifs(refreshed.notifications);
           if (!destino && refreshed.notifications.some(fila => fila.id === notification.id && fila.read_at)) return;
