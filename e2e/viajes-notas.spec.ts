@@ -716,3 +716,44 @@ for (const idioma of ['es', 'en'] as const) {
     await expect(seccion.getByText('Plan de ejemplo', { exact: true })).toBeVisible();
   });
 }
+
+for (const conflicto of [false, true]) {
+  test('C413 · una respuesta tardía respeta la segunda nota · ' + (conflicto ? '409' : 'éxito'), async ({ page }) => {
+    await conViajes(page);
+    await alPizarron(page);
+    const nueva = () => mio(page).getByRole('button', { name: /^(Escribir nota|Nota nueva)$/ }).click();
+    await nueva();
+    const dialogo = page.getByRole('dialog');
+    const texto = dialogo.getByRole('textbox', { name: 'Nota', exact: true });
+    const guardar = dialogo.getByRole('button', { name: 'Guardar', exact: true });
+    if (conflicto) {
+      await texto.fill('Original');
+      await guardar.click();
+      await expect(mio(page).locator('.nts-nota-texto')).toHaveText('Original');
+      await seam(page, 'otra_pestana');
+      await mio(page).getByRole('button', { name: 'Editar o borrar la nota' }).click();
+      await dialogo.getByRole('button', { name: 'Editar nota' }).click();
+    }
+    await page.evaluate(async () => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const { crearNotaDeViaje, editarNotaDeViaje } = api;
+      const pausa = () => new Promise<void>(ok => {
+        document.body.dataset.nota = 'pendiente';
+        window.addEventListener('resolver-nota', () => ok(), { once: true });
+      });
+      api.crearNotaDeViaje = async (...args) => { await pausa(); return crearNotaDeViaje(...args); };
+      api.editarNotaDeViaje = async (...args) => { await pausa(); return editarNotaDeViaje(...args); };
+    });
+    await texto.fill('Primera');
+    await guardar.click();
+    await expect(page.locator('body')).toHaveAttribute('data-nota', 'pendiente');
+    await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+    await nueva();
+    await texto.fill('Segundo borrador');
+    await page.evaluate(() => { dispatchEvent(new Event('resolver-nota')); });
+    await expect(page.locator('.nts-apartado').first().locator('.nts-nota-texto')).toHaveText(conflicto ? 'Original (editada en otra pestaña)' : 'Primera');
+    await expect(hoja(page, 'Nota nueva')).toBeVisible();
+    await expect(texto).toHaveValue('Segundo borrador');
+  });
+}

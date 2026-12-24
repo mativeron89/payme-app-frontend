@@ -1,6 +1,7 @@
 import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { elViajeYaApareceEnInicio, useHoyEnMexico } from './proximos';
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { apilarCentinela } from '../../utils/centinelaDeAtras';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { api } from '../../api';
 import { olvidarLoDeViajes } from '../../api/ultimoVisto';
 import { PROFILE_AVATAR_INPUT_MIMES } from '../../api/profileIdentity';
@@ -120,6 +121,7 @@ export function ConfiguracionDelViaje({
   const hoy = useHoyEnMexico();
   const titulo = useRef<HTMLHeadingElement>(null);
   const { session } = useAuth();
+  useEffect(() => apilarCentinela(onVolver), [onVolver]);
   const [invitadosAhora, setInvitadosAhora] = useState<readonly Candidato[]>([]);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [editor, setEditor] = useState<EditorDelViaje>(null);
@@ -138,6 +140,12 @@ export function ConfiguracionDelViaje({
     } else toast(t('No pudimos guardarlo. Prueba de nuevo.'), { sobreLaBarra: true });
   }
 
+  // Un error de lectura no revierte la escritura que el servidor ya confirmó.
+  async function releer() {
+    const actual = await api.getViaje(viaje.id).catch(() => null);
+    if (actual) onActualizado(actual);
+  }
+
   async function agregar(clave: string) {
     if (ocupado) return;
     const c = [...buscador.secciones.amigos, ...buscador.secciones.otros].find((x) => x.clave === clave);
@@ -146,7 +154,7 @@ export function ConfiguracionDelViaje({
     try {
       await api.invitarAlViaje(viaje.id, miembrosDelPedido([c]));
       setInvitadosAhora((prev) => [...prev, c]);
-      onActualizado(await api.getViaje(viaje.id));
+      await releer();
       toast(t('Le mandamos la invitación a {0}.', filaDe(c, buscador.arrobaHabilitada).nombre), { sobreLaBarra: true });
     } catch (err) {
       const e = errorDeViaje(err);
@@ -162,7 +170,7 @@ export function ConfiguracionDelViaje({
     setGuardando(true);
     try {
       await api.editarViaje(viaje.id, cambios);
-      onActualizado(await api.getViaje(viaje.id));
+      await releer();
       if (cambios.moneda !== undefined) olvidarLoDeViajes();
       setEditor(null);
       toast(t('Guardamos los cambios.'), { sobreLaBarra: true });
@@ -203,7 +211,7 @@ export function ConfiguracionDelViaje({
       if (archivo) await api.subirFotoDeViaje(viaje.id, archivo);
       else await api.quitarFotoDeViaje(viaje.id, session);
       onFotoCambiada();
-      onActualizado(await api.getViaje(viaje.id));
+      await releer();
       setEditor(null);
       toast(archivo ? t('Listo: el viaje tiene foto nueva.') : t('Quitamos la foto del viaje.'), { sobreLaBarra: true });
     } catch (err) {

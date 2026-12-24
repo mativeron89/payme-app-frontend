@@ -2,6 +2,8 @@ import { useAuth } from '../../auth/AuthContext';
 import { primerNombre } from '../../utils/identity';
 import { useEffect, useState, useRef } from 'react';
 import { api } from '../../api';
+import { HttpNetworkError } from '../../api/http';
+import { actividadesDeHoy, relojLocal } from './planHoy';
 import { extractApiError } from '../../api/errors';
 import { HojaDeDecision } from '../../components/HojaDeDecision';
 import { useToast } from '../../components/ui';
@@ -31,11 +33,12 @@ export function diaEnFrase(fecha: string, idioma: Idioma) {
 }
 export const cantidad = (n: number, t: T) => n === 1 ? t('1 actividad') : t('{0} actividades', n);
 
-export function resumenProximo(items: Actividad[], ahora: Date, idioma: Idioma, t: T) {
+export function resumenProximo(items: (Actividad & { realizado?: boolean })[], ahora: Date, idioma: Idioma, t: T) {
   const hoy = fechaLocal(ahora);
   const siguiente = new Date(ahora);
   siguiente.setDate(ahora.getDate() + 1);
-  const a = items.find(x => x.fecha >= hoy);
+  const a = actividadesDeHoy(items, relojLocal(ahora)).find(x => !x.realizado)
+    ?? items.find(x => x.fecha > hoy);
   if (!a) return cantidad(items.length, t);
   const manana = idioma === 'en' ? 'Tomorrow' : 'Mañana';
   const cuando = a.fecha === hoy ? t('Hoy') : a.fecha === fechaLocal(siguiente) ? manana : null;
@@ -69,7 +72,7 @@ function useLectura(id: string, total: number, version = 0) {
     });
     return () => c.abort();
   }, [id, total, version]);
-  return lectura;
+  return { ...lectura, setLectura };
 }
 
 export function FilaItinerario({ id, resumen, abrir }: {
@@ -158,22 +161,38 @@ export function Dias({ items, lectura = false, visitar, acciones }: {
   })}</>;
 }
 
-export function Itinerario({ id, volver, visitar, abierto = false, alCambiar }: {
+export function altaConfirmada(antes: Renglon[], despues: Renglon[], campos: Edicion) {
+  const conocidos = new Set(antes.map(a => a.id));
+  return despues.some(a => !conocidos.has(a.id) && a.origen === 'manual' && a.tipo === 'actividad'
+    && a.fecha === campos.fecha && a.hora === campos.hora && a.titulo === campos.titulo
+    && a.lugar === campos.lugar && a.notas === campos.notas);
+}
+
+export function Itinerario({ id, volver, visitar, abierto = false, alCambiar, agregar, desde, hasta }: {
+  agregar?: boolean; desde?: string | null; hasta?: string | null;
   id: string; volver: () => void; abierto?: boolean; alCambiar?: () => Promise<void>;
 } & Visitar) {
   const { t } = useIdioma();
   const toast = useToast();
   const [version, actualizar] = useState(0);
-  const { plan, status } = useLectura(id, 1, version);
+  const { plan, status, setLectura } = useLectura(id, 1, version);
   const [visible, mostrar] = useState<boolean>();
   const [ocupado, bloquear] = useState(false);
-  const [editor, editar] = useState<Renglon | null>();
+  const [editor, editar] = useState<Renglon | null | undefined>(agregar ? null : undefined);
   const [borrado, borrar] = useState<Renglon>();
   const envio = useRef<AbortController>();
   useEffect(() => () => envio.current?.abort(), []);
   function cancelar() { editar(undefined); borrar(undefined); }
   const enInicio = visible ?? plan?.en_inicio ?? false;
-  useEffect(() => apilarCentinela(editor === undefined ? volver : cancelar), [volver, editor]);
+  const editando = abierto && !!plan && editor !== undefined;
+  useEffect(() => apilarCentinela(editando ? cancelar : volver), [volver, editando]);
+  function terminar(releido?: Plan) {
+    cancelar();
+    mostrar(undefined);
+    if (releido) setLectura({ plan: releido });
+    else actualizar(n => n + 1);
+    void alCambiar?.();
+  }
   async function cambiar(accion: 'preferencia' | 'borrar' | 'guardar', campos?: Edicion) {
     if (!abierto || envio.current || !plan) return;
     const c = envio.current = new AbortController();
@@ -187,15 +206,31 @@ export function Itinerario({ id, volver, visitar, abierto = false, alCambiar }: 
       if (accion === 'borrar' && borrado) await api.borrarActividad(id, borrado.id, c.signal);
       else if (campos) await api.guardarActividad(id, editor?.id ?? null, campos, c.signal);
       if (c.signal.aborted) return;
-      cancelar();
-      mostrar(undefined);
-      actualizar(n => n + 1);
-      void alCambiar?.();
+      terminar();
     } catch (e) {
       if (c.signal.aborted) return;
       if (accion === 'preferencia') mostrar(enInicio);
       borrar(undefined);
       const { status, code } = extractApiError(e);
+      if (status === 404 && code === 'itinerario_item_no_encontrado'
+        && (accion === 'borrar' || (accion === 'guardar' && editor))) {
+        terminar();
+        toast(t('Ya no estaba'), { sobreLaBarra: true });
+        return;
+      }
+      // El POST no tiene clave de repetición. Mantener el bloqueo hasta cotejar la lectura.
+      if (accion === 'guardar' && editor === null && campos
+        && (e instanceof HttpNetworkError || (e instanceof DOMException && e.name === 'AbortError'))) {
+        const actual = await api.getItinerario(id, c.signal).catch(() => null);
+        if (c.signal.aborted) return;
+        if (actual) {
+          if (altaConfirmada(plan.items, actual.items, campos)) {
+            terminar(actual);
+            return;
+          }
+          setLectura({ plan: actual });
+        }
+      }
       toast(status === 403 && code === 'itinerario_item_ajeno' ? t('No puedes cambiar esta actividad.')
         : status === 409 && code === 'viaje_closed' ? t('Este viaje ya se cerró.')
         : t('No pude guardarlo. Prueba de nuevo.'), { sobreLaBarra: true });
@@ -204,12 +239,11 @@ export function Itinerario({ id, volver, visitar, abierto = false, alCambiar }: 
       if (!c.signal.aborted) bloquear(false);
     }
   }
-  const editando = abierto && editor !== undefined;
   return <>
     <TituloPlan titulo={editando ? editor ? t('Editar actividad') : t('Agregar actividad') : t('Itinerario')}
       volver={editando ? cancelar : volver} />
     <div className="scroll vj-scroll iti-scroll" key={editando ? 'editar' : 'plan'}>
-      {editando ? <EditarActividad item={editor} ocupado={ocupado} cancelar={cancelar} guardar={a => void cambiar('guardar', a)} />
+      {editando ? <EditarActividad item={editor} desde={desde} hasta={hasta} ocupado={ocupado} cancelar={cancelar} guardar={a => void cambiar('guardar', a)} />
         : plan ? <>
           {abierto && <div className="vj-card iti-ajustes">
             <label>{t('Ver el plan de hoy en Inicio')}
@@ -221,7 +255,11 @@ export function Itinerario({ id, volver, visitar, abierto = false, alCambiar }: 
         </> : status === undefined ? <div role="status" className="loading">{t('Cargando…')}</div>
         : <div role="alert" className="state-error">{status === 429
           ? <><strong>{t('Muchos intentos seguidos')}</strong><p>{t('Prueba de nuevo en unos minutos.')}</p></>
-          : t('No pude cargar el itinerario.')}</div>}
+          : t('No pude cargar el itinerario.')}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => actualizar(n => n + 1)}>
+            {t('Reintentar')}
+          </button>
+        </div>}
     </div>
     {abierto && borrado && <HojaDeDecision titulo={t('¿Borrar «{0}»?', borrado.titulo)}
       detalle={t('Esta actividad se borra para todo el grupo.')} cancelar={t('Cancelar')} onCancelar={cancelar}>

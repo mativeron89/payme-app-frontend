@@ -1510,3 +1510,116 @@ for (const [archivo, componente, campos] of [
       .toBe(`JSON.stringify([${campos}])`.replace(/\s/g, ''));
   });
 }
+
+for (const idioma of ['es', 'en']) for (const width of [320, 390]) {
+  test('C413 · acceso directo, error y reintento · ' + idioma + ' ' + width, async ({ page: p }, info) => {
+    await p.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await iniciar(p, idioma === 'en');
+    await ir(p, viaje);
+    await configurar(p);
+    const entrada = p.locator('.iti-vacio');
+    await expect(entrada).toBeVisible();
+    const foto = async (escena: string) => {
+      await p.evaluate(() => document.fonts.ready.then(() => true));
+      expect(await p.evaluate(() => [document.documentElement, ...document.querySelectorAll('.scroll,.iti-editor,.state-error')]
+        .every(el => el.scrollWidth <= el.clientWidth + 1))).toBe(true);
+      await p.screenshot({ path: info.outputPath('C413-' + idioma + '-' + width + '-' + escena + '.png'),
+        animations: 'disabled', scale: 'css' });
+    };
+    await entrada.scrollIntoViewIfNeeded();
+    await foto('configuracion');
+    await p.evaluate(async () => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const leer = api.getItinerario;
+      let falla = true;
+      api.getItinerario = async (...args) => {
+        if (falla) throw new Error('sin conexión');
+        return leer(...args);
+      };
+      window.addEventListener('recuperar', () => { falla = false; }, { once: true });
+    });
+    await entrada.click();
+    const reintentar = p.getByRole('button', { name: idioma === 'en' ? 'Retry' : 'Reintentar' });
+    await expect(reintentar).toBeVisible();
+    await foto('error');
+    await p.evaluate(() => { dispatchEvent(new Event('recuperar')); });
+    await reintentar.click();
+    const fecha = p.locator('.iti-editor input[type=date]');
+    await expect(fecha).toHaveValue('2026-10-05');
+    await foto('formulario');
+    await atras(p);
+    await expect(p.getByRole('switch')).toBeVisible();
+    await atras(p);
+    await entrada.click();
+    await expect(fecha).toBeVisible();
+  });
+}
+
+for (const accion of ['Editar', 'Borrar']) {
+  test('C413 · 404 al intentar ' + accion, async ({ page: p }) => {
+    await grupo(p);
+    await ir(p, viaje);
+    await expect(fila(p)).toContainText('Louvre');
+    await fila(p).click();
+    await p.locator('.iti-edicion').getByText(accion).click();
+    await p.evaluate(async () => {
+      const ruta = '/src/api/mock/viajes.ts';
+      const { viajeDelPlan, VIAJES_SEMILLA } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api/mock/viajes');
+      const v = viajeDelPlan(VIAJES_SEMILLA.cancun);
+      v.itinerario = v.itinerario?.filter(a => a.titulo !== 'Desayuno');
+    });
+    if (accion === 'Editar') await p.locator('.iti-editor').getByText('Guardar').click();
+    else await p.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+    await expect(p.getByText('Ya no estaba', { exact: true })).toBeVisible();
+    await expect(p.locator('.iti-item')).toHaveCount(4);
+    await expect(p.locator('.iti-item').filter({ hasText: 'Desayuno' })).toHaveCount(0);
+  });
+}
+
+for (const caso of ['guardada', 'distinta', '500', 'sin lectura'] as const) {
+  test('C413 · alta con respuesta perdida o rechazo · ' + caso, async ({ page: p }) => {
+    await grupo(p);
+    await ir(p, viaje);
+    await fila(p).click();
+    await p.getByRole('button', { name: 'Agregar actividad' }).click();
+    const editor = p.locator('.iti-editor');
+    await editor.getByLabel('Actividad').fill('Biblioteca');
+    await p.evaluate(async caso => {
+      const ruta = '/src/api/index.ts', http = '/src/api/http.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const { HttpNetworkError, HttpError } = await import(/* @vite-ignore */ http) as typeof import('../src/api/http');
+      const { guardarActividad, getItinerario } = api;
+      api.guardarActividad = async (id, item, campos, signal) => {
+        await guardarActividad(id, item, { ...campos, notas: 'Otra persona' }, signal);
+        if (caso !== 'distinta') await guardarActividad(id, item, campos, signal);
+        api.getItinerario = async (...args) => {
+          document.body.dataset.relectura = 'pendiente';
+          await new Promise<void>(ok => window.addEventListener('leer-plan', () => ok(), { once: true }));
+          if (caso === 'sin lectura') throw new HttpNetworkError(null);
+          return getItinerario(...args);
+        };
+        if (caso === '500') throw new HttpError(500, null);
+        throw new HttpNetworkError(null);
+      };
+    }, caso);
+    const guardar = editor.getByText('Guardar');
+    await guardar.click();
+    if (caso !== '500') {
+      await expect(p.locator('body')).toHaveAttribute('data-relectura', 'pendiente');
+      await expect(guardar).toBeDisabled();
+      await p.evaluate(() => { dispatchEvent(new Event('leer-plan')); });
+    }
+    if (caso === 'guardada') {
+      await expect(editor).toHaveCount(0);
+      const altas = p.locator('.iti-item').filter({ hasText: 'Biblioteca' });
+      await expect(altas).toHaveCount(2);
+      await expect(altas.filter({ hasNotText: 'Otra persona' })).toHaveCount(1);
+    } else {
+      await expect(p.getByText('No pude guardarlo. Prueba de nuevo.')).toBeVisible();
+      await expect(editor.getByLabel('Actividad')).toHaveValue('Biblioteca');
+      await expect(guardar).toBeEnabled();
+      if (caso === '500') await expect(p.locator('body')).not.toHaveAttribute('data-relectura', 'pendiente');
+    }
+  });
+}

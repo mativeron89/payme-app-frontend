@@ -1,4 +1,4 @@
-import type { Plan, Reloj } from '../../api/viajesItinerario';
+import type { Actividad, Plan, Reloj } from '../../api/viajesItinerario';
 
 const dos = (n: number) => String(n).padStart(2, '0');
 export function relojLocal(d: Date): Reloj {
@@ -13,9 +13,15 @@ function minutos(hora: string) {
 const porHora = (a: { hora: string | null }, b: { hora: string | null }) =>
   (a.hora ?? '99').localeCompare(b.hora ?? '99');
 
-export function planHoy(plan: Plan, { fecha_local, hora_local }: Reloj) {
-  if (plan.en_inicio !== true) return [];
-  const hoy = plan.items.filter(a => a.fecha === fecha_local).sort(porHora);
+export function planHoy(plan: Plan, reloj: Reloj) {
+  return plan.en_inicio === true ? actividadesDeHoy(plan.items, reloj) : [];
+}
+
+// La preferencia de Inicio no oculta el plan en la pantalla del viaje.
+export function actividadesDeHoy<T extends Actividad & { realizado?: boolean }>(
+  items: T[], { fecha_local, hora_local }: Reloj,
+) {
+  const hoy = items.filter(a => a.fecha === fecha_local).sort(porHora);
   const primera = hoy.find(a => !a.realizado && a.hora !== null && a.hora <= hora_local);
   const base = primera?.hora;
   const demora = base ? minutos(hora_local) - minutos(base) : 0;
