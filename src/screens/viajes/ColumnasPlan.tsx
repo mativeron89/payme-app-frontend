@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { TIPOS, type Duda, type Resolucion, type Seleccion, type Tipo, type VistaPlan } from '../../api/viajesItinerario';
 import { useIdioma } from '../../i18n/idioma';
 import { explicar, opcionesDeDuda } from './dudasPlan';
@@ -10,7 +11,8 @@ export function ColumnasPlan({ vista, mapeo, repetidas, cambiar, hoja }: {
   const rotulos: Record<Tipo, string> = { fecha: t('Fecha'), hora: t('Hora'), lugar: t('Ciudad o lugar'), alojamiento: t('Alojamiento'),
     actividad: t('Actividad'), transporte: t('Transporte'), link: t('Link'), notas: t('Notas'), monto: t('Monto'), no_usar: t('No usar') };
   const sin = !Object.values(mapeo).includes('fecha');
-  const candidata = vista.columnas.find(c => c.tipo_propuesto === 'no_usar');
+  const candidata = vista.columnas.find(c => mapeo[c.indice] === 'no_usar');
+  const reenfocar = useRef<number | null>(null);
   return <>
     {vista.hojas.length > 1 && <label className="vj-card vjc-etiqueta">{t('Hoja')}
       <select className="vjcfg-anticipacion" value={vista.hoja ?? 0} onChange={e => hoja(Number(e.target.value))}>
@@ -21,7 +23,7 @@ export function ColumnasPlan({ vista, mapeo, repetidas, cambiar, hoja }: {
       <strong>{t('No encontré fechas')}</strong><p>{t('Elige la columna de la fecha.')}</p>
     </div>}
     {(vista.sin_fechas ? [false, true] : [true, false]).map(usar => {
-      const grupo = vista.columnas.filter(c => (c.tipo_propuesto !== 'no_usar') === usar);
+      const grupo = vista.columnas.filter(c => (mapeo[c.indice] !== 'no_usar') === usar);
       return <section className="vj-card" key={String(usar)}>
         <h2 className="vjc-etiqueta">{usar ? t('Se usa · {0}', grupo.length) : t('No se usa · {0}', grupo.length)}</h2>
         {grupo.map(c => {
@@ -34,7 +36,18 @@ export function ColumnasPlan({ vista, mapeo, repetidas, cambiar, hoja }: {
                 <span className="vjc-arroba">{t('Ej.: {0}', c.ejemplo)}</span>
               </span>
               <select aria-label={t('Qué es «{0}»', nombre)} className={'vjcfg-anticipacion' + (sin && c === candidata ? ' iti-candidata' : '')}
-                aria-invalid={error || undefined} value={mapeo[c.indice]} onChange={e => cambiar(c.indice, e.target.value as Tipo)}>
+                aria-invalid={error || undefined} value={mapeo[c.indice]} ref={el => {
+                  if (el && reenfocar.current === c.indice) {
+                    reenfocar.current = null;
+                    el.focus();
+                  }
+                }}
+                onChange={e => {
+                  const tipo = e.target.value as Tipo;
+                  // Cambiar de sección remonta el select. Sólo devolver el foco a quien lo tenía.
+                  if ((tipo !== 'no_usar') !== usar && document.activeElement === e.currentTarget) reenfocar.current = c.indice;
+                  cambiar(c.indice, tipo);
+                }}>
                 {TIPOS.map(tipo => <option value={tipo} key={tipo}>{rotulos[tipo]}</option>)}
               </select>
             </label>

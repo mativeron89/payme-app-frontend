@@ -197,7 +197,7 @@ describe('n420 · quién llama', () => {
     expect(llamadores('getSugerenciaDividir')).toEqual(['screens/useSugerenciaDeDividir.ts']);
   });
   it('las lecturas y escrituras de permisos sólo existen en las superficies previstas', () => {
-    expect(llamadores('getConsentimiento').sort()).toEqual(['components/permisosDeTerminos.ts', 'screens/MisPermisos.tsx', 'screens/useSugerenciaDeDividir.ts']);
+    expect(llamadores('getConsentimiento').sort()).toEqual(['components/SeccionPrivacidad.tsx', 'components/permisosDeTerminos.ts', 'screens/MisPermisos.tsx', 'screens/useSugerenciaDeDividir.ts']);
     expect(llamadores('getConsentimientosOpcionales')).toEqual(['components/SeccionPrivacidad.tsx']);
     expect(llamadores('grantConsentimiento').sort()).toEqual(['components/SeccionPrivacidad.tsx', 'components/permisosDeTerminos.ts', 'screens/MisPermisos.tsx']);
     expect(llamadores('revokeConsentimiento').sort()).toEqual(['components/SeccionPrivacidad.tsx', 'components/permisosDeTerminos.ts', 'screens/MisPermisos.tsx']);

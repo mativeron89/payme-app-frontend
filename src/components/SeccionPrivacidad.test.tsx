@@ -149,12 +149,12 @@ describe('D499 b5 · la fila simple del permiso de foto', () => {
     expect(html).not.toMatch(/disabled/);
   });
 
-  it('mientras consulta o sin estado confirmado, apagado y deshabilitado; un error ofrece consultar de nuevo', () => {
+  it('mientras consulta se deshabilita y con error ofrece consultar sin afirmar una posición', () => {
     expect(filaFoto(estadoFoto({ ocupado: true }))).toMatch(/role="switch"[^>]*disabled/);
     const error = filaFoto(estadoFoto({ error: 'No pudimos confirmar el estado del permiso. Puedes consultar de nuevo.' }));
     expect(error).toContain('No pudimos confirmar el estado del permiso. Puedes consultar de nuevo.');
     expect(error).toContain('Consultar estado');
-    expect(error).not.toContain('checked');
+    expect(error).not.toContain('role="switch"');
   });
 
   it('Privacidad mantiene las otras finalidades sin ofrecer el permiso de foto', () => {

@@ -1,3 +1,11 @@
+## 0.321.1 · 2026-12-24
+
+Al repetir la foto se descarta el restaurante de la lectura anterior. Volver cancela la apertura pendiente. Al soltar un plato se quita el aviso anterior y, cuando se suma alguien, se actualizan las opciones para dividir.
+
+Inicio muestra el saldo de cierre en pesos. Al importar un plan, las columnas siguen tu selección. Mientras se guarda un viaje o una nota se protegen los miembros y el borrador.
+
+Si se pierde la respuesta al cambiar un permiso, se consulta su estado. Mejoramos el contraste de Cerrar sesión y Siempre por correo.
+
 ## 0.321.0 · 2026-12-24
 
 Acortamos las indicaciones al crear una mesa, organizar viajes y configurar tu cuenta.

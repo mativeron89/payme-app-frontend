@@ -937,7 +937,7 @@ export function HojaDeNota({ entrada, tope, onCancelar, onGuardar }: {
     <HojaDeNotas etiqueta={titulo} inicial={campo} onCerrar={onCancelar}>
       <BarraDeHoja titulo={titulo} puedeGuardar={texto.trim().length > 0} enviando={enviando} onCancelar={onCancelar}
         onGuardar={() => void guardar()} />
-      <textarea
+      <textarea disabled={enviando}
         ref={campo}
         className="nts-campo-nota"
         value={texto}
@@ -1026,6 +1026,7 @@ export function HojaDeLista({ entrada, limites, onCancelar, onGuardar }: {
       <BarraDeHoja titulo={tituloDeLaHoja} puedeGuardar={puedeGuardar} enviando={enviando} onCancelar={onCancelar}
         onGuardar={() => void guardar()} />
       <input
+        disabled={enviando}
         ref={campoTitulo}
         className="nts-campo nts-campo-titulo"
         value={titulo}
@@ -1042,6 +1043,7 @@ export function HojaDeLista({ entrada, limites, onCancelar, onGuardar }: {
             <span className="nts-casilla" aria-hidden="true" />
             <input
               className="nts-campo"
+              disabled={enviando}
               value={i.texto}
               maxLength={limites.caracteres_item}
               aria-label={t('Ítem {0}', k + 1)}
@@ -1050,7 +1052,7 @@ export function HojaDeLista({ entrada, limites, onCancelar, onGuardar }: {
                 setItems((xs) => xs.map((x) => (x.local === i.local ? { ...x, texto } : x)));
               }}
             />
-            <button type="button" className="nts-quitar" aria-label={t('Quitar {0}', i.texto || t('ítem {0}', k + 1))}
+            <button type="button" className="nts-quitar" disabled={enviando} aria-label={t('Quitar {0}', i.texto || t('ítem {0}', k + 1))}
               onClick={() => setItems((xs) => xs.filter((x) => x.local !== i.local))}>
               <Icon name="x" size={18} />
             </button>
@@ -1064,7 +1066,7 @@ export function HojaDeLista({ entrada, limites, onCancelar, onGuardar }: {
           className="nts-campo"
           value={nuevo}
           maxLength={limites.caracteres_item}
-          disabled={llena}
+          disabled={enviando || llena}
           placeholder={t('Agregar ítem')}
           aria-label={t('Agregar ítem')}
           enterKeyHint="done"
@@ -1076,7 +1078,7 @@ export function HojaDeLista({ entrada, limites, onCancelar, onGuardar }: {
             }
           }}
         />
-        <button type="button" className="nts-agregar" disabled={llena || nuevo.trim().length === 0} onClick={agregar}>
+        <button type="button" className="nts-agregar" disabled={enviando || llena || nuevo.trim().length === 0} onClick={agregar}>
           {t('Agregar')}
         </button>
       </div>

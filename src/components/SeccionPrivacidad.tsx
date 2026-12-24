@@ -3,7 +3,7 @@ import { api } from '../api';
 import { extractApiError } from '../api/errors';
 import type { StoredSession } from '../api/storage';
 import {
-  leerUnaVez, recordarPermisoDeSugerencias, useCapacidadesOpcionales, type CapacidadOpcional,
+  leerUnaVez, permisoDeSugerencias, recordarPermisoDeSugerencias, useCapacidadesOpcionales, type CapacidadOpcional,
   type ConsentimientosOpcionales, type EstadoDeConsentimiento, type FinalidadOpcional,
 } from '../api/sugerencias';
 import { useIdioma } from '../i18n/idioma';
@@ -72,7 +72,7 @@ export function FilaFotoView({ estado, onCambiar, onConsultar }: {
           </button>
         )}
       </div>
-      <input
+      {(permiso !== null || !error) && <input
         type="checkbox"
         role="switch"
         className="notif-switch"
@@ -80,7 +80,7 @@ export function FilaFotoView({ estado, onCambiar, onConsultar }: {
         checked={permiso?.granted === true}
         disabled={!habilitado}
         onChange={onCambiar}
-      />
+      />}
     </div>
   );
 }
@@ -96,6 +96,23 @@ export function mensajeDeRechazo(err: unknown): MensajeDeFila {
   if (status === 403) return 'no_elegible';
   if (status === 409) return 'por_ahora';
   return 'no_se_guardo';
+}
+
+// Un rechazo explícito deja intacta la última lectura. Si no hubo confirmación,
+// sólo el GET puede resolver la duda. Nunca repetir la escritura.
+export async function trasErrorDePermiso(err: unknown, finalidad: FinalidadOpcional, session: StoredSession,
+  activar: boolean): Promise<{ estado?: EstadoDeConsentimiento | null; mensaje: MensajeDeFila | null }> {
+  const { status } = extractApiError(err);
+  const mensaje = mensajeDeRechazo(err);
+  if (mensaje !== 'no_se_guardo' || (status !== null && status >= 400 && status < 500 && status !== 408)) {
+    return { mensaje };
+  }
+  try {
+    const estado = await api.getConsentimiento(finalidad, session);
+    return { estado, mensaje: estado.granted === activar ? null : mensaje };
+  } catch {
+    return { estado: null, mensaje: 'por_ahora' };
+  }
 }
 
 export function FilaPermisoOpcionalView({ finalidad, estado, ocupado, mensaje, onCambiar, soloRevocar = false }: {
@@ -131,7 +148,7 @@ export function FilaPermisoOpcionalView({ finalidad, estado, ocupado, mensaje, o
         </a>
         {aviso && <div className="caption privacidad-mensaje" role="status">{aviso}</div>}
       </div>
-      <input
+      {(estado !== null || !mensaje) && <input
         type="checkbox"
         role="switch"
         className="notif-switch"
@@ -140,7 +157,7 @@ export function FilaPermisoOpcionalView({ finalidad, estado, ocupado, mensaje, o
         checked={estado?.granted === true}
         disabled={ocupado || estado === null || (soloRevocar && !estado.granted)}
         onChange={(e) => { if (!soloRevocar || !e.target.checked) onCambiar(e.target.checked); }}
-      />
+      />}
     </div>
   );
 }
@@ -197,7 +214,8 @@ function useListaDeConsentimientos(session: StoredSession, anunciadas: boolean):
 function useFilaOpcional(finalidad: FinalidadOpcional, session: StoredSession, capacidad: CapacidadOpcional | null,
   lista: ListaLeida): JSX.Element | null {
   // Lo que cambió en esta pantalla (activar o revocar) manda sobre lo leído.
-  const [cambiado, setCambiado] = useState<EstadoDeConsentimiento | null>(null);
+  // undefined usa la lista inicial. null indica que la relectura falló.
+  const [cambiado, setCambiado] = useState<EstadoDeConsentimiento | null>();
   const [ocupado, setOcupado] = useState(false);
   const [mensajeDelCambio, setMensajeDelCambio] = useState<MensajeDeFila | null>(null);
   const epoca = useRef(0);
@@ -208,7 +226,7 @@ function useFilaOpcional(finalidad: FinalidadOpcional, session: StoredSession, c
 
   useEffect(() => {
     epoca.current += 1;
-    setCambiado(null);
+    setCambiado(undefined);
     setOcupado(false);
     setMensajeDelCambio(null);
     yaVisible.current = false;
@@ -217,11 +235,11 @@ function useFilaOpcional(finalidad: FinalidadOpcional, session: StoredSession, c
   // Ausente de una lista bien leída: nunca otorgado (la lista sólo trae lo otorgable o lo otorgado).
   const leido: EstadoDeConsentimiento | null = !lista.leida || lista.error ? null
     : lista.estados[finalidad] ?? { purpose_key: finalidad, granted: false, state: 'never' };
-  const estado = cambiado ?? leido;
+  const estado = cambiado === undefined ? leido : cambiado;
   const modo = modoDeFilaOpcional(capacidad, estado, lista.leida, yaVisible.current);
   if (modo !== 'oculta') yaVisible.current = true;
   const soloRevocar = modo === 'solo_revocar';
-  // Ante la duda, apagado y deshabilitado: nunca «activado».
+  // Una consulta fallida no afirma ninguna posición del interruptor.
   const mensaje = mensajeDelCambio ?? (lista.error ? 'por_ahora' : null);
 
   async function cambiar(activar: boolean) {
@@ -238,14 +256,24 @@ function useFilaOpcional(finalidad: FinalidadOpcional, session: StoredSession, c
       setCambiado(nuevo);
       if (finalidad === 'sugerencias') recordarPermisoDeSugerencias(nuevo.granted);
     } catch (err) {
-      if (marca === epoca.current) setMensajeDelCambio(mensajeDeRechazo(err));
+      if (marca !== epoca.current) return;
+      const resultado = await trasErrorDePermiso(err, finalidad, sesionRef.current, activar);
+      if (marca !== epoca.current) return;
+      if (resultado.estado !== undefined) {
+        setCambiado(resultado.estado);
+        if (finalidad === 'sugerencias') {
+          if (resultado.estado) recordarPermisoDeSugerencias(resultado.estado.granted);
+          else permisoDeSugerencias.olvidar();
+        }
+      }
+      setMensajeDelCambio(resultado.mensaje);
     } finally {
       if (marca === epoca.current) setOcupado(false);
     }
   }
 
   // Con la capacidad apagada, un error de lectura no muestra una fila: no hay nada que revocar que se sepa.
-  if (modo === 'oculta' || (soloRevocar && estado === null)) return null;
+  if (modo === 'oculta' || (soloRevocar && estado === null && cambiado !== null)) return null;
   return <FilaPermisoOpcionalView finalidad={finalidad} estado={estado} ocupado={ocupado || !lista.leida} mensaje={mensaje}
     soloRevocar={soloRevocar} onCambiar={(activar) => { void cambiar(activar); }} />;
 }

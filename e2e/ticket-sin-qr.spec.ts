@@ -210,3 +210,101 @@ test.describe('n179 · ticket real sin QR', () => {
     });
   }
 });
+
+for (const falla of [false, true]) {
+  test('C426 · otra foto sin comercio descarta el anterior, falla de resolución ' + falla, async ({ page }) => {
+    await configurarTicketSinQr(page, { ocr: 'no_items' });
+    await escanearSinQr(page);
+    await expect.poll(async () => (await estadoN179(page)).privateRestaurantIds.length).toBe(1);
+    await page.evaluate(async falla => {
+      localStorage.setItem('payme.app.mock.n179.ocr.v1', 'no_merchant');
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      const resolver = api.resolveRestaurant;
+      api.resolveRestaurant = async pedido => {
+        document.body.dataset.comercio = pedido.name ?? 'sin nombre';
+        if (falla) throw new Error('sin respuesta');
+        return resolver(pedido);
+      };
+    }, falla);
+    await page.getByRole('button', { name: 'Sacar otra foto', exact: true }).click();
+    await sacarFoto(page);
+    await completarDivision(page);
+    await expect(page.locator('body')).toHaveAttribute('data-comercio', 'sin nombre');
+    if (falla) {
+      await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Continuar', exact: true })).toBeEnabled();
+      expect((await estadoN179(page)).mesas).toHaveLength(0);
+    }
+    await page.getByRole('button', { name: 'Ver el ticket' }).click();
+    await expect(page.locator('.tk-fold-name')).not.toContainText('Tacos El Güero');
+  });
+}
+
+test('C426 · volver mientras se comprueba la apertura libera el siguiente ticket', async ({ page }) => {
+  await configurarTicketSinQr(page);
+  await ingresar(page);
+  await page.evaluate(() => {
+    const pedir = navigator.locks.request.bind(navigator.locks);
+    const pausa = new Promise<void>(r => document.addEventListener('seguir', () => r(), { once: true }));
+    navigator.locks.request = new Proxy(pedir, {
+      async apply(fn, receptor, args) {
+        if (String(args[0]).startsWith('payme-money-')) {
+          document.body.dataset.bloqueado = 'si';
+          await pausa;
+        }
+        return Reflect.apply(fn, receptor, args);
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Escanear', exact: true }).click();
+  await sacarFoto(page);
+  await completarDivision(page);
+  await expect(page.locator('body')).toHaveAttribute('data-bloqueado', 'si');
+  const ver = page.getByRole('button', { name: 'Ver el ticket' });
+  const cerrar = page.getByRole('button', { name: 'Cerrar hoja del ticket' });
+  await ver.click();
+  await expect(page.locator('.tk-fold-name')).toHaveText('Tacos El Güero');
+  await cerrar.click();
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(page.getByText('Continuando…').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
+  await page.evaluate(() => { document.dispatchEvent(new Event('seguir')); });
+  await page.getByRole('button', { name: 'Sacar foto', exact: true }).click();
+  await sacarFoto(page);
+  // Esperar la resolución del segundo ticket antes de consultar la cantidad de mesas.
+  await ver.click();
+  await expect(page.locator('.tk-fold-name')).toHaveText('Tacos El Güero');
+  await cerrar.click();
+  const continuar = page.getByRole('button', { name: 'Continuar', exact: true });
+  await expect(continuar).toBeEnabled();
+  expect((await estadoN179(page)).mesas.length).toBe(0);
+  await continuar.click();
+  await expect(page.getByRole('heading', { name: 'Compartir la mesa' })).toBeVisible();
+  expect((await estadoN179(page)).mesas.length).toBe(1);
+});
+
+test('C426 · sacar otra foto desde la hoja conserva el nombre escrito a mano', async ({ page }) => {
+  await configurarTicketSinQr(page, { ocr: 'no_merchant' });
+  await ingresar(page);
+  await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const original = api.scanTicket;
+    api.scanTicket = async (...args) => {
+      api.scanTicket = original;
+      return { ...await original(...args), total_detected_cents: 90000 };
+    };
+  });
+  await page.getByRole('button', { name: 'Escanear', exact: true }).click();
+  await sacarFoto(page);
+  const hoja = page.getByRole('dialog', { name: /Ticket ·/ });
+  await hoja.getByRole('button', { name: 'Editar el nombre del restaurante' }).click();
+  await hoja.getByLabel('Nombre del restaurante (opcional)').fill('Café del Centro');
+  await hoja.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await hoja.getByRole('button', { name: 'Sacar otra foto' }).click();
+  await page.getByRole('button', { name: 'Sacar foto', exact: true }).click();
+  await sacarFoto(page);
+  await page.getByRole('button', { name: 'Ver el ticket' }).click();
+  await expect(hoja.locator('.tk-fold-name')).toHaveText('Café del Centro');
+});

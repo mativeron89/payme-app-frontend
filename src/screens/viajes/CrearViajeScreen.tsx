@@ -84,6 +84,7 @@ export function CrearViajeScreen() {
   }
 
   function agregar(clave: string) {
+    if (enviando) return;
     const c = [...secciones.amigos, ...secciones.otros].find((x) => x.clave === clave);
     if (!c) return;
     cambio();
@@ -92,6 +93,7 @@ export function CrearViajeScreen() {
   }
 
   function quitar(clave: string) {
+    if (enviando) return;
     cambio();
     setAgregados((prev) => prev.filter((x) => x.clave !== clave));
   }
@@ -267,7 +269,7 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
           {p.lleno && <p className="vjc-nota">{t('Un viaje admite hasta 20 personas.')}</p>}
 
           {b ? (
-            <ResultadosDeBusqueda b={b} lleno={p.lleno} onAgregar={p.onAgregar} />
+            <ResultadosDeBusqueda b={b} lleno={p.lleno || p.enviando} onAgregar={p.onAgregar} />
           ) : (
             <ul className="vjc-lista">
               <li className="vjc-fila">
@@ -280,7 +282,7 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
               </li>
               {p.agregados.map((x) => (
                 <FilaPersona key={x.clave} persona={x}>
-                  <button type="button" className="vjc-quitar" aria-label={t('Quitar')} onClick={() => p.onQuitar(x.clave)}>
+                  <button type="button" className="vjc-quitar" disabled={p.enviando} aria-label={t('Quitar')} onClick={() => p.onQuitar(x.clave)}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
                     </svg>

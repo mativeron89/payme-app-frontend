@@ -1,5 +1,12 @@
 import type { DetalleViaje, MiembroViaje, ViajeEnLista } from '../../api/viajes';
 
+// viajes-v1, lista: el cierre llega en pesos. monedas conserva los importes originales.
+export function balancesDeInicio(v: ViajeEnLista) {
+  return v.estado === 'esperando_pagos' && v.mi_balance_cents !== null
+    ? [{ moneda: 'MXN', cents: v.mi_balance_cents }]
+    : balancesVisibles(v);
+}
+
 export function balancesVisibles(v: ViajeEnLista | DetalleViaje) {
   const principal = v.monedas.find(f => f.moneda === v.moneda);
   const base = v.moneda === 'MXN' ? v.mi_balance_cents ?? 0 : 0;
