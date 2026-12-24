@@ -189,8 +189,8 @@ for (const idioma of ['es', 'en'] as const) for (const width of [320, 390]) {
     await entrada.click();
     await expect(page.getByText('Juan López', { exact: true })).toBeVisible();
     const fila = page.locator('.bloqueados-fila').filter({ hasText: 'Juan López' });
-    expect(await fila.evaluate(el => getComputedStyle(el).gap)).toBe('12px');
     await expect(async () => {
+      expect(await fila.evaluate(el => getComputedStyle(el).gap)).toBe('12px');
       expect((await fila.boundingBox())!.height).toBeGreaterThanOrEqual(68);
       const accion = (await fila.getByRole('button').boundingBox())!;
       expect(accion.width).toBeGreaterThanOrEqual(44);
