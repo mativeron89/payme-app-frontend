@@ -3,7 +3,7 @@ import { sacarFoto } from './_camara';
 import { expect, test, type Page } from '@playwright/test';
 import { ingresar, irEnLaApp } from './_app';
 import { hastaCompartir } from './fixtures/mi-parte-d344';
-const TIP = 'La eliges tú para toda la mesa y se reparte según lo que consumió cada quien. Es voluntaria y puedes cambiarla después.';
+const TIP = 'Voluntaria; se reparte según lo que consumió cada quien.';
 const FULL = 'Esta mesa tiene muchas solicitudes pendientes.';
 const PEDIR_ACEPTAR = 'Pídele a quien la abrió que acepte las que tiene.';
 const CUENTA_LISTA = 'Tu cuenta ya está lista. Pídele a quien te invitó un link nuevo o abre tu propia mesa.';

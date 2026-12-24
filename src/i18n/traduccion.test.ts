@@ -62,10 +62,6 @@ function familiasDinamicas(): Record<string, string[]> {
     'el centro por defecto': ['Escanear'],
     // AppHeader.tsx:132 y ui.tsx:32 · `t(backLabel)` con su valor por defecto.
     'backLabel por defecto': ['Volver'],
-    // Los subtítulos se traducen al elegir la sugerencia o el texto base.
-    'descripción del modo de división': [
-      'Cada uno elige sus platos', 'El total dividido entre todos', 'Uno o varios cubren toda la cuenta',
-    ],
     // Tanda 4 · `t(r.clave, ...r.args)` en el comprobante. Las CUATRO claves
     // se derivan de la función real recorriendo sus cuatro combinaciones: si
     // alguien agrega una quinta forma allá, este test la exige acá sin que
@@ -172,7 +168,8 @@ function envueltos(): { ruta: string; texto: string }[] {
 // tanto en pantalla como en el nombre accesible. La maqueta fija una única
 // pregunta para las tres divisiones; se retiró esa familia dinámica, no una
 // cobertura de traducción.
-const T_SIN_LITERAL = 17;
+// D1279 · salen las tres bajadas de división y su único sitio dinámico.
+const T_SIN_LITERAL = 16;
 
 function sitiosSinLiteral(): string[] {
   const out: string[] = [];

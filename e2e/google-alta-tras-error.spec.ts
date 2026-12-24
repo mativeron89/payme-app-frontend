@@ -166,7 +166,7 @@ test.describe('AF-HIGIENE-ALTA · alta con Google después de «Entrar» sin cue
     await preparar(page, {});
     await entrarSinCuenta(page);
     await expect(page.getByText(
-      'Revisa tus datos y toca «Continuar con Google» otra vez para crear tu cuenta.',
+      'Toca «Continuar con Google» otra vez.',
       { exact: true },
     )).toBeVisible();
     await page.getByLabel('Nombre', { exact: true }).fill('Ana');

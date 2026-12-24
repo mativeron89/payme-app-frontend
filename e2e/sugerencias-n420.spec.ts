@@ -43,8 +43,8 @@ test.describe('n420 · apagado (hoy)', () => {
     await expect(page.getByText('Sugerencias para dividir')).toHaveCount(0);
     await expect(page.getByText('Análisis interno de PayMe')).toHaveCount(0);
     await aComoDividen(page);
-    await expect(opcion(page, /En partes iguales/)).toContainText('El total dividido entre todos');
-    await expect(opcion(page, /Cada uno lo suyo/)).toContainText('Cada uno elige sus platos');
+    await expect(opcion(page, /En partes iguales/).locator('.div-sub')).toHaveCount(0);
+    await expect(opcion(page, /Cada uno lo suyo/).locator('.div-sub')).toHaveCount(0);
     await expect(page.getByText(/Como siempre/)).toHaveCount(0);
   });
 });
@@ -78,8 +78,8 @@ test.describe('n420 · encendido en el mock (control positivo)', () => {
     await expect(fila(page, 'Sugerencias para dividir')).toBeChecked();
     await aComoDividen(page);
     await expect(opcion(page, /En partes iguales/)).toContainText('Como siempre · entre 4');
-    await expect(opcion(page, /En partes iguales/)).not.toContainText('El total dividido entre todos');
-    await expect(opcion(page, /Cada uno lo suyo/)).toContainText('Cada uno elige sus platos');
+    await expect(opcion(page, /En partes iguales/).locator('.div-sub')).toHaveCount(1);
+    await expect(opcion(page, /Cada uno lo suyo/).locator('.div-sub')).toHaveCount(0);
     // D412 · elegirla no completa el número de personas: el contador nace sin elegir.
     await expect(page.locator('.division-stepper')).toHaveClass(/division-stepper--pending/);
     await opcion(page, /En partes iguales/).click();
@@ -96,7 +96,7 @@ test.describe('n420 · encendido en el mock (control positivo)', () => {
     await aComoDividen(page);
     await expect(opcion(page, /Cada uno lo suyo/)).toContainText('Como siempre');
     await expect(opcion(page, /Cada uno lo suyo/)).not.toContainText('entre');
-    await expect(opcion(page, /En partes iguales/)).toContainText('El total dividido entre todos');
+    await expect(opcion(page, /En partes iguales/).locator('.div-sub')).toHaveCount(0);
   });
 
   test('🔴 encendida pero SIN el permiso: ninguna marca', async ({ page }) => {
@@ -116,7 +116,7 @@ test.describe('n420 · encendido en el mock (control positivo)', () => {
     await expect(fila(page, 'Sugerencias para dividir')).toBeChecked();
     await aComoDividen(page);
     await expect(page.getByText(/Como siempre/)).toHaveCount(0);
-    await expect(opcion(page, /En partes iguales/)).toContainText('El total dividido entre todos');
+    await expect(opcion(page, /En partes iguales/).locator('.div-sub')).toHaveCount(0);
   });
 
   /** La marca en EN («As usual · between N») la fija `src/api/sugerencias.test.ts`: el ayudante de la cámara es en español. */
@@ -181,7 +181,7 @@ test.describe('O1/O2 · capacidad anunciada y apagada (la forma de producción)'
     await expect(page.getByText('Sugerencias para dividir')).toHaveCount(0);
     await expect(page.getByText('Análisis interno de PayMe')).toHaveCount(0);
     await aComoDividen(page);
-    await expect(opcion(page, /En partes iguales/)).toContainText('El total dividido entre todos');
+    await expect(opcion(page, /En partes iguales/).locator('.div-sub')).toHaveCount(0);
     await expect(page.getByText(/Como siempre/)).toHaveCount(0);
     expect(await pedidos(page)).toEqual({ getConsentimientosOpcionales: 1, getConsentimiento: 0, grantConsentimiento: 0, revokeConsentimiento: 0, getSugerenciaDividir: 0 });
   });
@@ -242,7 +242,7 @@ test.describe('O1/O2 · capacidad anunciada y apagada (la forma de producción)'
     await ingresar(page);
     await espiar(page);
     await aComoDividen(page);
-    await expect(opcion(page, /En partes iguales/)).toContainText('El total dividido entre todos');
+    await expect(opcion(page, /En partes iguales/).locator('.div-sub')).toHaveCount(0);
     await expect(page.getByText(/Como siempre/)).toHaveCount(0);
     expect(await pedidos(page)).toEqual({ getConsentimientosOpcionales: 0, getConsentimiento: 0, grantConsentimiento: 0, revokeConsentimiento: 0, getSugerenciaDividir: 0 });
   });

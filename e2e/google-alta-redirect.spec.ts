@@ -207,7 +207,7 @@ test.describe('AF-GOOGLE-ALTA-REDIRECT · encendido: «Crea tu cuenta» en la mi
     await irACreaTuCuenta(page, 'redirect');
     await google(page).click();
 
-    await expect(page.getByText('Google no nos dio tu nombre. Escríbelo y toca «Crear mi cuenta».')).toBeVisible();
+    await expect(page.getByText('Escribe tu nombre.')).toBeVisible();
     await expect(google(page)).toHaveCount(0);
     // Una sola alta pendiente en el dueño: la del código que sigue vivo.
     expect(await pendientes(page)).toBe(1);
@@ -255,7 +255,7 @@ test.describe('AF-GOOGLE-ALTA-REDIRECT · sessionStorage perdido y código venci
     await marcarCasillas(page);
     await google(page).click();
 
-    await expect(page.getByText('Para terminar de crear tu cuenta, confirma lo siguiente y toca «Crear mi cuenta».')).toBeVisible();
+    await expect(page.getByText('Confirma y toca «Crear mi cuenta».')).toBeVisible();
     await expect(crearMiCuenta(page)).toBeDisabled();
     expect(await pendientes(page)).toBe(1);
     await expect(page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' })).toBeVisible();

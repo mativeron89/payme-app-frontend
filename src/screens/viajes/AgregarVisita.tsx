@@ -72,11 +72,10 @@ export function AgregarVisita({ destino, paradas, ciudad, bloquear }: {
   if (viaje.estado !== 'abierto' || estado === 'viaje_closed') return <p ref={aviso} tabIndex={-1} className="visita-nota" role="status">
     {t('Este viaje ya no admite cambios en el itinerario.')}</p>;
   if (estado === 'viaje_not_creator' || estado === 'itinerario_lleno') return <p ref={aviso} tabIndex={-1} className="visita-nota" role="status">
-    {estado === 'viaje_not_creator' ? t('No tienes permiso para agregarlo al itinerario.')
+    {estado === 'viaje_not_creator' ? t('No tienes permiso para agregarlo.')
       : t('El itinerario ya tiene 300 actividades. No caben más.')}</p>;
   const detalle = parcial ? t('Agregué {0} de {1} al {2}. Prueba de nuevo para sumar las que faltan.', hechas, total, nombre)
-    : total === 1 ? t('Se suma 1 actividad al día que elijas. Lo que ya tienes no cambia.')
-      : t('Se suman {0} actividades al día que elijas. Lo que ya tienes no cambia.', total);
+    : undefined;
   return <>
     <button className="nts-fila visita-agregar" onClick={() => abrir(true)}>
       <Icon name="plus" size={20} />{parcial ? t('Sumar las que faltan') : t('Agregar al itinerario')}

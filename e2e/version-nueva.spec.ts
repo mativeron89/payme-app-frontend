@@ -173,7 +173,7 @@ test.describe('AF-VERSION-NUEVA · en el ingreso', () => {
     await page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
     await page.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
     await google.click();
-    await expect(page.getByText('Para terminar de crear tu cuenta, confirma lo siguiente y toca «Crear mi cuenta».'))
+    await expect(page.getByText('Confirma y toca «Crear mi cuenta».'))
       .toBeVisible();
     const cargasEnLaVuelta = await cargas(page);
     pub.version = NUEVA;

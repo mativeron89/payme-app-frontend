@@ -56,6 +56,8 @@ import { EN_VIAJES_TICKET } from './viajes/ticket';
 import { EN_VIAJES_VIAJE } from './viajes/viaje';
 
 export const EN: Record<string, string> = {
+  "Llegaste al límite de 30 fotos por hoy. Puedes cargar los platos a mano.": "You've reached today's limit of 30 photos. You can add the dishes by hand.",
+  "Una mesa admite hasta 100 platos. Quita algunos para continuar.": "A table can have up to 100 dishes. Remove some to continue.",
   "No pudimos cargar tus amigos.": "We couldn't load your friends.",
   "No pudimos cargar tus grupos.": "We couldn't load your groups.",
   "No pudimos cargar tus avisos.": "We couldn't load your notifications.",
@@ -95,10 +97,9 @@ export const EN: Record<string, string> = {
   "Más acciones de {0}": "More actions for {0}",
   "Bloquear": "Block",
   "Compartir…": "Share…",
-  "La eliges tú para toda la mesa y se reparte según lo que consumió cada quien. Es voluntaria y puedes cambiarla después.": "You set it for the whole table and it's split by what each person had. It's optional and you can change it later.",
+  "Voluntaria; se reparte según lo que consumió cada quien.": "Optional; split by what each person had.",
   'Elige una opción para continuar': 'Choose an option to continue',
   'Leyendo el ticket…': 'Reading the receipt…',
-  'Suele tardar unos segundos.': 'This usually takes a few seconds.',
   'Pagar {0}': 'Pay {0}',
 
   'Elegido {0} de {1}': 'Chosen {0} of {1}',
@@ -268,7 +269,6 @@ export const EN: Record<string, string> = {
   "Buscar entre tus grupos": "Search among your groups",
   "Buscar por nombre o @": "Search by name or @",
   "Buscar por nombre": "Search by name",
-  "Cada uno elige sus platos": "Everyone picks their own dishes",
   "Café": "Coffee",
   "Cancelada": "Canceled",
   "Cancelar": "Cancel",
@@ -351,7 +351,6 @@ export const EN: Record<string, string> = {
   "El servicio no pudo confirmar el link. Reintenta esta misma operación; no generes otra.": "The service couldn't confirm the link. Retry this same action; don't generate another.",
   "El servicio no pudo confirmar la invitación a {0}. Reintenta esta misma invitación; no generes otra.": "The service couldn't confirm the invitation to {0}. Retry this same invitation; don't generate another.",
   "El servicio no pudo confirmar la tarjeta. Reintenta esta misma operación; no agregues otra.": "The service couldn't confirm the card. Retry this same action; don't add another.",
-  "El total dividido entre todos": "The total divided among everyone",
   "Elige con cuál reenviar.": "Choose which one to resend with.",
   "Elige con qué tarjeta reenviar esta apertura.": "Choose which card to resend this opening with.",
   "Elige cuántos son": "Choose how many you are",
@@ -455,7 +454,7 @@ export const EN: Record<string, string> = {
   "La invitación pudo haberse creado, pero no recibimos el link. Reintenta esta misma operación; no generes otra.": "The invitation may have been created, but we didn't get the link. Retry this same action; don't generate another.",
   "La invitación pudo haberse creado, pero no recibimos el link. Reintenta la misma operación; no generes otra.": "The invitation may have been created, but we didn't get the link. Retry the same action; don't generate another.",
   "La liquidación sigue en proceso; todavía no está confirmada.": "Settlement is still in progress; it's not confirmed yet.",
-  "La mesa está abierta igual: puedes invitar desde aquí abajo.": "The table is open either way: you can invite from down here.",
+  "La mesa sigue abierta.": "The table is still open.",
   "La mesa quedó completa.": "The table is now complete.",
   "La mesa se creó, pero su garantía quedó sin confirmar. No abrimos otra mesa.": "The table was created, but its guarantee was left unconfirmed. We won't open another table.",
   "La mesa sigue abierta para los demás.": "The table is still open for the others.",
@@ -645,11 +644,9 @@ export const EN: Record<string, string> = {
   "Pago {0}": "Payment {0}",
   "Pago sin confirmar": "Unconfirmed payment",
   "Pagos registrados": "Payments recorded",
-  "Para dictarlo en la mesa": "To say it aloud at the table",
   "Para ver la mesa y elegir tus platos, necesitas una cuenta de PayMe.": "To see the table and pick your dishes, you need a PayMe account.",
   "Pagar el total": "Pay the whole bill",
   "pagar el total": "pay the whole bill",
-  "Uno o varios cubren toda la cuenta": "One or more people cover the entire bill",
   "Ticket": "Receipt",
   "Cerrar ticket tocando fuera": "Close the receipt by tapping outside",
   "Cerrar hoja del ticket": "Close receipt sheet",
@@ -954,7 +951,7 @@ export const EN: Record<string, string> = {
   "Continuar con Facebook": "Continue with Facebook",
   // AF-16 · tocar Google en el ingreso también sirve para registrarse.
   "Crea tu cuenta con Google": "Create your account with Google",
-  "Revisa tus datos y toca «Continuar con Google» otra vez para crear tu cuenta.": "Check your details and tap “Continue with Google” again to create your account.",
+  "Toca «Continuar con Google» otra vez.": "Tap “Continue with Google” again.",
   "Toca «Continuar con Google» otra vez para crear tu cuenta.": "Tap “Continue with Google” again to create your account.",
   "Escribe tu nombre y apellido aquí arriba para continuar con Google.": "Enter your first and last name above to continue with Google.",
   "No pudimos entrar con Google. Prueba de nuevo o entra con tu correo y contraseña.": "We couldn't sign you in with Google. Try again or sign in with your email and password.",
@@ -970,7 +967,6 @@ export const EN: Record<string, string> = {
   "Google no nos dio tu nombre. Escríbelo y toca «Continuar con Google» otra vez.": "Google didn't give us your name. Enter it and tap “Continue with Google” again.",
   "Ya tienes una cuenta con este correo. Escribe tu contraseña para conectarla con Google.": "You already have an account with this email. Enter your password to connect it to Google.",
   "Conectar con Google": "Connect with Google",
-  "Revisa tus datos y toca «Crear mi cuenta».": "Check your details and tap “Create my account”.",
   "¿Olvidaste tu contraseña?": "Forgot your password?",
   "O continúa con": "Or continue with",
   "Símbolo PayMe": "PayMe symbol",
@@ -985,10 +981,10 @@ export const EN: Record<string, string> = {
   "Vincular Google": "Link Google",
   "Listo: ya puedes entrar con Google.": "Done: you can now log in with Google.",
   "Esta cuenta de Google ya estaba vinculada.": "This Google account was already linked.",
-  "Elige tu cuenta de Google. Después te pedimos tu contraseña de PayMe una sola vez.": "Choose your Google account. Then we'll ask for your PayMe password just once.",
+  "Elige tu cuenta de Google.": "Choose your Google account.",
   "La contraseña no es correcta.": "That password isn't correct.",
   "No pudimos vincular esa cuenta de Google. Inténtalo de nuevo.": "We couldn't link that Google account. Try again.",
-  "Para vincularla, escribe tu contraseña de PayMe. Así confirmamos que las dos cuentas son tuyas.": "To link it, enter your PayMe password. This confirms both accounts are yours.",
+  "Escribe tu contraseña de PayMe.": "Enter your PayMe password.",
   "Vincular": "Link",
   "Aviso de privacidad": "Privacy notice",
   "Si existe una cuenta con ese correo, te enviaremos instrucciones.": "If an account exists for that email, we'll send instructions.",
@@ -1187,8 +1183,8 @@ export const EN: Record<string, string> = {
   "Agregar a @{0}": "Add @{0}",
   "Enviada": "Sent",
   // AF-GOOGLE-ALTA-REDIRECT · decisión 102 · el paso para terminar el alta con Google en la misma pestaña.
-  "Para terminar de crear tu cuenta, confirma lo siguiente y toca «Crear mi cuenta».": "To finish creating your account, confirm the following and tap «Create my account».",
-  "Google no nos dio tu nombre. Escríbelo y toca «Crear mi cuenta».": "Google didn't give us your name. Type it and tap «Create my account».",
+  "Confirma y toca «Crear mi cuenta».": "Confirm and tap “Create my account”.",
+  "Escribe tu nombre.": "Enter your name.",
   "Actualizamos los documentos. Vuelve a marcar las casillas y toca «Crear mi cuenta».": "We updated the documents. Check the boxes again and tap «Create my account».",
   // AF-INVITACION-INICIO · decisión 109 · la invitación en Inicio, con las demás en Avisos.
   "+1 invitación más": "+1 more invitation",
@@ -1232,7 +1228,7 @@ export const EN: Record<string, string> = {
   "Elegir de la galería o Drive": "Choose from gallery or Drive",
   // AF-NOCHE-COMANDA · la foto es una comanda sin precios (`no_prices_found`).
   "Parece una comanda sin precios": "This looks like a kitchen order with no prices",
-  "Para dividir la cuenta necesitamos el ticket con los importes. Sácale una foto a ese ticket o elígelo de la galería.": "To split the bill we need the ticket with the amounts. Take a photo of that ticket or choose it from your gallery.",
+  "Necesitamos el ticket con precios.": "We need the receipt with prices.",
   // AF-D212-SEGUIMIENTO · D209 · D215 · subtotal e IVA del ticket.
   "Subtotal": "Subtotal",
   "IVA": "VAT",
@@ -1279,7 +1275,7 @@ export const EN: Record<string, string> = {
   "{0} (@{1}) quiere unirse": "{0} (@{1}) wants to join",
   "{0} quiere unirse": "{0} wants to join",
   // AF-RECORTE-BURBUJA · D222 · recortar la foto del ticket a mano.
-  "Ajusta el marco para dejar sólo el ticket": "Adjust the frame so only the ticket is left",
+  "Deja sólo el ticket": "Keep only the receipt",
   "Usar foto": "Use photo",
   "Sacar otra": "Take another",
   "Elegir otra": "Choose another",
@@ -1300,7 +1296,7 @@ export const EN: Record<string, string> = {
   "Borde de la izquierda": "Left edge",
   "Borde de la derecha": "Right edge",
   // AF-D212 · «Nueva» abre la cámara nativa del teléfono.
-  "Saca la foto del ticket completo, de cerca y con luz": "Take a photo of the whole receipt, up close and in good light",
+  "Ticket completo y con luz": "Whole receipt, good light",
   "Sacar foto": "Take photo",
   "Preparando la foto…": "Preparing the photo…",
   // AF-E173-4-E176 · E173-4 · Estadísticas de Claude Design.

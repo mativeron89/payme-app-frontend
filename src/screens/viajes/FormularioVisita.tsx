@@ -49,7 +49,7 @@ function Ubicacion({ estado, elegir }: { estado: EstadoPosicion; elegir: (actual
 }
 
 export function FormularioVisita({ datos, editar, estado, elegir }: {
-  datos: Busqueda; editar: (campos: Partial<Busqueda>) => void; pais: string;
+  datos: Busqueda; editar: (campos: Partial<Busqueda>) => void;
   estado: EstadoPosicion; elegir: (actual: boolean) => void;
 }) {
   const { t } = useIdioma();

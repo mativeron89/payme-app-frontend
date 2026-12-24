@@ -5,6 +5,16 @@ import { EN } from './en';
 // D1279 · además de la prueba de cada vista, proteger el texto que orienta,
 // da permiso o advierte. Se exige el uso en su pantalla, no sólo en el diccionario.
 const conservados: Record<string, string[]> = {
+  "screens/viajes/QueVisitar.tsx": [
+    "Armando tu recorrido…",
+  ],
+  "screens/CuentasConectadas.tsx": [
+    "Elige tu cuenta de Google.",
+    "Escribe tu contraseña de PayMe.",
+  ],
+  "screens/viajes/AgregarVisita.tsx": [
+    "No tienes permiso para agregarlo.",
+  ],
   "screens/viajes/FormularioVisita.tsx": [
     "Mi ubicación",
     "Otra zona",
@@ -65,6 +75,17 @@ const conservados: Record<string, string[]> = {
     "Escribir nota",
   ],
   "screens/CreateMesaFlow.tsx": [
+    "Deja sólo el ticket",
+    "Ticket completo y con luz",
+    "Necesitamos el ticket con precios.",
+    "Voluntaria; se reparte según lo que consumió cada quien.",
+    "La mesa sigue abierta.",
+    "Llegaste al límite de 30 fotos por hoy. Puedes cargar los platos a mano.",
+    "Una mesa admite hasta 100 platos. Quita algunos para continuar.",
+    "Cada uno lo suyo",
+    "En partes iguales",
+    "Pagar el total",
+    "Código de la mesa",
     "Saca la parte siguiente. Deja que se repitan una o dos líneas.",
     "PayMe guarda la foto de este ticket para que la veas después en Mesas.",
     "Checa que el total coincida con el total del ticket",
@@ -116,6 +137,12 @@ const conservados: Record<string, string[]> = {
     "Con propina.",
   ],
   "screens/viajes/ResultadoVisita.tsx": [
+    "Este recorrido sigue disponible.",
+    "Prueba más tarde.",
+    "Cambia de zona o de transporte.",
+    "Prueba con otra zona.",
+    "Prueba otra vez.",
+    "Tardó demasiado. Prueba otra vez.",
     "© colaboradores de OpenStreetMap",
   ],
   "screens/viajes/SelectorDeMoneda.tsx": [
@@ -138,6 +165,9 @@ const conservados: Record<string, string[]> = {
     "Opcional. PayMe analiza, sin tu nombre, cómo se consume en las mesas. No llega a restaurantes ni a otros usuarios. Puedes apagarlo.",
   ],
   "screens/LoginScreen.tsx": [
+    "Confirma y toca «Crear mi cuenta».",
+    "Escribe tu nombre.",
+    "Toca «Continuar con Google» otra vez.",
     "Declaro que tengo 18 años o más.",
   ],
   "screens/AvisoSinMesas.tsx": [
@@ -180,6 +210,25 @@ for (const [ruta, textos] of Object.entries(conservados)) {
 }
 
 const traducciones = [
+  ["Este recorrido sigue disponible.", "This route is still available."],
+  ["Prueba más tarde.", "Try again later."],
+  ["Cambia de zona o de transporte.", "Change area or transport."],
+  ["Prueba con otra zona.", "Try another area."],
+  ["Prueba otra vez.", "Try again."],
+  ["Tardó demasiado. Prueba otra vez.", "It took too long. Try again."],
+  ["No tienes permiso para agregarlo.", "You don’t have permission to add it."],
+  ["Deja sólo el ticket", "Keep only the receipt"],
+  ["Ticket completo y con luz", "Whole receipt, good light"],
+  ["Necesitamos el ticket con precios.", "We need the receipt with prices."],
+  ["Voluntaria; se reparte según lo que consumió cada quien.", "Optional; split by what each person had."],
+  ["La mesa sigue abierta.", "The table is still open."],
+  ["Elige tu cuenta de Google.", "Choose your Google account."],
+  ["Escribe tu contraseña de PayMe.", "Enter your PayMe password."],
+  ["Confirma y toca «Crear mi cuenta».", "Confirm and tap “Create my account”."],
+  ["Escribe tu nombre.", "Enter your name."],
+  ["Toca «Continuar con Google» otra vez.", "Tap “Continue with Google” again."],
+  ["Llegaste al límite de 30 fotos por hoy. Puedes cargar los platos a mano.", "You've reached today's limit of 30 photos. You can add the dishes by hand."],
+  ["Una mesa admite hasta 100 platos. Quita algunos para continuar.", "A table can have up to 100 dishes. Remove some to continue."],
   ["Mi ubicación", "My location"],
   ["Otra zona", "Another area"],
   ["Mostrar en Inicio", "Show on Home"],

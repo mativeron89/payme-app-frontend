@@ -325,7 +325,7 @@ test.describe('AF-DISENO-02 · composición ratificada de las seis pantallas', (
     await expect(page.getByRole('button', { name: 'Ir a Inicio', exact: true })).toBeVisible();
     const credencial = page.locator('.share-card');
     await expect(credencial.locator('.share-code-label')).toHaveCSS('display', 'none');
-    await expect(credencial.locator('.share-code-help')).toHaveCSS('display', 'none');
+    await expect(credencial.locator('.share-code-help')).toHaveCount(0);
     const codigo = credencial.locator('.share-code');
     await expect(codigo).toHaveAttribute('type', 'button');
     await expect(codigo).toBeEnabled();

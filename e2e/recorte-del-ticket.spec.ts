@@ -415,7 +415,7 @@ test.describe('D509 · n322 · el marco arranca sobre el ticket', () => {
 test.describe('D222 · el marco para recortar la foto del ticket', () => {
   test('🔴 desde la foto entera: el marco en sus bordes; sin tocarlo, «Usar foto» sube la foto ENTERA', async ({ page }) => {
     await conLaFoto(page, await ticketEnLaMesa(page));
-    await expect(page.locator('.camara-sub')).toHaveText('Ajusta el marco para dejar sólo el ticket');
+    await expect(page.locator('.camara-sub')).toHaveText('Deja sólo el ticket');
     // Nada se sube hasta «Usar foto».
     expect(await cantidadDeSubidas(page)).toBe(0);
     // El marco arranca en los bordes de la foto.

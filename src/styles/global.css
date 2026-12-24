@@ -1794,6 +1794,13 @@ html.app-de-inicio-ios .app {
 /* AF-ALTA-POPUP-D106 · releyendo la capability al volver a la pestaña: inerte, sin atenuar. */
 .social-google-releyendo { pointer-events: none; }
 /* AF2 · Configuración › Notificaciones: conmutador de correo por fila. */
+.config-card .list-row.notif-row {
+  height: auto;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+.notif-row > :last-child { max-width: 46%; }
+.notif-switch-label, .notif-fijo { min-height: 44px; }
 .notif-switch-label { display: flex; align-items: center; gap: 8px; }
 .notif-switch {
   appearance: none;
@@ -8202,7 +8209,7 @@ h1.pay-title-lbl {
 .share-code {
   flex-direction: column;
   gap: 0;
-  min-height: 0;
+  min-height: 44px;
   margin: 0;
   padding: 0 0 12px;
   cursor: pointer;
@@ -8218,6 +8225,8 @@ h1.pay-title-lbl {
 }
 
 .share-code-txt {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   margin-top: 0;
   font-size: 26px;
   font-weight: 800;
@@ -8557,14 +8566,6 @@ h1.pay-title-lbl {
   height: 44px;
   min-height: 44px;
   margin-bottom: 12px;
-}
-
-.share-code-help {
-  display: none;
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: var(--text-muted);
 }
 
 .share-actions {

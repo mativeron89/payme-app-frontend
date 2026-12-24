@@ -1,3 +1,11 @@
+## 0.321.0 · 2026-12-24
+
+Acortamos las indicaciones al crear una mesa, organizar viajes y configurar tu cuenta.
+
+Si no cargan tus amigos, grupos, avisos o tarjetas, puedes volver a intentarlo sin perder la lista que ya veías. Si el link de recuperación venció o ya se usó, puedes pedir otro.
+
+Al llegar a 30 fotos en el día puedes cargar los platos a mano. Si la mesa supera los 100 platos, te avisamos antes de enviarla.
+
 ## 0.320.1 · 2026-12-24
 
 Si al volver de Google no carga el Aviso de privacidad o los Términos, puedes volver a intentarlo sin repetir el paso de Google. En «Cuentas conectadas» también puedes reintentar si no aparece el botón de Google.

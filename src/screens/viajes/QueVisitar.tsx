@@ -12,21 +12,15 @@ import { apilarCentinela } from '../../utils/centinelaDeAtras';
 import type { Destino } from './AgregarVisita';
 import { etiquetasVisita, FormularioVisita, usaUbicacion, type EstadoPosicion } from './FormularioVisita';
 import { fechaLocal, TituloPlan } from './Itinerario';
-import { ciudadInicial, nombrePais, planVisible } from './planVisita';
+import { ciudadInicial, planVisible } from './planVisita';
 import { ErrorVisita, PieMapa, ResultadoVisita } from './ResultadoVisita';
 import { mapaVisita } from './recorrido';
 import './queVisitar.css';
 
 function Cargando() {
   const { t } = useIdioma();
-  const [demora, avisar] = useState(false);
-  useEffect(() => {
-    const reloj = setTimeout(() => avisar(true), 8000);
-    return () => clearTimeout(reloj);
-  }, []);
   return <div className="vj-card">
-    <div role="status" className="loading">{t('Armando tu recorrido…')}
-      {demora && <p>{t('Esto puede tardar un momento.')}</p>}</div>
+    <div role="status" className="loading">{t('Armando tu recorrido…')}</div>
     {[1, 2, 3, 4].map(n => <div key={n} aria-hidden="true" className="visita-esqueleto" />)}
   </div>;
 }
@@ -46,7 +40,6 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
   const adulto = useRef(false);
   const { idioma, t } = useIdioma();
   const [datos, actualizar] = useState<Busqueda>({ ciudad: '', momento: 'todo_el_dia', como: 'a_pie', intereses: [], idioma });
-  const [sinLugar, indicarSinLugar] = useState(true);
   const [items, guardarItems] = useState<ItemPlan[]>([]);
   const [estado, situar] = useState<EstadoPosicion>(null);
   const [vista, mostrar] = useState<Vista>('formulario');
@@ -125,7 +118,6 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
         if (c.signal.aborted) return;
         guardarItems(plan);
         const ciudad = ciudadInicial(plan, fecha, fechaLocal(new Date()));
-        indicarSinLugar(!ciudad);
         if (!editada.current) actualizar(b => ({ ...b, ciudad }));
       }, () => {});
     });
@@ -207,7 +199,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
       {vista === 'formulario' && <FormularioVisita datos={datos} editar={campos => {
         if ('ciudad' in campos) editada.current = true;
         actualizar(b => ({ ...b, ...campos }));
-      }} pais={sinLugar ? nombrePais(viaje.destino_pais, idioma) : ''}
+      }}
         estado={estado} elegir={elegir} />}
       {vista === 'cargando' && <Cargando />}
       {(vista === 'resultado' || vista === 'error') && <div className="vj-card iti-resumen">

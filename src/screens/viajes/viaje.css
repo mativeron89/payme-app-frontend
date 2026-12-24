@@ -690,7 +690,7 @@
   color: var(--text);
 }
 .vjb-consumo-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.vjb-consumo-lugar { font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; }
+.vjb-consumo-lugar { max-width: 100%; overflow-wrap: anywhere; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; }
 .vjb-consumo-monto { font-family: var(--font-display); font-size: var(--fs-body); font-weight: 800; font-variant-numeric: tabular-nums; }
 .vjb-vacio { margin: 0; padding: var(--sp-4) 0; text-align: center; color: var(--text-muted); font-family: var(--font-body); }
 /* D281 · un lugar con varias visitas: «{n} veces», el total y la flecha; abierto, cada visita debajo, con sangría

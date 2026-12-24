@@ -194,7 +194,7 @@ test.describe('D547 · la pantalla al volver de la cámara', () => {
     await sacarFoto(page, FOTO_DE_CAMARA, { usar: false });
     await listo(page).click();
     await expect(marco(page)).toBeVisible();
-    await expect(page.getByText('Ajusta el marco para dejar sólo el ticket', { exact: true })).toBeVisible();
+    await expect(page.getByText('Deja sólo el ticket', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Volver a las fotos', exact: true })).toBeVisible();
     await capturar(page, 'es-recuadro-una-foto');
     await page.getByRole('button', { name: 'Usar foto', exact: true }).click();

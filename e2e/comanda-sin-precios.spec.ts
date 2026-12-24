@@ -11,7 +11,7 @@ import { configurarTicketSinQr } from './fixtures/ticket-sin-qr';
  * de `payme.app.mock.n179.ocr.v1` lo hace con la forma del dueño.
  */
 const TITULO = 'Parece una comanda sin precios';
-const TEXTO = 'Para dividir la cuenta necesitamos el ticket con los importes. Sácale una foto a ese ticket o elígelo de la galería.';
+const TEXTO = 'Necesitamos el ticket con precios.';
 
 async function escanearCon(page: Page, ocr: 'no_prices' | 'no_items'): Promise<void> {
   await configurarTicketSinQr(page, { ocr });

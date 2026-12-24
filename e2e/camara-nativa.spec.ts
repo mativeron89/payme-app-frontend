@@ -204,7 +204,7 @@ test.describe('D212 · «Nueva» abre la cámara nativa', () => {
     // Debajo, la pantalla del paso 1: la ayuda corta, sin marco ni video.
     await expect(page).toHaveURL(/:\d+\/scan$/);
     await expect(page.getByRole('heading', { name: 'Escanea el ticket', exact: true })).toBeVisible();
-    await expect(page.locator('.camara-sub')).toHaveText('Saca la foto del ticket completo, de cerca y con luz');
+    await expect(page.locator('.camara-sub')).toHaveText('Ticket completo y con luz');
     await expect(page.getByText('Encuadra el ticket dentro del marco')).toHaveCount(0);
     await expect(page.locator('video')).toHaveCount(0);
     await expect(page.locator('.camara-marco, .scan-corner')).toHaveCount(0);

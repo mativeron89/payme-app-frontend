@@ -204,8 +204,19 @@ function ajustesDeLaFoto(analisis: AnalisisDeFoto): AjustesDeFoto | null {
   return analisis.giro !== 0 || analisis.realzar ? { giro: analisis.giro, realzar: analisis.realzar } : null;
 }
 
+// El pedido expande cada cantidad en unidades. El límite de AB es del arreglo resultante.
+export function superaLimiteDePlatos(filas: readonly { quantity: number }[]) {
+  return filas.reduce((n, fila) => n + fila.quantity, 0) > 100;
+}
+
+export function rechazoPorPlatos(status: number | null, code: string, extra: Record<string, unknown>) {
+  return status === 400 && code === 'validation_error' && Array.isArray(extra.issues) &&
+    extra.issues.some(i => i?.path === 'items' && i.message === 'Array must contain at most 100 element(s)');
+}
+
 export function ocrFailureIssue(code: string, status: number | null):
-  'budget_exhausted' | 'budget_unavailable' | 'too_large' | 'too_small' | 'image_type' | 'partes_pesadas' | 'ocr' {
+  'daily_quota' | 'budget_exhausted' | 'budget_unavailable' | 'too_large' | 'too_small' | 'image_type' | 'partes_pesadas' | 'ocr' {
+  if (status === 429 && code === 'ocr_daily_quota_exhausted') return 'daily_quota';
   if (status === 429 && code === 'ocr_monthly_budget_exhausted') return 'budget_exhausted';
   if (status === 503 && code === 'ocr_budget_unavailable') return 'budget_unavailable';
   // D484 · D486 · App Backend 2.196.0: las fotos de un ticket largo, juntas, pasan el tope del dueño (o son más que
@@ -455,7 +466,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
    */
   const [scanIssue, setScanIssue] = useState<
     'ocr' | 'no_items' | 'no_prices' | 'provider' | 'image_type' | 'too_large' | 'too_small'
-    | 'budget_exhausted' | 'budget_unavailable' | 'partes_pesadas' | 'limite_partes' | null
+    | 'daily_quota' | 'budget_exhausted' | 'budget_unavailable' | 'partes_pesadas' | 'limite_partes' | null
   >(null);
   /**
    * §1.3 · el total que el OCR leyó del ticket IMPRESO, tal como vino. Existe
@@ -1285,6 +1296,8 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
     );
   }
 
+  const demasiadosPlatos = superaLimiteDePlatos(editItems);
+  const avisoPlatos = t('Una mesa admite hasta 100 platos. Quita algunos para continuar.');
   const ticketValid =
     editItems.length > 0 &&
     editItems.every((i, index) => i.name.trim().length > 0 && lineTotals[index] !== null) &&
@@ -2129,7 +2142,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
       finishTicketContinuation();
       return;
     }
-    if (!ticketValid) {
+    if (!ticketValid || demasiadosPlatos) {
       finishTicketContinuation();
       return;
     }
@@ -2383,6 +2396,9 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
       }
       if (code === 'monetary_family_reconciliation_required') {
         setError(t('Estamos confirmando un intento anterior. No se hizo ningún cobro nuevo. Vuelve a intentar en unos minutos.'));
+      } else if (rechazoPorPlatos(status, code, extra)) {
+        setStep('ticket');
+        setError(avisoPlatos);
       } else if (code === 'restaurant_label_not_allowed') {
         // AF-NOMBRE-EN-TICKET · el dueño rechaza el nombre en una creación
         // NUEVA y antes de crear nada: sin mesa ni hold (AB `routes/mesas.js`,
@@ -2731,12 +2747,12 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
                   // D484 · con partes, el marco es el de la parte que sigue (o la que se repite).
                   ? variasFotos && (partes.length > 0 || reemplazando !== null || fotosDelTicket > 1)
                     ? t('Parte {0}: ajusta el marco para dejar sólo esa parte', (reemplazando ?? partes.length) + 1)
-                    : t('Ajusta el marco para dejar sólo el ticket')
+                    : t('Deja sólo el ticket')
                   : variasFotos && partes.length > 0
                     ? partes.length >= maxPartes
                       ? t('Ya tienes {0} fotos. Lee el ticket.', partes.length)
                       : t('Saca la parte siguiente. Deja que se repitan una o dos líneas.')
-                    : t('Saca la foto del ticket completo, de cerca y con luz')}
+                    : t('Ticket completo y con luz')}
           </div>
           {/* D464 · D466 · 🔴 TEXTO PROVISORIO: se reemplaza por el que apruebe la abogada antes de encender. Sólo con
               la capacidad encendida, que es cuando el escaneo negocia `ticket_image_version=1` y el dueño guarda la
@@ -2886,7 +2902,6 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
               <span>{t('No pudimos recortar la foto. Mandamos la foto entera.')}</span>
             </div>
           )}
-          {scanning && uploadPercentage === 100 && <p className="camara-sub">{t('Suele tardar unos segundos.')}</p>}
           {scanning && uploadProgress && uploadProgress.totalBytes !== null && (
             <div className="scan-upload-progress">
               <progress
@@ -2907,6 +2922,17 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
           {!enViaje && avisoApertura()}
           {/* G-01: un QR roto/suspendido se avisa acá, antes de armar nada. */}
           {!enViaje && restaurantError && <NotaErrorRestaurante mensaje={restaurantError} />}
+            {scanIssue === 'daily_quota' && (
+              <div className="state-error" role="alert">
+                <p className="state-error-body">{t('Llegaste al límite de 30 fotos por hoy. Puedes cargar los platos a mano.')}</p>
+                <div className="state-actions">
+                  <button type="button" className="btn btn-ghost btn-sm"
+                    onClick={() => viajeId === null ? cargarAMano() : navigate('viaje-gasto', viajeId)}>
+                    {t('Cargarlo a mano')}
+                  </button>
+                </div>
+              </div>
+            )}
             {(scanIssue === 'budget_exhausted' || scanIssue === 'budget_unavailable') && (
               <div className="state-error" role="alert">
                 <div className="state-error-row">
@@ -2990,7 +3016,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="state-error-title">{t('Parece una comanda sin precios')}</div>
                     <p className="state-error-body">
-                      {t('Para dividir la cuenta necesitamos el ticket con los importes. Sácale una foto a ese ticket o elígelo de la galería.')}
+                      {t('Necesitamos el ticket con precios.')}
                     </p>
                   </div>
                 </div>
@@ -3093,7 +3119,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
               vino de la galería) arriba y «Usar foto» abajo, donde cae el
               pulgar. «Sacar otra» abre la cámara en este mismo toque, como el
               botón redondo. La foto actual queda hasta que llega la otra. */}
-          {enLaTanda ? (
+          {scanIssue === 'daily_quota' ? null : enLaTanda ? (
             // D547 · el recuadro de una foto de la tanda: «Volver a las fotos» arriba y, donde cae el pulgar, la que
             // sigue o, en la última, la lectura de siempre («Usar foto» o «Leer ticket (N fotos)»).
             <>
@@ -3337,6 +3363,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
           )}
         </div>
         <div className="scroll flow-scroll ticket-flow-scroll">
+          {demasiadosPlatos && !ticketVisible && <div className="form-error" role="alert">{avisoPlatos}</div>}
           {ticketContinuing && (
             <div className="note" role="status" aria-live="polite">
               {t('Continuando…')}
@@ -3404,15 +3431,16 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
               elegir es opcional, así que dice que todos PUEDEN marcar lo que
               comieron (texto de AF; Mati lo aprueba en la prueba). */}
           {([
-            { modo: 'consumo', ico: <Icon name="users" size={22} />, title: t('Cada uno lo suyo'), sub: 'Cada uno elige sus platos', ayuda: sinGarantia
+            { modo: 'consumo', ico: <Icon name="users" size={22} />, title: t('Cada uno lo suyo'), ayuda: sinGarantia
               ? t('Cada uno marca lo que consumió.')
               : t('Cada uno selecciona sus ítems y paga por lo que consumió.') },
-            { modo: 'igual', ico: '÷', title: t('En partes iguales'), sub: 'El total dividido entre todos', ayuda: t('Cada uno selecciona sus ítems, pero la cuenta se divide en partes iguales.') },
+            { modo: 'igual', ico: '÷', title: t('En partes iguales'), ayuda: t('Cada uno selecciona sus ítems, pero la cuenta se divide en partes iguales.') },
             // La referencia dibuja una billetera, pero el MVP prohíbe cualquier
             // affordance wallet: acá mandan P1.5 y el riel card-only ratificado.
-            { modo: 'total', ico: <Icon name="card" size={22} className="div-total-icon" />, title: t('Pagar el total'), sub: 'Uno o varios cubren toda la cuenta', ayuda: t('Sólo algunas personas van a pagar la cuenta, pero todos pueden marcar lo que comieron.') },
+            { modo: 'total', ico: <Icon name="card" size={22} className="div-total-icon" />, title: t('Pagar el total'), ayuda: t('Sólo algunas personas van a pagar la cuenta, pero todos pueden marcar lo que comieron.') },
           ] as const).map((op) => {
             const titulo = op.title;
+            const sugerida = textoDeSugerencia(sugerencia, op.modo, t);
             return (
             <div key={op.modo} className="div-opcion">
               <button
@@ -3432,9 +3460,8 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
                 <div className="div-ico">{op.ico}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="div-title">{titulo}</div>
-                  {/* D411 · la opción sugerida cambia su texto chico por «Como siempre» (D413: «entre N» en partes
-                      iguales). Sin altura ni controles nuevos; elegirla no completa el número (D412). */}
-                  <div className="div-sub">{textoDeSugerencia(sugerencia, op.modo, t) ?? t(op.sub)}</div>
+                  {/* D411 · D413 · sólo la opción sugerida lleva una segunda línea. */}
+                  {sugerida && <div className="div-sub">{sugerida}</div>}
                 </div>
               </button>
               <AyudaDeOpcion
@@ -3530,6 +3557,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
               </div>
               <div className="ticket-sheet-scroll">
                 <div className="tk-fold-body">
+                {demasiadosPlatos && <div className="form-error" role="alert">{avisoPlatos}</div>}
                 <div className="tk-fold-restaurant">
                   {/* AF-NOMBRE-EN-TICKET · el lápiz aparece con la MISMA condición
                       que tenía la tarjeta: comercio sin identificar (ni QR ni
@@ -3857,7 +3885,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
                * ⚠️ SE ABRE EL ACORDEÓN, y no es un extra: el ticket nace
                * PLEGADO, y abierto se ven las marcas de los campos incompletos.
                */
-              if (!ticketValid || totalMismatch) {
+              if (demasiadosPlatos || !ticketValid || totalMismatch) {
                 setTicketAbierto(true);
                 setTicketPulse(true);
                 return;
@@ -3872,7 +3900,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
               // un callejón con cartel.
               void continueFromTicket();
             },
-            disabled: ticketContinuing || totalMismatch !== null,
+            disabled: ticketContinuing || demasiadosPlatos || totalMismatch !== null,
             busy: ticketContinuing,
           }}
         />
@@ -4314,7 +4342,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
         <div className="scroll flow-scroll share-flow-scroll">
           {ofrecePropina && (
             <PropinaDeLaMesa
-              ayuda={t('La eliges tú para toda la mesa y se reparte según lo que consumió cada quien. Es voluntaria y puedes cambiarla después.')}
+              ayuda={t('Voluntaria; se reparte según lo que consumió cada quien.')}
               guardada={propinaGuardada}
               totales={parteAlCompartir?.shareTotals}
               estado={estadoPropina}
@@ -4335,7 +4363,6 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
             >
               <span className="share-code-label">{t('Código de la mesa')}</span>
               <span className="share-code-txt">{code}</span>
-              <span className="share-code-help">{t('Para dictarlo en la mesa')}</span>
             </button>
             {/* D622 · AF-3 · el QR del MISMO link que «Copiar link» y WhatsApp (D631). Sin link (generando o con
                 error) no hay QR, y la guía no lo dibuja: no comparte ni copia (D367). */}
@@ -4406,7 +4433,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="state-error-title">{t('No pudimos generar el link')}</div>
                   <p className="state-error-body">
-                    {linkError ?? t('La mesa está abierta igual: puedes invitar desde aquí abajo.')}
+                    {linkError ?? t('La mesa sigue abierta.')}
                   </p>
                 </div>
               </div>

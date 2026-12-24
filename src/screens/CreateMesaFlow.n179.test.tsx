@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { HttpError } from '../api/http';
 import {
-  NotaErrorRestaurante, errorRestaurante, iniciarCargaQR, ocrFailureIssue,
+  NotaErrorRestaurante, rechazoPorPlatos, superaLimiteDePlatos, errorRestaurante, iniciarCargaQR, ocrFailureIssue,
   rechazoLocalDeImagen, resolverRestauranteTicket, ticketOpeningRoute,
 } from './CreateMesaFlow';
 import { EN } from '../i18n/en';
@@ -230,5 +230,28 @@ describe('resolveRestaurant · resoluciones cruzadas del ticket', () => {
     expect(ref.current).toMatchObject({ promise: segunda });
     expect(guardar).toHaveBeenCalledExactlyOnceWith(actual.restaurant);
     expect(privado).toHaveBeenCalledExactlyOnceWith(true);
+  });
+});
+
+describe('D1273 · límites de la mesa', () => {
+  it('sólo el 429 del cupo diario tiene salida exclusiva a la carga manual', () => {
+    expect(ocrFailureIssue('ocr_daily_quota_exhausted', 429)).toBe('daily_quota');
+    expect(ocrFailureIssue('ocr_daily_quota_exhausted', 503)).toBe('ocr');
+    expect(ocrFailureIssue('too_many_requests', 429)).toBe('ocr');
+  });
+  it('cuenta las unidades que se envían, incluso en dos filas', () => {
+    expect(superaLimiteDePlatos([{ quantity: 50 }, { quantity: 50 }])).toBe(false);
+    expect(superaLimiteDePlatos([{ quantity: 50 }, { quantity: 51 }])).toBe(true);
+    expect(superaLimiteDePlatos(Array.from({ length: 101 }, () => ({ quantity: 1 })))).toBe(true);
+  });
+  it('reconoce el máximo del arreglo, sin confundirlo con otra validación', () => {
+    const message = 'Array must contain at most 100 element(s)';
+    const issues = [{ path: 'items', message }];
+    expect(rechazoPorPlatos(400, 'validation_error', { issues })).toBe(true);
+    expect(rechazoPorPlatos(400, 'validation_error', { issues: [{ path: 'items.0.name', message }] })).toBe(false);
+    expect(rechazoPorPlatos(400, 'validation_error', { issues: [{ path: 'items', message: 'Required' }] })).toBe(false);
+    expect(rechazoPorPlatos(400, 'validation_error', {})).toBe(false);
+    expect(rechazoPorPlatos(500, 'validation_error', { issues })).toBe(false);
+    expect(rechazoPorPlatos(400, 'otro', { issues })).toBe(false);
   });
 });

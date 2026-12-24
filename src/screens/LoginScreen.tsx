@@ -1968,23 +1968,21 @@ export function LoginScreen({
               subtítulo se quitó y la burbuja se ajusta sola (altura automática). */}
           {altaVuelta === 'completar' && !pasoVincular && (
             <div className="ingreso-burbuja-sub" role="status">
-              {t('Para terminar de crear tu cuenta, confirma lo siguiente y toca «Crear mi cuenta».')}
+              {t('Confirma y toca «Crear mi cuenta».')}
             </div>
           )}
           {altaVuelta === 'perfil' && !pasoVincular && (
             <div className="ingreso-burbuja-sub" role="status">
-              {t('Google no nos dio tu nombre. Escríbelo y toca «Crear mi cuenta».')}
+              {t('Escribe tu nombre.')}
             </div>
           )}
-          {pasoGoogle && altaVuelta === 'nada' && !pasoVincular && (
+          {pasoGoogle && altaVuelta === 'nada' && !pasoVincular && !tieneCredencial && (
             <div className="ingreso-burbuja-sub" role="status">
-              {tieneCredencial
-                ? t('Revisa tus datos y toca «Crear mi cuenta».')
-                : perfilActivo
+              {perfilActivo
                   ? t('Google no nos dio tu nombre. Escríbelo y toca «Continuar con Google» otra vez.')
                   : pasoGoogleRedirect
                     ? t('Toca «Continuar con Google» otra vez para crear tu cuenta.')
-                    : t('Revisa tus datos y toca «Continuar con Google» otra vez para crear tu cuenta.')}
+                    : t('Toca «Continuar con Google» otra vez.')}
             </div>
           )}
           {pasoVincular && (

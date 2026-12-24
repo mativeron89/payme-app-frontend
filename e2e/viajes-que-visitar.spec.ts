@@ -169,7 +169,7 @@ test('Privacidad al abrir, enviar, cancelar, fallar y recibir una posición tard
   await caso(p, 'lento');
   await p.locator(armar).click();
   await expect(p.locator('.loading')).toContainText('Armando tu recorrido');
-  await expect(p.locator('.loading')).toContainText('Esto puede tardar un momento.');
+  await expect(p.locator('.loading')).toHaveText('Armando tu recorrido…');
   await p.locator(armar).click();
   await expect(p.locator(actual)).toBeChecked();
   expect(await estado(p)).toMatchObject({ lecturas: 1, abortados: 1, pedidos: ['exacta'] });
@@ -236,7 +236,7 @@ test('Perfil pendiente al enviar y ciudad sin días próximos con lugar', async 
   await edad(p, 'pendiente');
   await p.locator(fila).click();
   await expect.poll(() => p.evaluate(() => !!(window as unknown as Prueba).prueba.completar)).toBe(true);
-  await expect(p.locator('#visita-ayuda')).toContainText('Viaje a México');
+  await expect(p.locator('#visita-ayuda')).toContainText('Una ciudad o un barrio. No escribas direcciones ni datos personales.');
   await expect(p.locator(armar)).toBeDisabled();
   await expect(p.locator('.visita-ubicacion')).toHaveCount(0);
   await p.locator('#visita-ciudad').fill('Mérida');
@@ -570,7 +570,7 @@ test('Quitar, otra sugerencia, cupo agotado y enlace sin ubicación', async ({ p
   await limpio(p);
   await caso(p, 'cupo');
   await p.locator(otra).click();
-  await expect(p.locator('.visita [role=alert]')).toContainText('Este sigue disponible.');
+  await expect(p.locator('.visita [role=alert]')).toContainText('Este recorrido sigue disponible.');
   await expect(p.locator(otra)).toBeDisabled();
   await expect(p.locator('.visita-lista li')).toHaveCount(4);
   await expect(p.locator('.visita .scroll')).toContainText('Ciudad de México');
@@ -714,7 +714,10 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     });
     await p.locator('.iti-fila').click();
     await expect(p.locator('.iti-dia time')).toHaveText(/ · Lyon$/);
-    await expect(p.locator('.iti-dia .vjc-arroba')).toHaveText(idioma === 'en' ? ['Activity', 'Activity'] : ['Actividad', 'Actividad']);
+    const dia = p.locator('.iti-dia');
+    await expect(dia.getByRole('img', { name: idioma === 'en' ? 'Activity' : 'Actividad', exact: true })).toHaveCount(2);
+    await expect(dia.locator('.vjc-quien .vjc-nombre')).toHaveText(['Musée des Confluences', 'Place Bellecour']);
+    await expect(dia.locator('.vjc-arroba')).toHaveCount(0);
     await foto(p, info, idioma + '-' + width + '-dia');
     await p.locator('.visita-dia').click();
     await p.locator(otraCiudad).check();
@@ -815,8 +818,8 @@ for (const en of [false, true]) {
     await modo(p, 'espera');
     await p.locator(fila).click();
     const grupo = p.getByRole('radiogroup', { name: en ? 'Where?' : '¿Dónde?', exact: true });
-    const aqui = grupo.getByRole('radio', { name: en ? 'My current location' : 'Mi ubicación actual' });
-    const manual = grupo.getByRole('radio', { name: en ? 'Another city or area' : 'Otra ciudad o zona' });
+    const aqui = grupo.getByRole('radio', { name: en ? 'My location' : 'Mi ubicación' });
+    const manual = grupo.getByRole('radio', { name: en ? 'Another area' : 'Otra zona' });
     const campo = p.locator('#visita-ciudad');
     await expect(grupo.getByRole('radio')).toHaveCount(2);
     await expect(aqui).toBeChecked();
@@ -956,8 +959,8 @@ for (const en of [false, true]) {
     await expect(aviso).toBeFocused();
     await expect(aviso.locator('strong')).toHaveText(en ? "We didn't find places nearby" : 'No encontramos lugares cerca');
     await expect(aviso.locator('p')).toHaveText(en
-      ? 'Try another way to get around or choose another city or area.'
-      : 'Prueba con otra forma de moverte o elige otra ciudad o zona.');
+      ? 'Change area or transport.'
+      : 'Cambia de zona o de transporte.');
     await expect(p.locator('.visita-fuentes')).toHaveCount(0);
     await expect(aviso.getByRole('button')).toHaveCount(1);
     await expect(p.getByRole('button', { name: /Reintentar|Retry|Try again/ })).toHaveCount(0);

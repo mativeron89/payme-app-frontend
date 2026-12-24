@@ -76,7 +76,7 @@ for (const [medida, viewport] of [['movil', MOVIL], ['escritorio', ESCRITORIO]] 
       // ② Elegir Google: explicación + botón de Google + Cancelar.
       await seccion(page).getByRole('button', { name: 'Vincular Google', exact: true }).click();
       await expect(seccion(page).getByText(
-        'Elige tu cuenta de Google. Después te pedimos tu contraseña de PayMe una sola vez.',
+        'Elige tu cuenta de Google.',
         { exact: true },
       )).toBeVisible();
       await capturar(page, `cuentas-02-elegir-google-${medida}.png`);

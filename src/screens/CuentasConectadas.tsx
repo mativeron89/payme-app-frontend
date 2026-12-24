@@ -336,7 +336,7 @@ export function CuentasConectadasVista({
       {estado.fase === 'eligiendo' && (
         <div className="cuentas-conectadas-paso">
           <p className="cuentas-conectadas-explica">
-            {t('Elige tu cuenta de Google. Después te pedimos tu contraseña de PayMe una sola vez.')}
+            {t('Elige tu cuenta de Google.')}
           </p>
           {error && <div className="ingreso-error" role="alert">{textoDeError(error, t)}</div>}
           {/* El botón lo dibuja Google Identity Services en el riel real, igual
@@ -356,7 +356,7 @@ export function CuentasConectadasVista({
       {(estado.fase === 'contrasena' || enviando) && (
         <form className="cuentas-conectadas-paso" onSubmit={onEnviar}>
           <p className="cuentas-conectadas-explica">
-            {t('Para vincularla, escribe tu contraseña de PayMe. Así confirmamos que las dos cuentas son tuyas.')}
+            {t('Escribe tu contraseña de PayMe.')}
           </p>
           {/* Misma anatomía que el ingreso rediseñado: etiqueta fija arriba,
               campo de 48 px, halo de foco. La contraseña vive sólo en memoria de

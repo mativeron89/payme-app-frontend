@@ -100,7 +100,7 @@ export function ResultadoVisita({ recorrido, paradas, tramos, tiempos, como, ciu
   const { restantes_hoy: n, renueva_en } = recorrido;
   return <>
     {agotado && <div tabIndex={-1} role="alert" className="state-warn"><strong>{t('Llegaste al límite de hoy')}</strong>
-      <p>{t('Ya pediste todos los recorridos de hoy. Este sigue disponible.')}</p></div>}
+      <p>{t('Este recorrido sigue disponible.')}</p></div>}
     <Paradas tiempos={tiempos} como={como} tramos={tramos} paradas={paradas} ciudad={ciudad} quitar={quitar} />
     <AgregarVisita paradas={paradas} ciudad={ciudad} destino={destino} bloquear={bloquear} />
     <button className="nts-fila visita-otra" onClick={otra} disabled={!n} aria-disabled={!n}>
@@ -127,14 +127,14 @@ export function ErrorVisita({ fallo, ciudad, cambiar, volver, repetir }: {
   const mapa = tipo === 'cupo' || tipo === 'apagado';
   const [titulo, detalle] = {
     cupo: [t('Llegaste al límite de hoy'), t('Ya pediste todos los recorridos de hoy.')],
-    apagado: [t('No puedo armar recorridos por ahora'), t('Prueba de nuevo más tarde. Mientras, puedes buscar en Google Maps.')],
-    sinLugares: [t('No encontramos lugares cerca'), t('Prueba con otra forma de moverte o elige otra ciudad o zona.')],
+    apagado: [t('No puedo armar recorridos por ahora'), t('Prueba más tarde.')],
+    sinLugares: [t('No encontramos lugares cerca'), t('Cambia de zona o de transporte.')],
     viaje: [t('No pude abrir este viaje'), t('Es posible que ya no tengas acceso.')],
     limite: [t('Muchos intentos seguidos'), t('Prueba de nuevo en unos minutos.')],
-    tiempo: [t('No pude armar el recorrido'), t('Tardó demasiado. Prueba otra vez en un momento.')],
+    tiempo: [t('No pude armar el recorrido'), t('Tardó demasiado. Prueba otra vez.')],
     red: [t('Sin conexión'), t('Conéctate a internet para pedir ideas.')],
-    invalida: [t('No pude armar el recorrido'), t('Prueba con una ciudad o zona más conocida, o intenta otra vez.')],
-    generico: [t('No pude armar el recorrido'), t('Algo falló de nuestro lado. Prueba otra vez en un momento.')],
+    invalida: [t('No pude armar el recorrido'), t('Prueba con otra zona.')],
+    generico: [t('No pude armar el recorrido'), t('Prueba otra vez.')],
   }[tipo];
   return <div tabIndex={-1} role="alert" className={'visita-error ' + (mapa || tipo === 'sinLugares' ? 'state-warn' : 'state-error')}>
     <strong>{titulo}</strong><p>{detalle} {fallo.tipo === 'cupo' && horaCupo(fallo.renueva, idioma, t)}</p>

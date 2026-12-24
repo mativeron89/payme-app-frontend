@@ -368,3 +368,84 @@ for (const width of [320, 390]) for (const en of [false, true]) {
     });
   });
 }
+
+for (const en of [false, true]) {
+  const idioma = en ? 'EN' : 'ES';
+  for (const diario of [true, false]) {
+    test('D1273 · fotos · ' + idioma + (diario ? ' cupo diario' : ' otro 429'), async ({ page }) => {
+      await configurarTicketSinQr(page);
+      await entrar(page, en);
+      await page.evaluate(async diario => {
+        const ruta = '/src/api/index.ts', errores = '/src/api/mock/mockApi.ts';
+        const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+        const { MockApiError } = await import(/* @vite-ignore */ errores) as typeof import('../src/api/mock/mockApi');
+        api.scanTicket = async () => { throw new MockApiError(429, diario ? 'ocr_daily_quota_exhausted' : 'too_many_requests'); };
+      }, diario);
+      await page.getByRole('button', { name: en ? 'Scan' : 'Escanear', exact: true }).click();
+      await sacarFoto(page, await ticketSintetico(page), { usar: false });
+      await page.getByRole('button', { name: en ? 'Use photo' : 'Usar foto', exact: true }).click();
+      const aviso = page.getByRole('alert');
+      const reintentar = page.getByRole('button', { name: en ? 'Retry' : 'Reintentar' });
+      if (!diario) {
+        await expect(aviso).toBeVisible();
+        await expect(aviso).not.toContainText('30');
+        await expect(reintentar).toBeVisible();
+        return;
+      }
+      await expect(aviso).toContainText(en
+        ? "You've reached today's limit of 30 photos. You can add the dishes by hand."
+        : 'Llegaste al límite de 30 fotos por hoy. Puedes cargar los platos a mano.');
+      await expect(reintentar).toHaveCount(0);
+      await expect(aviso.getByRole('button')).toHaveCount(1);
+      await aviso.getByRole('button', { name: en ? 'Enter it by hand' : 'Cargarlo a mano' }).click();
+      await expect(page.getByRole('heading', { name: en ? 'How are you splitting?' : '¿Cómo dividen?' })).toBeVisible();
+    });
+  }
+
+  for (const cantidad of [100, 101]) {
+    test('D1273 · ' + cantidad + ' platos · ' + idioma, async ({ page }) => {
+      await configurarTicketSinQr(page);
+      await entrar(page, en);
+      await page.evaluate(async cantidad => {
+        const ruta = '/src/api/index.ts', errores = '/src/api/mock/mockApi.ts';
+        const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+        const { MockApiError } = await import(/* @vite-ignore */ errores) as typeof import('../src/api/mock/mockApi');
+        const original = api.scanTicket.bind(api);
+        api.scanTicket = async (...args) => {
+          const r = await original(...args);
+          return { ...r, total_cents: cantidad * 100, total_detected_cents: cantidad * 100,
+            items: [50, cantidad - 50].map((quantity, i) => ({
+              ...r.items[0]!, name: 'Plato ' + i, quantity, price_cents: 100,
+            })) };
+        };
+        const pedidos: number[] = [];
+        Object.assign(window, { pedidos });
+        api.createMesa = async pedido => {
+          pedidos.push(pedido.items.length);
+          throw new MockApiError(400, 'validation_error', {
+            issues: [{ path: 'items', message: 'Array must contain at most 100 element(s)' }],
+          });
+        };
+      }, cantidad);
+      await page.getByRole('button', { name: en ? 'Scan' : 'Escanear', exact: true }).click();
+      await sacarFoto(page, await ticketSintetico(page), { usar: false });
+      await page.getByRole('button', { name: en ? 'Use photo' : 'Usar foto', exact: true }).click();
+      await page.getByRole('radio', { name: en ? /Split evenly/ : /En partes iguales/ }).click();
+      const mas = page.getByRole('button', { name: en ? 'One more diner' : 'Un comensal más' });
+      await mas.click();
+      await mas.click();
+      const continuar = page.getByRole('button', { name: en ? 'Continue' : 'Continuar', exact: true });
+      const aviso = page.getByText(en ? 'A table can have up to 100 dishes. Remove some to continue.'
+        : 'Una mesa admite hasta 100 platos. Quita algunos para continuar.', { exact: true });
+      if (cantidad === 100) {
+        await expect(aviso).toHaveCount(0);
+        await continuar.click();
+      } else {
+        await expect(continuar).toBeDisabled();
+      }
+      await expect(aviso).toBeVisible();
+      expect(await page.evaluate(() => (window as Window & { pedidos?: number[] }).pedidos))
+        .toEqual(cantidad === 100 ? [100] : []);
+    });
+  }
+}

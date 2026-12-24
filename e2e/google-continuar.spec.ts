@@ -101,7 +101,7 @@ test('persona NUEVA en «Entrar»: NO se crea la cuenta; lleva a «Crea tu cuent
   await google(page).click();
 
   await expect(page.getByText('Crea tu cuenta con Google', { exact: true })).toBeVisible();
-  await expect(page.getByText('Revisa tus datos y toca «Continuar con Google» otra vez para crear tu cuenta.')).toBeVisible();
+  await expect(page.getByText('Toca «Continuar con Google» otra vez.')).toBeVisible();
   await expect(adentro(page)).toHaveCount(0);
   expect(await usuarioDeSesion(page), 'se creó una cuenta desde «Entrar»').toBeNull();
   await capturar(page, '02-entrar-sin-cuenta-lleva-al-alta');
