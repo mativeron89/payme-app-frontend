@@ -674,9 +674,9 @@ test('Inicio permite volver a intentar cuando falla la renovación', async ({ pa
     return route.fulfill({ status: 401, json: { error: 'auth_required' } });
   });
   await page.goto('/');
-  await verificarFachada(page);
   const mesa = page.locator('.home-mesa');
   await expect(mesa.getByText('Revisa la conexión y prueba de nuevo.')).toBeVisible();
+  await verificarFachada(page);
   expect(renovaciones).toBeGreaterThan(0);
   expect(await page.evaluate(s => localStorage.getItem('payme_app_session') === JSON.stringify(s), SESION)).toBe(true);
   recuperada = true;

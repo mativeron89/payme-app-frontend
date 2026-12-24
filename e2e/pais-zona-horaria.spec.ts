@@ -139,11 +139,11 @@ test.describe('D169 · Ubicación y fechas personales locales', () => {
     await page.setViewportSize({ width: 320, height: 720 }); await preparar(page);
     const sheet = panel(page).locator('.region-settings-sheet');
     const measure = () => sheet.evaluate((el) => {
-      const description = el.querySelector('.region-settings-heading p')!;
+      const heading = el.querySelector('.region-settings-heading')!;
       const fields = el.querySelector('.region-settings-fields')!;
       const footer = el.querySelector('.region-settings-footer')!;
-      return { gap: fields.getBoundingClientRect().top - description.getBoundingClientRect().bottom,
-        margin: getComputedStyle(description).marginTop, border: getComputedStyle(fields).borderTopColor,
+      return { gap: fields.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
+        margin: getComputedStyle(heading.querySelector('h2')!).marginTop, border: getComputedStyle(fields).borderTopColor,
         bottom: getComputedStyle(footer).paddingBottom, width: el.getBoundingClientRect().width,
         overflow: el.scrollWidth > el.clientWidth };
     });

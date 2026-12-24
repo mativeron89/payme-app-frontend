@@ -874,7 +874,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await configurar(p);
     await simular(p, 'confirmar', 500, 99);
     await subir(p, 'lleno.xlsx');
-    await expect(p.locator('.state-error')).toContainText(en ? 'limit of 300' : 'llega a 300');
+    await expect(p.locator('.state-error')).toContainText(en ? 'Maximum 300 activities. Remove rows.' : 'Máximo 300 actividades. Quita filas.');
     await foto('08-lleno');
     await pie(p).click();
     await subir(p, 'semana.xlsx');

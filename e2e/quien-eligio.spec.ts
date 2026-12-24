@@ -67,6 +67,10 @@ async function respuestaDelDueno(page: Page, datos: {
   members: unknown;
   porPlato: Record<string, { picked_by: Ficha[] | null; picked_by_more: number | null }> | 'nulos';
 }): Promise<void> {
+  // En partes iguales el título aparece antes de terminar la lectura de la selección propia.
+  // El refresco por foco se habilita junto con Continuar.
+  await expect(page.getByRole('heading', { name: /^(Tu mesa|Your table)$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Continuar|Continue)$/ })).toBeEnabled();
   await page.evaluate(async (d) => {
     const ruta = '/src/api/index.ts';
     const { api } = await import(/* @vite-ignore */ ruta) as { api: Record<string, unknown> };

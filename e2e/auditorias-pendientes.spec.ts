@@ -259,8 +259,9 @@ test.describe('🔴 6 · D279 · cerrar y salir en Configuración; viaje sin ayu
     await expect(page.getByRole('button', { name: 'Cerrar viaje', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Salir del viaje', exact: true })).toHaveCount(0);
     await expect(page.locator('.vjv-aviso-cargar')).toHaveCount(0);
-    await expect(page.locator('.nts-fila')).toBeVisible();
-    await expect(page.locator('.appbar-fab')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Qué visitar', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Notas / })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Escanear ticket para Cancún 2026', exact: true })).toBeVisible();
     await capturar(page, 'd279-viaje');
   });
 
