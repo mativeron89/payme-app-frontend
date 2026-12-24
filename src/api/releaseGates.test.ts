@@ -159,6 +159,8 @@ describe('gate IFPE de release', () => {
     },
     { host: 'localhost', porque: 'default de desarrollo de la API y de Stripe; no es destino de producción' },
     { host: 'wa.me', porque: 'DESTINO DE NAVEGACIÓN al compartir el link, no un recurso que se cargue solo' },
+    { host: 'www.geoapify.com', porque: 'D1261 · enlace de atribución de Geoapify en Qué visitar, sólo al tocarlo, sin carga automática' },
+    { host: 'www.openstreetmap.org', porque: 'D1261 · enlace de atribución de OpenStreetMap en Qué visitar, sólo al tocarlo, sin carga automática' },
     { host: 'www.google.com', porque: 'DESTINO DE NAVEGACIÓN al tocar «Ver en Google Maps» del itinerario o buscar una ciudad o parada en «Qué visitar», no un recurso que se cargue solo' },
     {
       host: 'www.facebook.com',
