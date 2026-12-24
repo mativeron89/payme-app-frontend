@@ -1332,7 +1332,7 @@ for (const familia of ['otra familia', 'misma familia']) {
         const inicio = pantalla === 'Inicio';
         if (!inicio) {
           await ir(p, viaje);
-          await expect(fila(p)).toContainText('Desayuno');
+          await expect(fila(p)).toContainText('Hoy 11:30 · Louvre');
         }
         const lecturas = await p.evaluateHandle(async ({ id, inicio, tarde }) => {
           const ruta = '/src/api/index.ts';
