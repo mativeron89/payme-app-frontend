@@ -170,7 +170,9 @@ export function SocialScreen() {
   const [outgoing, setOutgoing] = useState<OutgoingRowView[]>(
     () => ultimoVisto.leer<SolicitudesGuardadas>('amigos.solicitudes')?.outgoing ?? [],
   );
-  const [estadoSolicitudes, setEstadoSolicitudes] = useState<'cargando' | 'listas' | 'error'>('cargando');
+  const [estadoSolicitudes, setEstadoSolicitudes] = useState<'cargando' | 'listas' | 'error'>(
+    () => ultimoVisto.leer('amigos.solicitudes') ? 'listas' : 'cargando',
+  );
   const [reqBusy, setReqBusy] = useState<string | null>(null);
   // D237 · la primera carga dice «Cargando…» sólo si tarda más de 300 ms.
   const esperaAmigosVisible = useEsperaVisible(friends === null);
@@ -182,7 +184,7 @@ export function SocialScreen() {
   const loadRequests = useCallback(() => {
     const expected = sesionDeLaCuenta(session);
     if (!expected) return;
-    setEstadoSolicitudes('cargando');
+    setEstadoSolicitudes(actual => actual === 'listas' ? actual : 'cargando');
     const epoch = requestsEpoch.current.next();
     // T-01 · la cuenta del caché se toma AL PEDIR.
     const turno = ultimoVisto.turno();

@@ -410,8 +410,8 @@ describe('🔴 D237 · guardas: memoria sola, y sólo para mostrar', () => {
     }
     // Inicio, invitaciones, tus mesas, historial, amigos, grupos, (D265) los viajes abiertos de Inicio, (D293) los
     // restaurantes de viaje de Mesas y (D1055) el resumen de Estadísticas, la primera página de Pagos, la lista de
-    // Avisos y las tarjetas.
-    expect(vistos).toBe(12);
+    // Avisos, las tarjetas y las solicitudes de amistad.
+    expect(vistos).toBe(13);
   });
 
   it('ni la mesa, ni el alta, ni la cámara lo leen', () => {

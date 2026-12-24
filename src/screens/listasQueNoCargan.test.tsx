@@ -136,9 +136,12 @@ function montar([nombre, pantalla]: Caso) {
   }
   const primera = vista();
   const cargar = hooks.efectos[0]!;
-  cargar();
+  const limpiar: unknown = cargar();
   if (nombre === 'grupos') primera.buscar(n => !!n.props.onSelect).props.onSelect!('grupos');
-  return { vista, cargar };
+  return { vista, cargar, desmontar() {
+    if (typeof limpiar === 'function') limpiar();
+    hooks.celdas = [];
+  } };
 }
 
 beforeEach(() => {
@@ -442,16 +445,63 @@ describe('D1273 · solicitudes de amistad', () => {
   const error = 'No pudimos cargar las solicitudes.';
   const requests = [{ id: 'pedido', user: { id: 'una', full_name: 'Una', first_name: 'Una' } }];
   function abrir() {
-    const { vista, cargar } = montar(casos[0]);
+    const { vista, cargar, desmontar } = montar(casos[0]);
     vista().buscar(n => !!n.props.onSelect).props.onSelect!('solicitudes');
     const panel = () => vista().nodos.find(n => !!n.props.onBlock);
-    return { vista, cargar, panel };
+    const textos = () => {
+      const lista = panel()!;
+      expect(lista).toBeDefined();
+      return inspeccionar((lista.type as (props: Nodo['props']) => ReactNode)(lista.props)).textos;
+    };
+    return { vista, cargar, panel, textos, desmontar };
   }
+
+  it.each(['éxito', 'falla'])('mantiene el vacío confirmado mientras se actualiza y sólo lo quita ante una falla · %s', async desenlace => {
+    const { cargar, vista, panel, textos } = abrir();
+    await esperar();
+    expect(textos()).toContain('No tienes solicitudes pendientes.');
+    const segunda = pendiente();
+    api.getIncomingFriendRequests.mockReturnValueOnce(segunda.pedido);
+    cargar();
+    await esperar();
+    expect(api.getIncomingFriendRequests).toHaveBeenCalledTimes(2);
+    expect(textos()).toContain('No tienes solicitudes pendientes.');
+    expect(vista().textos).not.toContain(error);
+    if (desenlace === 'falla') segunda.fallar(falla);
+    else segunda.responder({ requests: [] });
+    await esperar();
+    if (desenlace === 'falla') {
+      expect(panel()).toBeUndefined();
+      expect(vista().textos).toContain(error);
+      expect(vista().boton('Reintentar')).toBeDefined();
+    } else {
+      expect(textos()).toContain('No tienes solicitudes pendientes.');
+      expect(vista().textos).not.toContain(error);
+    }
+  });
+
+  it('al volver a Amigos muestra el vacío ya leído mientras llega la nueva lectura', async () => {
+    const primera = abrir();
+    await esperar();
+    expect(primera.textos()).toContain('No tienes solicitudes pendientes.');
+    primera.desmontar();
+    const segunda = pendiente();
+    api.getOutgoingFriendRequests.mockReturnValueOnce(segunda.pedido);
+    const { vista, textos, panel } = abrir();
+    expect(textos()).toContain('No tienes solicitudes pendientes.');
+    await esperar();
+    expect(api.getOutgoingFriendRequests).toHaveBeenCalledTimes(2);
+    expect(textos()).toContain('No tienes solicitudes pendientes.');
+    segunda.fallar(falla);
+    await esperar();
+    expect(vista().textos).toContain(error);
+    expect(panel()).toBeUndefined();
+  });
 
   for (const metodo of ['getIncomingFriendRequests', 'getOutgoingFriendRequests'] as const) {
     it(metodo + ' distingue la falla del vacío y recupera las dos lecturas', async () => {
       api[metodo].mockRejectedValueOnce(falla);
-      const { vista, panel } = abrir();
+      const { vista, panel, textos } = abrir();
       expect(panel()).toBeUndefined();
       await esperar();
       expect(vista().clase('state-error').props.role).toBe('alert');
@@ -464,9 +514,7 @@ describe('D1273 · solicitudes de amistad', () => {
       expect(api.getIncomingFriendRequests).toHaveBeenCalledTimes(2);
       expect(api.getOutgoingFriendRequests).toHaveBeenCalledTimes(2);
       expect(vista().textos).not.toContain(error);
-      const lista = panel()!;
-      const vacio = (lista.type as (props: Nodo['props']) => ReactNode)(lista.props);
-      expect(inspeccionar(vacio).textos).toContain('No tienes solicitudes pendientes.');
+      expect(textos()).toContain('No tienes solicitudes pendientes.');
       expect(publicarSolicitudesPendientes).toHaveBeenCalledWith(expect.anything(), 0);
     });
 
