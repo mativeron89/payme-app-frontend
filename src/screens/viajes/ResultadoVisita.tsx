@@ -52,8 +52,8 @@ export function PieMapa({ paradas, ciudad }: { paradas: Parada[]; ciudad: string
   </div>;
 }
 
-export function ResultadoVisita({ recorrido, ciudad, quitar, otra, destino, agotado, bloquear }: {
-  recorrido: Recorrido; ciudad: string; quitar: (i: number) => void; otra: () => void;
+export function ResultadoVisita({ recorrido, ciudad, conPunto, quitar, otra, destino, agotado, bloquear }: {
+  recorrido: Recorrido; ciudad: string; conPunto: boolean; quitar: (i: number) => void; otra: () => void;
   destino: Destino; agotado: boolean; bloquear: (valor: boolean) => void;
 }) {
   const { t, idioma } = useIdioma();
@@ -69,6 +69,12 @@ export function ResultadoVisita({ recorrido, ciudad, quitar, otra, destino, agot
       {n > 0 && <Icon name="chevron-right" size={18} />}
     </button>
     {!n && <p className="visita-nota">{horaCupo(renueva_en, idioma, t)}</p>}
+    {conPunto && <p className="visita-fuentes">
+      <span lang="en">Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a> · </span>
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+        {t('© colaboradores de OpenStreetMap')}
+      </a>
+    </p>}
   </>;
 }
 
