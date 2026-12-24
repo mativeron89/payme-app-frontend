@@ -170,6 +170,7 @@ export function TicketScreen({ viajeId, ticketId }: { viajeId: string; ticketId:
     setAbierto(null);
   };
   const soltar = (id: string) => {
+    setChoque(false);
     setCambios((s) => new Map(s).set(id, 0));
     setAbierto(null);
   };
