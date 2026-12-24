@@ -190,10 +190,12 @@ for (const idioma of ['es', 'en'] as const) for (const width of [320, 390]) {
     await expect(page.getByText('Juan López', { exact: true })).toBeVisible();
     const fila = page.locator('.bloqueados-fila').filter({ hasText: 'Juan López' });
     expect(await fila.evaluate(el => getComputedStyle(el).gap)).toBe('12px');
-    expect((await fila.boundingBox())!.height).toBeGreaterThanOrEqual(68);
-    const accion = (await fila.getByRole('button').boundingBox())!;
-    expect(accion.width).toBeGreaterThanOrEqual(44);
-    expect(accion.height).toBeGreaterThanOrEqual(44);
+    await expect(async () => {
+      expect((await fila.boundingBox())!.height).toBeGreaterThanOrEqual(68);
+      const accion = (await fila.getByRole('button').boundingBox())!;
+      expect(accion.width).toBeGreaterThanOrEqual(44);
+      expect(accion.height).toBeGreaterThanOrEqual(44);
+    }).toPass();
     await expect(fila).not.toContainText('@');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(await page.locator('.scroll').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
