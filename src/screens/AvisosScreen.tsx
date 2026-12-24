@@ -301,16 +301,25 @@ export function AvisosScreen() {
     fotosEnMemoria.podar(actual, PREFIJO_INVITADOR, idsConFotoDelInvitador(lista));
   }
 
+  const [cargaInvitaciones, setCargaInvitaciones] = useState<'pendiente' | 'lista' | 'fallo'>('pendiente');
+  const [falloLista, setFalloLista] = useState(false);
+  const cargaLista = useRef(0);
+
   function load() {
+    const carga = ++cargaLista.current;
+    setFalloLista(false);
+    setCargaInvitaciones('pendiente');
     // T-01 · la cuenta se toma AL PEDIR.
     const turno = ultimoVisto.turno();
     api.getNotifications()
       .then((r) => {
+        if (carga !== cargaLista.current) return;
         const g = ultimoVisto.guardar(turno, 'avisos.lista', r.notifications);
         // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): ni se muestra ni poda las fotos de la
         // de ahora. C334D · e14:H1 · lo de antes se saca, la lista deja de estar inerte y se pide con el turno de ahora.
         if (!g) {
           setNotifs(null);
+          setInvitations([]);
           setDeMemoria(false);
           if (ultimoVisto.hayCuenta()) load();
           return;
@@ -321,22 +330,27 @@ export function AvisosScreen() {
       })
       .catch(() => {
         if (!ultimoVisto.esDeAhora(turno)) return;
-        // D1055 · criterio 10 · lo de la memoria se olvida y no queda a la vista (el vacío es lo de antes).
+        if (carga !== cargaLista.current) return;
+        // D1055: olvidar para la próxima visita. Una copia visible sigue inerte hasta revalidarla.
         ultimoVisto.olvidar('avisos.lista');
-        setNotifs([]);
-        setDeMemoria(false);
+        setFalloLista(true);
       });
     api
       .getPendingInvitations()
       .then((r) => {
+        if (!ultimoVisto.esDeAhora(turno)) return;
+        if (carga !== cargaLista.current) return;
         const mostrables = invitacionesMostrables(r.invitations);
         // E174-3B · salen de memoria las fotos de invitaciones que ya no están
         // o que no traen la pista.
         const actual = loadSession();
         if (actual) fotosEnMemoria.podar(actual, PREFIJO_INVITADOR_DE_INVITACION, idsConFotoDeInvitacion(mostrables));
         setInvitations(mostrables);
+        setCargaInvitaciones('lista');
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (carga === cargaLista.current && ultimoVisto.esDeAhora(turno)) setCargaInvitaciones('fallo');
+      });
   }
   useEffect(load, []);
 
@@ -505,6 +519,7 @@ export function AvisosScreen() {
 
   const hasUnread = notifs?.some((n) => !n.read_at) ?? false;
   const cuantasSinLeer = notifs?.reduce((cuenta, n) => cuenta + (n.read_at ? 0 : 1), 0) ?? 0;
+  const falloCarga = falloLista || cargaInvitaciones === 'fallo';
   const hayNotificaciones = (notifs?.length ?? 0) > 0;
 
   return (
@@ -639,14 +654,19 @@ export function AvisosScreen() {
         )}
 
         {/* D1055 · D.4 · una línea neutra (no promete una forma), sólo si la primera carga pasa de 300 ms. */}
-        {esperaVisible && (
+        {falloCarga && (deMemoria || (!hayNotificaciones && !invitations.length)) && (
+          <div className="state-error" role="alert">
+            <div className="state-error-title">{t('No pudimos cargar tus avisos.')}</div>
+            <button type="button" className="btn btn-ghost" onClick={load}>{t('Reintentar')}</button>
+          </div>
+        )}
+        {!falloCarga && esperaVisible && (
           <div className="sk-neutro" aria-busy="true" aria-label={t('Cargando avisos…')}><span className="sk-line w55" /></div>
         )}
-        {notifs?.length === 0 && invitations.length === 0 && (
+        {!falloLista && cargaInvitaciones === 'lista' && notifs?.length === 0 && invitations.length === 0 && (
           <div className="aviso-empty">
             <span className="aviso-empty-icono"><Icon name="bell" size={28} /></span>
             <div className="aviso-empty-titulo">{t('No tienes avisos.')}</div>
-            <p className="aviso-empty-texto">{t('Aquí aparecen tus invitaciones y los avisos de tus mesas.')}</p>
           </div>
         )}
         {/* D178 · con invitaciones arriba, los avisos llevan su rótulo: son otra cosa. D293 · Mati: «Otros avisos», para
@@ -654,7 +674,7 @@ export function AvisosScreen() {
         {invitations.length > 0 && hayNotificaciones && <h2 className="sectlabel">{t('Otros avisos')}</h2>}
         {/* D178 · una sola tarjeta con separadores, no una tarjeta por aviso. */}
         {hayNotificaciones && (
-        <div className="avisos-lista" ref={inerteSi(deMemoria)} aria-busy={deMemoria || undefined}>
+        <div className="avisos-lista" ref={inerteSi(deMemoria)} aria-busy={(deMemoria && !falloLista) || undefined}>
           {notifs?.map((n) => {
             const sinLeer = !n.read_at;
             const destino = destinoDelAviso(n);

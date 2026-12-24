@@ -73,7 +73,7 @@ test.describe('AF-31 · Evolución (2f)', () => {
     await preparar(page, { conDinero: true });
     await acceso(page).click();
     await expect(page.getByRole('heading', { name: 'Cuánto gastaste por mes' })).toBeVisible();
-    await expect(page.getByText('Lo que pagaste, descontando reembolsos.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Lo que pagaste, descontando reembolsos.', { exact: true })).toHaveCount(0);
   });
 
   test('backend anterior (404): el acceso NO se dibuja', async ({ page }) => {

@@ -198,7 +198,7 @@ test.describe('D178 · Notificaciones rediseñadas', () => {
     await preparar(page, { avisos: [], sinInvitaciones: true });
     await expect(page.locator('.aviso-empty')).toBeVisible();
     await expect(page.getByText('No tienes avisos.', { exact: true })).toBeVisible();
-    await expect(page.getByText('Aquí aparecen tus invitaciones y los avisos de tus mesas.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Aquí aparecen tus invitaciones y los avisos de tus mesas.', { exact: true })).toHaveCount(0);
     await expect(acciones(page)).toHaveCount(0);
     await expect(page.locator('.avisos-lista')).toHaveCount(0);
     await captura(page, `${page.viewportSize()!.width}-vacio`);

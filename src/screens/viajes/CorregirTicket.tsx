@@ -367,7 +367,6 @@ function Ajustes({ moneda, borrador, deshabilitado, onCambio }: {
   return (
     <section className="vj-card" aria-labelledby={id}>
       <h2 id={id} className="vjt-card-titulo">{t('Servicio, descuentos e IVA')}</h2>
-      <p className="vjm-ayuda">{t('Lo que el ticket suma o resta aparte de los platos.')}</p>
       <div className="vjr-ajustes">
         {campo(t('Servicio'), 'servicio')}
         {campo(t('Descuento'), 'descuentos')}

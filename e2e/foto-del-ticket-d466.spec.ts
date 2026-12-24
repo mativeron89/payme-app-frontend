@@ -205,10 +205,10 @@ test.describe('D466 · A + E · encendido (mock)', () => {
     const visor = page.getByRole('dialog', { name: /^Receipt 1 of 2 · / });
     await expect(visor.getByText('The full photo was deleted after 90 days.', { exact: true })).toBeVisible();
     await expect(visor.getByRole('button', { name: 'See items', exact: true })).toBeVisible();
-    // D481 · 1d · la vencida no se acerca: sin la píldora del zoom. La completa (el siguiente), con la píldora.
+    // D481 · 1d · la vencida no se acerca: sin la píldora del zoom. La completa (el siguiente), con la descripción accesible.
     await expect(visor.locator('.visor-ticket-pista')).toHaveCount(0);
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('dialog', { name: /^Receipt 2 of 2 · / }).locator('.visor-ticket-pista'))
+    await expect(page.getByRole('dialog', { name: /^Receipt 2 of 2 · / }).locator('#visor-ticket-ayuda'))
       .toHaveText('Pinch or double-tap to zoom.');
     await capturar(page, 'e-visor-en');
   });

@@ -85,7 +85,7 @@ describe('🔴 D290 · quién ve y quién escribe', () => {
   it('mi apartado vacío: el lápiz, «Todavía no anotaste nada», la ayuda y los dos botones', () => {
     const vacio = render(pizarron([ap('m1', 'Ana', 'López', [], true), CUATRO[1]!]));
     expect(texto(seccion(vacio, 'Tu apartado'))).toBe(
-      'AL Tú Tu apartado Todavía no anotaste nada Anota un plan o arma una lista. Todos los del viaje lo ven; sólo tú lo editas. Escribir nota Armar lista');
+      'AL Tú Tu apartado Todavía no anotaste nada Todos lo ven; sólo tú lo editas. Escribir nota Armar lista');
   });
 
   it('🔴 en el tope de 20, + Nota y + Lista se apagan con el aviso', () => {
@@ -152,15 +152,15 @@ describe('D290 · con 6 o más personas (PANTALLA §4)', () => {
 });
 
 describe('D290 · el apartado de otro', () => {
-  it('su nombre, «Notas · {viaje}», todo el texto, «Sólo {nombre} puede escribir…», anterior y siguiente', () => {
+  it('su nombre, «Notas · {viaje}», todo el texto, anterior y siguiente', () => {
     const p = pizarron(CUATRO);
     const html = renderToStaticMarkup(<ApartadoDeOtroVista pizarron={p} apartado={CUATRO[1]!} foto={null} onIr={nada} />);
-    expect(texto(html)).toMatch(/^LP Luis Pérez Notas · Cancún 2026 Llegamos el domingo Sólo Luis puede escribir en su apartado\. Tú Sofía$/);
+    expect(texto(html)).toMatch(/^LP Luis Pérez Notas · Cancún 2026 Llegamos el domingo Tú Sofía$/);
     expect(html).not.toContain('nts-nota-recortada');
     expect(html).not.toMatch(/role="checkbox"|Editar o borrar/);
     // El último: sólo anterior.
     const ultimo = renderToStaticMarkup(<ApartadoDeOtroVista pizarron={p} apartado={CUATRO[3]!} foto={null} onIr={nada} />);
-    expect(texto(ultimo)).toMatch(/Sólo Diego puede escribir en su apartado\. Sofía$/);
+    expect(texto(ultimo)).toMatch(/Sofía$/);
   });
 });
 
@@ -193,7 +193,7 @@ describe('D290 · la fila «Notas» (PANTALLA §1)', () => {
     expect(i('<FilaDeNotas')).toBeGreaterThan(i("t('Ver balance del viaje')"));
     // D297 · después de «Notas» ya no va la fila «Configuración»: sigue el aviso de la cámara.
     expect(abierto).not.toContain("t('Configuración')");
-    expect(i('className="vjv-aviso-cargar"')).toBeGreaterThan(i('<FilaDeNotas'));
+    expect(i('className="vjv-aviso-cargar"')).toBe(-1);
     const esperando = viaje.slice(viaje.indexOf('function EsperandoPagos'), viaje.indexOf('export function BotonSalir'));
     expect(esperando.match(/<FilaDeNotas resumen=\{v\.notas\} onAbrir=\{onNotas\} \/>\s*<BotonSalir/g)).toHaveLength(2);
     // El cerrado, pintado: la fila va enseguida de la lista de lugares.
@@ -227,7 +227,7 @@ describe('D290 · las hojas de escribir (PANTALLA §3)', () => {
   it('la lista: título de 80, ítems de 80 y «0 / 30 ítems»; editando, con lo que había', () => {
     const html = renderToStaticMarkup(<HojaDeLista entrada={null} limites={LIMITES} onCancelar={nada} onGuardar={async () => ({ cerrar: true })} />);
     expect([...html.matchAll(/maxLength="(\d+)"/g)].map((m) => m[1])).toEqual(['80', '80']);
-    expect(texto(html)).toBe('Cancelar Lista nueva Guardar Agregar Las tildas después, en tu apartado. 0 / 30 ítems');
+    expect(texto(html)).toBe('Cancelar Lista nueva Guardar Agregar 0 / 30 ítems');
     const editar = renderToStaticMarkup(<HojaDeLista entrada={CUATRO[0]!.entradas[1] as Extract<EntradaDeNotas, { tipo: 'lista' }>}
       limites={LIMITES} onCancelar={nada} onGuardar={async () => ({ cerrar: true })} />);
     expect(editar).toContain('value="Para llevar"');

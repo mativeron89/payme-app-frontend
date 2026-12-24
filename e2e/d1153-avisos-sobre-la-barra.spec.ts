@@ -148,7 +148,7 @@ test('C7 · fecha de cierre rechazada por el servidor', async ({ page }, info) =
   await page.getByRole('button', { name: /Nombre y fechas/ }).click();
   await page.getByLabel('Al', { exact: true }).fill('2027-01-10');
   await tocarYMedir(page, info, page.getByRole('button', { name: 'Guardar', exact: true }),
-    'Con esa fecha el viaje se cerraría ahora, y eso sólo lo hace quien lo creó.');
+    'Esa fecha cierra el viaje; sólo puede quien lo creó.');
 });
 
 test('A1 · viaje no disponible al aceptar su invitación', async ({ page }, info) => {

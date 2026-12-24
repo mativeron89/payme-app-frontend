@@ -27,7 +27,7 @@ it.each(['es', 'en'])('v15 · %s · atribución exacta, edición por valor y pri
   const es = idioma === 'es';
   const t3 = es ? 'Tipo de cambio del BCE del 18 dic 2026.' : 'ECB exchange rate of Dec 18, 2026.';
   const t4 = es ? 'Tipo de cambio del BCE del 18 dic 2026, calculado con el euro.' : 'ECB exchange rate of Dec 18, 2026, calculated via the euro.';
-  const t10 = es ? 'Al cerrar, PayMe pasa los gastos a pesos con estos tipos de cambio.' : 'When you close, PayMe converts the expenses to pesos with these exchange rates.';
+  const t10 = es ? 'Se pasan a pesos así:' : 'Converted to pesos at:';
   const h = hoja([eur, usd], { EUR: '21.39590', USD: '17.829917' });
   expect(h).toContain(t3);
   expect(h).toContain(t4);

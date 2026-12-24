@@ -89,7 +89,7 @@ test.describe('en Safari de iPhone', () => {
   test('al entrar, Inicio muestra la guía; «Entendido» la cierra y no vuelve', async ({ page }) => {
     await ingresar(page);
     await expect(guia(page)).toBeVisible();
-    await expect(guia(page).getByText('Abre PayMe desde tu pantalla de inicio, como una app.')).toBeVisible();
+    await expect(guia(page).getByText('Abre PayMe desde tu pantalla de inicio, como una app.')).toHaveCount(0);
     await expect(guia(page).getByRole('listitem')).toHaveText(['1Toca Compartir', '2Elige «Agregar a inicio»']);
     await expect(entendido(page)).toBeFocused();
     // El naranja, sólo en la acción (--orange #ff6b35).
@@ -261,7 +261,7 @@ test.describe('D229 · en Samsung Internet', () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await ingresar(page);
     await expect(guia(page)).toBeVisible();
-    await expect(guia(page).getByText('Abre PayMe desde tu pantalla de inicio, como una app.')).toBeVisible();
+    await expect(guia(page).getByText('Abre PayMe desde tu pantalla de inicio, como una app.')).toHaveCount(0);
     await expect(guia(page).getByRole('listitem')).toHaveText(PASOS_SAMSUNG);
     await expect(guia(page).getByText(NOTA_SAMSUNG, { exact: true })).toBeVisible();
     // Los íconos del menú ≡ y del ⊕, en sus pasos; los otros dos, sin ícono.

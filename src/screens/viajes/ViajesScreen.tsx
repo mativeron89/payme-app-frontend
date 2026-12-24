@@ -137,9 +137,6 @@ function ListaDeAbiertos({ viajes, t, idioma, onAbrir, onCrear }: {
           <Icon name="briefcase" size={22} />
         </span>
         <div className="vjl-vacio-titulo">{t('Todavía no tienes viajes')}</div>
-        <p className="vjl-vacio-texto">
-          {t('Crea uno, suma a tus amigos y escaneen los tickets del viaje. PayMe va calculando quién le debe a quién.')}
-        </p>
         <button type="button" className="btn btn-navy" onClick={onCrear}>
           <Icon name="plus" size={20} />
           {t('Crear viaje')}

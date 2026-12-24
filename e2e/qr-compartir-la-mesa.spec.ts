@@ -279,7 +279,7 @@ test.describe('D622 · AF-3 · el QR de la mesa', () => {
     const tarjeta = page.locator('.share-card');
     const qr = qrDe(tarjeta, mesa.code);
     await expect(qr).toBeVisible();
-    await expect(tarjeta.getByText('Que lo escaneen con la cámara.', { exact: true })).toBeVisible();
+    await expect(tarjeta.getByText('Que lo escaneen con la cámara.', { exact: true })).toHaveCount(0);
     await capturar(page, 'movil-qr-compartir-la-mesa', qr);
     // El nombre accesible no lleva el link ni su credencial.
     expect(await qr.getAttribute('aria-label')).not.toContain('?t=');
@@ -310,7 +310,7 @@ test.describe('D622 · AF-3 · el QR de la mesa', () => {
     const hoja = page.getByRole('dialog', { name: 'Configuración de la mesa' });
     const qr = qrDe(hoja, mesa.code);
     await expect(qr).toBeVisible();
-    await expect(hoja.getByText('Que lo escaneen con la cámara.', { exact: true })).toBeVisible();
+    await expect(hoja.getByText('Que lo escaneen con la cámara.', { exact: true })).toHaveCount(0);
     await capturar(page, 'movil-qr-hoja-del-engranaje');
     expect(await vaAntes(hoja.locator('.mesa-codigo-para-unirse'), qr)).toBe(true);
     expect(await vaAntes(qr, hoja.getByRole('button', { name: 'Copiar link de invitación', exact: true }))).toBe(true);

@@ -163,7 +163,7 @@ test.describe('D169 · Ubicación y fechas personales locales', () => {
     await preparar(page);
     await expect(countryRow(page)).toContainText('México');
     await expect(zoneRow(page)).toContainText('UTC−6');
-    await expect(panel(page)).toContainText('Cambia sólo cómo ves fechas y horas.');
+    await expect(panel(page)).not.toContainText('Cambia sólo cómo ves fechas y horas.');
     await expect(panel(page)).not.toContainText('configuración inicial');
     await expect(panel(page).locator('details')).toHaveCount(0);
     await expect(panel(page).getByRole('button', { name: 'Restablecer país y zona' })).toHaveCount(0);

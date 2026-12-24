@@ -86,20 +86,6 @@ export function NotificacionesView({
     mesa_garantia_impagos: t('Garantía por impagos'),
     tip_received: t('Recibiste una propina'),
   };
-  const detalle: Readonly<Record<NotificationPreferenceType, string>> = {
-    account_recovery: t('Cuando pides recuperar el acceso a tu cuenta.'),
-    account_deleted: t('Cuando se completa la eliminación de tu cuenta.'),
-    invitation_received: t('Cuando alguien te invita a una mesa.'),
-    mesa_expired: t('Cuando una mesa que abriste se cierra.'),
-    friend_request_received: t('Cuando alguien te manda una solicitud de amistad.'),
-    friend_added: t('Cuando aceptan tu solicitud de amistad.'),
-    mesa_paid_by_friend: t('Cuando un amigo paga su parte en tu mesa.'),
-    mesa_fully_paid: t('Cuando tu mesa termina de pagarse.'),
-    payment_failed: t('Cuando un pago tuyo no se pudo completar.'),
-    mesa_shortfall_charged: t('Cuando tu garantía cubre lo que faltó.'),
-    mesa_garantia_impagos: t('Cuando hay impagos cubiertos por la garantía.'),
-    tip_received: t('Cuando recibes una propina.'),
-  };
   return (
     <div className="screen has-appbar">
       <AppHeaderBack nombreDePila={nombreDePila} onBack={() => goBack('mas')} />
@@ -139,7 +125,6 @@ export function NotificacionesView({
                     <span><Icon name={ICONO[item.type]} size={16} /></span>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 'var(--fs-legacy-sm)', fontWeight: 600 }}>{titulo[item.type]}</div>
-                      <div className="caption">{detalle[item.type]}</div>
                     </div>
                     {item.email.mode === 'editable' && (
                       <label className="notif-switch-label">
@@ -229,7 +214,7 @@ export function NotificacionesScreen() {
       prefs={prefs}
       busyType={busyType}
       onToggle={(item, email) => { void onToggle(item, email); }}
-      onExplicarFijo={() => toast(t('Es un aviso de seguridad o de dinero: no se puede apagar.'))}
+      onExplicarFijo={() => toast(t('Este aviso no se puede apagar.'))}
       onReintentar={() => setIntento((n) => n + 1)}
     />
   );

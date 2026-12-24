@@ -156,29 +156,26 @@ describe('D245 · el viaje abierto, más simple', () => {
     expect(leido).not.toContain('Sofía Ramírez');
   });
 
-  it('🔴 D250 · D255-7 · D279 · D290 · D297 · el orden: monto, Miembros, «Agregar gasto» a todo el ancho (sin «Escanear ticket»), «Ver balance», «Notas» y el aviso', () => {
+  it('🔴 D250 · D255-7 · D279 · D290 · D297 · el orden: monto, Miembros, «Agregar gasto» a todo el ancho (sin «Escanear ticket»), «Ver balance», «Notas»', () => {
     // «Debes $542» es el texto oculto para el lector de pantalla, junto al monto. D297: la fila «Configuración» pasó al
     // engranaje de la tarjeta de título.
-    expect(leido).toMatch(/\u2212\$542 Debes \$542 Miembros 4 Agregar gasto Ver balance del viaje Notas 0 de 4 escribieron Toca el para cargar un ticket$/);
+    expect(leido).toMatch(/\u2212\$542 Debes \$542 Miembros 4 Agregar gasto Ver balance del viaje Notas 0 de 4 escribieron$/);
     expect(html).toMatch(/<div class="vjv-acciones vjv-acciones-una"><button[^>]*>.*?Agregar gasto<\/button><\/div>/);
     expect(leido).not.toContain('Escanear ticket');
   });
 
-  it('🔴 D279 · sin «Cerrar viaje» ni «Salir del viaje» (pasaron a Configuración): en su lugar, el aviso con la cámara', () => {
+  it('🔴 D279 · sin «Cerrar viaje» ni «Salir del viaje» (pasaron a Configuración): sin la pista de cámara', () => {
     expect(leido).not.toMatch(/Cerrar viaje|Salir del viaje/);
     expect(html).not.toContain('vjv-pie-abierto');
-    expect(html).toMatch(/<div class="vjv-aviso-cargar"><div class="aviso-sin-mesas-cuerpo"><span>Toca el<\/span><span class="aviso-sin-mesas-camara" role="img" aria-label="ícono de cámara"><svg/);
-    // Es lo último del viaje: va en el medio del espacio libre de ahí hasta el círculo de Nueva.
-    expect(html).toMatch(/para cargar un ticket<\/span><\/div><\/div><\/div>$/);
+    expect(html).not.toContain('vjv-aviso-cargar');
     expect(html).toContain('class="scroll vj-scroll vjv-scroll-abierto"');
     expect(html).toMatch(/class="btn btn-primary"[^>]*>.*?Agregar gasto<\/button>/);
   });
 
-  it('🔴 D279 · el aviso toma el resto del alto y centra la línea; nunca fijo; nada se encoge', () => {
+  it('🔴 D279 · el contenido no se encoge y queda por encima de la barra', () => {
     const css = readFileSync(new URL('./viaje.css', import.meta.url), 'utf8');
     const regla = (sel: string) => css.slice(css.indexOf(`${sel} {`), css.indexOf('}', css.indexOf(`${sel} {`)));
-    for (const m of ['flex: 1 0 auto;', 'justify-content: center;', 'padding: var(--sp-3) var(--sp-4);']) expect(regla('.vjv-aviso-cargar'), m).toContain(m);
-    expect(regla('.vjv-aviso-cargar')).not.toMatch(/position:\s*(fixed|absolute)/);
+    expect(css).not.toContain('.vjv-aviso-cargar');
     expect(regla('.vjv-scroll-abierto > *')).toContain('flex-shrink: 0;');
     // El aire de abajo sigue medido contra el círculo de Nueva.
     expect(regla('.has-appbar .scroll.vjv-scroll-abierto')).toContain('padding-bottom: calc(56px + var(--appbar-pie) + 26px + var(--sp-3));');
@@ -213,7 +210,7 @@ describe('1n · debo: transferencias sugeridas', () => {
     const html = vista(listo(esperando(tr('t1', IDS.yo, IDS.luis, 54200, 'pendiente', 'debo'))));
     const leido = texto(html);
     expect(leido).toContain('Cancún 2026 Gasto del grupo $6,660 Esperando pagos · faltan 3');
-    expect(leido).toContain('Transferencias sugeridas · 3 AL Tú le transfieres $542 a Luis Pérez Hazla desde tu banco y márcala aquí. Ya pagué');
+    expect(leido).toContain('Transferencias sugeridas · 3 AL Tú le transfieres $542 a Luis Pérez Ya pagué');
     expect(html).toContain('<strong>$542</strong>');
     expect(leido).toContain('Sofía Ramírez le transfiere $230 a Luis Pérez Pendiente');
     // La marcada ajena sigue «Pendiente» hasta que confirma quien recibe.
@@ -300,7 +297,7 @@ describe('1p · lo mío ya está', () => {
     expect(leido).toContain('AL Tú → Luis Pérez $542 Pagado');
     expect(leido).toContain('SR Sofía → Luis Pérez $230 Pendiente');
     expect(leido).toContain('DT Diego → Luis Pérez $1,612 Pendiente');
-    expect(leido).toContain('Cuando todas estén pagadas, el viaje pasa a Cerrados. PayMe no mueve dinero.');
+    expect(leido).toContain('PayMe no mueve dinero.');
   });
 });
 
@@ -315,9 +312,9 @@ describe('1m · la hoja de cierre', () => {
 
   it('el texto del diseño, con quién no eligió y a quién se le asigna', () => {
     expect(texto(hoja(preview))).toBe(
-      '¿Cerrar Cancún 2026? Ya no se pueden cargar tickets. PayMe calcula lo que debe cada uno y sugiere quién le transfiere a quién. '
+      '¿Cerrar Cancún 2026? Ya no se podrán cargar tickets. '
       + 'Diego Torres todavía no eligió en Mariscos El Faro del 8 oct. Si cierras ahora, los $565 que faltan se le asignan a Diego. '
-      + 'Les avisamos a todos que cerraste el viaje. Cerrar viaje Revisar tickets');
+      + 'Se avisa a todos. Cerrar viaje Revisar tickets');
   });
 
   it('todos eligieron: la frase en positivo', () => {

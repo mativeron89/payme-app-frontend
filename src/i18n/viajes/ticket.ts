@@ -23,8 +23,6 @@ export const EN_VIAJES_TICKET: Record<string, string> = {
   'Cada uno pone lo que pagó. No te toca nada.': "Each one covers what they paid. You don't owe anything.",
   'Tipo de lugar': 'Type of place',
   '¿Cómo lo dividen?': 'How do you split it?',
-  'Cada uno elige lo suyo': 'Everyone picks their own',
-  'Entre los que estuvieron': 'Among those who were there',
   'Invitas tú, nadie te debe': "It's on you, nobody owes you",
   '¿Quiénes estuvieron?': 'Who was there?',
   'Se divide entre los marcados. Desmarca a quien no estuvo.':
@@ -39,10 +37,8 @@ export const EN_VIAJES_TICKET: Record<string, string> = {
   'No pudimos validar el ticket. Escanéalo de nuevo.': "We couldn't validate the ticket. Scan it again.",
   // Ticket ya cargado (1k).
   'Este ticket ya está en el viaje': 'This ticket is already in the trip',
-  '{0} lo cargó el {1} a las {2} y quedó como quien lo pagó. No se carga dos veces.':
-    "{0} added it on {1} at {2} and is set as the one who paid. It isn't added twice.",
-  'Ya cargaste este ticket el {0} a las {1}. No se carga dos veces.':
-    "You already added this ticket on {0} at {1}. It isn't added twice.",
+  "{0} lo cargó el {1} a las {2} como pagador.": "{0} added it on {1} at {2} as payer.",
+  "Lo cargaste el {0} a las {1}.": "You added it on {0} at {1}.",
   'Elegir lo que consumí': 'Choose what I had',
   'Escanear otro ticket': 'Scan another ticket',
   // El ticket del viaje (1i, 1j, partes iguales). «Escanear ticket», «Pagó {0}» y
@@ -62,8 +58,7 @@ export const EN_VIAJES_TICKET: Record<string, string> = {
   'Se divide entre los que estuvieron': "It's split among those who were there",
   'Guardamos quiénes estuvieron.': 'We saved who was there.',
   // D276 · quiénes estuvieron en las tres formas, el gasto personal y el no presente.
-  'Sólo eligen los que estuvieron. Desmarca a quien no estuvo.':
-    'Only those who were there choose. Uncheck anyone who wasn\'t.',
+  "Desmarca a quien no estuvo.": "Uncheck who wasn’t there.",
   'Es un gasto personal: sólo lo ves tú y no suma al total del viaje.':
     "It's a personal expense: only you see it, and it doesn't count toward the trip total.",
   'Es tu gasto personal: sólo lo ves tú y no suma al total del viaje.':
@@ -102,7 +97,6 @@ export const EN_VIAJES_TICKET: Record<string, string> = {
   'Sacar {0}': 'Remove {0}',
   'Sacar el renglón nuevo': 'Remove the new line',
   'Servicio, descuentos e IVA': 'Service, discounts and VAT',
-  'Lo que el ticket suma o resta aparte de los platos.': 'What the ticket adds or takes off besides the dishes.',
   'Servicio': 'Service',
   'IVA aparte': 'VAT on top',
   'Antes {0}': 'Before {0}',

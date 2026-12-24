@@ -166,14 +166,6 @@
   font-weight: 700;
   color: var(--text);
 }
-.vjl-vacio-texto {
-  margin: 0 0 var(--sp-2);
-  font-family: var(--font-body);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  color: var(--text-muted);
-}
-
 /* ─── El detalle cerrado (1s) ─────────────────────────────────────────── */
 
 .vjd-resumen {

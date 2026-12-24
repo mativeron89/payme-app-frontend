@@ -61,7 +61,6 @@ export function GuiaAgregarAInicio({ plataforma, onCerrar }: { plataforma: Plata
           <h2 id="guia-inicio-titulo" className="sheet-title guia-inicio-titulo">{t('Agrega PayMe a tu inicio')}</h2>
           <button type="button" className="sheet-close" aria-label={t('Cerrar')} onClick={() => alCerrar.current()}>✕</button>
         </div>
-        <p className="guia-inicio-intro">{t('Abre PayMe desde tu pantalla de inicio, como una app.')}</p>
         <ol className="guia-inicio-pasos">
           {pasos.map((paso, i) => (
             <li key={i}>

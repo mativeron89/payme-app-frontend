@@ -96,7 +96,6 @@ export function DestinoYMoneda({ valor, cambiar, guardando }: {
   const [hoja, setHoja] = useState<'pais' | 'moneda' | null>(null);
   const [manual, setManual] = useState(() => valor.destino_pais
     ? paises[valor.destino_pais] !== valor.moneda : valor.moneda !== 'MXN');
-  const [aviso, setAviso] = useState(false);
   return <>
     <button type="button" className="vjm-opcion" aria-haspopup="dialog" disabled={guardando} onClick={() => setHoja('pais')}>
       <span>{t('¿A dónde van?')}</span>
@@ -105,16 +104,13 @@ export function DestinoYMoneda({ valor, cambiar, guardando }: {
     <button type="button" className="vjm-opcion" aria-haspopup="dialog" disabled={guardando} onClick={() => setHoja('moneda')}>
       <span>{t('Moneda del viaje')}</span><strong>{nombre(valor.moneda, idioma, 'currency')} · {valor.moneda} ›</strong>
     </button>
-    {aviso && <p className="vjc-nota" role="status">{t('La moneda no cambió porque la elegiste tú.')}</p>}
     {hoja && <HojaDeOpciones pais={hoja === 'pais'} actual={hoja === 'pais' ? valor.destino_pais : valor.moneda}
       cerrar={() => setHoja(null)} elegir={codigo => {
         if (hoja === 'pais') {
           cambiar(elegirPais(valor, codigo || null, manual));
-          setAviso(manual && !!codigo && paises[codigo] !== valor.moneda);
         } else {
           cambiar({ ...valor, moneda: codigo });
           setManual(true);
-          setAviso(false);
         }
         setHoja(null);
       }} />}

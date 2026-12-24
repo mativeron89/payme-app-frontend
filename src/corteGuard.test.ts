@@ -382,7 +382,7 @@ describe('🔴 corte · MesaDetailView cierra sus dos controles sin banner redun
 
   it('K1 · el componente abre los consumos nuevos y ubica cerrar después', () => {
     const markup = vista({ mesa: { ...MESA, my_role: 'opener', guarantee_mode: false }, onCerrarMesa: async () => 'resuelta' });
-    expect(markup).toContain('Toca lo que consumiste');
+    expect(markup).not.toContain('Toca lo que consumiste');
     const lista = markup.slice(markup.indexOf('desplegable tus-consumos'));
     expect(lista).toContain('aria-expanded="true"');
     expect(lista.indexOf('Tagliatelle Bolognese')).toBeLessThan(lista.indexOf('btn-cerrar-mesa'));
@@ -443,18 +443,18 @@ describe('🔴 corte · MesaDetailView cierra sus dos controles sin banner redun
   it('con la selección guardada la nota es fija y el círculo dice «Guardado», tocable', () => {
     const igual: MesaDetail = { ...MESA, division_mode: 'igual' };
     const guardado = vista({ mesa: igual, informativeSaved: true });
-    expect(guardado).toContain('Tu selección quedó guardada. Si cambias algo, vuelve a tocar «Continuar».');
+    expect(guardado).toContain('Guardado. Si cambias algo, toca «Continuar».');
     expect(guardado).toContain('aria-label="Continuar"');
     // `disabled` precede al `aria-label` en el markup: su ausencia acredita el círculo vivo.
     expect(guardado).not.toContain('disabled="" aria-label="Continuar"');
 
     const sinGuardar = vista({ mesa: igual, informativeSaved: false });
     expect(sinGuardar).toContain('aria-label="Continuar"');
-    expect(sinGuardar).not.toContain('Tu selección quedó guardada.');
+    expect(sinGuardar).not.toContain('Guardado. Si cambias algo, toca «Continuar».');
 
     const consumo = vista({ informativeSaved: true });
     expect(consumo).toContain('aria-label="Continuar"');
-    expect(consumo).not.toContain('Tu selección quedó guardada.');
+    expect(consumo).not.toContain('Guardado. Si cambias algo, toca «Continuar».');
   });
 
   /**

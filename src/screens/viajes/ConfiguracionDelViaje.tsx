@@ -95,7 +95,7 @@ export function cambiosDeNombreYFechas(
 export function avisoSinSerCreador(cambios: EditarViajePedido, t: T): string {
   return cambios.hora_cierre !== undefined
     ? t('Sólo quien creó el viaje cambia la hora de cierre.')
-    : t('Con esa fecha el viaje se cerraría ahora, y eso sólo lo hace quien lo creó.');
+    : t('Esa fecha cierra el viaje; sólo puede quien lo creó.');
 }
 
 export function ConfiguracionDelViaje({
@@ -426,7 +426,7 @@ function EditorDestino({ viaje, guardando, guardar, cancelar }: {
   const cambio = valor.moneda !== viaje.moneda || valor.destino_pais !== viaje.destino_pais;
   return <div className="vjcfg-editor">
     <DestinoYMoneda valor={valor} cambiar={cambiar} guardando={guardando} />
-    {viaje.tickets.length > 0 && <p className="vjc-nota">{t('Los gastos que ya cargaste se quedan en su moneda. Cambia la moneda de uno desde Corregir.')}</p>}
+    {viaje.tickets.length > 0 && <p className="vjc-nota">{t('Los gastos cargados no cambian de moneda.')}</p>}
     <div className="vjcfg-botones">
       <button type="button" className="btn btn-navy" disabled={!cambio || guardando} onClick={() => guardar(valor)}>
         {guardando ? t('Guardando…') : t('Guardar')}

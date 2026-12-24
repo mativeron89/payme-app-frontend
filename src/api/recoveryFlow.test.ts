@@ -220,6 +220,26 @@ describe('recovery · StrictMode y generaciones', () => {
     stop();
   });
 
+  it.each([403, 404])('el rechazo %i descarta el link y no admite otro intento', async (status) => {
+    setUrl(`https://app.paymemx.com/#/recovery?token=${TOKEN_A}`);
+    captureRecoveryToken();
+    const complete = vi.fn().mockRejectedValue({ status });
+    await expect(completeRecoveryOnce('nueva', complete)).rejects.toEqual({ status });
+    expect(recoveryTokenSnapshot()).toEqual({ status: 'expired' });
+    await expect(completeRecoveryOnce('otra', complete)).rejects.toThrow('recovery_token_unavailable');
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('un rechazo tardío no invalida el link siguiente', async () => {
+    setUrl(`https://app.paymemx.com/#/recovery?token=${TOKEN_A}`);
+    captureRecoveryToken();
+    const intento = completeRecoveryOnce('nueva', async () => { throw { status: 403 }; });
+    setUrl(`https://app.paymemx.com/#/recovery?token=${TOKEN_B}`);
+    captureRecoveryToken();
+    await expect(intento).rejects.toEqual({ status: 403 });
+    expect(recoveryTokenSnapshot()).toEqual({ status: 'ready' });
+  });
+
   it('un complete fallido queda retryable sin reexponer el token', async () => {
     setUrl(`https://app.paymemx.com/#/recovery?token=${TOKEN_A}`);
     const publicCapture = captureRecoveryToken();

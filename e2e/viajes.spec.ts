@@ -119,7 +119,7 @@ test('1d/1e · crear e invitar desde Amigos y por @usuario', async ({ page }) =>
   await conViajes(page);
   await ir(page, '/viaje-nuevo');
   await page.getByLabel('Nombre del viaje').fill('Puebla 2026');
-  const buscar = page.getByPlaceholder('Busca en Amigos o escribe @usuario');
+  const buscar = page.getByPlaceholder('Nombre o @usuario');
   await buscar.fill('sof');
   await page.getByRole('button', { name: 'Agregar', exact: true }).first().click();
   await buscar.fill('@mari');
@@ -134,7 +134,7 @@ test('1d · el 429 del dueño se dice, sin crear nada', async ({ page }) => {
   await conViajes(page, { 'payme.app.mock.viajes.limite.v1': '429' });
   await ir(page, '/viaje-nuevo');
   await page.getByLabel('Nombre del viaje').fill('Puebla 2026');
-  await page.getByPlaceholder('Busca en Amigos o escribe @usuario').fill('sof');
+  await page.getByPlaceholder('Nombre o @usuario').fill('sof');
   await page.getByRole('button', { name: 'Agregar', exact: true }).first().click();
   await page.getByRole('button', { name: 'Crear viaje', exact: true }).click();
   await expect(page.getByText('Muchas invitaciones seguidas. Prueba en unos minutos.')).toBeVisible();

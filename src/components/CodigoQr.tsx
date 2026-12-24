@@ -57,7 +57,6 @@ export function CodigoQr({ texto, codigo, t }: {
         <rect width={lado} height={lado} fill="#fff" />
         <path d={d} fill="#000" />
       </svg>
-      <p className="codigo-qr-ayuda">{t('Que lo escaneen con la cámara.')}</p>
     </div>
   );
 }

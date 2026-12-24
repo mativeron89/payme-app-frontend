@@ -106,10 +106,10 @@ test.describe('D479/D482 · la principal', () => {
     await expect(tarjeta.locator('.est-atribucion')).toHaveText('Cuisines: data © OpenStreetMap contributors (ODbL)');
   });
 
-  test('meses completos: dos columnas «Agosto 2026», diferencias con signo y «No cambia con el período»', async ({ page }) => {
+  test('meses completos: dos columnas «Agosto 2026», diferencias con signo y meses comparados', async ({ page }) => {
     await preparar(page);
     const meses = page.getByRole('region', { name: 'Meses completos' });
-    await expect(meses).toContainText('Septiembre frente a agosto. No cambia con el período.');
+    await expect(meses).toContainText('Septiembre vs. agosto');
     await expect(meses.locator('.est-mes h3')).toHaveText(['Agosto 2026', 'Septiembre 2026']);
     await expect(meses.locator('.est-diferencias dt')).toHaveText(['Consumo', 'Visitas', 'Promedio por visita']);
     await expect(meses.locator('.est-diferencias dd').first()).toHaveText(/^\+\$640 \(\+94\.1%\)$/);
@@ -347,7 +347,7 @@ test.describe('D479/D482 · Qué comes y Evolución', () => {
     await capturar(page, '1l-platos-es');
   });
 
-  test('pestañas segmentadas; los momentos en cero se muestran; Ingredientes con «Clasificado por el nombre del plato»', async ({ page }) => {
+  test('pestañas segmentadas; los momentos en cero se muestran; Ingredientes sin «Clasificado por el nombre del plato»', async ({ page }) => {
     await preparar(page);
     await ir(page, '#/platos');
     const pestanas = page.getByRole('tablist', { name: 'Qué comes' }).getByRole('tab');
@@ -363,7 +363,7 @@ test.describe('D479/D482 · Qué comes y Evolución', () => {
     await capturar(page, '1n-momento-es');
     await pestanas.nth(1).click();
     const ingredientes = page.getByRole('region', { name: 'Por ingrediente principal' });
-    await expect(ingredientes).toContainText('Clasificado por el nombre del plato');
+    await expect(ingredientes).not.toContainText('Clasificado por el nombre del plato');
     await expect(ingredientes.getByRole('listitem').first()).toContainText(/\d+ platos?/);
     await capturar(page, '1m-ingredientes-es');
   });
@@ -374,7 +374,7 @@ test.describe('D479/D482 · Qué comes y Evolución', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Evolución' })).toBeVisible();
     await expect(page.locator('.est-rango')).toHaveText('Mayo a octubre · 6 meses');
     await expect(page.locator('.evo-celdas')).toHaveText('Total$4,915Promedio por mes$819.16');
-    await expect(page.getByText('El promedio divide el total entre seis meses, incluidos el mes en curso y los meses sin consumos.')).toBeVisible();
+    await expect(page.getByText('Promedio de 6 meses, incluido este.')).toBeVisible();
     // K2 (D482) · la frase que comparaba el mes en curso se fue.
     await expect(page.getByText(/está .* (arriba|abajo) de|está igual que/)).toHaveCount(0);
     await expect(page.locator('.evo-barra')).toHaveCount(6);

@@ -165,14 +165,15 @@ test.describe('D481 · 1c–1h · el visor', () => {
     expect(Math.abs(puntosDespues.x - cajaPuntos!.x)).toBeLessThanOrEqual(1);
   });
 
-  test('🔴 P5 · la píldora de zoom: se va al primer zoom y, recordado en el teléfono, no vuelve', async ({ page }) => {
+  test('🔴 P5 · la ayuda accesible sigue tras el primer zoom y al volver', async ({ page }) => {
     await entrar(page);
     await aMesas(page);
     const miniatura = page.getByRole('button', { name: 'Ver la foto del ticket de Café Tacuba', exact: true });
     await miniatura.click();
     const visor = page.getByRole('dialog');
     await imagenCargada(visor.getByRole('img', { name: 'Foto del ticket de Café Tacuba' }));
-    await expect(visor.locator('.visor-ticket-pista')).toHaveText('Pellizca o toca dos veces para hacer zoom.');
+    await expect(visor.locator('.visor-ticket-pista')).toHaveCount(0);
+    await expect(visor.locator('#visor-ticket-ayuda')).toHaveText('Pellizca o toca dos veces para hacer zoom.');
     // La descripción accesible sigue aunque la píldora se vaya.
     await expect(visor.locator('.visor-ticket-escenario')).toHaveAttribute('aria-describedby', 'visor-ticket-ayuda');
     await page.keyboard.press('+');
@@ -185,13 +186,13 @@ test.describe('D481 · 1c–1h · el visor', () => {
     await expect(page.getByRole('dialog').locator('.visor-ticket-escenario')).toHaveAttribute('aria-describedby', 'visor-ticket-ayuda');
   });
 
-  test('🔴 la píldora se va sola a los 4 s', async ({ page }) => {
+  test('🔴 la ayuda de zoom queda sólo para lector de pantalla', async ({ page }) => {
     await entrar(page);
     await aMesas(page);
     await page.getByRole('button', { name: 'Ver la foto del ticket de Café Tacuba', exact: true }).click();
     const pista = page.getByRole('dialog').locator('.visor-ticket-pista');
-    await expect(pista).toBeVisible();
-    await expect(pista).toHaveCount(0, { timeout: 6000 });
+    await expect(page.locator('.visor-ticket-escenario')).toHaveAccessibleDescription('Pellizca o toca dos veces para hacer zoom.');
+    await expect(pista).toHaveCount(0);
   });
 
   test('🔴 1d · la vencida: la miniatura a su tamaño (≤ 320 px), sin zoom ni píldora, y el aviso pegado debajo', async ({ page }) => {

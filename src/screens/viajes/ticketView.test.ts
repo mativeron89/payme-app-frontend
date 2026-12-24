@@ -268,7 +268,7 @@ describe('🔴 D276-3 · ¿es un gasto personal? (visto desde quien carga)', () 
 
 describe('D276-2 · la ayuda de «¿Quiénes estuvieron?»', () => {
   it('cada forma la suya; «Pagar el total», ninguna', () => {
-    expect(ayudaDePresentes('consumo', t)).toBe('Sólo eligen los que estuvieron. Desmarca a quien no estuvo.');
+    expect(ayudaDePresentes('consumo', t)).toBe('Desmarca a quien no estuvo.');
     expect(ayudaDePresentes('iguales', t)).toBe('Se divide entre los marcados. Desmarca a quien no estuvo.');
     expect(ayudaDePresentes('total', t)).toBeNull();
   });

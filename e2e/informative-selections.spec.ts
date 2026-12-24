@@ -150,7 +150,7 @@ for (const caso of ['tras el PUT', 'al volver a guardar sin cambios'] as const) 
     await continuar.click();
     if (caso === 'al volver a guardar sin cambios') {
       await expect(aviso).toContainText('Listo, quedó guardado');
-      await expect(page.getByText('Tu selección quedó guardada.', { exact: false })).toBeVisible();
+      await expect(page.getByText('Guardado. Si cambias algo, toca «Continuar».', { exact: false })).toBeVisible();
       await continuar.click();
     }
     await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('mp1-medicion') ?? 'null')))
@@ -185,7 +185,7 @@ test.describe('Listo · selección informativa v2', () => {
       };
     });
     await listoYVolver(page);
-    await expect(page.getByText('Tu selección quedó guardada.')).toBeVisible();
+    await expect(page.getByText('Guardado. Si cambias algo, toca «Continuar».')).toBeVisible();
     await page.reload();
     await enTuMesaConLaLista(page);
     await expect(mio(page, 'Tagliatelle Bolognese')).toBeVisible();
@@ -227,7 +227,7 @@ test.describe('Listo · selección informativa v2', () => {
     await expect(renglon(page, 'Risotto ai Funghi').getByRole('radio')).toHaveText(['Entero', '½', '⅓']);
     await page.getByRole('radio', { name: '⅓', exact: true }).click();
     await listoYVolver(page);
-    await expect(page.getByText('Tu selección quedó guardada.')).toBeVisible();
+    await expect(page.getByText('Guardado. Si cambias algo, toca «Continuar».')).toBeVisible();
     await page.reload();
     await enTuMesaConLaLista(page);
     await expect(mio(page, 'Risotto ai Funghi').locator('.qc-pildora')).toHaveText('⅓');
@@ -251,7 +251,7 @@ test.describe('Listo · selección informativa v2', () => {
     await expect(page.getByText('Ahora no podemos guardar lo que elegiste. No se guardó nada: inténtalo de nuevo en un rato.')).toBeVisible();
     await expect(page.getByRole('button', { name: /^(Listo|Continuar)$/, exact: true })).toBeDisabled();
     await expect(page.locator('.qc-libre').first()).toBeDisabled();
-    await expect(page.getByText('Tu selección quedó guardada.')).toHaveCount(0);
+    await expect(page.getByText('Guardado. Si cambias algo, toca «Continuar».')).toHaveCount(0);
   });
 
   test('cerrar por cobertura deja Mis ítems visible, readonly y durable al reingresar', async ({ page }) => {
@@ -474,7 +474,7 @@ test.describe('Listo · selección informativa v2', () => {
     await abrirInformativa(page, 'En partes iguales', 2);
     const first = page.getByRole('button', { name: plato('Tagliatelle Bolognese') });
     const second = page.getByRole('button', { name: plato('Risotto ai Funghi') });
-    const nota = page.getByText('Tu selección quedó guardada. Si cambias algo, vuelve a tocar «Continuar».');
+    const nota = page.getByText('Guardado. Si cambias algo, toca «Continuar».');
     const guardado = page.getByRole('button', { name: 'Continuar', exact: true });
     const listo = page.getByRole('button', { name: /^(Listo|Continuar)$/, exact: true });
 
@@ -534,7 +534,7 @@ test.describe('Listo · selección informativa v2', () => {
       };
     });
     await listoYVolver(page);
-    await expect(page.getByText('Tu selección quedó guardada.')).toBeVisible();
+    await expect(page.getByText('Guardado. Si cambias algo, toca «Continuar».')).toBeVisible();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('payme.app.e2e.n5.body') ?? 'null')))
       .toEqual({ items: [expect.objectContaining({ declared_fraction_bps: 2500 })], confirm_closure: true });
 

@@ -81,7 +81,7 @@ test.describe('🔴 D265 · D267 · el viaje abierto en Inicio', () => {
     await expect(burbuja(page, 'Cancún 2026')).toBeVisible();
     await ir(page, '/viaje-nuevo');
     await page.getByLabel('Nombre del viaje').fill('Puebla 2026');
-    await page.getByPlaceholder('Busca en Amigos o escribe @usuario').fill('sof');
+    await page.getByPlaceholder('Nombre o @usuario').fill('sof');
     await page.getByRole('button', { name: 'Agregar', exact: true }).first().click();
     await page.getByRole('button', { name: 'Crear viaje', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Puebla 2026' })).toBeVisible();

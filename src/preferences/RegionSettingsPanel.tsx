@@ -43,8 +43,7 @@ export function regionNoticeText(region: RegionState, t: Translate): string {
     case 'storage-unavailable': return t('No pudimos leer la preferencia local. Puedes elegir una zona temporal sin bloquear el ingreso.');
     case 'not-saved': return t('La selección se aplica temporalmente, pero no se pudo confirmar el guardado. Al recargar puede perderse o volver el valor anterior.');
     case 'not-reset': return t('Restablecimos esta vista, pero no pudimos confirmar el borrado de la preferencia. Al recargar puede volver el valor anterior.');
-    default: return region.persistence === 'saved' ? t('Guardado sólo en este navegador.')
-      : t('México es el país inicial; el huso horario sigue la zona del dispositivo.');
+    default: return region.persistence === 'saved' ? t('Guardado sólo en este navegador.') : '';
   }
 }
 
@@ -154,7 +153,7 @@ function RegionSheet({ openingInput, onClose, onApplied }: {
     setView(next.timeZone ? 'main' : 'zone');
   };
   return createPortal(<dialog ref={dialog} className="region-settings-dialog" aria-modal="true"
-    aria-labelledby={id + '-title'} aria-describedby={id + '-description'}
+    aria-labelledby={id + '-title'}
     onCancel={(event) => { event.preventDefault(); dismiss(); }}
     onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
     {/* showModal/focus pueden heredar :focus-visible de un campo anterior.
@@ -166,7 +165,6 @@ function RegionSheet({ openingInput, onClose, onApplied }: {
         <div className="region-settings-heading">
           <div>
             <h2 id={id + '-title'}>{t('Zona horaria')}</h2>
-            <p id={id + '-description'}>{t('Cambia sólo cómo ves fechas y horas.')}</p>
           </div>
           <button type="button" className="region-settings-close" aria-label={t('Cerrar zona horaria')} onClick={dismiss}>
             <span aria-hidden="true">×</span>

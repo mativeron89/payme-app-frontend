@@ -31,7 +31,7 @@ describe('CodigoQr', () => {
     expect(html).toMatch(/<svg[^>]* role="img"[^>]* aria-label="QR para unirse a la mesa PA-48213"/);
     expect(html).not.toContain(LINK);
     expect(html).not.toContain('?t=');
-    expect(html).toContain('<p class="codigo-qr-ayuda">Que lo escaneen con la cámara.</p>');
+    expect(html).not.toContain('<p class="codigo-qr-ayuda">Que lo escaneen con la cámara.</p>');
   });
 
   it('🔴 dibuja exactamente los módulos de la matriz, corridos 4 por la zona de silencio', () => {

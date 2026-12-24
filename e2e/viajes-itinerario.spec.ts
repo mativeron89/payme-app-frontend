@@ -137,7 +137,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await atras(p);
     await subir(p, 'dudas.xlsx');
     await titulo(p, en ? 'Here’s what I found' : 'Esto encontré');
-    await expect(p.locator('.iti-scroll')).toContainText(en ? 'Unused columns aren’t added to the trip.' : 'Lo que no se usa no se agrega al viaje.');
+    await expect(p.locator('.iti-scroll')).toContainText(en ? 'Not used ·' : 'No se usa ·');
     await foto('06-columnas');
     await expect(columnas(p).first().locator('option')).toHaveCount(10);
     expect(await columnas(p).first().locator('option').evaluateAll(o => o.map(el => (el as HTMLOptionElement).value)))
@@ -1227,7 +1227,7 @@ for (const [idioma, width, height] of [['es', 390, 844], ['es', 320, 568], ['en'
     await p.locator('.viaje-burbuja').filter({ hasText: 'París' }).click();
     await fila(p).click();
     const interruptor = p.getByRole('switch');
-    await expect(interruptor).toHaveAccessibleName(en ? "Show today's plan on Home" : 'Ver el plan de hoy en Inicio');
+    await expect(interruptor).toHaveAccessibleName(en ? "Show on Home" : 'Mostrar en Inicio');
     await expect(interruptor).toBeChecked();
     await expect(p.locator('.iti-edicion')).toHaveCount(1);
     await expect(p.locator('.iti-item').first()).toContainText(en ? 'Edit' : 'Editar');

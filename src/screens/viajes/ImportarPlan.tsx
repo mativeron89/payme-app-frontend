@@ -46,7 +46,7 @@ export function mensajePlan(err: unknown, t: T) {
   if (status === 429) return [t('Muchos intentos seguidos'), t('Prueba de nuevo en unos minutos.')];
   if (status === 408) return [t('La subida tardó demasiado'), t('Prueba otra vez con mejor señal.')];
   if (status === 404 || status === 410) return [t('Pasó demasiado tiempo. Sube el archivo otra vez.')];
-  if (code === 'itinerario_lleno') return [t('El itinerario llega a 300 actividades. Quita filas de la planilla y vuelve a importarla.')];
+  if (code === 'itinerario_lleno') return [t('Máximo 300 actividades. Quita filas.')];
   if (status === 413 || code === 'planilla_ilegible' || code === 'planilla_hoja') {
     return [t('No pude leer el archivo'), t('Sube un Excel (.xlsx) o un .csv de hasta 2 MB.')];
   }
@@ -365,7 +365,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
     abrir={origen => { foco.current = origen; abrir('subir'); }} />;
   const inicio = (preparar || (viaje?.estado === 'abierto' && viaje.itinerario)) ? <>
     {fila}
-    {dialogo === 'subir' && <HojaDeDecision titulo={t('Importar mi plan')} detalle={t('Con fechas, lugares u hoteles. No hace falta un formato.')}
+    {dialogo === 'subir' && <HojaDeDecision titulo={t('Importar mi plan')}
       cancelar={t('Cancelar')} onCancelar={cerrarHoja}>
       {input}
       <button type="button" className="btn btn-navy" onClick={() => entrada.current?.click()}>
@@ -412,7 +412,7 @@ export function useImportarPlan({ viaje, moneda, ocupado, preparar, alConfirmar,
         : previa ? <button className="btn btn-navy" disabled={!listo || !previo || enviando} onClick={agregar}>{t('Agregar al viaje')}</button>
         : <button className="btn btn-ghost" onClick={volver}>{t('Cancelar')}</button>}
     </div>
-    {dialogo === 'modo' && viaje && <HojaDeDecision titulo={t('Este viaje ya tiene itinerario')} detalle={t('¿Qué hago con lo que ya está?')}
+    {dialogo === 'modo' && viaje && <HojaDeDecision titulo={t('Este viaje ya tiene itinerario')}
       cancelar={t('Cancelar')} onCancelar={cerrarHoja}>
       <button type="button" className="btn btn-navy" onClick={() => void confirmar(viaje.id, pedidoPara('sumar'))}>{t('Sumar lo nuevo')}</button>
       {puedeReemplazar(viaje) && <button type="button" className="btn btn-ghost btn-texto-peligro" onClick={() => void confirmar(viaje.id, pedidoPara('reemplazar'))}>{t('Reemplazar todo')}</button>}

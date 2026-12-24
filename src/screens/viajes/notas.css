@@ -498,18 +498,6 @@
   font-weight: 800;
 }
 .nts-cuadro-persona img { width: 100%; height: 100%; object-fit: cover; }
-.nts-solo {
-  margin: 0;
-  padding: 2px 4px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-.nts-solo path { stroke-width: 2; }
 .nts-anterior-siguiente {
   margin-top: 4px;
   display: grid;
@@ -687,11 +675,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-.nts-hoja-ayuda {
-  font-family: var(--font-body);
-  font-size: 14px;
-  color: var(--text-muted);
 }
 /* El contador: 13.5 gris; desde el 80 %, píldora ámbar. */
 .nts-contador {

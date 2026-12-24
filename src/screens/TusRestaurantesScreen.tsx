@@ -177,7 +177,7 @@ function RestaurantesDeLaCuenta() {
             })}
             {datos.basis !== 'consumption' && (
               <p className="rest-pie">
-                {t('Lo que pagaste, descontando reembolsos. Cada visita incluye la propina; los platos, no.')}
+                {t('Visitas con propina; platos sin ella.')}
               </p>
             )}
           </div>

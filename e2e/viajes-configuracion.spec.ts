@@ -107,7 +107,7 @@ for (const caso of ['crear', 'salir', 'transferencia']) {
     if (caso === 'crear') {
       await irEnLaApp(page, '/viaje-nuevo');
       await page.getByLabel('Nombre del viaje').fill('Puebla 2026');
-      await page.getByPlaceholder('Busca en Amigos o escribe @usuario').fill('sof');
+      await page.getByPlaceholder('Nombre o @usuario').fill('sof');
       await page.getByRole('button', { name: 'Agregar', exact: true }).first().click();
       await page.getByRole('button', { name: 'Crear viaje', exact: true }).click();
     } else {

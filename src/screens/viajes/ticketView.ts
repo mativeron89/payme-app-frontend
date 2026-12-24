@@ -204,7 +204,7 @@ export function idsPresentes(candidatos: readonly { readonly id: string }[], aus
  * sin texto extra (el plan): `null`.
  */
 export function ayudaDePresentes(forma: FormaTicket, t: T): string | null {
-  if (forma === 'consumo') return t('Sólo eligen los que estuvieron. Desmarca a quien no estuvo.');
+  if (forma === 'consumo') return t('Desmarca a quien no estuvo.');
   if (forma === 'iguales') return t('Se divide entre los marcados. Desmarca a quien no estuvo.');
   return null;
 }

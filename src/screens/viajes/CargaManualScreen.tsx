@@ -148,7 +148,6 @@ export function CargaManualVista({ viaje, enviando = false, onListo }: {
         </FilaDeTitulo>
       </div>
       <div className="scroll vj-scroll">
-        <p className="ux-siguiente">{t('Escribe el gasto, indica quién pagó y revisa entre quiénes se divide.')}</p>
         <section className="vj-card vjm-campos">
           <label className="vjm-campo">
             <span className="vjm-rotulo">{t('Descripción')}</span>
@@ -182,7 +181,7 @@ export function CargaManualVista({ viaje, enviando = false, onListo }: {
         </section>
         <section className="vj-card">
           <h2 className="vjm-titulo">{t('¿Entre quiénes?')}</h2>
-          <p className="vjm-ayuda">{t('Se divide entre los marcados. Desmarca a quien no va.')}</p>
+          <p className="vjm-ayuda">{t('Se divide entre los marcados.')}</p>
           <ListaDePresentes
             candidatos={candidatos}
             ausentes={ausentes}

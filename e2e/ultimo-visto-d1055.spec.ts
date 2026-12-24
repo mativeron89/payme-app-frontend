@@ -466,14 +466,18 @@ test.describe('C334D · D1055 · lo último visto en Estadísticas, Avisos, Pago
     await expect(page.getByText('No pudimos cargar tus estadísticas')).toBeVisible();
     await expect(page.locator(RESUMEN)).toHaveCount(0);
     await irEnLaApp(page, '/avisos');
-    await expect(page.getByText('No tienes avisos.')).toBeVisible();
-    await expect(page.locator(AVISO)).toHaveCount(0);
+    await expect(page.getByText('No pudimos cargar tus avisos.')).toBeVisible();
+    await expect(page.locator(AVISO).first()).toBeVisible();
+    await expect(page.locator('.avisos-lista')).toHaveAttribute('inert', '');
+    await expect(page.getByText('No tienes avisos.')).toHaveCount(0);
     await irEnLaApp(page, '/pagos');
     await expect(page.getByText('No pudimos cargar tus pagos')).toBeVisible();
     await expect(page.locator(PAGO)).toHaveCount(0);
     await irEnLaApp(page, '/tarjetas');
-    await expect(page.getByText('Todavía no guardaste ninguna tarjeta.')).toBeVisible();
-    await expect(page.locator(TARJETA)).toHaveCount(0);
+    await expect(page.getByText('No pudimos cargar tus tarjetas.')).toBeVisible();
+    await expect(page.locator(TARJETA).first()).toBeVisible();
+    await expect(page.locator(TARJETA).first()).toHaveAttribute('inert', '');
+    await expect(page.getByText('Todavía no guardaste ninguna tarjeta.')).toHaveCount(0);
     await aInicio(page);
 
     // Vuelve la red, lenta: la memoria se olvidó, así que cada pantalla pasa por su carga de cero.
@@ -579,4 +583,44 @@ test.describe('C334D · D1055 · lo último visto en Estadísticas, Avisos, Pago
     await expect(page.locator(AVISO)).toHaveCount(1);
     expect((await selectoresDesde(page, m)).filter((v) => v.startsWith('texto:'))).toEqual([]);
   });
+});
+
+for (const [ruta, metodo, filas, zona, mensaje] of [
+  ['/avisos', 'getNotifications', AVISO, '.avisos-lista', 'No pudimos cargar tus avisos.'],
+  ['/tarjetas', 'getPaymentMethods', TARJETA, TARJETA, 'No pudimos cargar tus tarjetas.'],
+] as const) {
+  test(`D1273 · ${ruta} conserva la copia inerte tras dos fallas y la libera al reintentar`, async ({ page }) => {
+    await ingresar(page);
+    await irEnLaApp(page, ruta);
+    const fila = page.locator(filas).first();
+    await expect(fila).toBeVisible();
+    const anterior = await fila.textContent() ?? '';
+    await aInicio(page);
+    await hacerFallar(page, metodo);
+    await irEnLaApp(page, ruta);
+    const reintentar = page.getByRole('button', { name: 'Reintentar', exact: true });
+    const lista = page.locator(zona).first();
+    for (let intento = 0; intento < 2; intento++) {
+      await expect(page.getByText(mensaje, { exact: true })).toBeVisible();
+      await expect(fila).toHaveText(anterior);
+      await expect(lista).toHaveAttribute('inert', '');
+      await expect(lista).not.toHaveAttribute('aria-busy', 'true');
+      await expect(reintentar).toBeEnabled();
+      expect(await reintentar.evaluate(b => b.closest('[inert]') === null)).toBe(true);
+      if (intento === 1) await restaurar(page, metodo);
+      await reintentar.click();
+    }
+    await expect(lista).not.toHaveAttribute('inert', /.*/);
+    await expect(fila).toBeVisible();
+    await expect(reintentar).toHaveCount(0);
+  });
+}
+
+test('D1273 · si sólo fallan invitaciones, los avisos recibidos quedan disponibles', async ({ page }) => {
+  await ingresar(page);
+  await hacerFallar(page, 'getPendingInvitations');
+  await irEnLaApp(page, '/avisos');
+  await expect(page.locator(AVISO).first()).toBeVisible();
+  await expect(page.locator('.avisos-lista')).not.toHaveAttribute('inert', /.*/);
+  await expect(page.getByText('No pudimos cargar tus avisos.')).toHaveCount(0);
 });

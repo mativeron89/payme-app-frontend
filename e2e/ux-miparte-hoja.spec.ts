@@ -106,7 +106,7 @@ test('🔴 la hoja: QR grande del link, «Compartir por WhatsApp» con ese mismo
   expect(cajaWa.height).toBeGreaterThanOrEqual(44);
   expect(await wa.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
   const ayuda = hoja.getByText('Que lo escaneen con la cámara.', { exact: true });
-  expect(await ayuda.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+  await expect(ayuda).toHaveCount(0);
 
   // Nada de plata en la hoja fuera de la propina de la mesa: ningún importe.
   expect(await hoja.innerText()).not.toMatch(/\$\s?\d/);

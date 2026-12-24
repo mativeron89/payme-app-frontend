@@ -30,7 +30,7 @@ async function captura(page: Page, nombre: string): Promise<void> {
 test('K1 · mesa nueva: platos abiertos, guía y cerrar después de la lista', async ({ page }) => {
   await mesa(page);
   await expect(consumos(page)).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByText('Toca lo que consumiste', { exact: true })).toBeVisible();
+  await expect(page.getByText('Toca lo que consumiste', { exact: true })).toHaveCount(0);
   expect(await page.locator('.tus-consumos').evaluate((lista) => !!(lista.compareDocumentPosition(document.querySelector('.mesa-cerrar')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await captura(page, '01-mesa-recien-abierta');
 });

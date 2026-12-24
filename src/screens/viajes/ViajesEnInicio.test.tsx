@@ -384,11 +384,11 @@ describe('🔴 D275 · D277 · «No tienes mesas abiertas», con la cámara y en
   const css = readFileSync(new URL('../../styles/global.css', import.meta.url), 'utf8');
   const de = (selector: string) => css.slice(css.indexOf(`${selector} {`), css.indexOf('}', css.indexOf(`${selector} {`)));
 
-  it('el texto, con el ícono de la cámara de Nueva en lugar del «+», en su caja', () => {
+  it('el título solo conserva el nombre accesible de la acción', () => {
     const html = renderToStaticMarkup(<AvisoSinMesas accion={{ label: 'Escanear', icon: 'camera', onClick: () => undefined }} />);
-    expect(texto(html)).toBe('No tienes mesas abiertas Toca el para abrir una');
+    expect(texto(html)).toBe('No tienes mesas abiertas');
     expect(html).toMatch(/^<button type="button" class="aviso-sin-mesas btn" aria-label="No tienes mesas abiertas. Escanear un ticket"><span class="aviso-sin-mesas-titulo">/);
-    expect(html).toContain('<span class="aviso-sin-mesas-camara" role="img" aria-label="ícono de cámara"><svg');
+    expect(html).not.toContain('aviso-sin-mesas-cuerpo');
     expect(html).not.toContain('+');
   });
 

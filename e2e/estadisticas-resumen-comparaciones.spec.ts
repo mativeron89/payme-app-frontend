@@ -90,7 +90,7 @@ test('D449 · resumen acreditado y dos meses completos, excluyendo el actual', a
   await expect(c.locator('.est-diferencias dd')).toHaveText(['+$50 (+50%)', '+1', '$0']);
   // D479/D482 · la base se rotula en la fila («Consumo»), sin «· MXN»; la nota del promedio vive en Evolución.
   await expect(c.locator('.est-diferencias dt').first()).toHaveText('Consumo');
-  await expect(c).toContainText('Septiembre frente a agosto. No cambia con el período.');
+  await expect(c).toContainText('Septiembre vs. agosto');
   await expect(c).not.toContainText('$9,999');
 });
 
@@ -103,7 +103,7 @@ test('D449 · agregados identificados, comparación independiente y selector acc
   await expect(resumen(page).locator('.est-total')).toHaveText('$200.02');
   await expect(resumen(page).locator('dd')).toHaveText(['6', '$33.33']);
   await expect(page.locator('.est-periodo-estado')).toHaveText('En curso');
-  await expect(comparacion(page)).toContainText('No cambia con el período.');
+  await expect(comparacion(page)).toContainText('Septiembre vs. agosto');
   await expect(comparacion(page).locator('.est-mes strong')).toHaveText(['$100', '$150']);
   await periodo(page, 'Este año');
   await expect(resumen(page).locator('.est-total')).toHaveText('$300.03');
@@ -163,7 +163,7 @@ test('D449 · inglés y teclado conservan rótulos, resumen y comparación', asy
   await expect(page.getByRole('region', { name: 'Your recorded orders', exact: true })).not.toContainText('MXN');
   await expect(c.locator('.est-mes h3')).toHaveText(['August 2026', 'September 2026']);
   await expect(c.locator('.est-diferencias dt').first()).toHaveText('Orders');
-  await expect(c).toContainText("September versus August. Doesn't change with the period.");
+  await expect(c).toContainText("September vs. August");
   const selector = page.getByRole('button', { name: /^Period: / });
   await selector.focus();
   await selector.press('Enter');

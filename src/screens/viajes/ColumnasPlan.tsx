@@ -18,7 +18,7 @@ export function ColumnasPlan({ vista, mapeo, repetidas, cambiar, hoja }: {
       </select>
     </label>}
     {sin && <div className="state-warn" role="alert">
-      <strong>{t('No encontré fechas')}</strong><p>{t('Elige qué columna tiene la fecha de cada día.')}</p>
+      <strong>{t('No encontré fechas')}</strong><p>{t('Elige la columna de la fecha.')}</p>
     </div>}
     {(vista.sin_fechas ? [false, true] : [true, false]).map(usar => {
       const grupo = vista.columnas.filter(c => (c.tipo_propuesto !== 'no_usar') === usar);
@@ -41,7 +41,6 @@ export function ColumnasPlan({ vista, mapeo, repetidas, cambiar, hoja }: {
             {error && <p className="vjc-error" role="alert">{t('Elige un solo tipo por columna de fecha, hora, lugar, link o monto.')}</p>}
           </div>;
         })}
-        {!usar && <p className="vjc-nota">{t('Lo que no se usa no se agrega al viaje.')}</p>}
       </section>;
     })}
   </>;
@@ -60,7 +59,6 @@ export function DudasPlan({
   return <>
     <div role="alert" className="state-warn">
       <strong>{n === 1 ? t('1 fila con dudas') : t('{0} filas con dudas', n)}</strong>
-      <p>{n === 1 ? t('Corrígela o déjala fuera.') : t('Corrígelas o déjalas fuera.')}</p>
     </div>
     <section className="vj-card">
       <h2 className="vjc-etiqueta">{t('Con dudas')}</h2>

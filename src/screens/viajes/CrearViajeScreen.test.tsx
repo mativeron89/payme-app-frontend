@@ -49,7 +49,7 @@ describe('AF-VIAJES · 1d · Crear viaje', () => {
     expect(html).toContain('>Del<');
     expect(html).toContain('>Al<');
     expect(html).toContain('Miembros');
-    expect(html).toContain('placeholder="Busca en Amigos o escribe @usuario"');
+    expect(html).toContain('placeholder="Nombre o @usuario"');
     // Yo: «Tú», mi @ y el chip; sin botón para quitarme.
     expect(html).toMatch(/>AL<\/span><div class="vjc-quien"><div class="vjc-nombre">Tú<\/div><div class="vjc-arroba">@ana\.lopez<\/div><\/div><span class="vjc-creas">Creas el viaje<\/span>/);
     expect(html).toContain('Luis Pérez');

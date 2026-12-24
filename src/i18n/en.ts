@@ -56,6 +56,14 @@ import { EN_VIAJES_TICKET } from './viajes/ticket';
 import { EN_VIAJES_VIAJE } from './viajes/viaje';
 
 export const EN: Record<string, string> = {
+  "No pudimos cargar tus amigos.": "We couldn't load your friends.",
+  "No pudimos cargar tus grupos.": "We couldn't load your groups.",
+  "No pudimos cargar tus avisos.": "We couldn't load your notifications.",
+  "No pudimos cargar tus tarjetas.": "We couldn't load your cards.",
+  "Este link venció o ya se usó. Pide otro.": "This link expired or was already used. Request another one.",
+  "Nombre o @usuario": "Name or @username",
+  "Mi ubicación": "My location",
+  "Otra zona": "Another area",
   'Unirme con QR': 'Join with QR',
   'Leyendo el QR…': 'Reading the QR…',
   'Ese QR no es de una mesa de PayMe.': "That QR isn't from a PayMe table.",
@@ -69,7 +77,7 @@ export const EN: Record<string, string> = {
   "Esta mesa tiene muchas solicitudes pendientes.": "This table has a lot of pending requests.",
   "Pídele a quien la abrió que acepte las que tiene.": "Ask whoever opened it to accept the ones they have.",
   "Tu cuenta ya está lista. Pídele a quien te invitó un link nuevo o abre tu propia mesa.": "Your account is ready. Ask whoever invited you for a new link, or open your own table.",
-  "Esta mesa tiene muchas solicitudes pendientes. Pídele a quien la abrió que acepte las que tiene.": "This table has a lot of pending requests. Ask whoever opened it to accept the ones they have.",
+  "Hay muchas solicitudes. Avisa a quien la abrió.": "Too many requests. Tell whoever opened it.",
   "No pudimos sumarte a esta mesa.": "We couldn't add you to this table.",
   "Revisar de nuevo": "Check again",
   "Estamos confirmando un intento anterior. No se hizo ningún cobro nuevo. Vuelve a intentar en unos minutos.": "We're confirming a previous attempt. No new charge was made. Try again in a few minutes.",
@@ -93,7 +101,6 @@ export const EN: Record<string, string> = {
   'Suele tardar unos segundos.': 'This usually takes a few seconds.',
   'Pagar {0}': 'Pay {0}',
 
-  'Toca lo que consumiste': 'Tap what you had',
   'Elegido {0} de {1}': 'Chosen {0} of {1}',
   'con propina': 'tip included',
   'Tu parte: {0}': 'Your share: {0}',
@@ -174,14 +181,11 @@ export const EN: Record<string, string> = {
   "¿Qué significa mi balance?": "What does my balance mean?",
   "Es lo que pagaste menos lo que te corresponde consumir. A favor: pusiste de más. En negativo: te falta cubrir esa parte. Puede cambiar mientras cargan gastos o eligen consumos.": "It is what you paid minus your share of expenses. A positive balance means you paid extra. A negative balance means you still owe that amount. It may change as expenses are added or items are chosen.",
   "Al cerrar el viaje se proponen transferencias entre personas. PayMe no mueve ese dinero: el pago y su confirmación se hacen por separado.": "When the trip closes, transfers between people are suggested. PayMe does not move that money: payment and confirmation happen separately.",
-  "Escribe el gasto, indica quién pagó y revisa entre quiénes se divide.": "Enter the expense, who paid and who will share it.",
-  "Abre un consumo para revisar su ticket y el reparto.": "Open an expense to review its receipt and split.",
   "Aquí ves cuánto pagó cada persona, no cuánto le corresponde consumir.": "Here you see how much each person paid, not their share of expenses.",
 
   // D165 · Ubicación real, Turno3/2a; sin datos/personas/clave demo.
   // D186 · «Ubicación» pasa a llamarse «Zona horaria»: no usa la posición, sólo la zona del teléfono.
   "Zona horaria": "Time zone",
-  "Cambia sólo cómo ves fechas y horas.": "Changes only how you see dates and times.",
   "Cerrar zona horaria": "Close time zone",
   // El panel ya se llama «Time zone» (D186): la fila de adentro, «Zone».
   "Huso horario": "Zone",
@@ -192,7 +196,6 @@ export const EN: Record<string, string> = {
   'Automático: zona del dispositivo': 'Automatic: device time zone',
   'Manual': 'Manual',
   'Zona del dispositivo no disponible; usamos la última zona válida o Ciudad de México.': 'Device time zone unavailable; using the last valid time zone or Mexico City.',
-  'México es el país inicial; el huso horario sigue la zona del dispositivo.': 'Mexico is the initial country; the time zone follows the device.',
   // D158 · traducciones de la preferencia personal local, sin cambiar el idioma.
   'País': 'Country',
   'México': 'Mexico',
@@ -316,7 +319,7 @@ export const EN: Record<string, string> = {
   "Copiar link de invitación": "Copy invitation link",
   "Crea tu cuenta": "Create your account",
   "Crea tu cuenta o entra para sumarte y elegir tus platos.": "Create your account or sign in to join and pick your dishes.",
-  "Crea un grupo para dividir siempre con la misma gente.": "Create a group to always split with the same people.",
+  "Todavía no tienes grupos.": "No groups yet.",
   "Creando…": "Creating…",
   "Crear": "Create",
   "Crear cuenta gratis": "Create a free account",
@@ -785,9 +788,6 @@ export const EN: Record<string, string> = {
   "Tienes una apertura sin confirmar: reinténtala antes de cambiar la mesa": "You have an unconfirmed opening: retry it before changing the table",
   "Tipo de cocina favorito": "Favorite cuisine",
   // D275 · «Toca el [cámara] para abrir una»: el ícono va entre los dos textos.
-  "Toca el": "Tap the",
-  "para abrir una": "to open one",
-  "ícono de cámara": "camera icon",
   "Todavía no agregaste amigos.": "You haven't added any friends yet.",
   "Todavía no creaste grupos.": "You haven't created any groups yet.",
   "Elegir a quién invitar": "Choose who to invite",
@@ -1021,7 +1021,7 @@ export const EN: Record<string, string> = {
   // AF-29 · 2b «Tus restaurantes».
   "Cargando tus restaurantes": "Loading your restaurants",
   "No pudimos cargar tus restaurantes": "We couldn't load your restaurants",
-  "Lo que pagaste, descontando reembolsos. Cada visita incluye la propina; los platos, no.": "What you paid, minus refunds. Each visit includes the tip; the dishes don't.",
+  "Visitas con propina; platos sin ella.": "Visits include tip; dishes don’t.",
   "Tu parte, en partes iguales": "Your share, split equally",
   "Partes iguales": "Split evenly",
   "Por consumo": "By what you ordered",
@@ -1050,7 +1050,6 @@ export const EN: Record<string, string> = {
   "plato": "dish",
   "platos": "dishes",
   "Por ingrediente principal": "By main ingredient",
-  "Clasificado por el nombre del plato": "Classified by the dish name",
   "Cargando tus ingredientes": "Loading your ingredients",
   "No pudimos cargar tus ingredientes": "We couldn't load your ingredients",
   "Carnes": "Meat",
@@ -1060,14 +1059,13 @@ export const EN: Record<string, string> = {
   "Postres": "Desserts",
   "Bebidas": "Drinks",
   "Bebidas con alcohol": "Alcoholic drinks",
-  "Lo cobrado por cada plato, sin la propina.": "What was charged for each dish, without the tip.",
+  "Sin propina.": "Tip not included.",
   // AF-31 · 2f «Evolución».
   "Evolución": "Over time",
   "6 meses": "6 months",
   "Cargando tu evolución": "Loading your trend",
   "No pudimos cargar tu evolución": "We couldn't load your trend",
   "Todavía no registramos consumos en los últimos 6 meses.": "We have no consumption in the last 6 months yet.",
-  "Lo que pagaste, descontando reembolsos.": "What you paid, minus refunds.",
   "Cuánto consumiste por mes": "How much you consumed per month",
   "Cuánto gastaste por mes": "How much you spent per month",
   // AF-32 · la foto de quienes se sumaron.
@@ -1095,7 +1093,7 @@ export const EN: Record<string, string> = {
   "Todavía no registramos visitas este mes.": "We have no visits this month yet.",
   "No registramos visitas en este período.": "We have no visits in this period.",
   "Por momento del día": "By time of day",
-  "Cada visita incluye la propina.": "Each visit includes the tip.",
+  "Con propina.": "Tip included.",
   // AF-34 · n98 · cerrar la mesa y su motivo.
   "Cerrar mesa": "Close table",
   "¿Cerrar la mesa?": "Close the table?",
@@ -1112,7 +1110,7 @@ export const EN: Record<string, string> = {
   "Guardar esta selección todavía no está disponible.": "Saving this selection isn't available yet.",
   "Estamos leyendo tu selección. Intenta de nuevo en un momento.": "We're loading your selection. Try again in a moment.",
   "Esta mesa ya cerró. Tu selección queda disponible sólo para consulta.": "This table is closed. Your saved selection is read-only.",
-  "Tu selección quedó guardada. Si cambias algo, vuelve a tocar «Continuar».": "Your selection was saved. If you change anything, tap “Continue” again.",
+  "Guardado. Si cambias algo, toca «Continuar».": "Saved. If you change it, tap “Continue”.",
   "La mesa ya cerró. Conservamos tu selección local sin reemplazar la guardada.": "The table is closed. We kept your local selection without replacing the saved one.",
   "No pudimos confirmar el guardado. Conservamos tu selección para que reintentes.": "We couldn't confirm the save. We kept your selection so you can retry.",
   "Esta mesa ya cerró. Lo guardado es sólo de lectura.": "This table is closed. Saved data is read-only.",
@@ -1136,18 +1134,6 @@ export const EN: Record<string, string> = {
   "Se cobró tu garantía": "Your guarantee was charged",
   "Garantía por impagos": "Guarantee for unpaid shares",
   "Recibiste una propina": "You received a tip",
-  "Cuando pides recuperar el acceso a tu cuenta.": "When you ask to recover access to your account.",
-  "Cuando se completa la eliminación de tu cuenta.": "When the deletion of your account is completed.",
-  "Cuando alguien te invita a una mesa.": "When someone invites you to a table.",
-  "Cuando una mesa que abriste se cierra.": "When a table you opened closes.",
-  "Cuando alguien te manda una solicitud de amistad.": "When someone sends you a friend request.",
-  "Cuando aceptan tu solicitud de amistad.": "When your friend request is accepted.",
-  "Cuando un amigo paga su parte en tu mesa.": "When a friend pays their share at your table.",
-  "Cuando tu mesa termina de pagarse.": "When your table gets fully paid.",
-  "Cuando un pago tuyo no se pudo completar.": "When a payment of yours could not be completed.",
-  "Cuando tu garantía cubre lo que faltó.": "When your guarantee covers what was missing.",
-  "Cuando hay impagos cubiertos por la garantía.": "When unpaid shares are covered by the guarantee.",
-  "Cuando recibes una propina.": "When you receive a tip.",
   "No pudimos leer tus preferencias de avisos.": "We couldn't read your notification preferences.",
   "Correo": "Email",
   "Correo: {0}": "Email: {0}",
@@ -1155,7 +1141,7 @@ export const EN: Record<string, string> = {
   "Disponible cuando haya pagos": "Available when payments arrive",
   "Disponible con el próximo Aviso": "Available with the next Notice",
   "No se pudo guardar": "Couldn't save",
-  "Es un aviso de seguridad o de dinero: no se puede apagar.": "It's a security or money notice: it can't be turned off.",
+  "Este aviso no se puede apagar.": "This alert can’t be turned off.",
   "Actualizamos nuestros documentos": "We updated our documents",
   "Para seguir usando PayMe, confirma lo siguiente:": "To keep using PayMe, confirm the following:",
   "Declaro que tengo 18 años o más.": "I declare that I am 18 or older.",
@@ -1274,7 +1260,7 @@ export const EN: Record<string, string> = {
   "Código": "Code",
   "Esperando respuesta": "Waiting for an answer",
   "Vence en {0}": "Expires in {0}",
-  "Listo, le avisamos a quien abrió la mesa. Cuando te acepte, entras directo.": "Done, we let the person who opened the table know. Once they accept you, you're in.",
+  "Entras cuando te acepten.": "You’ll get in once accepted.",
   "Escribir otro código": "Type another code",
   "Te aceptaron. Ya estás en la mesa.": "You were accepted. You're at the table.",
   "Tu mesa": "Your table",
@@ -1320,7 +1306,6 @@ export const EN: Record<string, string> = {
   // AF-E173-4-E176 · E173-4 · Estadísticas de Claude Design.
   // AF-E173-4-E176 · D176 · la guía «Agregar a inicio».
   "Agrega PayMe a tu inicio": "Add PayMe to your Home Screen",
-  "Abre PayMe desde tu pantalla de inicio, como una app.": "Open PayMe from your Home Screen, like an app.",
   "Toca Compartir": "Tap Share",
   "Elige «Agregar a inicio»": "Choose «Add to Home Screen»",
   "Toca el menú": "Tap the menu",
@@ -1333,7 +1318,6 @@ export const EN: Record<string, string> = {
   "Todo leído": "All read",
   // AF-E181 · D181.
   "Invitar amigos": "Invite friends",
-  "Aquí aparecen tus invitaciones y los avisos de tus mesas.": "Your invitations and table notifications show up here.",
   // AF-TANDA-CHICA-0810 · D240 · la campana con el número (punto 5).
   "Avisos, {0} sin leer": "Alerts, {0} unread",
   // AF-TANDA-CHICA-0810 · D240 · la hoja antes del cierre (punto 8).
@@ -1439,8 +1423,7 @@ export const EN: Record<string, string> = {
   // «ticket» va como «receipt», la regla de la app desde D481.
   "Todavía no registramos consumos {0}.": "We haven't recorded any orders {0} yet.",
   "Todavía no registramos pagos {0}.": "We haven't recorded any payments {0} yet.",
-  "{0} frente a {1}. No cambia con el período.": "{0} versus {1}. Doesn't change with the period.",
-  "No cambia con el período.": "Doesn't change with the period.",
+  "{0} vs. {1}": "{0} vs. {1}",
   "{0} · promedio no disponible": "{0} · average unavailable",
   "{0} · {1} por visita": "{0} · {1} per visit",
   "Sin porcentaje: {0} está en $0.": "No percentage: {0} is at $0.",
@@ -1449,7 +1432,7 @@ export const EN: Record<string, string> = {
   "Sin platos {0}": "No dishes {0}",
   "Últimos 6 meses": "Last 6 months",
   "Promedio por mes": "Average per month",
-  "El promedio divide el total entre seis meses, incluidos el mes en curso y los meses sin consumos.": "The average divides the total by six months, including the current month and months with no orders.",
+  "Promedio de 6 meses, incluido este.": "6-month average, this month included.",
   "Por tipo de cocina, mes a mes": "By type of cuisine, month by month",
   "Sin consumos": "No orders",
   "Ingredientes": "Ingredients",
@@ -1560,7 +1543,6 @@ export const EN: Record<string, string> = {
   "Antes de cerrar la mesa, revisa que todos hayan elegido lo suyo.": "Before you close the table, check that everyone has picked theirs.",
   "Cuando se elija todo, la mesa se cierra sola.": "When everything is picked, the table closes by itself.",
   // D622 · AF-3 · mejora 6 · el QR de «Compartir la mesa» y del engranaje (textos de la especificación, §7).
-  "Que lo escaneen con la cámara.": "Have them scan it with their camera.",
   "QR para unirse a la mesa {0}": "QR code to join table {0}",
   // D622 · AF-3 · menor m3 de E06 sobre AF-2: todos los platos con dueño, alguno a medias. Texto y EN propios, para
   // la revisión de textos de Mati (D622).
@@ -1589,7 +1571,7 @@ export const EN: Record<string, string> = {
   "Hay más contactos. Busca por nombre o @ para encontrar a quien quieres invitar.": "There are more contacts. Search by name or @ to find the person you want to invite.",
   "Hay más contactos. Busca por nombre para encontrar a quien quieres invitar.": "There are more contacts. Search by name to find the person you want to invite.",
   "Hay más grupos. Busca por nombre para encontrar el que quieres.": "There are more groups. Search by name to find the one you want.",
-  "No pudimos comprobar la respuesta. Vamos a intentarlo otra vez en unos segundos; no necesitas hacer otra solicitud.": "We couldn't check the response. We'll try again in a few seconds; you don't need to send another request.",
+  "Reintentando. No mandes otra solicitud.": "Retrying. Don’t send another request.",
   "No pudimos cancelar la solicitud. Prueba de nuevo.": "We couldn't cancel the request. Try again.",
   "Monto en pesos": "Amount in pesos",
   "Sin fijar": "Not set",

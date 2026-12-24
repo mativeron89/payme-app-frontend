@@ -61,7 +61,7 @@ describe('D244 · la pantalla de la carga manual', () => {
     expect(leido).toContain('Descripción');
     expect(html).toContain('placeholder="Por ejemplo: gasolina"');
     expect(leido).toContain('Monto');
-    expect(leido).toContain('¿Entre quiénes? Se divide entre los marcados. Desmarca a quien no va.');
+    expect(leido).toContain('¿Entre quiénes? Se divide entre los marcados.');
   });
 
   it('🔴 D263 · «¿Quién pagó?»: casillas, «Tú» primero y marcado; los demás sin marcar; ya no un selector', () => {

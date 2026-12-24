@@ -141,7 +141,7 @@ test.describe('🔴 D279 · la hora de cierre y cuándo se cierra solo', () => {
     expect(Math.abs(campo!.x - al!.x)).toBeLessThanOrEqual(1);
     expect(campo!.y).toBeGreaterThan(al!.y + al!.height);
     await hora.fill('18:30');
-    await page.getByPlaceholder('Busca en Amigos o escribe @usuario').fill('sof');
+    await page.getByPlaceholder('Nombre o @usuario').fill('sof');
     await page.getByRole('button', { name: 'Agregar', exact: true }).first().click();
     await page.getByRole('button', { name: 'Crear viaje', exact: true }).click();
     await expect(page).toHaveURL(/\/viaje\/[0-9a-f-]{36}$/);
@@ -157,7 +157,7 @@ test.describe('🔴 D279 · la hora de cierre y cuándo se cierra solo', () => {
     await ir(page, '/viaje-nuevo');
     await page.getByLabel('Nombre del viaje').fill('Puebla 2026');
     await page.getByLabel('Al', { exact: true }).fill('2026-10-23');
-    await page.getByPlaceholder('Busca en Amigos o escribe @usuario').fill('sof');
+    await page.getByPlaceholder('Nombre o @usuario').fill('sof');
     await page.getByRole('button', { name: 'Agregar', exact: true }).first().click();
     await page.getByRole('button', { name: 'Crear viaje', exact: true }).click();
     await expect(page).toHaveURL(/\/viaje\/[0-9a-f-]{36}$/);
@@ -187,7 +187,7 @@ test.describe('🔴 D279 · la hora de cierre y cuándo se cierra solo', () => {
     await page.getByLabel('Del', { exact: true }).fill('');
     await page.getByLabel('Al', { exact: true }).fill('2026-10-14');
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByText('Con esa fecha el viaje se cerraría ahora, y eso sólo lo hace quien lo creó.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Esa fecha cierra el viaje; sólo puede quien lo creó.', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Configuración', level: 1 })).toBeVisible();
     await expect(page.getByText('Cierra solo el 22 dic a las 23:59', { exact: true })).toBeVisible();
   });

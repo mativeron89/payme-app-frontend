@@ -359,14 +359,14 @@ export function UnirmeConCodigo() {
             {estado.expiresAt !== null && (
               <p className="unirse-vence" role="timer" aria-live="off">{t('Vence en {0}', venceEn(estado.expiresAt, ahora))}</p>
             )}
-            <p className="unirse-texto">{t('Listo, le avisamos a quien abrió la mesa. Cuando te acepte, entras directo.')}</p>
+            <p className="unirse-texto">{t('Entras cuando te acepten.')}</p>
             <div role="status" aria-live="polite" aria-atomic="true">
               {!estado.cancelando && !estado.reintento && <span className="cuadre-ticket-anuncio">{t('Esperando respuesta')}</span>}
               {estado.reintento && (
                 <p className="unirse-aviso">
                   <Icon name="info" size={16} />
                   <span>{estado.reintento === 'consulta'
-                    ? t('No pudimos comprobar la respuesta. Vamos a intentarlo otra vez en unos segundos; no necesitas hacer otra solicitud.')
+                    ? t('Reintentando. No mandes otra solicitud.')
                     : t('No pudimos cancelar la solicitud. Prueba de nuevo.')}</span>
                 </p>
               )}
@@ -387,7 +387,7 @@ export function UnirmeConCodigo() {
         {(estado.paso === 'no_se_pudo' || estado.paso === 'solicitudes_llenas') && (
           <div className="unirse-no-se-pudo" role="status">
             <p className="unirse-texto">{estado.paso === 'solicitudes_llenas'
-              ? t('Esta mesa tiene muchas solicitudes pendientes. Pídele a quien la abrió que acepte las que tiene.')
+              ? t('Hay muchas solicitudes. Avisa a quien la abrió.')
               : t('No pudimos sumarte a esta mesa.')}</p>
             <button type="button" className="unirse-otro" onClick={() => volverAlCampo(null)}>
               {t('Escribir otro código')}

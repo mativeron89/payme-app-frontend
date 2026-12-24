@@ -170,8 +170,8 @@ for (const ancho of [375, 390]) {
       await expect(aviso(page)).toHaveCount(0);
       await editarViajes(page, 'eligieron-todos');
       await expect(pendientes(page)).toHaveCount(0);
-      await expect(aviso(page)).toHaveText('No tienes mesas abiertasToca elpara abrir una');
-      await expect(aviso(page).getByRole('img', { name: 'ícono de cámara' })).toBeVisible();
+      await expect(aviso(page)).toHaveText('No tienes mesas abiertas');
+      await expect(aviso(page)).toHaveAccessibleName(/^No tienes mesas abiertas\. /);
       await expect(page.getByText('Toca el + para abrir una')).toHaveCount(0);
       await page.getByRole('tab', { name: 'Viajes', exact: true }).click();
       await expect(aviso(page)).toHaveCount(0);

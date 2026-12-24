@@ -179,7 +179,7 @@ test.describe('D845 · guardar confirma en la mesa', () => {
 
     await page.goto(`/#/mesa/${mesa.code}`);
     await enTuMesaConLaLista(page);
-    await expect(page.getByText('Tu selección quedó guardada.')).toBeVisible();
+    await expect(page.getByText('Guardado. Si cambias algo, toca «Continuar».')).toBeVisible();
     await contarLlamadas(page, 'replaceInformativeSelection');
     const guardado = page.getByRole('button', { name: 'Continuar', exact: true });
     await expect(guardado).toBeEnabled();

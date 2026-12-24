@@ -1640,7 +1640,7 @@ export function MesaDetailView({
         {calificacion}
         {!esConsumo && informativeSaved && (
           <div className="note note-teal" role="status" style={{ marginBottom: 12 }}>
-            {t('Tu selección quedó guardada. Si cambias algo, vuelve a tocar «Continuar».')}
+            {t('Guardado. Si cambias algo, toca «Continuar».')}
           </div>
         )}
         {!esConsumo && informativeLoading && !informativeSaved && (
@@ -1818,7 +1818,6 @@ export function MesaDetailView({
               abierto={consumosAbierto}
               onToggle={() => setConsumosAbierto((a) => !a)}
             >
-              <p className="tus-consumos-guia">{t('Toca lo que consumiste')}</p>
               {listaDeConsumos}
             </Desplegable>
             {finalizar}

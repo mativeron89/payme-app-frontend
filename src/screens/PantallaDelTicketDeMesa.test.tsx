@@ -10,7 +10,6 @@ import {
   FilaDeLaFotoDelTicket,
   FilaDeTicket,
   MiniaturaDelTicket,
-  PISTA_DE_ZOOM_MS,
   recordarQueHizoZoom,
   yaHizoZoom,
 } from '../components/VisorDelTicket';
@@ -193,7 +192,7 @@ describe('D481 · 2a · 2d · la fila y la miniatura', () => {
 describe('D481 · P5 · «ya hizo zoom», en el teléfono', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
-  it('guarda un `1` y nada más; sin almacenamiento, la píldora vuelve a salir', () => {
+  it('guarda un `1` y nada más; tolera almacenamiento deshabilitado', () => {
     const valores = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => valores.get(k) ?? null,
@@ -206,7 +205,6 @@ describe('D481 · P5 · «ya hizo zoom», en el teléfono', () => {
     vi.stubGlobal('localStorage', { getItem: () => { throw new Error('privado'); }, setItem: () => { throw new Error('privado'); } });
     expect(yaHizoZoom()).toBe(false);
     expect(() => recordarQueHizoZoom()).not.toThrow();
-    expect(PISTA_DE_ZOOM_MS).toBe(4000);
   });
 
   it('🔴 el visor nunca guarda la foto ni la URL: lo único persistido es esa preferencia', () => {
@@ -221,10 +219,10 @@ describe('D481 · P5 · «ya hizo zoom», en el teléfono', () => {
 describe('D481 · 1c–1f · el visor, en la fuente', () => {
   const fuente = readFileSync(new URL('../components/VisorDelTicket.tsx', import.meta.url), 'utf8');
 
-  it('la descripción accesible del zoom sigue aunque la píldora se vaya; la píldora es decorativa', () => {
+  it('la descripción accesible del zoom sigue sin la píldora', () => {
     expect(fuente).toContain("aria-describedby={conZoom ? 'visor-ticket-ayuda' : undefined}");
     expect(fuente).toContain('<span id="visor-ticket-ayuda" className="visor-ticket-oculto">');
-    expect(fuente).toContain('<div className="visor-ticket-pista" aria-hidden="true">');
+    expect(fuente).not.toContain('<div className="visor-ticket-pista" aria-hidden="true">');
   });
 
   it('🔴 el aviso de los 90 días va sólo con la foto vencida A LA VISTA: nunca cargando ni con error', () => {

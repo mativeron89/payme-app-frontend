@@ -237,7 +237,7 @@ test.describe('🔴 D276-2 · «¿Quiénes estuvieron?» al cargar', () => {
       for (const c of await presentes(page).all()) await expect(c).toHaveAttribute('aria-checked', 'true');
     }
     await page.getByRole('radio', { name: /Por lo que pidió cada uno/ }).click();
-    await expect(page.getByText('Sólo eligen los que estuvieron. Desmarca a quien no estuvo.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Desmarca a quien no estuvo.', { exact: true })).toBeVisible();
     await capturar(page, 'ticket-nuevo-consumo');
   });
 
@@ -318,7 +318,7 @@ test.describe('🔴 D276-2 · cambiar quiénes estuvieron en el detalle', () => 
     await expect(page.getByText('Guardamos lo que consumiste.', { exact: true })).toBeVisible();
     await ir(page, detalle);
     await expect(page.getByRole('heading', { name: '¿Quiénes estuvieron?' })).toBeVisible();
-    await expect(page.getByText('Sólo eligen los que estuvieron. Desmarca a quien no estuvo.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Desmarca a quien no estuvo.', { exact: true })).toBeVisible();
     const guardar = page.getByRole('button', { name: 'Guardar', exact: true });
     await expect(guardar).toBeDisabled();
     // Desmarcarme a mí, que ya elegí: el dueño lo rechaza y se dice.

@@ -91,7 +91,7 @@ test.describe('AF-29 · Tus restaurantes (2b)', () => {
   test('con pagos, el pie dice que la visita incluye la propina y los platos no', async ({ page }) => {
     await preparar(page, {});
     await acceso(page).click();
-    await expect(page.getByText('Lo que pagaste, descontando reembolsos. Cada visita incluye la propina; los platos, no.')).toBeVisible();
+    await expect(page.getByText('Visitas con propina; platos sin ella.')).toBeVisible();
     await expect(page.getByText('Lo que elegiste en tus mesas.', { exact: true })).toHaveCount(0);
   });
 

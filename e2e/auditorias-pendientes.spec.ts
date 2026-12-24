@@ -251,25 +251,16 @@ test.describe('🔴 5 · V-02 · «Ver todo el ticket» con el viaje en Cerrados
   });
 });
 
-test.describe('🔴 6 · D279 · cerrar y salir en Configuración; en el viaje, el aviso en el medio', () => {
-  test('el viaje: sin «Cerrar viaje» ni «Salir», y «Toca el [cámara] para cargar un ticket» en el medio del espacio libre', async ({ page }) => {
+test.describe('🔴 6 · D279 · cerrar y salir en Configuración; viaje sin ayuda de cámara', () => {
+  test('el viaje: sin «Cerrar viaje» ni «Salir», y sin pista de cámara', async ({ page }) => {
     await conViajes(page);
     await ir(page, `/viaje/${CANCUN}`);
     await expect(page.getByText('Ver balance del viaje', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cerrar viaje', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Salir del viaje', exact: true })).toHaveCount(0);
-    const aviso = page.locator('.vjv-aviso-cargar');
-    await expect(aviso).toHaveText('Toca elpara cargar un ticket');
-    await expect(aviso.getByRole('img', { name: 'ícono de cámara' })).toBeVisible();
-    const m = await page.evaluate(() => {
-      const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-      const linea = r('.vjv-aviso-cargar .aviso-sin-mesas-cuerpo');
-      // D297 · la última fila antes del aviso es «Notas»: «Configuración» pasó al engranaje de la tarjeta.
-      return { arriba: linea.top - r('.visita-fila + .nts-fila').bottom, abajo: r('.appbar-fab').top - linea.bottom, pos: getComputedStyle(document.querySelector('.vjv-aviso-cargar')!).position };
-    });
-    expect(Math.abs(m.arriba - m.abajo)).toBeLessThanOrEqual(1);
-    expect(m.arriba).toBeGreaterThan(24);
-    expect(m.pos).toBe('static');
+    await expect(page.locator('.vjv-aviso-cargar')).toHaveCount(0);
+    await expect(page.locator('.nts-fila')).toBeVisible();
+    await expect(page.locator('.appbar-fab')).toBeVisible();
     await capturar(page, 'd279-viaje');
   });
 

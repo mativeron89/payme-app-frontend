@@ -269,9 +269,9 @@ export function BalanceVista({
   return (
     <div className="scroll">
       <MountedCard seam={opcion === 'consumos' ? 'left' : 'right'} className="vjb-tarjeta">
-        {carga.tipo === 'listo' && <p className="ux-siguiente">{opcion === 'consumos'
-          ? t('Abre un consumo para revisar su ticket y el reparto.')
-          : t('Aquí ves cuánto pagó cada persona, no cuánto le corresponde consumir.')}</p>}
+        {carga.tipo === 'listo' && opcion !== 'consumos' && (
+          <p className="ux-siguiente">{t('Aquí ves cuánto pagó cada persona, no cuánto le corresponde consumir.')}</p>
+        )}
         {carga.tipo === 'listo' ? (
           opcion === 'consumos'
             ? <Consumos viaje={carga.viaje} onAbrirTicket={onAbrirTicket} deslizar={deslizar} session={session} />

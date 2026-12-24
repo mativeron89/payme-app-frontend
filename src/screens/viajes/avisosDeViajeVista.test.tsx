@@ -12,7 +12,7 @@ describe('AF-VIAJES · 1f · responder una invitación a un viaje desde Avisos',
     const html = renderToStaticMarkup(
       <ResponderInvitacionAViaje tituloId="aviso-titulo-n1" ocupada={false} onAceptar={nada} onRechazar={nada} />,
     );
-    expect(html).toContain('Al aceptar, ves los tickets del viaje y eliges lo que consumiste.');
+    expect(html).not.toContain('Al aceptar, ves los tickets del viaje y eliges lo que consumiste.');
     const rechazar = html.indexOf('>Rechazar</button>');
     const aceptar = html.indexOf('>Aceptar</button>');
     expect(rechazar).toBeGreaterThan(0);

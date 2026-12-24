@@ -198,7 +198,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
     expect(await reloj.evaluate(el => el.parentElement?.closest('[aria-live]:not([aria-live="off"])') === null)).toBe(true);
     await expect(espera(page).getByRole('status')).toHaveText('Esperando respuesta');
     await expect(espera(page).locator('.unirse-vence')).toHaveText(/^Vence en (10:00|09:5\d)$/);
-    await expect(espera(page)).toContainText('Listo, le avisamos a quien abrió la mesa. Cuando te acepte, entras directo.');
+    await expect(espera(page)).toContainText('Entras cuando te acepten.');
     await expect(espera(page).getByRole('button', { name: 'Cancelar', exact: true })).toBeVisible();
     // Ningún dato de la mesa: ni importe, ni platos, ni personas en la tarjeta.
     await expect(espera(page)).not.toContainText('$');
@@ -398,7 +398,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
       await enInicio(page);
       await abrirYEscribir(page, '12345');
       await solicitar(page).click();
-      await expect(page.locator('.unirse-no-se-pudo')).toHaveText(pedir === 'full' ? /Esta mesa tiene muchas solicitudes pendientes/ : /No pudimos sumarte a esta mesa/);
+      await expect(page.locator('.unirse-no-se-pudo')).toHaveText(pedir === 'full' ? /Hay muchas solicitudes. Avisa a quien la abrió/ : /No pudimos sumarte a esta mesa/);
       await expect(page.getByText('Hiciste muchos intentos')).toHaveCount(0);
       await expect(espera(page)).toHaveCount(0);
     });
@@ -435,7 +435,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
     await volverALaApp(page);
-    await expect(espera(page).getByText('No pudimos comprobar la respuesta. Vamos a intentarlo otra vez en unos segundos; no necesitas hacer otra solicitud.')).toBeVisible();
+    await expect(espera(page).getByText('Reintentando. No mandes otra solicitud.')).toBeVisible();
     await expect(espera(page)).toContainText('Esperando respuesta');
     await expect(page.getByText('Señuelo del Mock')).toHaveCount(0);
   });
@@ -447,7 +447,7 @@ test.describe('D219 · D223 · «Unirme con código», quien pide', () => {
     await solicitar(page).click();
     await expect(espera(page)).toBeVisible();
     await volverALaApp(page);
-    await expect(espera(page).getByText('No pudimos comprobar la respuesta. Vamos a intentarlo otra vez en unos segundos; no necesitas hacer otra solicitud.')).toBeVisible();
+    await expect(espera(page).getByText('Reintentando. No mandes otra solicitud.')).toBeVisible();
     await expect(page).toHaveURL(/\/home$/);
   });
 });

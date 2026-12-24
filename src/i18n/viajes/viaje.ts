@@ -37,12 +37,11 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Escribe un número mayor que 0.': 'Enter a number greater than 0.',
   'Usa hasta 6 decimales.': 'Use up to 6 decimals.',
   'El máximo es 100000.': 'The maximum is 100000.',
-  'Al cerrar, PayMe pasa los gastos a pesos con estos tipos de cambio.': 'When you close, PayMe converts the expenses to pesos with these exchange rates.',
+  "Se pasan a pesos así:": "Converted to pesos at:",
   'Tipo de cambio de {0}': '{0} exchange rate',
   'Algo cambió en el viaje. Revisa los tipos de cambio.': 'Something changed in the trip. Check the exchange rates.',
   '¿Cerrar {0}?': 'Close {0}?',
-  'Ya no se pueden cargar tickets. PayMe calcula lo que debe cada uno y sugiere quién le transfiere a quién.':
-    "No more tickets can be added. PayMe works out what each person owes and suggests who transfers to whom.",
+  "Ya no se podrán cargar tickets.": "No more receipts can be added.",
   '{0} todavía no eligió en {1} del {2}. Si cierras ahora, los {3} que faltan se le asignan a {4}.':
     "{0} hasn't chosen yet at {1} on {2}. If you close now, the remaining {3} is assigned to {4}.",
   '{0} todavía no eligieron en {1} del {2}. Si cierras ahora, los {3} que faltan se reparten en partes iguales entre {4}.':
@@ -52,7 +51,7 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Todos eligieron lo suyo en los {0} tickets.': 'Everyone chose their items on the {0} tickets.',
   'Todos eligieron lo suyo en el ticket.': 'Everyone chose their items on the ticket.',
   'tú': 'you',
-  'Les avisamos a todos que cerraste el viaje.': "We'll let everyone know you closed the trip.",
+  "Se avisa a todos.": "Everyone is notified.",
   'Revisar tickets': 'Review tickets',
   // Salir y 1q.
   '¿Salir de {0}?': 'Leave {0}?',
@@ -80,7 +79,6 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Transferencias sugeridas · {0}': 'Suggested transfers · {0}',
   'Tú le transfieres {0} a {1}': 'You transfer {0} to {1}',
   '{0} le transfiere {1} a {2}': '{0} transfers {1} to {2}',
-  'Hazla desde tu banco y márcala aquí.': 'Make it from your bank and mark it here.',
   'Ya pagué': 'I paid',
   'Esperando que {0} confirme': 'Waiting for {0} to confirm',
   'Pendiente': 'Pending',
@@ -97,7 +95,6 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Sí, recibí': 'Yes, I received it',
   'Faltan {0} de {1}': '{0} of {1} left',
   'transferencias': 'transfers',
-  'Cuando todas estén pagadas, el viaje pasa a Cerrados.': 'Once they are all paid, the trip moves to Closed.',
   '{0} quedó cerrado. Todos pagaron y ya está en Cerrados.': '{0} is closed. Everyone paid and it is now in Closed.',
   // 1l · el balance en vivo.
   // D245 · la pantalla del viaje y Balance, más simples; D244 · la carga manual.
@@ -117,7 +114,7 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   'Por ejemplo: gasolina': 'For example: gas',
   'Monto': 'Amount',
   '¿Entre quiénes?': 'Split between',
-  'Se divide entre los marcados. Desmarca a quien no va.': "It's split among those checked. Uncheck anyone who isn't in.",
+  "Se divide entre los marcados.": "Split among those checked.",
   'Total {0}': 'Total {0}',
   'Cargaste el gasto.': 'You added the expense.',
   // D280 → D291 · «+ Gasto», unido a la burbuja del viaje en Inicio.
@@ -125,7 +122,6 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   // D291 · el aria-label del cuadrado «+ Gasto» (opción 2a).
   'Cargar un gasto a mano en {0}': 'Add a manual expense to {0}',
   // D279 · donde estaban «Cerrar viaje» y «Salir del viaje»: «Toca el [cámara] para cargar un ticket».
-  'para cargar un ticket': 'to add a ticket',
   // F-03 · un monto como «1.250» se puede leer de dos formas: no se adivina.
   'No sabemos si es con decimales o con miles. Escríbelo sin separador de miles: 1250 o 12.50.':
     "We can't tell if that has decimals or thousands. Write it without a thousands separator: 1250 or 12.50.",
@@ -167,7 +163,7 @@ export const EN_VIAJES_VIAJE: Record<string, string> = {
   // D279 · cerrar sólo quien lo creó (403 `viaje_not_creator`).
   'Sólo quien creó el viaje puede cerrarlo.': 'Only the person who created the trip can close it.',
   'Sólo quien creó el viaje cambia la hora de cierre.': 'Only the person who created the trip can change the closing time.',
-  'Con esa fecha el viaje se cerraría ahora, y eso sólo lo hace quien lo creó.': 'With that date the trip would close now, and only the person who created it can do that.',
+  "Esa fecha cierra el viaje; sólo puede quien lo creó.": "That date closes the trip; only its creator can.",
   // D281 · Balance › Consumos, el mismo lugar en una fila.
   '{0} veces': '{0} times',
   'Falta que elijan': 'Still to choose',

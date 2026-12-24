@@ -14,8 +14,7 @@ export const EN_VIAJES_NOTAS: Record<string, string> = {
   '{0} listas': '{0} lists',
   'Todavía no anotó nada': "Hasn't written anything yet",
   'Todavía no anotaste nada': "You haven't written anything yet",
-  'Anota un plan o arma una lista. Todos los del viaje lo ven; sólo tú lo editas.':
-    'Write down a plan or make a list. Everyone on the trip sees it; only you can edit it.',
+  "Todos lo ven; sólo tú lo editas.": "Everyone sees it; only you edit it.",
   'Escribir nota': 'Write a note',
   'Armar lista': 'Make a list',
   'Nota': 'Note',
@@ -44,7 +43,6 @@ export const EN_VIAJES_NOTAS: Record<string, string> = {
     'Your account is suspended. You can read the notes, but not write.',
   // El apartado de otro.
   'Notas · {0}': 'Notes · {0}',
-  'Sólo {0} puede escribir en su apartado.': 'Only {0} can write in their section.',
   // §3 · las hojas.
   'Nota nueva': 'New note',
   'Lista nueva': 'New list',
@@ -52,7 +50,6 @@ export const EN_VIAJES_NOTAS: Record<string, string> = {
   'Editar lista': 'Edit list',
   'Escribe un plan, un horario, un dato…': 'Write a plan, a time, a detail…',
   'La ven todos los del viaje.': 'Everyone on the trip sees it.',
-  'Las tildas después, en tu apartado.': 'You check them off later, in your section.',
   'Título de la lista': 'List title',
   'Agregar ítem': 'Add item',
   'Ítem {0}': 'Item {0}',

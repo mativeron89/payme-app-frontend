@@ -69,11 +69,10 @@ function medir(page: Page) {
     let arriba = aviso.previousElementSibling;
     while (arriba && caja(arriba).height === 0) arriba = arriba.previousElementSibling;
     const titulo = caja(aviso.querySelector('.aviso-sin-mesas-titulo')!);
-    const cuerpo = caja(aviso.querySelector('.aviso-sin-mesas-cuerpo')!);
     return {
       ultimo: arriba ? { clase: arriba.className, abajo: caja(arriba).bottom } : null,
       aviso: { arriba: caja(aviso).top },
-      texto: { arriba: titulo.top, abajo: cuerpo.bottom, centro: (Math.min(titulo.left, cuerpo.left) + Math.max(titulo.right, cuerpo.right)) / 2 },
+      texto: { arriba: titulo.top, abajo: titulo.bottom, centro: (titulo.left + titulo.right) / 2 },
       circulo: caja(document.querySelector('.appbar-fab')!).top,
       barra: caja(document.querySelector('.appbar-block')!).top,
       ancho: document.documentElement.clientWidth,

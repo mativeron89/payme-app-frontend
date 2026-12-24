@@ -1,9 +1,33 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { recoveryScreenState, validateRecoveryPassword } from './RecoveryScreen';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as flow from '../api/recoveryFlow';
+import * as idiomas from '../i18n/idioma';
+import { RecoveryScreen, recoveryScreenState, validateRecoveryPassword } from './RecoveryScreen';
 
 describe('RecoveryScreen · estado saneado', () => {
-  it('sólo ready muestra formulario y consumed sobrevive al remount como éxito', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it.each(['es', 'en'] as const)('distingue el link vencido de la falla de red en %s', idioma => {
+    vi.spyOn(idiomas, 'useIdioma').mockReturnValue({
+      idioma, locale: idioma === 'es' ? 'es-MX' : 'en-US', setIdioma: vi.fn(),
+      t: texto => idiomas.traducir(texto, idioma),
+    });
+    const captura = vi.spyOn(flow, 'recoveryTokenSnapshot');
+    captura.mockReturnValue({ status: 'expired' });
+    const vencido = renderToStaticMarkup(<RecoveryScreen />);
+    const aviso = idioma === 'es' ? 'Este link venció o ya se usó. Pide otro.' : 'This link expired or was already used. Request another one.';
+    expect(vencido).toContain(aviso);
+    expect(vencido).toContain(idioma === 'es' ? '>Entrar</button>' : '>Log in</button>');
+    expect(vencido).not.toContain('<form');
+    captura.mockReturnValue({ status: 'retryable' });
+    const red = renderToStaticMarkup(<RecoveryScreen />).replaceAll('&#x27;', "'");
+    expect(red).toContain(idioma === 'es' ? 'No pudimos conectar. Prueba de nuevo.' : "We couldn't connect. Try again.");
+    expect(red).toContain('type="submit"');
+    expect(red).not.toContain(aviso);
+  });
+
+  it('ready y retryable muestran formulario y consumed sobrevive al remount como éxito', () => {
     expect(recoveryScreenState({ status: 'ready' })).toBe('form');
     expect(recoveryScreenState({ status: 'retryable' })).toBe('form');
     expect(recoveryScreenState({ status: 'processing' })).toBe('processing');

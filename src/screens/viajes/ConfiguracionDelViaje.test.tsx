@@ -56,7 +56,7 @@ describe('🔴 D255-8 · Configuración del viaje', () => {
   it('«Agregar miembros» con el buscador del alta; sin buscar, los invitados que faltan aceptar', () => {
     const leido = texto(render());
     expect(leido).toContain('Agregar miembros');
-    expect(render()).toContain('placeholder="Busca en Amigos o escribe @usuario"');
+    expect(render()).toContain('placeholder="Nombre o @usuario"');
     expect(leido).toContain('Invitados LP Leo Paz Falta que acepte');
   });
 
@@ -296,7 +296,7 @@ describe('🔴 D279 · Configuración con `viaje_version=8`: el botón para quie
 
   it('el 403 `viaje_not_creator` del PATCH se explica según lo que se quiso cambiar', () => {
     expect(avisoSinSerCreador({ hora_cierre: '20:00' }, t)).toBe('Sólo quien creó el viaje cambia la hora de cierre.');
-    expect(avisoSinSerCreador({ fecha_hasta: '2026-10-12' }, t)).toBe('Con esa fecha el viaje se cerraría ahora, y eso sólo lo hace quien lo creó.');
+    expect(avisoSinSerCreador({ fecha_hasta: '2026-10-12' }, t)).toBe('Esa fecha cierra el viaje; sólo puede quien lo creó.');
   });
 
   it('🔴 cerrar sin haberlo creado (la pantalla quedó vieja): sin pantalla de error, el aviso y el viaje de nuevo', () => {

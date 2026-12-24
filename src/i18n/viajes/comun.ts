@@ -28,8 +28,6 @@ export const EN_VIAJES_COMUN: Record<string, string> = {
   'Próximos': 'Upcoming',
   'Viajes próximos': 'Upcoming trips',
   'No tienes viajes próximos': "You don't have upcoming trips",
-  'Crea uno, suma a tus amigos y escaneen los tickets del viaje. PayMe va calculando quién le debe a quién.':
-    'Create one, add your friends and scan the trip receipts. PayMe keeps track of who owes whom.',
   // D265 · D275 · cada viaje abierto en Inicio: foto, nombre y monto; lo que oye el lector de pantalla.
   'Tus viajes abiertos': 'Your open trips',
   '{0}, te deben {1}': '{0}, you are owed {1}',

@@ -141,14 +141,14 @@ describe('AF-VIAJES · 1h · Ticket nuevo', () => {
 
   it('«¿Cómo lo dividen?»: las tres formas con su bajada; la elegida marcada', () => {
     const html = nuevo('total');
-    for (const s of ['¿Cómo lo dividen?', 'Por lo que pidió cada uno', 'Cada uno elige lo suyo', 'En partes iguales',
-      'Entre los que estuvieron', 'Pagar el total', 'Invitas tú, nadie te debe']) expect(html).toContain(s);
+    for (const s of ['¿Cómo lo dividen?', 'Por lo que pidió cada uno', 'En partes iguales',
+      'Pagar el total', 'Invitas tú, nadie te debe']) expect(html).toContain(s);
     expect(marcas(html, 'radio').slice(5)).toEqual([false, false, true]);
   });
 
   it('🔴 D276-2 · «¿Quiénes estuvieron?» en las TRES formas, todos marcados al arrancar; la ayuda según la forma', () => {
     const ayuda = {
-      consumo: 'Sólo eligen los que estuvieron. Desmarca a quien no estuvo.',
+      consumo: 'Desmarca a quien no estuvo.',
       iguales: 'Se divide entre los marcados. Desmarca a quien no estuvo.',
     } as const;
     for (const forma of ['consumo', 'iguales', 'total'] as const) {
@@ -157,8 +157,8 @@ describe('AF-VIAJES · 1h · Ticket nuevo', () => {
       expect(marcas(presentes(h), 'checkbox'), forma).toEqual([true, true, true, true]);
       // Cada forma dice SU ayuda y no la de otra; «Pagar el total», ninguna (el plan: sin texto extra).
       for (const [f, texto] of Object.entries(ayuda)) {
-        if (f === forma) expect(h, forma).toContain(texto);
-        else expect(h, forma).not.toContain(texto);
+        if (f === forma) expect(h, forma).toContain(`>${texto}</p>`);
+        else expect(h, forma).not.toContain(`>${texto}</p>`);
       }
       if (forma === 'total') expect(h).not.toContain('vjt-texto--ayuda');
     }
@@ -232,7 +232,7 @@ describe('AF-VIAJES · 1k · el ticket ya estaba en el viaje', () => {
     const html = render(dup);
     expect(html).toContain('Escanear ticket');
     expect(html).toContain('Este ticket ya está en el viaje');
-    expect(html).toContain('Luis Perez lo cargó el 8 oct a las 21:40 y quedó como quien lo pagó. No se carga dos veces.');
+    expect(html).toContain('Luis Perez lo cargó el 8 oct a las 21:40 como pagador.');
     expect(html).toContain('8 oct · Pagó Luis Perez');
     expect(html).toContain('$2,200');
     expect(html).toContain('Elegir lo que consumí');
@@ -241,7 +241,7 @@ describe('AF-VIAJES · 1k · el ticket ya estaba en el viaje', () => {
 
   it('si quien lo cargó soy yo, la variante en primera persona', () => {
     const html = render({ ...dup, por: 'm-ana', first_name: 'Ana', last_name: 'López' });
-    expect(html).toContain('Ya cargaste este ticket el 8 oct a las 21:40. No se carga dos veces.');
+    expect(html).toContain('Lo cargaste el 8 oct a las 21:40.');
     expect(html).not.toContain('Ana López lo cargó');
   });
 

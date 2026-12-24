@@ -104,11 +104,17 @@ export function CardsPanel() {
   const [pms, setPms] = useState<PaymentMethod[] | null>(() => guardadas ?? null);
   const [deMemoria, setDeMemoria] = useState(() => guardadas !== undefined);
 
+  const [falloLista, setFalloLista] = useState(false);
+  const cargaLista = useRef(0);
+
   function loadPms() {
+    const carga = ++cargaLista.current;
+    setFalloLista(false);
     // T-01 · la cuenta se toma AL PEDIR.
     const turno = ultimoVisto.turno();
     api.getPaymentMethods()
       .then((r) => {
+        if (carga !== cargaLista.current) return;
         const g = ultimoVisto.guardar(turno, 'tarjetas.metodos', r.payment_methods);
         // `null`: ya no es de quien lo pidió (otra cuenta, o la memoria se vació): no se muestra. C334D · e14:H1 · lo de
         // antes se saca, nada queda inerte y se pide con el turno de ahora.
@@ -123,10 +129,11 @@ export function CardsPanel() {
       })
       .catch(() => {
         if (!ultimoVisto.esDeAhora(turno)) return;
-        // D1055 · criterio 10 · lo de la memoria se olvida y no queda a la vista (el vacío es lo de antes).
+        if (carga !== cargaLista.current) return;
+        // D1055: olvidar para la próxima visita. Una copia visible sigue inerte hasta revalidarla.
         ultimoVisto.olvidar('tarjetas.metodos');
-        setPms([]);
-        setDeMemoria(false);
+        setPms(actual => actual?.length ? actual : null);
+        setFalloLista(true);
       });
   }
 
@@ -325,11 +332,17 @@ export function CardsPanel() {
 
   return (
     <>
-      {pms === null && <div className="loading">{t('Cargando tarjetas…')}</div>}
+      {falloLista && (!pms?.length || deMemoria) && (
+        <div className="state-error" role="alert">
+          <div className="state-error-title">{t('No pudimos cargar tus tarjetas.')}</div>
+          <button type="button" className="btn btn-ghost" onClick={loadPms}>{t('Reintentar')}</button>
+        </div>
+      )}
+      {!falloLista && pms === null && <div className="loading">{t('Cargando tarjetas…')}</div>}
 
       {/* Vacío REAL: sin borde, y con su acción. Es el único estado del sistema
           que no lleva borde. */}
-      {pms?.length === 0 && !adding && (
+      {!falloLista && pms?.length === 0 && !adding && (
         <div className="mesa-empty" ref={inerteSi(deMemoria)}>
           <div className="mesa-empty-title">{t('Todavía no guardaste ninguna tarjeta.')}</div>
           {!cardRailAvailable && <CardRailUnavailable />}
@@ -347,7 +360,7 @@ export function CardsPanel() {
       {pms?.map((pm) => {
         const vto = vencimiento(pm);
         return (
-          <div key={pm.id} className="pm-row" ref={inerteSi(deMemoria)} aria-busy={deMemoria || undefined}>
+          <div key={pm.id} className="pm-row" ref={inerteSi(deMemoria)} aria-busy={(deMemoria && !falloLista) || undefined}>
             <CardBrandChip brand={pm.brand} />
             <div className="pm-main">
               {/**

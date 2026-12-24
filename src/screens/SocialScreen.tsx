@@ -123,6 +123,7 @@ export function SocialScreen() {
   // desde el primer cuadro y se actualiza por detrás.
   const [friends, setFriends] = useState<Friend[] | null>(() => ultimoVisto.leer<Friend[]>('amigos.amigos') ?? null);
   const [friendsRevision, setFriendsRevision] = useState(0);
+  const [falloAmigos, setFalloAmigos] = useState(false);
   const [filtroAmigos, setFiltroAmigos] = useState('');
   /**
    * D295 · Mati: «Cambia el formato de eliminar amigos por el de desplazar a la izquierda y que aparezca el botón de
@@ -140,6 +141,7 @@ export function SocialScreen() {
 
   // ─── Grupos ───
   const [groups, setGroups] = useState<Group[] | null>(() => ultimoVisto.leer<Group[]>('amigos.grupos') ?? null);
+  const [falloGrupos, setFalloGrupos] = useState(false);
   const [filtroGrupos, setFiltroGrupos] = useState('');
   const [detail, setDetail] = useState<GroupDetailResponse | null>(null);
   const [creating, setCreating] = useState(false);
@@ -201,6 +203,7 @@ export function SocialScreen() {
     // o tienen `has_avatar: false`.
     setFriendsRevision((value) => value + 1);
     const expected = session;
+    setFalloAmigos(false);
     const epoch = friendsEpoch.current.next();
     const turno = ultimoVisto.turno();
     api.getFriends()
@@ -212,14 +215,17 @@ export function SocialScreen() {
       })
       .catch(() => {
         if (!ultimoVisto.esDeAhora(turno)) return;
+        if (!friendsEpoch.current.isCurrent(epoch) || !isCurrentSession(expected)) return;
         ultimoVisto.olvidar('amigos.amigos');
-        if (friendsEpoch.current.isCurrent(epoch) && isCurrentSession(expected)) setFriends([]);
+        setFriends(actual => actual?.length ? actual : null);
+        setFalloAmigos(true);
       });
   }, [session]);
 
   const loadGroups = useCallback(() => {
     if (!session || !isCurrentSession(session)) return;
     const expected = session;
+    setFalloGrupos(false);
     const epoch = groupsEpoch.current.next();
     const turno = ultimoVisto.turno();
     api.getGroups()
@@ -231,8 +237,10 @@ export function SocialScreen() {
       })
       .catch(() => {
         if (!ultimoVisto.esDeAhora(turno)) return;
+        if (!groupsEpoch.current.isCurrent(epoch) || !isCurrentSession(expected)) return;
         ultimoVisto.olvidar('amigos.grupos');
-        if (groupsEpoch.current.isCurrent(epoch) && isCurrentSession(expected)) setGroups([]);
+        setGroups(actual => actual?.length ? actual : null);
+        setFalloGrupos(true);
       });
   }, [session]);
 
@@ -575,8 +583,14 @@ export function SocialScreen() {
                 />
               </div>
               {/* D237 · «Cargando…» sólo si la primera carga tarda más de 300 ms. */}
-              {amigosVisibles === null && esperaAmigosVisible && <div className="loading">{t('Cargando amigos…')}</div>}
-              {amigosVisibles?.length === 0 && (
+              {falloAmigos && !friends?.length && (
+                <div className="state-error" role="alert">
+                  <div className="state-error-title">{t('No pudimos cargar tus amigos.')}</div>
+                  <button type="button" className="btn btn-ghost" onClick={loadFriends}>{t('Reintentar')}</button>
+                </div>
+              )}
+              {!falloAmigos && amigosVisibles === null && esperaAmigosVisible && <div className="loading">{t('Cargando amigos…')}</div>}
+              {amigosVisibles?.length === 0 && (!falloAmigos || !!friends?.length) && (
                 <div className="empty">
                   <div className="emoji"><Icon name="users" size={40} /></div>
                   {friends?.length === 0
@@ -670,12 +684,18 @@ export function SocialScreen() {
                   onChange={(e) => setFiltroGrupos(e.target.value)}
                 />
               </div>
-              {gruposVisibles === null && esperaGruposVisible && <div className="loading">{t('Cargando grupos…')}</div>}
-              {gruposVisibles?.length === 0 && (
+              {falloGrupos && !groups?.length && (
+                <div className="state-error" role="alert">
+                  <div className="state-error-title">{t('No pudimos cargar tus grupos.')}</div>
+                  <button type="button" className="btn btn-ghost" onClick={loadGroups}>{t('Reintentar')}</button>
+                </div>
+              )}
+              {!falloGrupos && gruposVisibles === null && esperaGruposVisible && <div className="loading">{t('Cargando grupos…')}</div>}
+              {gruposVisibles?.length === 0 && (!falloGrupos || !!groups?.length) && (
                 <div className="empty">
                   <div className="emoji"><Icon name="users-group" size={40} /></div>
                   {groups?.length === 0
-                    ? t('Crea un grupo para dividir siempre con la misma gente.')
+                    ? t('Todavía no tienes grupos.')
                     : t('Sin resultados para esa búsqueda.')}
                 </div>
               )}

@@ -432,13 +432,13 @@ function ComparacionDeMeses({ acceso, base }: { acceso: Sondeo<Evolucion>; base:
   const porcentajeTexto = porcentaje === null || porcentaje === undefined ? null
     : `${porcentaje > 0 ? '+' : porcentaje < 0 ? '−' : ''}${numero.format(Math.abs(porcentaje))}%`;
   const sub = comparacion
-    ? t('{0} frente a {1}. No cambia con el período.',
+    ? t('{0} vs. {1}',
       mesEnFraseInicial(comparacion.reciente.monthStart, idioma), mesEnFrase(comparacion.anterior.monthStart, idioma))
-    : t('No cambia con el período.');
+    : null;
   return (
     <section className="est-comparacion est-panel" aria-labelledby="est-comparacion-titulo" aria-busy={acceso.estado === 'cargando'}>
       <h2 id="est-comparacion-titulo">{t('Meses completos')}</h2>
-      <p className="est-nota">{sub}</p>
+      {sub && <p className="est-nota">{sub}</p>}
       {comparacion ? (
         <>
           <div className="est-meses">

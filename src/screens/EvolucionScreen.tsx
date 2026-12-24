@@ -96,10 +96,6 @@ export function EvolucionScreen() {
           <>
             <BarrasPorMes datos={datos} />
             <MezclaPorMes datos={datos} />
-            {/* Sólo en base gasto: la diferencia con lo elegido se rotula (K4, D482). */}
-            {datos.basis !== 'consumption' && (
-              <p className="rest-pie">{t('Lo que pagaste, descontando reembolsos.')}</p>
-            )}
           </>
         )}
       </div>
@@ -121,7 +117,7 @@ function BarrasPorMes({ datos }: { datos: Evolucion }) {
         <div><dt>{t('Promedio por mes')}</dt><dd>{formatMXN(datos.avgPerMonthCents)}</dd></div>
       </dl>
       <p className="est-nota">
-        {t('El promedio divide el total entre seis meses, incluidos el mes en curso y los meses sin consumos.')}
+        {t('Promedio de 6 meses, incluido este.')}
       </p>
       <ul className="evo-barras" role="list">
         {datos.months.map((m) => (

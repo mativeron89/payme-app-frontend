@@ -31,7 +31,7 @@ describe('UX ampliada', () => {
   it('los cuatro mensajes de mesa nombran el botón Continuar en los dos idiomas', () => {
     for (const [archivo, texto] of [
       ['./MesaDetailView.tsx', 'Marcaste consumos sin tocar «Continuar»: si cierras ahora, no quedan registrados.'],
-      ['./MesaDetailView.tsx', 'Tu selección quedó guardada. Si cambias algo, vuelve a tocar «Continuar».'],
+      ['./MesaDetailView.tsx', 'Guardado. Si cambias algo, toca «Continuar».'],
       ['./MesaScreen.tsx', 'No pudimos verificar la confirmación de cierre. Revisa tu selección y toca «Continuar» de nuevo.'],
       ['./MesaScreen.tsx', 'La confirmación venció. Revisa tu selección y toca «Continuar» de nuevo.'],
     ]) {
@@ -85,6 +85,6 @@ describe('UX ampliada', () => {
 
     const code = source('../components/UnirmeConCodigo.tsx');
     expect(code).toContain("code === 'join_requests_full'");
-    expect(code).toContain(`${m.title} ${m.body}`);
+    expect(code).toContain('Hay muchas solicitudes. Avisa a quien la abrió.');
   });
 });

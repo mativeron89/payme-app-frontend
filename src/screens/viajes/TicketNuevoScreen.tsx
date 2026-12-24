@@ -374,8 +374,8 @@ export function DuplicadoVista({ viajeNombre, miMiembroId, miembros, dup, ticket
           {cuando && (
             <p className="vjt-aviso-texto">
               {fuiYo
-                ? t('Ya cargaste este ticket el {0} a las {1}. No se carga dos veces.', cuando.fecha, cuando.hora)
-                : t('{0} lo cargó el {1} a las {2} y quedó como quien lo pagó. No se carga dos veces.',
+                ? t('Lo cargaste el {0} a las {1}.', cuando.fecha, cuando.hora)
+                : t('{0} lo cargó el {1} a las {2} como pagador.',
                   nombreCompleto(dup, t), cuando.fecha, cuando.hora)}
             </p>
           )}
@@ -527,12 +527,10 @@ export function TicketNuevoVista({
                   {f === 'consumo' ? (
                     <>
                       <span className="vjt-opcion-titulo">{t('Por lo que pidió cada uno')}</span>
-                      <span className="vjt-opcion-sub">{t('Cada uno elige lo suyo')}</span>
                     </>
                   ) : f === 'iguales' ? (
                     <>
                       <span className="vjt-opcion-titulo">{t('En partes iguales')}</span>
-                      <span className="vjt-opcion-sub">{t('Entre los que estuvieron')}</span>
                     </>
                   ) : (
                     <>

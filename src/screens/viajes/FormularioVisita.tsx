@@ -31,11 +31,11 @@ function Ubicacion({ estado, elegir }: { estado: EstadoPosicion; elegir: (actual
     <div role="radiogroup" aria-labelledby="visita-donde" className="visita-opciones">
       <label>
         <input type="radio" name="visita-donde" checked={actual} onChange={() => elegir(true)} />
-        {t('Mi ubicación actual')}
+        {t('Mi ubicación')}
       </label>
       <label>
         <input type="radio" name="visita-donde" checked={!actual} onChange={() => elegir(false)} />
-        {t('Otra ciudad o zona')}
+        {t('Otra zona')}
       </label>
     </div>
     <div aria-live="polite">
@@ -48,7 +48,7 @@ function Ubicacion({ estado, elegir }: { estado: EstadoPosicion; elegir: (actual
   </div>;
 }
 
-export function FormularioVisita({ datos, editar, pais, estado, elegir }: {
+export function FormularioVisita({ datos, editar, estado, elegir }: {
   datos: Busqueda; editar: (campos: Partial<Busqueda>) => void; pais: string;
   estado: EstadoPosicion; elegir: (actual: boolean) => void;
 }) {
@@ -63,7 +63,7 @@ export function FormularioVisita({ datos, editar, pais, estado, elegir }: {
         <input id="visita-ciudad" className="input vjc-input" autoComplete="off" aria-describedby="visita-ayuda"
           aria-label={estado ? t('Ciudad o zona') : undefined} placeholder={t('Ciudad o zona')} value={datos.ciudad}
           onChange={e => editar({ ciudad: Array.from(e.target.value).slice(0, 80).join('') })} />
-        <p id="visita-ayuda" className="visita-nota">{pais && t('Viaje a {0}', pais) + '. '}
+        <p id="visita-ayuda" className="visita-nota">
           {t('Una ciudad o un barrio. No escribas direcciones ni datos personales.')}</p>
       </>}
     </section>
@@ -82,7 +82,6 @@ export function FormularioVisita({ datos, editar, pais, estado, elegir }: {
       <div className="visita-chips visita-temas">{temas.map(tema => <Chip key={tema} texto={etiquetas[tema]}
         marcado={intereses.includes(tema)} elegir={() => editar({ intereses: intereses.includes(tema)
           ? intereses.filter(x => x !== tema) : [...intereses, tema] })} />)}</div>
-      <p className="visita-nota">{t('Si no eliges nada, te muestro lo más conocido.')}</p>
     </section>
   </>;
 }

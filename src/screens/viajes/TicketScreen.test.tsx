@@ -258,7 +258,7 @@ describe('🔴 D276 · el detalle de un ticket: quiénes estuvieron en las tres 
   it('🔴 D276-2 · con `puedo_marcar_presentes`, la lista editable y «Guardar» también en «consumo», con su ayuda', () => {
     const html = render({ ...MARISCOS, puedo_marcar_presentes: true });
     expect(html).toContain('¿Quiénes estuvieron?');
-    expect(html).toContain('Sólo eligen los que estuvieron. Desmarca a quien no estuvo.');
+    expect(html).toContain('Desmarca a quien no estuvo.');
     expect(casillas(html)).toEqual([true, true, true, true]);
     expect(html).toMatch(/<button type="button" class="btn btn-navy vjt-guardar" disabled="">Guardar<\/button>/);
     // Y elegir sigue ahí: estuve y puedo elegir.

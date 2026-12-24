@@ -586,7 +586,7 @@ function ApartadoMio({ apartado: a, pizarron: p, fotoDe, tildando, onNueva, onMe
             <div className="nts-vacio">
               <span className="nts-vacio-icono" aria-hidden="true"><Icon name="pencil" size={22} /></span>
               <p className="nts-vacio-titulo">{t('Todavía no anotaste nada')}</p>
-              <p className="nts-vacio-ayuda">{t('Anota un plan o arma una lista. Todos los del viaje lo ven; sólo tú lo editas.')}</p>
+              <p className="nts-vacio-ayuda">{t('Todos lo ven; sólo tú lo editas.')}</p>
               <div className="nts-vacio-botones">
                 <button type="button" className="btn btn-navy nts-boton-48" onClick={(e) => onNueva('nota', e.currentTarget)}>{t('Escribir nota')}</button>
                 <button type="button" className="btn nts-boton-borde nts-boton-48" onClick={(e) => onNueva('lista', e.currentTarget)}>{t('Armar lista')}</button>
@@ -766,10 +766,6 @@ export function ApartadoDeOtroVista({ pizarron: p, apartado: a, foto, onIr }: {
             </div>
           )}
         </section>
-        <p className="nts-solo">
-          <Icon name="lock" size={16} />
-          <span>{t('Sólo {0} puede escribir en su apartado.', nombreDePila(a, t))}</span>
-        </p>
         <div className="nts-anterior-siguiente">
           {anterior ? (
             <button type="button" className="btn nts-boton-borde nts-boton-48" onClick={() => onIr(anterior)}>
@@ -1087,7 +1083,6 @@ export function HojaDeLista({ entrada, limites, onCancelar, onGuardar }: {
       </div>
       <ContadorVista contador={contadorDeTexto(largoDeNota(nuevo), limites.caracteres_item, t, { siempre: false })} />
       <div className="nts-hoja-pie">
-        <span className="nts-hoja-ayuda">{t('Las tildas después, en tu apartado.')}</span>
         <ContadorVista contador={contadorDeItems(items.length, tope, t)} />
       </div>
       {mensaje && <p className="nts-hoja-mensaje" role="alert">{mensaje}</p>}

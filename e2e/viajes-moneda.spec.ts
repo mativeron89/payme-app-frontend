@@ -42,7 +42,7 @@ test('Crear viaje · Francia pone euros y Japón conserva la moneda manual', asy
   await elegir(page, 'USD');
   await pais(page, 'Japón');
   await expect(moneda).toContainText('USD');
-  await page.getByPlaceholder('Busca en Amigos o escribe @usuario').fill('sof');
+  await page.getByPlaceholder('Nombre o @usuario').fill('sof');
   await boton(page, 'Agregar').first().click();
   await boton(page, 'Crear viaje').click();
   await expect(page).toHaveURL(/\/viaje\/[^/]+$/);

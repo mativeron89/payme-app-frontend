@@ -134,22 +134,27 @@ export function Dias({ items, lectura = false, visitar, acciones }: {
       <h2 className="vjc-etiqueta"><time dateTime={fecha}>{titulo}</time>
         {lectura && fecha === hoy && <span className="vjv-chip vjv-chip-ok">{t('Hoy')}</span>}
       </h2>
-      {grupo.map((a, i) => <div className="vjc-fila iti-item" key={i}>
-        <span className="vjc-nombre iti-hora">{a.hora}</span>
-        <Icon name={iconos[a.tipo]} size={18} />
-        <div className="vjc-quien">
-          <div className="vjc-nombre">{a.titulo}</div>
-          <div className="vjc-arroba">
-            {[detalleLugar(a, lugar), a.notas, a.monto_cents !== null ? formatMoneda(a.monto_cents, a.moneda ?? '').trim() : null]
-              .filter(Boolean).join(' · ') || (!a.link && a.tipo !== 'otro' && (a.tipo === 'alojamiento' ? t('Alojamiento') : a.tipo === 'transporte' ? t('Transporte') : t('Actividad')))}
-            {a.link && <a className="iti-link" href={a.link} target="_blank" rel="noopener noreferrer">{new URL(a.link).hostname}</a>}
+      {grupo.map((a, i) => {
+        const detalle = [detalleLugar(a, lugar), a.notas, a.monto_cents !== null ? formatMoneda(a.monto_cents, a.moneda ?? '').trim() : null]
+          .filter(Boolean).join(' · ');
+        const tipo = a.tipo === 'alojamiento' ? t('Alojamiento') : a.tipo === 'transporte' ? t('Transporte')
+          : a.tipo === 'actividad' ? t('Actividad') : undefined;
+        return <div className="vjc-fila iti-item" key={i}>
+          <span className="vjc-nombre iti-hora">{a.hora}</span>
+          <span className="iti-icono" role={tipo ? 'img' : undefined} aria-label={tipo}><Icon name={iconos[a.tipo]} size={18} /></span>
+          <div className="vjc-quien">
+            <div className="vjc-nombre">{a.titulo}</div>
+            {(detalle || a.link) && <div className="vjc-arroba">
+              {detalle}
+              {a.link && <a className="iti-link" href={a.link} target="_blank" rel="noopener noreferrer">{new URL(a.link).hostname}</a>}
+            </div>}
+            {acciones && esEditable(a) && <div className="iti-edicion">
+              <button type="button" disabled={acciones.ocupado} onClick={() => acciones.editar(a)}>{t('Editar')}</button>
+              <button type="button" disabled={acciones.ocupado} onClick={() => acciones.borrar(a)}>{t('Borrar')}</button>
+            </div>}
           </div>
-          {acciones && esEditable(a) && <div className="iti-edicion">
-            <button type="button" disabled={acciones.ocupado} onClick={() => acciones.editar(a)}>{t('Editar')}</button>
-            <button type="button" disabled={acciones.ocupado} onClick={() => acciones.borrar(a)}>{t('Borrar')}</button>
-          </div>}
-        </div>
-      </div>)}
+        </div>;
+      })}
       <div className="visita-acciones-dia">
       {tramos.map((href, i) => <a className="btn btn-ghost iti-mapa" key={i} href={href} target="_blank" rel="noopener noreferrer">
         {tramos.length === 1 ? t('Ver en Google Maps') : t('Ver en Google Maps · {0} de {1}', i + 1, tramos.length)}
@@ -246,7 +251,7 @@ export function Itinerario({ id, volver, visitar, abierto = false, alCambiar, ag
       {editando ? <EditarActividad item={editor} desde={desde} hasta={hasta} ocupado={ocupado} cancelar={cancelar} guardar={a => void cambiar('guardar', a)} />
         : plan ? <>
           {abierto && <div className="vj-card iti-ajustes">
-            <label>{t('Ver el plan de hoy en Inicio')}
+            <label>{t('Mostrar en Inicio')}
               <input type="checkbox" role="switch" checked={enInicio} disabled={ocupado} onChange={() => void cambiar('preferencia')} />
             </label>
             <button className="btn btn-ghost" disabled={ocupado} onClick={() => editar(null)}>{t('Agregar actividad')}</button>

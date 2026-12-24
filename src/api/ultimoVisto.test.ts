@@ -477,10 +477,11 @@ describe('🔴 D1055 · lo último visto en Estadísticas, Pagos, Avisos y Tarje
     const avisos = FUENTES['../screens/AvisosScreen.tsx']!;
     expect(avisos).toMatch(/<div className="avisos-actions" ref=\{inerteSi\(deMemoria\)\}/);
     expect(avisos).toMatch(/className=\{`inv-card[^`]*`\}\s+ref=\{inerteSi\(deMemoria\)\}/);
-    expect(avisos).toMatch(/<div className="avisos-lista" ref=\{inerteSi\(deMemoria\)\} aria-busy=\{deMemoria \|\| undefined\}>/);
+    expect(avisos).toMatch(/<div className="avisos-lista" ref=\{inerteSi\(deMemoria\)\} aria-busy=\{\(deMemoria && !falloLista\) \|\| undefined\}>/);
     const tarjetas = FUENTES['../components/CardsPanel.tsx']!;
     expect(tarjetas.match(/ref=\{inerteSi\(deMemoria\)\}/g)?.length).toBe(4);
-    // La memoria se suelta cuando llega la respuesta (o falla): nunca queda inerte para siempre.
+    expect(tarjetas).toMatch(/className="pm-row" ref=\{inerteSi\(deMemoria\)\} aria-busy=\{\(deMemoria && !falloLista\) \|\| undefined\}>/);
+    // La copia se suelta al revalidar. D1273: ante error se conserva inerte, con reintento fuera de la lista.
     expect(cuerpoDe('../screens/AvisosScreen.tsx', 'function load(')).toMatch(/setDeMemoria\(false\)[\s\S]*setDeMemoria\(false\)/);
     expect(cuerpoDe('../components/CardsPanel.tsx', 'function loadPms(')).toMatch(/setDeMemoria\(false\)[\s\S]*setDeMemoria\(false\)/);
   });

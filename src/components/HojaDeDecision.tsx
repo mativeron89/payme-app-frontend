@@ -5,7 +5,7 @@ import { useHojaModal } from './useHojaModal';
 
 export function HojaDeDecision({ titulo, detalle, cancelar, onCancelar, children }: {
   titulo: string;
-  detalle: string;
+  detalle?: string;
   cancelar: string;
   onCancelar: () => void;
   children: ReactNode;
@@ -18,10 +18,10 @@ export function HojaDeDecision({ titulo, detalle, cancelar, onCancelar, children
   return createPortal(
     <div className="sheet-overlay" onClick={onCancelar}>
       <div ref={hoja} className="sheet hoja-de-decision" role="dialog" aria-modal="true"
-        aria-labelledby={id} aria-describedby={`${id}-detalle`} onClick={(e) => e.stopPropagation()}>
+        aria-labelledby={id} aria-describedby={detalle ? `${id}-detalle` : undefined} onClick={(e) => e.stopPropagation()}>
         <ManijaDeLaHoja />
         <h2 data-cabecera-hoja id={id}>{titulo}</h2>
-        <p id={`${id}-detalle`}>{detalle}</p>
+        {detalle && <p id={`${id}-detalle`}>{detalle}</p>}
         {children}
         <button ref={botonCancelar} type="button" className="btn btn-ghost" onClick={onCancelar}>{cancelar}</button>
       </div>

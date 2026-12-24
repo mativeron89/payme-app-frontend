@@ -846,8 +846,7 @@ function TarjetaDeTitulo({ viaje: v, foto, onConfiguracion }: {
  * Consumos.
  * D255-7 · el monto centrado entre la burbuja y «Miembros»; debajo de «Ver
  * balance del viaje», «Configuración» (D297: pasó al engranaje de la tarjeta).
- * D279 · «Cerrar viaje» y «Salir del viaje» pasaron a Configuración; en su lugar,
- * «Toca el [cámara] para cargar un ticket», en el medio del espacio libre (D277).
+ * D279 · «Cerrar viaje» y «Salir del viaje» pasaron a Configuración.
  */
 function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onItinerario, onVisitar, onNotas, fotoDe, onRefrescarMiembros }: ViajeVistaProps & { viaje: DetalleViaje }) {
   const { t } = useIdioma();
@@ -871,17 +870,6 @@ function ViajeAbierto({ viaje: v, onVerBalance, onCargaManual, onItinerario, onV
       {onItinerario && <FilaItinerario id={v.id} resumen={v.itinerario} abrir={onItinerario} />}
       {onVisitar && <FilaVisita estado={v.estado} pais={v.destino_pais} abrir={onVisitar} />}
       <FilaDeNotas resumen={v.notas} onAbrir={onNotas} />
-      {/* D279 · Mati eligió «Toca el [cámara] para cargar un ticket»: la línea del aviso de Inicio, con la cámara de
-          Nueva, en el medio del espacio libre entre «Notas» y el círculo (D277), sin `fixed`. */}
-      <div className="vjv-aviso-cargar">
-        <div className="aviso-sin-mesas-cuerpo">
-          <span>{t('Toca el')}</span>
-          <span className="aviso-sin-mesas-camara" role="img" aria-label={t('ícono de cámara')}>
-            <Icon name="camera" size={20} />
-          </span>
-          <span>{t('para cargar un ticket')}</span>
-        </div>
-      </div>
     </>
   );
 }
@@ -1085,7 +1073,6 @@ function EsperandoPagos({ viaje: v, marcando, onMarcar, onRecibir, onSalir, onIt
             })}
           </ul>
         )}
-        <p className="vjv-pie-texto">{t('Cuando todas estén pagadas, el viaje pasa a Cerrados.')}</p>
         <NotaNoMueveDinero />
         {/* D290 · esperando pagos, las notas quedan para leer: la fila, antes de «Salir del viaje». */}
         <TiposAplicados tipos={v.tipos_de_cambio} />
@@ -1208,12 +1195,9 @@ function TransferenciaMia({ tr, miembros, ocupado, enviando, onMarcar }: FilaDeT
         </p>
       </div>
       {tr.estado === 'pendiente' && (
-        <>
-          <p className="vjv-tr-ayuda">{t('Hazla desde tu banco y márcala aquí.')}</p>
-          <button type="button" className="btn btn-navy" disabled={ocupado} onClick={() => onMarcar(tr.id, 'pague')}>
-            {t('Ya pagué')}
-          </button>
-        </>
+        <button type="button" className="btn btn-navy" disabled={ocupado} onClick={() => onMarcar(tr.id, 'pague')}>
+          {t('Ya pagué')}
+        </button>
       )}
       {tr.estado === 'marcada' && (
         <>
@@ -1367,7 +1351,7 @@ export function HojaCerrarVista({
     return <div className="vjv-hoja">
       <h2 data-cabecera-hoja className="vjv-hoja-titulo">{t('¿Cerrar {0}?', viaje.nombre)}</h2>
       <p className="vjv-hoja-texto" role="alert">{t('Este viaje tiene gastos en {0}. Todavía no se pueden pasar a pesos, así que por ahora no se puede cerrar.', lista)}</p>
-      <p className="vjv-hoja-texto">{t('El viaje se queda abierto y puedes seguir cargando gastos.')}</p>
+      <p className="vjv-hoja-texto">{t('Sigue abierto.')}</p>
       <button ref={inicial} type="button" className="btn btn-navy" onClick={onRevisar}>{t('Entendido')}</button>
     </div>;
   }
@@ -1380,7 +1364,7 @@ export function HojaCerrarVista({
     <div className="vjv-hoja">
       <h2 data-cabecera-hoja className="vjv-hoja-titulo">{t('¿Cerrar {0}?', viaje.nombre)}</h2>
       <p className="vjv-hoja-texto">
-        {t('Ya no se pueden cargar tickets. PayMe calcula lo que debe cada uno y sugiere quién le transfiere a quién.')}
+        {t('Ya no se podrán cargar tickets.')}
       </p>
       {revisar && <p className="vjv-hoja-texto" role="alert">{t('Algo cambió en el viaje. Revisa los tipos de cambio.')}</p>}
       {tipos.map(f => <CampoDeTipo key={f.moneda} fila={f} texto={escritos[f.moneda] ?? ''}
@@ -1401,7 +1385,7 @@ export function HojaCerrarVista({
           <span className="sk-line w70" />
         </div>
       ) : !vigente ? (
-        <p className="vjv-hoja-texto">{t('Al cerrar, PayMe pasa los gastos a pesos con estos tipos de cambio.')}</p>
+        <p className="vjv-hoja-texto">{t('Se pasan a pesos así:')}</p>
       ) : (
         avisos.map((a, i) => (
           <p key={i} className={todos ? 'vjv-hoja-aviso ok' : 'vjv-hoja-aviso'}>
@@ -1410,7 +1394,7 @@ export function HojaCerrarVista({
           </p>
         ))
       )}
-      <p className="vjv-hoja-pie">{t('Les avisamos a todos que cerraste el viaje.')}</p>
+      <p className="vjv-hoja-pie">{t('Se avisa a todos.')}</p>
       <div className="vjv-hoja-botones">
         <button type="button" className="btn btn-navy" disabled={cargando || fallo || !envio || enviando} onClick={onConfirmar}>
           {t('Cerrar viaje')}

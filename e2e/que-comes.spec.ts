@@ -62,7 +62,7 @@ test.describe('AF-31 · Qué comes (2c)', () => {
     // Sin anillos (Claude Design 0.261).
     await expect(page.locator('svg circle')).toHaveCount(0);
     // En base consumo no hay propina que aclarar.
-    await expect(page.getByText('Lo cobrado por cada plato, sin la propina.')).toHaveCount(0);
+    await expect(page.getByText('Sin propina.')).toHaveCount(0);
     // Las tres pestañas, en su orden: un control segmentado.
     await expect(page.getByRole('tablist', { name: 'Qué comes' }).getByRole('tab')).toHaveText(['Platos', 'Ingredientes', 'Momento']);
     await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'que-comes-tab-platos');
@@ -74,7 +74,7 @@ test.describe('AF-31 · Qué comes (2c)', () => {
   test('con pagos, dice que el monto de cada plato no lleva propina', async ({ page }) => {
     await preparar(page, { conDinero: true });
     await acceso(page).click();
-    await expect(page.getByText('Lo cobrado por cada plato, sin la propina.')).toBeVisible();
+    await expect(page.getByText('Sin propina.')).toBeVisible();
   });
 
   test('el período elegido en 2a rige en 2c', async ({ page }) => {
@@ -140,7 +140,7 @@ test.describe('AF-31 · Qué comes (2c)', () => {
       await expect(momentos(page)).toContainText('6 visitas este mes');
       // D482 · los cuatro momentos, también en cero, cada uno con su color fijo y el nombre al lado.
       await expect(momentos(page).locator('.est-cuadrito')).toHaveCount(4);
-      await expect(page.getByText('Cada visita incluye la propina.')).toHaveCount(0);
+      await expect(page.getByText('Con propina.')).toHaveCount(0);
       await capturar(page, 'momentos-01-2e');
     });
 
@@ -167,7 +167,7 @@ test.describe('AF-31 · Qué comes (2c)', () => {
       await preparar(page, { conDinero: true });
       await acceso(page).click();
       await page.getByRole('tab', { name: 'Momento' }).click();
-      await expect(page.getByText('Cada visita incluye la propina.')).toBeVisible();
+      await expect(page.getByText('Con propina.')).toBeVisible();
     });
 
     test('backend anterior (404 en momentos e ingredientes): no hay pestañas y 2c queda como estaba', async ({ page }) => {
@@ -206,9 +206,9 @@ test.describe('AF-31 · Qué comes (2c)', () => {
       await abrirIngrediente(page);
       await expect(page.getByRole('tab', { name: 'Ingredientes' })).toHaveAttribute('aria-selected', 'true');
       await expect(region(page)).toBeVisible();
-      // D479/D482 · sin la nota «Los mismos N platos…»; K4 · «Clasificado por el nombre del plato» queda.
+      // D479/D482 · sin la nota «Los mismos N platos…»; K4 · sin nota adicional.
       await expect(region(page)).not.toContainText('Los mismos');
-      await expect(region(page).getByText('Clasificado por el nombre del plato')).toBeVisible();
+      await expect(region(page).getByText('Clasificado por el nombre del plato')).toHaveCount(0);
       // Este mes del mock: carnes, postres, alcohol, pastas y lo que no se reconoce.
       await expect(filas(page)).toHaveCount(5);
       await expect(filas(page).last()).toContainText('Otros');
@@ -293,14 +293,14 @@ test.describe('AF-31 · Qué comes (2c)', () => {
       await preparar(page, { conDinero: true });
       await abrirIngrediente(page);
       await expect(filas(page).first()).toContainText(/\d+ platos?/);
-      await expect(page.getByText('Lo cobrado por cada plato, sin la propina.')).toBeVisible();
+      await expect(page.getByText('Sin propina.')).toBeVisible();
     });
 
     test('con pagos y el dueño anterior: visitas por fila y el pie de lo cobrado', async ({ page }) => {
       await preparar(page, { conDinero: true, ingredientes: 'sin_platos' });
       await abrirIngrediente(page);
       await expect(filas(page).first()).toContainText(/\d+ visitas?/);
-      await expect(page.getByText('Lo cobrado por cada plato, sin la propina.')).toBeVisible();
+      await expect(page.getByText('Sin propina.')).toBeVisible();
     });
 
     test('el período elegido rige también acá', async ({ page }) => {

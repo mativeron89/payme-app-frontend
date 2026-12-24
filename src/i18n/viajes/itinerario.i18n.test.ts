@@ -12,7 +12,7 @@ it('ninguna clave de Itinerario pisa otra traducción en EN', async () => {
   expect(pisadas).toEqual([]);
 });
 
-it('aclara que las columnas sin usar no se agregan al viaje', async () => {
+it('mantiene el título de las columnas sin usar', async () => {
   const { EN_ITINERARIO } = await vi.importActual<typeof import('./itinerario')>('./itinerario');
-  expect(EN_ITINERARIO['Lo que no se usa no se agrega al viaje.']).toBe('Unused columns aren’t added to the trip.');
+  expect(EN_ITINERARIO['No se usa · {0}']).toBe('Not used · {0}');
 });

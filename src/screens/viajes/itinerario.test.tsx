@@ -58,7 +58,7 @@ it('explica el cupo, el vencimiento y el límite sin revelar el error del servid
   const mensaje = (status: number, code: string) => mensajePlan(new MockApiError(status, code), t);
   expect(mensaje(403, 'viaje_not_creator')).toEqual(['Sólo quien creó el viaje puede reemplazar el plan.']);
   expect(mensaje(409, 'viaje_closed')).toEqual(['Este viaje ya se cerró.']);
-  expect(mensaje(409, 'itinerario_lleno')).toEqual(['El itinerario llega a 300 actividades. Quita filas de la planilla y vuelve a importarla.']);
+  expect(mensaje(409, 'itinerario_lleno')).toEqual(['Máximo 300 actividades. Quita filas.']);
   expect(mensaje(404, 'importacion_no_encontrada')).toEqual(mensaje(410, 'importacion_vencida'));
   expect(mensaje(400, 'planilla_hoja')).toEqual(mensaje(413, 'planilla_muy_grande'));
   for (const code of ['planilla_ocupado', 'itinerario_muchas_consultas', 'itinerario_cupo']) {
@@ -212,3 +212,14 @@ describe('C413 · actividad siguiente y alta manual', () => {
     }
   });
 });
+
+it.each([['transporte', 'Transporte'], ['alojamiento', 'Alojamiento'], ['actividad', 'Actividad']] as const)(
+  'D1279 · %s sin detalles conserva el nombre del ícono sin reservar una segunda línea',
+  (tipo, nombre) => {
+    const item = { ...vuelo, tipo, lugar: null, link: null, monto_cents: null, moneda: null };
+    const html = renderToStaticMarkup(<Dias items={[item]} />);
+    expect(html).toContain(`role="img" aria-label="${nombre}"`);
+    expect(html).toContain('Vuelo');
+    expect(html).not.toContain('vjc-arroba');
+  },
+);

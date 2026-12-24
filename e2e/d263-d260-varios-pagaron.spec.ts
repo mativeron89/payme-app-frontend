@@ -167,7 +167,7 @@ test('🔴 D264 · Crear viaje, sin «Les llega una invitación…»', async ({ 
   await conViajes(page);
   await ir(page, '/viaje-nuevo');
   await expect(page.getByRole('heading', { name: 'Crear viaje', level: 1 })).toBeVisible();
-  await expect(page.getByPlaceholder('Busca en Amigos o escribe @usuario')).toBeVisible();
+  await expect(page.getByPlaceholder('Nombre o @usuario')).toBeVisible();
   await expect(page.getByText('Les llega una invitación', { exact: false })).toHaveCount(0);
   await capturar(page, 'd264-01-crear-viaje');
 });

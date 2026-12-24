@@ -22,7 +22,6 @@ const BLOQUE: CSSProperties = {
 const FILA_DE_BOTONES: CSSProperties = {
   display: 'flex',
   gap: 'var(--sp-2)',
-  marginTop: 'var(--sp-2)',
 };
 
 const BOTON: CSSProperties = { minHeight: 'var(--tap-min)' };
@@ -41,9 +40,6 @@ export function ResponderInvitacionAViaje({
   const { t } = useIdioma();
   return (
     <div className="aviso-viaje-responder" style={BLOQUE}>
-      <p className="aviso-time" style={{ margin: 0 }}>
-        {t('Al aceptar, ves los tickets del viaje y eliges lo que consumiste.')}
-      </p>
       <div style={FILA_DE_BOTONES}>
         <button
           type="button"

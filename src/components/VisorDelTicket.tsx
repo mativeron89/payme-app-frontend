@@ -15,9 +15,7 @@ import { useHojaModal } from './useHojaModal';
  * - **Nada encima del papel**, tampoco con zoom: las flechas van en una franja
  *   de 60 px entre la foto y el pie, a los lados de los puntos. La que no
  *   corresponde deja su lugar vacío y los puntos no se mueven.
- * - **La pista de zoom es una píldora** abajo del escenario: se va a los 4 s o
- *   al primer zoom, y después del primer zoom no vuelve (un booleano en el
- *   teléfono, P5; nunca la foto). La descripción accesible sigue.
+ * - La ayuda del zoom se conserva para lectores de pantalla.
  * - **Vencida (1d):** la miniatura a su tamaño, nunca agrandada, sin zoom ni
  *   pista, y el aviso de los 90 días debajo de la foto, sólo cuando se ve.
  * - **Cargando (1e):** un esqueleto 4:3. **Error (1f):** «No pudimos cargar la
@@ -60,13 +58,11 @@ const ESCALA_MAXIMA = 4;
 const ESCALA_DOBLE_TOQUE = 2.5;
 const UMBRAL_DESLIZAR = 60;
 const DOBLE_TOQUE_MS = 300;
-/** D481 · 1c · lo que dura la píldora de zoom a la vista. */
-export const PISTA_DE_ZOOM_MS = 4000;
 
 /**
  * D481 · P5 · «ya hizo zoom», guardado en el teléfono: un `1` y nada más. Nunca
  * la foto, la URL ni la mesa. Si el almacenamiento no está (navegación privada),
- * la píldora sale como la primera vez.
+ * el zoom funciona igual.
  */
 export const CLAVE_YA_HIZO_ZOOM = 'payme.app.visor.ya_hizo_zoom.v1';
 
@@ -75,7 +71,7 @@ export function yaHizoZoom(): boolean {
 }
 
 export function recordarQueHizoZoom(): void {
-  try { localStorage.setItem(CLAVE_YA_HIZO_ZOOM, '1'); } catch { /* sin almacenamiento: la próxima vez vuelve la píldora */ }
+  try { localStorage.setItem(CLAVE_YA_HIZO_ZOOM, '1'); } catch { /* el zoom sigue disponible */ }
 }
 
 interface Vista {
@@ -160,23 +156,13 @@ export function VisorDelTicket({
   /** 1d · la vencida no se acerca: se ve a su tamaño. */
   const conZoom = estado === 'lista' && !completaVencida;
 
-  // ─── D481 · la píldora de zoom (P5) ──────────────────────────────────────
   const [zoomHecho, setZoomHecho] = useState(yaHizoZoom);
-  const [pistaVencio, setPistaVencio] = useState(false);
-  // Los 4 s cuentan desde que hay una foto que se puede acercar a la vista (no desde que abre: la foto puede tardar).
-  const pistaEnMarcha = conZoom && !zoomHecho && !pistaVencio;
-  useEffect(() => {
-    if (!pistaEnMarcha) return undefined;
-    const reloj = window.setTimeout(() => setPistaVencio(true), PISTA_DE_ZOOM_MS);
-    return () => window.clearTimeout(reloj);
-  }, [pistaEnMarcha]);
   useEffect(() => {
     if (vista.escala > 1 && !zoomHecho) {
       setZoomHecho(true);
       recordarQueHizoZoom();
     }
   }, [vista.escala, zoomHecho]);
-  const pistaVisible = pistaEnMarcha;
 
   // ─── El zoom y el gesto ──────────────────────────────────────────────────
   const punteros = useRef(new Map<number, { x: number; y: number }>());
@@ -339,14 +325,7 @@ export function VisorDelTicket({
               </button>
             </div>
           )}
-          {/* La descripción accesible sigue aunque la píldora se vaya. */}
           {conZoom && <span id="visor-ticket-ayuda" className="visor-ticket-oculto">{t('Pellizca o toca dos veces para hacer zoom.')}</span>}
-          {pistaVisible && (
-            <div className="visor-ticket-pista" aria-hidden="true">
-              <Icon name="search" size={14} />
-              <span>{t('Pellizca o toca dos veces para hacer zoom.')}</span>
-            </div>
-          )}
         </div>
 
         {partes > 1 && (

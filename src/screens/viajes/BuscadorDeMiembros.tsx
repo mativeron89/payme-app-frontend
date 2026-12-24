@@ -177,7 +177,7 @@ export function CampoDeBusqueda({ texto, onTexto }: { readonly texto: string; re
         className="input vjc-input vjc-buscar-input"
         type="search"
         value={texto}
-        placeholder={t('Busca en Amigos o escribe @usuario')}
+        placeholder={t('Nombre o @usuario')}
         aria-label={t('Busca en Amigos o escribe @usuario')}
         autoCapitalize="none"
         autoCorrect="off"

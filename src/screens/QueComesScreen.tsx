@@ -299,7 +299,7 @@ function TusPlatos({ datos, clave }: { datos: PlatosDelPeriodo; clave: ClavePeri
         })}
       </ul>
       {datos.basis === 'payments' && (
-        <p className="rest-pie">{t('Lo cobrado por cada plato, sin la propina.')}</p>
+        <p className="rest-pie">{t('Sin propina.')}</p>
       )}
     </section>
   );
@@ -388,7 +388,7 @@ function VistaDeMomentos({
         })}
       </ul>
       {datos.basis === 'payments' && (
-        <p className="rest-pie">{t('Cada visita incluye la propina.')}</p>
+        <p className="rest-pie">{t('Con propina.')}</p>
       )}
     </section>
   );
@@ -468,7 +468,6 @@ function VistaDeIngredientes({
       <div className="est-panel est-titulo-panel">
         <h2 id="ingredientes-titulo">{t('Por ingrediente principal')}</h2>
         {/* K4 (D482) · se conserva: el grupo es una estimación por el nombre del plato. */}
-        {datos.estimated && <p className="est-nota">{t('Clasificado por el nombre del plato')}</p>}
       </div>
       <ul className="est-panel est-filas" role="list">
         {grupos.map((g) => (
@@ -489,7 +488,7 @@ function VistaDeIngredientes({
         ))}
       </ul>
       {datos.basis === 'payments' && (
-        <p className="rest-pie">{t('Lo cobrado por cada plato, sin la propina.')}</p>
+        <p className="rest-pie">{t('Sin propina.')}</p>
       )}
     </section>
   );

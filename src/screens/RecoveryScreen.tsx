@@ -61,9 +61,10 @@ export function RecoveryScreen() {
       setPassword('');
       setConfirmation('');
     } catch {
-      // El backend es deliberadamente opaco: la UI no distingue cuenta,
-      // estado ni motivo del token.
-      setError(t('No pudimos conectar. Prueba de nuevo.'));
+      if (recoveryTokenSnapshot().status === 'expired') {
+        setPassword('');
+        setConfirmation('');
+      }
     } finally {
       setBusy(false);
     }
@@ -77,7 +78,9 @@ export function RecoveryScreen() {
         {state === 'invalid' && (
           <>
             <div className="form-error" role="alert">
-              {t('Este link ya no funciona')}
+              {capture.status === 'expired'
+                ? t('Este link venció o ya se usó. Pide otro.')
+                : t('Este link ya no funciona')}
             </div>
             <button type="button" className="btn btn-primary" onClick={() => navigate('home')}>
               {t('Entrar')}

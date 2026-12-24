@@ -90,7 +90,7 @@ describe('AF-VIAJES · 1c · Viajes abiertos', () => {
   it('vacío: la invitación a crear uno', () => {
     const v = texto(html('abiertos', { estado: 'lista', viajes: [] }));
     expect(v).toContain('Todavía no tienes viajes');
-    expect(v).toContain('Crea uno, suma a tus amigos y escaneen los tickets del viaje. PayMe va calculando quién le debe a quién.');
+    expect(v).not.toContain('Crea uno, suma a tus amigos y escaneen los tickets del viaje. PayMe va calculando quién le debe a quién.');
     expect(v).toContain('Crear viaje');
   });
 });

@@ -179,7 +179,7 @@ for (const ancho of [375, 390] as const) {
       await nuevo.press('Enter');
       await expect(h.getByRole('textbox', { name: /^Ítem \d+$/ })).toHaveCount(3);
       await expect(h.locator('.nts-hoja-pie .nts-contador')).toHaveText('3 / 30 ítems');
-      await expect(h.getByText('Las tildas después, en tu apartado.', { exact: true })).toBeVisible();
+      await expect(h.getByText('Las tildas después, en tu apartado.', { exact: true })).toHaveCount(0);
       await capturar(page, 'hoja-lista');
       await h.getByRole('button', { name: 'Guardar', exact: true }).click();
       await expect(h).toHaveCount(0);
@@ -212,7 +212,7 @@ for (const ancho of [375, 390] as const) {
       await expect(texto).toContainText('le guardo el asiento de adelante.');
       // Entera: sin el recorte de 4 líneas.
       expect(await texto.evaluate((p) => p.scrollHeight <= p.clientHeight + 1 && getComputedStyle(p).webkitLineClamp !== '4')).toBe(true);
-      await expect(page.getByText('Sólo Luis puede escribir en su apartado.', { exact: true })).toBeVisible();
+      await expect(page.getByText('Sólo Luis puede escribir en su apartado.', { exact: true })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /Editar|Escribir|Armar|Nota nueva|Lista nueva/ })).toHaveCount(0);
       const anterior = page.getByRole('button', { name: 'Tú', exact: true });
       const siguiente = page.getByRole('button', { name: 'Sofía', exact: true });

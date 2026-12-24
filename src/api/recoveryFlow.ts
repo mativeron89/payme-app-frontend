@@ -2,7 +2,7 @@ import { capturarEnlaceDeCorreo, esEnlaceDeCorreo } from './emailChangeLink';
 import type { RecoveryCompleteResponse, RecoveryRequestResponse } from './types';
 
 export type RecoveryTokenCapture =
-  | { status: 'absent' | 'invalid' | 'blocked' | 'consumed' | 'processing' | 'retryable' }
+  | { status: 'absent' | 'invalid' | 'blocked' | 'consumed' | 'expired' | 'processing' | 'retryable' }
   | { status: 'ready' };
 
 type FragmentQuery = {
@@ -135,7 +135,7 @@ function cleanUnexpectedFragmentToken(): boolean {
   return cleanFragmentTo(`#/${raw.path}`);
 }
 
-function publishTerminal(status: 'absent' | 'invalid' | 'blocked'): RecoveryTokenCapture {
+function publishTerminal(status: 'expired' | 'absent' | 'invalid' | 'blocked'): RecoveryTokenCapture {
   capturedToken = null;
   return publishCapture({ status });
 }
@@ -204,6 +204,14 @@ export function subscribeRecoveryToken(listener: () => void): () => void {
   return () => { captureListeners.delete(listener); };
 }
 
+// Sólo un rechazo definitivo del intento vigente descarta el link.
+// No importar la fachada (ni el mock) durante la limpieza inicial de la URL.
+function failureState(error: unknown) {
+  const status = (error as { status?: unknown } | null)?.status;
+  if (status === 403 || status === 404) publishTerminal('expired');
+  else publishCapture({ status: 'retryable' });
+}
+
 /** Completa aun si la capability cayó; StrictMode/doble submit comparten promise. */
 export function completeRecoveryOnce(
   newPassword: string,
@@ -221,7 +229,7 @@ export function completeRecoveryOnce(
     request = complete(token, newPassword);
   } catch (error) {
     if (captureGeneration === generation && capturedToken === token) {
-      publishCapture({ status: 'retryable' });
+      failureState(error);
     }
     return Promise.reject(error);
   }
@@ -238,7 +246,7 @@ export function completeRecoveryOnce(
       if (completionInFlight?.generation === generation) {
         completionInFlight = null;
         if (captureGeneration === generation && capturedToken === token) {
-          publishCapture({ status: 'retryable' });
+          failureState(error);
         }
       }
       throw error;
