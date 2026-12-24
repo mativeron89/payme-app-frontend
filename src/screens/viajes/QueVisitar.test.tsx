@@ -125,11 +125,12 @@ it('el transporte enlaza dentro de la lista sin contar viajes como paradas y pas
     </>);
     expect(html.match(/<li>/g)).toHaveLength(visibles.length);
     expect(html).toContain(visibles.length * 15 + ' min de visita');
-    expect(html).toContain('No incluye los traslados.');
+    expect(html).not.toContain('No incluye los traslados.');
     expect(html).not.toContain('waypoints');
     expect(html.match(/travelmode=transit/g)).toHaveLength(visibles.length === 3 ? 2 : 1);
     expect(html.includes('visita-mapas')).toBe(visibles.length < 3);
     if (visibles.length === 3) {
+      expect(html.match(/<\/li><li role="presentation" class="visita-separador"><a class="visita-tramo"/g)).toHaveLength(2);
       expect(html).toContain('Cómo llegar de Jardín a Museo en transporte público');
       expect(html).toContain('Cómo llegar de Museo a Plaza en transporte público');
       expect(html.match(/rel="noopener noreferrer"/g)).toHaveLength(5);
@@ -149,7 +150,8 @@ it('las búsquedas, rutas y altas usan la ciudad de cada parada o la del recorri
   expect(html).toContain(encodeURIComponent('Jardín, Norte'));
   expect(html).toContain(encodeURIComponent('Museo, Centro'));
   expect(html).toContain('42 min en total');
-  expect(html).toContain('12 min en auto');
+  expect(html).toContain('30 min de visita + 12 min en auto');
+  expect(html).toContain('aria-label="12 min en auto hasta Museo"');
   const alta = vi.spyOn(api, 'agregarActividad').mockResolvedValue(item);
   try {
     await sumarEnOrden('viaje', fecha, visibles, 'Centro', false, new AbortController().signal, vi.fn());
@@ -163,12 +165,19 @@ it('distingue tiempo de visita, tramos y total sin contar los traslados como par
     <Paradas como="a_pie" tiempos={tiempos} tramos={[]} paradas={visibles} ciudad="Centro" quitar={vi.fn()} />);
   const html = ver([12, 20, 13]);
   expect(html).toContain('4 paradas · unas 3 h en total');
-  expect(html).toContain('2 h 10 min de visita y 45 min de traslados. Google Maps muestra sólo los traslados y puede variar.');
+  expect(html).toContain('2 h 10 min de visita + 45 min a pie');
   expect(html.match(/<li>/g)).toHaveLength(4);
   expect(html.match(/class="visita-traslado"/g)).toHaveLength(3);
+  expect(html.match(/<\/li><li role="presentation" class="visita-separador">/g)).toHaveLength(3);
+  expect(html.match(/<span aria-hidden="true">↓<\/span>/g)).toHaveLength(3);
+  expect(html).toContain('aria-label="12 min a pie hasta Plaza 1"');
+  expect(html).toContain('aria-label="13 min a pie hasta Plaza 3"');
   const parcial = ver([12, null, 90]);
   expect(parcial).toContain('4 paradas · unas 2 h de visita');
-  expect(parcial).toContain('No incluye los traslados.');
+  expect(parcial).not.toContain('No incluye los traslados.');
+  expect(parcial).not.toContain('de visita +');
+  expect(parcial).not.toContain('visita-nota');
+  expect(parcial).not.toContain('hasta Plaza 2');
   expect(parcial).not.toContain('en total');
   expect(parcial).toContain('12 min a pie');
   expect(parcial).toContain('1 h 30 min a pie');

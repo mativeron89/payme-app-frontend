@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Icon } from '../../components/Icon';
 import { useIdioma } from '../../i18n/idioma';
 import type { EstadoViaje } from '../../api/viajes';
@@ -20,10 +21,12 @@ const buscar = (texto: string) => !texto ? 'https://www.google.com/maps/' : 'htt
 
 type Tiempos = { tiempos: (number | null)[]; como: Busqueda['como'] };
 
-function Traslado({ tiempo, como }: { tiempo: number; como: 'a_pie' | 'auto' }) {
+function Traslado({ tiempo, como, destino }: { tiempo: number; como: 'a_pie' | 'auto'; destino: string }) {
   const { t } = useIdioma();
   const duracion = duracionExacta(tiempo);
-  return <div className="visita-traslado">
+  const nombre = como === 'a_pie' ? t('{0} a pie hasta {1}', duracion, destino) : t('{0} en auto hasta {1}', duracion, destino);
+  return <div className="visita-traslado" role="img" aria-label={nombre}>
+    <span aria-hidden="true">↓</span>
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       {como === 'a_pie' ? <>
@@ -47,27 +50,33 @@ export function Paradas({ paradas, ciudad, tramos, tiempos, como, quitar }: Tiem
     <div className="visita-duracion">
       <h2 tabIndex={-1} className="vj-seccion">{paradas.length === 1 ? t('1 parada') : t('{0} paradas', paradas.length)}
         {' · '}{titulo}</h2>
-      <p className="visita-nota">{traslado === null ? t('No incluye los traslados.')
-        : t('{0} de visita y {1} de traslados. Google Maps muestra sólo los traslados y puede variar.',
-          duracionExacta(visita, true), duracionExacta(traslado, true))}</p>
+      {traslado !== null && <p className="visita-nota">{como === 'a_pie'
+        ? t('{0} de visita + {1} a pie', duracionExacta(visita, true), duracionExacta(traslado, true))
+        : t('{0} de visita + {1} en auto', duracionExacta(visita, true), duracionExacta(traslado, true))}</p>}
     </div>
     <ol role="list" className="vj-card visita-lista">
-      {paradas.map(({ nombre, porque, minutos }, i) => <li key={i}>
-        <span className="visita-numero" aria-hidden="true">{i + 1}</span>
-        <div>
-          <a target="_blank" rel="noopener noreferrer" href={buscar(lugarParada(paradas[i]!, ciudad))}
-            aria-label={t('{0}, ver en Google Maps', nombre)}>{nombre} <span aria-hidden="true">↗</span></a>
-          <p>{porque}</p>
-          <span className="visita-tiempo"><Icon name="clock" size={14} />{t('Visita de {0} min', minutos)}</span>
-        </div>
-        {paradas.length > 1 && <button aria-label={t('Quitar {0}', nombre)} onClick={() => quitar(i)}>
-          <Icon name="x" size={18} /></button>}
-        {tiempos[i] != null && como !== 'transporte' && <Traslado tiempo={tiempos[i]} como={como} />}
-        {tramos[i] && <a className="visita-tramo" href={tramos[i]} target="_blank" rel="noopener noreferrer"
-          aria-label={t('Cómo llegar de {0} a {1} en transporte público', nombre, paradas[i + 1]!.nombre)}>
-          <Icon name="map" size={18} />{t('Cómo llegar')}<span aria-hidden="true">↗</span>
-        </a>}
-      </li>)}
+      {paradas.map(({ nombre, porque, minutos }, i) => <Fragment key={i}>
+        <li>
+          <span className="visita-numero" aria-hidden="true">{i + 1}</span>
+          <div>
+            <a target="_blank" rel="noopener noreferrer" href={buscar(lugarParada(paradas[i]!, ciudad))}
+              aria-label={t('{0}, ver en Google Maps', nombre)}>{nombre} <span aria-hidden="true">↗</span></a>
+            <p>{porque}</p>
+            <span className="visita-tiempo"><Icon name="clock" size={14} />{t('Visita de {0} min', minutos)}</span>
+          </div>
+          {paradas.length > 1 && <button aria-label={t('Quitar {0}', nombre)} onClick={() => quitar(i)}>
+            <Icon name="x" size={18} /></button>}
+        </li>
+        {tiempos[i] != null && como !== 'transporte' && <li role="presentation" className="visita-separador">
+          <Traslado tiempo={tiempos[i]} como={como} destino={paradas[i + 1]!.nombre} />
+        </li>}
+        {tramos[i] && <li role="presentation" className="visita-separador">
+          <a className="visita-tramo" href={tramos[i]} target="_blank" rel="noopener noreferrer"
+            aria-label={t('Cómo llegar de {0} a {1} en transporte público', nombre, paradas[i + 1]!.nombre)}>
+            <Icon name="map" size={18} />{t('Cómo llegar')}<span aria-hidden="true">↗</span>
+          </a>
+        </li>}
+      </Fragment>)}
     </ol>
   </>;
 }

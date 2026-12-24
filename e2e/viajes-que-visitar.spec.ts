@@ -1023,17 +1023,19 @@ for (const idioma of ['es', 'en'] as const) for (const width of [320, 390]) {
       const tiempos = p.locator('.visita-traslado');
       await expect(tiempos).toHaveCount(transporte ? 0 : 4);
       if (transporte) {
-        await expect(duracion.locator('p')).toHaveText(en ? 'Travel time is not included.' : 'No incluye los traslados.');
+        await expect(duracion.locator('p')).toHaveCount(0);
+        await expect(duracion.locator('h2')).toHaveText(en ? '5 stops · about 5 h of visiting' : '5 paradas · unas 5 h de visita');
       } else {
         const min = andando ? 45 : 39;
         await expect(duracion.locator('h2')).toHaveText(en ? '5 stops · about 6 h in total' : '5 paradas · unas 6 h en total');
-        await expect(duracion.locator('p')).toHaveText(en
-          ? '5 h visiting and ' + min + ' min traveling. Google Maps shows only travel time, which may vary.'
-          : '5 h de visita y ' + min + ' min de traslados. Google Maps muestra sólo los traslados y puede variar.');
-        await expect(tiempos.first()).toHaveText(andando
-          ? en ? '12 min on foot' : '12 min a pie'
-          : en ? '6 min by car' : '6 min en auto');
+        const modo = andando ? en ? 'on foot' : 'a pie' : en ? 'by car' : 'en auto';
+        const primero = (andando ? '12 min ' : '6 min ') + modo;
+        await expect(duracion.locator('p')).toHaveText((en ? '5 h visiting + ' : '5 h de visita + ') + min + ' min ' + modo);
+        await expect(tiempos.first()).toHaveText('↓' + primero);
+        await expect(tiempos.first()).toHaveAccessibleName(primero + (en ? ' to ' : ' hasta ') + 'Calzada de los Frailes');
       }
+      await expect(p.locator('.visita-separador')).toHaveCount(4);
+      await expect(p.locator('.visita-lista > li:not(.visita-separador) + .visita-separador + li')).toHaveCount(4);
       await expect(pie).toHaveCount(transporte ? 0 : 1);
       await expect(tramos).toHaveCount(transporte ? 4 : 0);
       const enlaces = transporte ? tramos : pie;
@@ -1070,7 +1072,8 @@ for (const idioma of ['es', 'en'] as const) for (const width of [320, 390]) {
         for (const indice of [1, 1]) await lista.nth(indice).getByRole('button').click();
         await expect(tiempos).toHaveCount(2);
         await expect(tiempos.first()).toContainText('14 min');
-        await expect(duracion.locator('p')).toContainText(en ? '3 h visiting and 29 min' : '3 h de visita y 29 min');
+        await expect(tiempos.first()).toHaveAccessibleName(/Cenote de la plaza$/);
+        await expect(duracion.locator('p')).toContainText(en ? '3 h visiting + 29 min' : '3 h de visita + 29 min');
       } else {
         for (const indice of [1, 1, 2]) await lista.nth(indice).getByRole('button').click();
         await expect(lista).toHaveCount(2);
