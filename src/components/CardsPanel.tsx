@@ -156,7 +156,10 @@ export function CardsPanel() {
   async function removePm(pm: PaymentMethod) {
     if (!window.confirm(t('¿Quitar la tarjeta terminada en {0}?', pm.last_four))) return;
     try {
+      const origen = loadSession();
       await api.removePaymentMethod(pm.id);
+      if (!origen || !currentCardSetupSession(origen)) return;
+      setPms(actual => actual?.filter(item => item.id !== pm.id) ?? null);
       ultimoVisto.olvidar('tarjetas.metodos');
       toast(t('Tarjeta eliminada'));
       loadPms();
@@ -332,7 +335,7 @@ export function CardsPanel() {
 
   return (
     <>
-      {falloLista && (!pms?.length || deMemoria) && (
+      {falloLista && (
         <div className="state-error" role="alert">
           <div className="state-error-title">{t('No pudimos cargar tus tarjetas.')}</div>
           <button type="button" className="btn btn-ghost" onClick={loadPms}>{t('Reintentar')}</button>

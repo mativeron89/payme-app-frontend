@@ -476,7 +476,7 @@ describe('🔴 D1055 · lo último visto en Estadísticas, Pagos, Avisos y Tarje
   it('🔴 «nunca para botones que hacen algo»: con lo de la memoria, Avisos y Tarjetas quedan inertes', () => {
     const avisos = FUENTES['../screens/AvisosScreen.tsx']!;
     expect(avisos).toMatch(/<div className="avisos-actions" ref=\{inerteSi\(deMemoria\)\}/);
-    expect(avisos).toMatch(/className=\{`inv-card[^`]*`\}\s+ref=\{inerteSi\(deMemoria\)\}/);
+    expect(avisos).toMatch(/className=\{`inv-card[^`]*`\}\s+ref=\{inerteSi\(deMemoria && !falloLista\)\}/);
     expect(avisos).toMatch(/<div className="avisos-lista" ref=\{inerteSi\(deMemoria\)\} aria-busy=\{\(deMemoria && !falloLista\) \|\| undefined\}>/);
     const tarjetas = FUENTES['../components/CardsPanel.tsx']!;
     expect(tarjetas.match(/ref=\{inerteSi\(deMemoria\)\}/g)?.length).toBe(4);

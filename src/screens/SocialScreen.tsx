@@ -303,6 +303,10 @@ export function SocialScreen() {
     olvidarLoDeAmigos();
     try {
       await api.blockUser(userId);
+      if (!session || !isCurrentSession(session)) return;
+      olvidarLoDeAmigos();
+      setFriends(actual => actual?.filter(f => f.id !== userId) ?? null);
+      setIncoming(actual => actual.filter(r => r.userId !== userId));
       disparadorConfirmacion.current =
         pestanasRef.current?.querySelector<HTMLElement>('button[aria-selected="true"]') ?? null;
       toast(t('Bloqueaste a {0}', quien), { sobreLaBarra: true });
@@ -320,8 +324,15 @@ export function SocialScreen() {
     setAmigoDeslizado(null);
     confirmar(t('¿Quitar a {0} de tus amigos?', f.full_name), async () => {
       olvidarLoDeAmigos();
-      try { await api.removeFriend(f.id); toast(t('Amigo quitado')); loadFriends(); loadRequests(); }
-      catch { toast(t('No se pudo quitar de tus amigos')); }
+      try {
+        await api.removeFriend(f.id);
+        if (!session || !isCurrentSession(session)) return;
+        olvidarLoDeAmigos();
+        setFriends(actual => actual?.filter(item => item.id !== f.id) ?? null);
+        toast(t('Amigo quitado'));
+        loadFriends();
+        loadRequests();
+      } catch { toast(t('No se pudo quitar de tus amigos')); }
     }, t('Quitar'), disparador);
   }
 
@@ -466,6 +477,9 @@ export function SocialScreen() {
               try {
                 olvidarLoDeAmigos();
                 await api.deleteGroup(detail.group.id);
+                if (!session || !isCurrentSession(session)) return;
+                olvidarLoDeAmigos();
+                setGroups(actual => actual?.filter(g => g.id !== detail.group.id) ?? null);
                 toast(t('Grupo eliminado'));
                 setDetail(null);
                 loadGroups();
@@ -583,7 +597,7 @@ export function SocialScreen() {
                 />
               </div>
               {/* D237 · «Cargando…» sólo si la primera carga tarda más de 300 ms. */}
-              {falloAmigos && !friends?.length && (
+              {falloAmigos && (
                 <div className="state-error" role="alert">
                   <div className="state-error-title">{t('No pudimos cargar tus amigos.')}</div>
                   <button type="button" className="btn btn-ghost" onClick={loadFriends}>{t('Reintentar')}</button>
@@ -684,7 +698,7 @@ export function SocialScreen() {
                   onChange={(e) => setFiltroGrupos(e.target.value)}
                 />
               </div>
-              {falloGrupos && !groups?.length && (
+              {falloGrupos && (
                 <div className="state-error" role="alert">
                   <div className="state-error-title">{t('No pudimos cargar tus grupos.')}</div>
                   <button type="button" className="btn btn-ghost" onClick={loadGroups}>{t('Reintentar')}</button>

@@ -61,10 +61,6 @@
   aspect-ratio: 1;
 }
 
-.hoja-de-la-mesa .codigo-qr-ayuda {
-  font-size: var(--fs-body);
-}
-
 /* «Compartir por WhatsApp», entre el QR y «Copiar link». */
 .miparte-wa {
   display: flex;

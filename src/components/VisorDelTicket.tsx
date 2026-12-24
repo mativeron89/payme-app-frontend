@@ -59,21 +59,6 @@ const ESCALA_DOBLE_TOQUE = 2.5;
 const UMBRAL_DESLIZAR = 60;
 const DOBLE_TOQUE_MS = 300;
 
-/**
- * D481 · P5 · «ya hizo zoom», guardado en el teléfono: un `1` y nada más. Nunca
- * la foto, la URL ni la mesa. Si el almacenamiento no está (navegación privada),
- * el zoom funciona igual.
- */
-export const CLAVE_YA_HIZO_ZOOM = 'payme.app.visor.ya_hizo_zoom.v1';
-
-export function yaHizoZoom(): boolean {
-  try { return localStorage.getItem(CLAVE_YA_HIZO_ZOOM) === '1'; } catch { return false; }
-}
-
-export function recordarQueHizoZoom(): void {
-  try { localStorage.setItem(CLAVE_YA_HIZO_ZOOM, '1'); } catch { /* el zoom sigue disponible */ }
-}
-
 interface Vista {
   readonly escala: number;
   readonly x: number;
@@ -155,14 +140,6 @@ export function VisorDelTicket({
         : 'cargando';
   /** 1d · la vencida no se acerca: se ve a su tamaño. */
   const conZoom = estado === 'lista' && !completaVencida;
-
-  const [zoomHecho, setZoomHecho] = useState(yaHizoZoom);
-  useEffect(() => {
-    if (vista.escala > 1 && !zoomHecho) {
-      setZoomHecho(true);
-      recordarQueHizoZoom();
-    }
-  }, [vista.escala, zoomHecho]);
 
   // ─── El zoom y el gesto ──────────────────────────────────────────────────
   const punteros = useRef(new Map<number, { x: number; y: number }>());

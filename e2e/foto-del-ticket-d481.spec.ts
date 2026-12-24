@@ -8,7 +8,7 @@ import { ingresar, irEnLaApp, relojFueraDeLasFechasDeLosViajes } from './_app';
  * - 2a · 2d · la fila de Mesas: miniatura (o ícono), nombre y monto; cargando y con error; la misma altura.
  * - 3b · la pantalla del ticket de una mesa: «Lo que elegiste», el pie «Elegiste» y «Ver detalle digital»; Volver
  *   regresa a la lista en la misma posición.
- * - 1c–1h · 1k · el visor: la franja, la píldora de zoom (P5, se recuerda), la vencida a su tamaño con el aviso debajo,
+ * - 1c–1h · 1k · el visor: la franja, el zoom sin persistencia, la vencida a su tamaño con el aviso debajo,
  *   la carga y el error sin el aviso, y «Ver consumos» ENCIMA del visor (la ✕ vuelve a la foto).
  * - 1i · el aviso del escaneo en su fila. 3d · la fila de la foto en el ticket de un viaje. 7 · 8 · la miniatura en
  *   Balance › Consumos y en las visitas de viaje.
@@ -178,7 +178,7 @@ test.describe('D481 · 1c–1h · el visor', () => {
     await expect(visor.locator('.visor-ticket-escenario')).toHaveAttribute('aria-describedby', 'visor-ticket-ayuda');
     await page.keyboard.press('+');
     await expect(visor.locator('.visor-ticket-pista')).toHaveCount(0);
-    expect(await page.evaluate((k) => localStorage.getItem(k), ZOOM)).toBe('1');
+    expect(await page.evaluate((k) => localStorage.getItem(k), ZOOM)).toBeNull();
     await page.keyboard.press('Escape');
     await miniatura.click();
     await imagenCargada(page.getByRole('dialog').getByRole('img', { name: 'Foto del ticket de Café Tacuba' }));

@@ -256,13 +256,6 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.vjv-tr-ayuda {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  color: var(--text-muted);
-}
 .vjv-tr-anulada {
   margin: 0;
   font-family: var(--font-body);
@@ -418,14 +411,6 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-}
-.vjv-pie-texto {
-  margin: 0;
-  text-align: center;
-  font-family: var(--font-body);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  color: var(--text-muted);
 }
 
 /* ─── Las hojas (1m, 1q y la confirmación de salir) ─── */

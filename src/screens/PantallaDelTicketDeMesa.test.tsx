@@ -1,17 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { TuMesa } from '../api/misMesas';
 import { estadoDeMiniatura } from '../api/fotosDeTickets';
 import { EN } from '../i18n/en';
 import {
   BotonDeMiniatura,
-  CLAVE_YA_HIZO_ZOOM,
   FilaDeLaFotoDelTicket,
   FilaDeTicket,
   MiniaturaDelTicket,
-  recordarQueHizoZoom,
-  yaHizoZoom,
 } from '../components/VisorDelTicket';
 import {
   filasDeLoQueElegiste,
@@ -25,8 +22,8 @@ import type { TicketDelViaje } from '../api/viajes';
 /**
  * D481 · el paquete de Claude Design de la foto del ticket (D479; Mati aceptó las
  * ocho recomendaciones): la pantalla del ticket de una mesa (3b), la fila de la
- * lista (2a, 2d), las piezas del visor que se pueden mirar sin navegador y la
- * preferencia «ya hizo zoom» (P5). El visor en el navegador (franja, píldora,
+ * lista (2a, 2d), las piezas del visor que se pueden mirar sin navegador.
+ * El visor en el navegador (franja, zoom,
  * vencida, carga, error, «Ver consumos» encima y el teclado) lo prueba
  * `e2e/foto-del-ticket-d481.spec.ts`.
  */
@@ -189,30 +186,11 @@ describe('D481 · 2a · 2d · la fila y la miniatura', () => {
   });
 });
 
-describe('D481 · P5 · «ya hizo zoom», en el teléfono', () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
-
-  it('guarda un `1` y nada más; tolera almacenamiento deshabilitado', () => {
-    const valores = new Map<string, string>();
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => valores.get(k) ?? null,
-      setItem: (k: string, v: string) => { valores.set(k, v); },
-    });
-    expect(yaHizoZoom()).toBe(false);
-    recordarQueHizoZoom();
-    expect([...valores.entries()]).toEqual([[CLAVE_YA_HIZO_ZOOM, '1']]);
-    expect(yaHizoZoom()).toBe(true);
-    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('privado'); }, setItem: () => { throw new Error('privado'); } });
-    expect(yaHizoZoom()).toBe(false);
-    expect(() => recordarQueHizoZoom()).not.toThrow();
-  });
-
-  it('🔴 el visor nunca guarda la foto ni la URL: lo único persistido es esa preferencia', () => {
+describe('D481 · privacidad del visor', () => {
+  it('el visor no persiste el zoom, la foto ni la URL', () => {
     const fuente = readFileSync(new URL('../components/VisorDelTicket.tsx', import.meta.url), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(fuente.match(/localStorage\.\w+\(/g)).toEqual(['localStorage.getItem(', 'localStorage.setItem(']);
-    expect(fuente).toContain("localStorage.setItem(CLAVE_YA_HIZO_ZOOM, '1')");
-    for (const prohibido of ['sessionStorage', 'indexedDB', 'caches.']) expect(fuente).not.toContain(prohibido);
+    for (const prohibido of ['localStorage', 'sessionStorage', 'indexedDB', 'caches.']) expect(fuente).not.toContain(prohibido);
   });
 });
 

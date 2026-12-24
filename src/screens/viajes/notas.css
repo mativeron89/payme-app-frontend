@@ -676,6 +676,11 @@
   justify-content: space-between;
   gap: 12px;
 }
+.nts-hoja-ayuda {
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text-muted);
+}
 /* El contador: 13.5 gris; desde el 80 %, píldora ámbar. */
 .nts-contador {
   flex: none;

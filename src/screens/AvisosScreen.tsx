@@ -308,6 +308,8 @@ export function AvisosScreen() {
   function load() {
     const carga = ++cargaLista.current;
     setFalloLista(false);
+    // Una lista vacía anterior no confirma que esta carga ya llegó.
+    setNotifs(actual => actual?.length ? actual : null);
     setCargaInvitaciones('pendiente');
     // T-01 · la cuenta se toma AL PEDIR.
     const turno = ultimoVisto.turno();
@@ -402,8 +404,11 @@ export function AvisosScreen() {
       const actual = loadSession();
       if (actual) fotosEnMemoria.retirar(actual, claveInvitador(notification.id));
     } catch (err) {
-      if (extractApiError(err).status === 404) load();
-      else toast(t('No se pudo borrar la notificación'), { sobreLaBarra: true });
+      if (extractApiError(err).status === 404) {
+        olvidarLoDeAvisos();
+        setNotifs(actual => actual ? sinLaNotificacion(actual, notification.id) : actual);
+        load();
+      } else toast(t('No se pudo borrar la notificación'), { sobreLaBarra: true });
     } finally {
       setBorrandoId(null);
     }
@@ -519,7 +524,7 @@ export function AvisosScreen() {
 
   const hasUnread = notifs?.some((n) => !n.read_at) ?? false;
   const cuantasSinLeer = notifs?.reduce((cuenta, n) => cuenta + (n.read_at ? 0 : 1), 0) ?? 0;
-  const falloCarga = falloLista || cargaInvitaciones === 'fallo';
+  const falloCarga = falloLista || (cargaInvitaciones === 'fallo' && notifs?.length === 0);
   const hayNotificaciones = (notifs?.length ?? 0) > 0;
 
   return (
@@ -581,7 +586,7 @@ export function AvisosScreen() {
               <div
                 key={inv.id}
                 className={`inv-card${inv.admision !== 'admite' ? ' inv-card--cerrada' : ''}`}
-                ref={inerteSi(deMemoria)}
+                ref={inerteSi(deMemoria && !falloLista)}
               >
                 <div className="inv-head">
                   {/* G-31 · CERRADO por el dueño v2.93.0: el ícono sale de
@@ -654,7 +659,7 @@ export function AvisosScreen() {
         )}
 
         {/* D1055 · D.4 · una línea neutra (no promete una forma), sólo si la primera carga pasa de 300 ms. */}
-        {falloCarga && (deMemoria || (!hayNotificaciones && !invitations.length)) && (
+        {falloCarga && (
           <div className="state-error" role="alert">
             <div className="state-error-title">{t('No pudimos cargar tus avisos.')}</div>
             <button type="button" className="btn btn-ghost" onClick={load}>{t('Reintentar')}</button>

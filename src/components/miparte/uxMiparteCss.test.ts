@@ -69,8 +69,8 @@ describe('C318 · el QR y WhatsApp en la hoja del engranaje', () => {
     expect(valor(regla, 'aspect-ratio')).toBe('1');
   });
 
-  it('🔴 la ayuda del QR en la hoja, a 16 px', () => {
-    expect(px(valor(cuerpo('.hoja-de-la-mesa .codigo-qr-ayuda'), 'font-size'))).toBeGreaterThanOrEqual(16);
+  it('la hoja no reserva estilo para la ayuda retirada del QR', () => {
+    expect(CSS).not.toContain('.hoja-de-la-mesa .codigo-qr-ayuda');
   });
 
   it('🔴 el botón de WhatsApp de la hoja: 44 px de alto y a todo el ancho', () => {
