@@ -1,3 +1,11 @@
+## 0.319.2 · 2026-12-24
+
+Si al volver de Google no carga el Aviso de privacidad o los Términos, puedes volver a intentarlo sin repetir el paso de Google. En «Cuentas conectadas» también puedes reintentar si no aparece el botón de Google.
+
+Al crear una mesa, puedes recorrer la lista del ticket sin cerrar la hoja. Para cerrarla, desliza el encabezado hacia abajo. Si el total no cuadra, la hoja sigue abierta. Si falla la conexión al buscar el restaurante, la app te avisa para que lo intentes de nuevo.
+
+Si falla el almacenamiento del navegador, la app puede descargar los archivos de la red. En el sitio web, el menú «Iniciar sesión» se cierra al elegir una opción. Ambas webs incorporan cabeceras de seguridad para la cámara, la ubicación y el tipo de archivo.
+
 ## 0.319.1 · 2026-12-24
 
 En el viaje, «Itinerario» muestra la próxima actividad pendiente. Desde «Configuración», «Agregar actividad» abre el formulario y al volver regresas al viaje. Si el itinerario no carga, puedes volver a intentarlo.
