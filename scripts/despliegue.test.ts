@@ -752,7 +752,7 @@ describe('vercel.ts · las dos rutas limpias públicas', () => {
     // dos paths públicos conservan exactamente sus dos cabeceras de siempre.
     const [csp, ...resto] = V.headers ?? [];
     expect(csp?.source).toBe('/(.*)');
-    expect((csp?.headers ?? []).map((h) => h.key)).toEqual(['Content-Security-Policy']);
+    expect((csp?.headers ?? []).map((h) => h.key)).toEqual(['Content-Security-Policy', 'X-Content-Type-Options', 'Permissions-Policy']);
     // AF-VERSION-NUEVA · el último bloque es `/version.json`: ruta exacta, sólo
     // `Cache-Control: no-store` (una pestaña vieja la compara en el ingreso).
     const version = resto.at(-1);
@@ -797,7 +797,7 @@ describe('vercel.ts · las dos rutas limpias públicas', () => {
     expect(RUTAS_APP.length).toBeGreaterThan(PAGES.length);
     // Dos bloques de los paths públicos + el global de CSP (n186) + `/version.json`.
     expect(V.headers, 'no hay bloques de headers').toHaveLength(4);
-    expect((V.headers ?? []).flatMap((h) => h.headers ?? [])).toHaveLength(6);
+    expect((V.headers ?? []).flatMap((h) => h.headers ?? [])).toHaveLength(8);
     expect(PATHS_PUBLICOS).toHaveLength(2);
   });
 
