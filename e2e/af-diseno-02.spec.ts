@@ -182,12 +182,28 @@ test.describe('AF-DISENO-02 · composición ratificada de las seis pantallas', (
     await expect(abrir).toBeFocused();
 
     await abrir.click();
-    await dialogo.evaluate((node) => {
-      const start = new Touch({ identifier: 1, target: node, clientY: 100 });
-      node.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [start] }));
-      const end = new Touch({ identifier: 1, target: node, clientY: 180 });
-      node.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [end] }));
-    });
+    await dialogo.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished)); });
+    const distancia = (await dialogo.boundingBox())!.height * 0.4;
+    const deslizar = async (zona: string) => {
+      const caja = (await dialogo.locator(zona).boundingBox())!;
+      const x = caja.x + caja.width / 2;
+      const y = caja.y + 16;
+      const sesion = await page.context().newCDPSession(page);
+      try {
+        await sesion.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let i = 1; i <= 10; i++) {
+          const punto = { x, y: y + distancia * i / 10 };
+          await sesion.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [punto] });
+        }
+        await sesion.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      } finally {
+        await sesion.detach();
+      }
+    };
+    await deslizar('.ticket-sheet-scroll');
+    await dialogo.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished)); });
+    await expect(dialogo).toBeVisible();
+    await deslizar('.ticket-sheet-head');
     await expect(dialogo).toHaveCount(0);
 
     await abrir.click();
