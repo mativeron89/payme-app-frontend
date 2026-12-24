@@ -207,7 +207,7 @@ function Pantalla({ viaje, fecha, volver, alGuardar, verPlan, sesion }: Props & 
       {vista === 'cargando' && <Cargando />}
       {(vista === 'resultado' || vista === 'error') && <div className="vj-card iti-resumen">
         <div><strong>{ciudad}</strong><p className="visita-nota">{contexto}</p></div>
-        <button className="btn btn-ghost btn-sm" disabled={ocupado} onClick={cambiar}>{t('Cambiar')}</button>
+        {fallo?.tipo !== 'sinLugares' && <button className="btn btn-ghost btn-sm" disabled={ocupado} onClick={cambiar}>{t('Cambiar')}</button>}
       </div>}
       {vista === 'error' && fallo && <ErrorVisita fallo={fallo} ciudad={ciudad} cambiar={cambiar} volver={volver} repetir={() => pedir(true)} />}
       {resultado && <div hidden={vista !== 'resultado'} className="visita-resultado">

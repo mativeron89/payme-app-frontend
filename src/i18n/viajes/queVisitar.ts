@@ -47,6 +47,8 @@ export const EN_VISITA: Record<string, string> = {
   'Agregar al itinerario': 'Add to itinerary',
   'No pude armar el recorrido': 'I couldn’t build the route',
   'Prueba con una ciudad o zona más conocida, o intenta otra vez.': 'Try a better-known city or area, or try again.',
+  'No encontramos lugares cerca': "We didn't find places nearby",
+  'Prueba con otra forma de moverte o elige otra ciudad o zona.': 'Try another way to get around or choose another city or area.',
   'Cambiar búsqueda': 'Change search',
   'Tardó demasiado. Prueba otra vez en un momento.': 'It took too long. Try again in a moment.',
   'Algo falló de nuestro lado. Prueba otra vez en un momento.': 'Something went wrong on our side. Try again in a moment.',

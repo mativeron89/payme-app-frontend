@@ -1,4 +1,10 @@
-## Itinerario compartido · AF 0.318.0
+## Qué visitar con lugares cercanos · AF 0.319.0
+
+El inventario de contenido `696aa7fda06a365b84f9716da6b43e87bb61f8d5` proviene de AB 2.236.0 `128c532540671a0c0d4ae2fb834870d52a298391`.
+Huella del inventario sha256 `ada2fe98c7ab7ed83f36ad1c4c6e3ac46ddc9e45a622229d13edf991ce7d1193`. Son 197 entradas, **28 archivos espejados** y 169 fuentes por huella.
+El contrato de Qué visitar añade el 422 para la búsqueda sin lugares cercanos y documenta los radios y la atribución de los recorridos con ubicación.
+
+### Refresh anterior · Itinerario compartido · AF 0.318.0
 
 El inventario de contenido `27529fdf88e7444270a8e561a28620370069fa8a` viene del candidato de AB 2.235.0 `4d50ac208a51da2ee37a6eaa8b5ff8747e131501`.
 Huella del inventario sha256 `0523f285908102c3f5d3a6ddfbd82001f99507566487be2e98310890ebf3df25`. Son 196 entradas, **28 archivos espejados** y 168 fuentes por huella.
