@@ -76,8 +76,9 @@ test('Puede retirar la foto desde la puerta antes de aceptar términos', async (
   await expect(control).not.toBeChecked();
   await expect(control).toBeDisabled();
   await page.getByRole('button', { name: /Volver|Atrás/ }).first().click();
-  await expect(puerta.getByRole('checkbox')).toHaveCount(2);
-  for (const box of await puerta.getByRole('checkbox').all()) await expect(box).not.toBeChecked();
+  const casilla = puerta.getByRole('checkbox');
+  await expect(casilla).toHaveCount(1);
+  await expect(casilla).not.toBeChecked();
   await expect(puerta.getByRole('button', { name: 'Continuar', exact: true })).toBeDisabled();
   expect((await espia(page)).aceptaciones).toBe(0);
   expect((await espia(page)).grants).toBe(0);
@@ -99,6 +100,7 @@ for (const vp of [{ nombre: 'Chrome 1280×720', width: 1280, height: 720 }, { no
     // Plegada, la tarjeta entra entera: nada cortado arriba y «Continuar» a la vista.
     const caja = await puerta.boundingBox();
     expect(caja!.y).toBeGreaterThanOrEqual(0);
+    expect(caja!.y + caja!.height).toBeLessThanOrEqual(vp.height);
     await expect(continuar).toBeInViewport();
     // Desplegada (panel de foto y Simplificado abiertos) es más alta que la pantalla:
     // no se corta por arriba y la rueda la desplaza hasta el final.
@@ -108,14 +110,21 @@ for (const vp of [{ nombre: 'Chrome 1280×720', width: 1280, height: 720 }, { no
     } }));
     await puerta.getByText('Aviso de Privacidad Simplificado', { exact: true }).click();
     await expect(puerta.locator('details pre')).toBeVisible();
+    // En una pantalla baja, incluso la tarjeta de una sola casilla necesita desplazamiento.
+    const altura = 480;
+    await page.setViewportSize({ width: vp.width, height: altura });
+    const pantalla = page.locator('.puerta-legal-pantalla');
     const abierta = await puerta.boundingBox();
     expect(abierta!.y).toBeGreaterThanOrEqual(0);
-    expect(abierta!.height).toBeGreaterThan(vp.height);
+    expect(abierta!.height).toBeGreaterThan(altura);
     const control = puerta.getByRole('button', { name: 'Mis permisos' });
-    await page.mouse.move(vp.width / 2, vp.height / 2);
+    await expect(control).not.toBeInViewport();
+    await page.mouse.move(vp.width / 2, altura / 2);
     await page.mouse.wheel(0, 5000);
+    await expect.poll(() => pantalla.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBe(0);
     await expect(control).toBeInViewport();
     await page.mouse.wheel(0, -5000);
+    await expect.poll(() => pantalla.evaluate(el => el.scrollTop)).toBe(0);
     await expect(puerta.getByRole('heading', { name: 'Actualizamos nuestros documentos' })).toBeInViewport();
   });
 }
