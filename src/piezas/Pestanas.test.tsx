@@ -98,6 +98,10 @@ describe('Pestañas · las medidas del formato 8.1', () => {
     expect(lista['grid-auto-flow']).toBe('column');
   });
 
+  it('con número, ninguna pestaña queda más angosta que su texto: en un teléfono de 320 px «Solicitudes» y su número no entran en un tercio', () => {
+    expect(regla('.pz-pestanas:has(.pz-pestana__numero)')).toEqual({ 'grid-auto-columns': 'minmax(min-content, 1fr)' });
+  });
+
   it('el dedo tiene 45 px aunque la solapa mida 40, y el foco se ve sobre el azul', () => {
     expect(regla('.pz-pestana::after').top).toBe('-5px');
     // Si la solapa recortara lo que sobresale, esos 5 px de arriba dejarían de tocarse.
@@ -107,5 +111,34 @@ describe('Pestañas · las medidas del formato 8.1', () => {
     expect(regla('.pz-pestana').display).toBe('flex');
     expect(regla('.pz-pestana')['justify-content']).toBe('center');
     expect(CSS).toMatch(/\.pz-pestana:focus-visible \{\n  outline: 2px solid var\(--action-2\);/);
+  });
+});
+
+describe('Pestañas · con número (inventario 12.11)', () => {
+  const CON_NUMERO = [{ id: 'amigos', etiqueta: 'Amigos' }, { id: 'solicitudes', etiqueta: 'Solicitudes', cantidad: 2, nombreDeLaCantidad: '2 pendientes' }];
+
+  it('el número va dentro de su pestaña y se lee con su nombre completo', () => {
+    const html = renderToStaticMarkup(<Pestanas nombre="Amigos" pestanas={CON_NUMERO} elegida="amigos" alElegir={nada} />);
+    expect(html).toContain('>Solicitudes<span class="pz-pestana__numero" aria-label="2 pendientes">2</span></button>');
+    expect(html).toContain('>Amigos</button>');
+  });
+
+  it('en cero no se dibuja', () => {
+    const html = renderToStaticMarkup(
+      <Pestanas nombre="Amigos" pestanas={[{ id: 'solicitudes', etiqueta: 'Solicitudes', cantidad: 0, nombreDeLaCantidad: '0 pendientes' }]} elegida="solicitudes" alElegir={nada} />,
+    );
+    expect(html).not.toContain('pz-pestana__numero');
+  });
+
+  it('medidas del número azul: círculo de 18 px, número blanco de 12 en negrita', () => {
+    expect(regla('.pz-pestana__numero')).toEqual({
+      'box-sizing': 'border-box', flex: 'none', 'min-width': '18px', height: '18px', 'margin-left': '6px', padding: '0 5px', 'border-radius': 'var(--r-full)',
+      background: 'var(--action)', color: 'var(--brand-fg)', 'font-size': 'var(--fs-xs)', 'font-weight': '700', 'line-height': '18px',
+      'text-align': 'center', 'font-variant-numeric': 'tabular-nums',
+    });
+  });
+
+  it('en una pestaña sin elegir el círculo se invierte: sobre el azul del encabezado el azul no se vería', () => {
+    expect(regla('.pz-pestana:not(.pz-pestana--elegida) .pz-pestana__numero')).toEqual({ background: 'var(--on-dark)', color: 'var(--navy)' });
   });
 });

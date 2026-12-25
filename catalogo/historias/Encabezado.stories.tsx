@@ -101,7 +101,7 @@ export const TodasLasVariantes = {
         <FlechaConPestanas />
       </Variante>
       <Variante nombre="Con saludo, angosto y nombre largo" estado="elegido" origen={ANGOSTO} telefono={320} relleno={ABAJO}>
-        <AppHeader userName="Maximiliano" nombreDePila="Maximiliano" unread={12} onBell={nada} />
+        <AppHeader userName="Valentina" nombreDePila="Valentina" unread={12} onBell={nada} />
         <Titulo nombre="Mesas" icono="mesa" />
       </Variante>
     </Variantes>

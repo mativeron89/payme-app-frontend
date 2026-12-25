@@ -105,3 +105,16 @@ describe('Etiqueta · chip que se quita', () => {
     expect(regla('.pz-chip__texto')['line-height']).toBe('1.3');
   });
 });
+
+describe('Etiqueta · de atraso (inventario 12.4, D1240)', () => {
+  it('lleva su clase y su texto', () => {
+    expect(renderToStaticMarkup(<Etiqueta tono="atraso">+25 min</Etiqueta>)).toBe('<span class="pz-etiqueta pz-etiqueta--atraso">+25 min</span>');
+  });
+
+  it('medidas del «+25 min» del plan de hoy: amarillo muy pálido con letra azul, 3 × 9 de aire y esquina de 16', () => {
+    expect(regla('.pz-etiqueta--atraso')).toEqual({
+      padding: '3px 9px', 'border-radius': '16px', background: 'var(--warning-tint)', color: 'var(--text)',
+      'font-family': 'var(--font-display)', 'font-size': 'var(--fs-sm)', 'font-variant-numeric': 'tabular-nums',
+    });
+  });
+});

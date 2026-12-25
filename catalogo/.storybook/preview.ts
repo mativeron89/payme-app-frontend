@@ -27,7 +27,7 @@ export default {
           'Fundamentos', ['Color', 'Letra', 'Espacios y esquinas', 'Íconos'],
           'Componentes', [
             'Botón', 'Botón de ícono', 'Casilla', 'Radio', 'Interruptor', 'Campo', 'Etiqueta', 'Aviso', 'Pestañas', 'Avatar',
-            'Importe', 'Carga',
+            'Importe', 'Carga', 'Segmentos', 'Opción con tilde', 'Círculo de elegir', 'Punto de novedad',
           ],
           'Compuestos', [
             'Encabezado', 'Encabezado de flujo', 'Tarjeta de título', 'Tarjeta', 'Fila de lista', 'Fila de plato',

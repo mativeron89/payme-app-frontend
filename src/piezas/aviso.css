@@ -82,6 +82,29 @@
   outline-offset: 2px;
 }
 
+/* La cruz para cerrar: propuesta, las cajas de la app no se cierran. 44 px
+   para el dedo, sin agrandar la caja. */
+.pz-aviso__cerrar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: -11px -11px -11px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.pz-aviso__cerrar:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -4px;
+}
+
 /* ─── Cartel flotante (inventario 13.13, D1152 a D1156): `.toast` ─── */
 
 .pz-cartel {
@@ -109,6 +132,12 @@
 
 .pz-cartel--sobre-barra {
   bottom: calc(104px + env(safe-area-inset-bottom));
+}
+
+/* De error: propuesto. La app usa el cartel negro también para los errores;
+   aquí lleva el rojo de los errores, con letra blanca (5,44 a 1). */
+.pz-cartel--error {
+  background: var(--danger);
 }
 
 .pz-cartel__dibujo {

@@ -107,3 +107,44 @@
   font: 13px/1.45 var(--font-body);
   color: var(--warning);
 }
+
+/* ─── Con descripción: el renglón gris de las opciones del Radio ─── */
+
+.pz-casilla__descripcion {
+  display: block;
+  margin-top: 2px;
+  font: 13px/1.45 var(--font-body);
+  color: var(--text-muted);
+}
+
+/* ─── En grupo: varias casillas bajo una pregunta ─── */
+
+.pz-casillas {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pz-casillas__leyenda {
+  margin: 0 0 var(--sp-1);
+  padding: 0;
+  font: 700 var(--fs-sm) / var(--lh-sm) var(--font-display);
+  color: var(--text);
+}
+
+.pz-casillas__leyenda--oculta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pz-casillas__error {
+  margin: 0;
+  font: 13px/1.45 var(--font-body);
+  color: var(--warning);
+}

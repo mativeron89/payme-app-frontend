@@ -104,3 +104,27 @@ describe('Radio · las medidas del formato 11.5', () => {
     expect(CSS).toMatch(/\.pz-radio__control:disabled ~ \.pz-radio__texto \{/);
   });
 });
+
+describe('Radio · con error', () => {
+  it('el mensaje va debajo de las opciones y se lee junto con el grupo', () => {
+    const html = renderToStaticMarkup(<Radio nombre="d" leyenda="¿Cómo dividen?" opciones={OPCIONES} valor={null} alCambiar={nada} error="Elige cómo dividen." />);
+    expect(html).toMatch(/^<fieldset class="pz-radio pz-radio--error" aria-describedby="pz-radio-d-error">/);
+    expect(html).toContain('<p class="pz-radio__error" id="pz-radio-d-error">Elige cómo dividen.</p></fieldset>');
+  });
+
+  it('en tarjeta suma su clase a la del error', () => {
+    expect(renderToStaticMarkup(<Radio nombre="d" leyenda="¿Cómo dividen?" opciones={OPCIONES} valor={null} alCambiar={nada} enTarjeta error="Elige." />))
+      .toContain('<fieldset class="pz-radio pz-radio--tarjeta pz-radio--error" aria-describedby="pz-radio-d-error">');
+  });
+
+  it('sin error el marcado es el de siempre', () => {
+    const html = renderToStaticMarkup(<Radio nombre="d" leyenda="¿Cómo dividen?" opciones={OPCIONES} valor={null} alCambiar={nada} />);
+    expect(html).toMatch(/^<fieldset class="pz-radio"><legend/);
+    expect(html).not.toContain('pz-radio__error');
+  });
+
+  it('el punto y el mensaje llevan el marrón de los campos de Entrar', () => {
+    expect(regla('.pz-radio--error .pz-radio__punto')).toEqual({ 'border-color': 'var(--warning)' });
+    expect(regla('.pz-radio__error')).toEqual({ margin: 'var(--sp-1) 0 0', font: '13px/1.45 var(--font-body)', color: 'var(--warning)' });
+  });
+});

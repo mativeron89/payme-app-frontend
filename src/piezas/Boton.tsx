@@ -19,6 +19,10 @@ import './boton.css';
  * Lo demás (contorno, terciario, las otras de peligro, el tamaño chico y todos
  * los estados) es una propuesta armada con formatos que la app ya tiene.
  *
+ * - `formato` · `marino` o `gris`: los dos botones más usados de la app hoy
+ *   (`.btn-navy` y `.btn-ghost`), con sus medidas, que todavía no tienen lugar
+ *   entre las jerarquías. Con `formato`, la jerarquía y el tono no cuentan.
+ *
  * Vive en `src/piezas/` y hoy sólo la muestra el catálogo: ninguna pantalla la
  * usa todavía, así que la app no cambia. Las medidas están en `boton.css` y las
  * fija `Boton.test.tsx`.
@@ -26,11 +30,14 @@ import './boton.css';
 export type JerarquiaDeBoton = 'principal' | 'secundario' | 'contorno' | 'terciario';
 export type TonoDeBoton = 'primario' | 'peligro';
 export type TamanoDeBoton = 'grande' | 'chico';
+export type FormatoDeLaApp = 'marino' | 'gris';
 
 export type PropsDeBoton = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> & {
   jerarquia?: JerarquiaDeBoton;
   tono?: TonoDeBoton;
   tamano?: TamanoDeBoton;
+  /** Un formato de la app sin lugar todavía. Reemplaza a la jerarquía y al tono. */
+  formato?: FormatoDeLaApp;
   /** Ocupa todo el ancho de su contenedor. */
   anchoCompleto?: boolean;
   /** Mientras la acción está en curso: se anuncia y no admite otro toque. */
@@ -44,6 +51,7 @@ export function Boton({
   jerarquia = 'principal',
   tono = 'primario',
   tamano = 'grande',
+  formato,
   anchoCompleto = false,
   ocupado = false,
   icono,
@@ -53,7 +61,9 @@ export function Boton({
   children,
   ...resto
 }: PropsDeBoton) {
-  const clases = ['pz-boton', `pz-boton--${jerarquia}`, `pz-boton--${tono}`, `pz-boton--${tamano}`];
+  const clases = formato
+    ? ['pz-boton', `pz-boton--${formato}`, `pz-boton--${tamano}`]
+    : ['pz-boton', `pz-boton--${jerarquia}`, `pz-boton--${tono}`, `pz-boton--${tamano}`];
   if (anchoCompleto) clases.push('pz-boton--ancho');
   const dibujo = icono ? <span className="pz-boton__icono" aria-hidden="true">{icono}</span> : null;
   return (

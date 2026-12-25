@@ -1,5 +1,6 @@
 import {
   useId,
+  useState,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -16,7 +17,8 @@ import './campo.css';
  * otro campo de formulario de la app (10.2) lleva borde de 1.5 y esquina 10.
  *
  * Cuatro piezas con la misma etiqueta, ayuda y error:
- *   `Campo`          texto, importe, buscador, fecha y hora
+ *   `Campo`          texto, importe, buscador, fecha, hora, contraseña y
+ *                    usuario con «@»
  *   `CampoSelector`  la lista desplegable del teléfono
  *   `CampoArea`      texto de varios renglones
  *   `CampoDeCodigo`  un código dibujado en casilleros
@@ -52,13 +54,19 @@ function MarcoDeCampo({ id, etiqueta, etiquetaOculta = false, ayuda, error, chil
   );
 }
 
-/** Lo que el lector de pantalla lee junto con el campo: la ayuda y el error. */
-function descritoPor(id: string, ayuda: ReactNode, error: string | undefined): string | undefined {
-  const ids = [ayuda ? `${id}-ayuda` : null, error ? `${id}-error` : null].filter(Boolean);
+/**
+ * Lo que el lector de pantalla lee junto con el campo: la ayuda y el error de
+ * la pieza, siempre, y después lo que le sume quien la usa.
+ */
+function descritoPor(id: string, ayuda: ReactNode, error: string | undefined, sumado?: string): string | undefined {
+  const ids = [ayuda ? `${id}-ayuda` : null, error ? `${id}-error` : null, sumado || null].filter(Boolean);
   return ids.length > 0 ? ids.join(' ') : undefined;
 }
 
-export type TipoDeCampo = 'texto' | 'importe' | 'buscador' | 'fecha' | 'hora';
+export type TipoDeCampo = 'texto' | 'importe' | 'buscador' | 'fecha' | 'hora' | 'contrasena' | 'arroba';
+
+/** El tipo del navegador que muestra puntos en lugar de letras. */
+const CON_PUNTOS = 'password';
 
 const TIPO_DEL_CONTROL: Record<TipoDeCampo, string> = {
   texto: 'text',
@@ -66,28 +74,44 @@ const TIPO_DEL_CONTROL: Record<TipoDeCampo, string> = {
   buscador: 'search',
   fecha: 'date',
   hora: 'time',
+  contrasena: CON_PUNTOS,
+  arroba: 'text',
 };
+
+/** Un usuario no lleva mayúsculas ni corrector. Quien usa la pieza puede pisarlo. */
+const SIN_CORRECTOR = { autoCapitalize: 'none', autoCorrect: 'off', autoComplete: 'off', spellCheck: false } as const;
+
+/** Los nombres del botón del ojo, ya traducidos, y cómo empieza. */
+export type OjoDeContrasena = { mostrar: string; ocultar: string; aLaVista?: boolean };
 
 type PropsDeCampo = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'children'> & Comun & {
   tipo?: TipoDeCampo;
   /** La etiqueta se lee pero no se ve, cuando lo de al lado ya dice qué es. El buscador la oculta siempre. */
   etiquetaOculta?: boolean;
+  /** Sólo en `buscador`: con caja de borde pálido, como el de Crear viaje. */
+  conBorde?: boolean;
+  /** Sólo en `contrasena`: suma el botón que la deja ver. Sin esto no hay botón. */
+  ojo?: OjoDeContrasena;
 };
 
-export function Campo({ etiqueta, etiquetaOculta = false, ayuda, error, tipo = 'texto', type, id: idDado, ...resto }: PropsDeCampo) {
+export function Campo({ etiqueta, etiquetaOculta = false, ayuda, error, tipo = 'texto', conBorde = false, ojo, type, id: idDado, 'aria-invalid': invalidoDado, 'aria-describedby': descritoDado, ...resto }: PropsDeCampo) {
   const idPropio = useId();
   const id = idDado ?? idPropio;
+  const [aLaVista, setALaVista] = useState(ojo?.aLaVista ?? false);
+  const conOjo = tipo === 'contrasena' && ojo !== undefined;
   const control = (
     <input
-      type={type ?? TIPO_DEL_CONTROL[tipo]}
+      type={type ?? (conOjo && aLaVista ? 'text' : TIPO_DEL_CONTROL[tipo])}
       className="pz-campo__control"
       id={id}
       inputMode={tipo === 'importe' ? 'decimal' : undefined}
-      aria-invalid={error ? true : undefined}
-      aria-describedby={descritoPor(id, ayuda, error)}
+      aria-invalid={error ? true : invalidoDado}
+      aria-describedby={descritoPor(id, ayuda, error, descritoDado)}
+      {...(tipo === 'arroba' ? SIN_CORRECTOR : null)}
       {...resto}
     />
   );
+  const suelto = tipo !== 'importe' && tipo !== 'buscador' && tipo !== 'arroba' && !conOjo;
   return (
     <MarcoDeCampo id={id} etiqueta={etiqueta} etiquetaOculta={etiquetaOculta || tipo === 'buscador'} ayuda={ayuda} error={error}>
       {tipo === 'importe' && (
@@ -97,12 +121,32 @@ export function Campo({ etiqueta, etiquetaOculta = false, ayuda, error, tipo = '
         </div>
       )}
       {tipo === 'buscador' && (
-        <div className="pz-campo__caja pz-campo__caja--buscador">
+        <div className={conBorde ? 'pz-campo__caja pz-campo__caja--buscador pz-campo__caja--con-borde' : 'pz-campo__caja pz-campo__caja--buscador'}>
           <Icon name="search" size={18} className="pz-campo__lupa" />
           {control}
         </div>
       )}
-      {tipo !== 'importe' && tipo !== 'buscador' && control}
+      {tipo === 'arroba' && (
+        <div className="pz-campo__caja pz-campo__caja--arroba">
+          <span className="pz-campo__prefijo pz-campo__prefijo--arroba" aria-hidden="true">@</span>
+          {control}
+        </div>
+      )}
+      {conOjo && (
+        <div className="pz-campo__caja pz-campo__caja--contrasena">
+          {control}
+          <button
+            type="button"
+            className="pz-campo__ojo"
+            aria-label={aLaVista ? ojo.ocultar : ojo.mostrar}
+            aria-pressed={aLaVista}
+            onClick={() => setALaVista(!aLaVista)}
+          >
+            <Icon name={aLaVista ? 'eye-off' : 'eye'} size={20} />
+          </button>
+        </div>
+      )}
+      {suelto && control}
     </MarcoDeCampo>
   );
 }
@@ -113,7 +157,7 @@ type PropsDeSelector = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className'
   opciones: readonly OpcionDeSelector[];
 };
 
-export function CampoSelector({ etiqueta, ayuda, error, opciones, id: idDado, ...resto }: PropsDeSelector) {
+export function CampoSelector({ etiqueta, ayuda, error, opciones, id: idDado, 'aria-invalid': invalidoDado, 'aria-describedby': descritoDado, ...resto }: PropsDeSelector) {
   const idPropio = useId();
   const id = idDado ?? idPropio;
   return (
@@ -121,8 +165,8 @@ export function CampoSelector({ etiqueta, ayuda, error, opciones, id: idDado, ..
       <select
         className="pz-campo__control pz-campo__control--selector"
         id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={descritoPor(id, ayuda, error)}
+        aria-invalid={error ? true : invalidoDado}
+        aria-describedby={descritoPor(id, ayuda, error, descritoDado)}
         {...resto}
       >
         {opciones.map((opcion) => (
@@ -135,7 +179,7 @@ export function CampoSelector({ etiqueta, ayuda, error, opciones, id: idDado, ..
 
 type PropsDeArea = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'children'> & Comun;
 
-export function CampoArea({ etiqueta, ayuda, error, id: idDado, ...resto }: PropsDeArea) {
+export function CampoArea({ etiqueta, ayuda, error, id: idDado, 'aria-invalid': invalidoDado, 'aria-describedby': descritoDado, ...resto }: PropsDeArea) {
   const idPropio = useId();
   const id = idDado ?? idPropio;
   return (
@@ -143,8 +187,8 @@ export function CampoArea({ etiqueta, ayuda, error, id: idDado, ...resto }: Prop
       <textarea
         className="pz-campo__control pz-campo__control--area"
         id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={descritoPor(id, ayuda, error)}
+        aria-invalid={error ? true : invalidoDado}
+        aria-describedby={descritoPor(id, ayuda, error, descritoDado)}
         {...resto}
       />
     </MarcoDeCampo>

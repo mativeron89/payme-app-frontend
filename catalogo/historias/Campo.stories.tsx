@@ -6,7 +6,7 @@ import { Variante, Variantes } from '../apoyo/Variantes';
 export default {
   title: 'Componentes/Campo',
   parameters: {
-    descripcion: 'Campo (Input). Para escribir o elegir un dato: texto, importe, código, búsqueda, fecha, hora, lista desplegable o varios renglones.',
+    descripcion: 'Campo (Input). Para escribir o elegir un dato: texto, contraseña, usuario con «@», importe, código, búsqueda, fecha, hora, lista desplegable o varios renglones.',
   },
   argTypes: {
     etiqueta: { control: 'text' },
@@ -27,12 +27,19 @@ const IMPORTE = 'Inventario 10.11, «Monto en pesos» de la propina (D905): el s
 const CODIGO = 'Inventario 10.10, «Unirme con código»: un solo campo dibujado en casilleros de 44 × 54 px, con el prefijo fijo delante. Se puede pegar el código entero. El código de mesa de la app tiene «PA-» y 5 números.';
 const CODIGO_DE_6 = 'Derivado del 10.10: la cantidad de casilleros se puede cambiar. La app no tiene hoy un código de 6.';
 const BUSCADOR = 'Inventario 10.6, el buscador de Amigos (D195, el más usado: 11 veces): sin caja, con lupa y una línea debajo. Viajes tiene otro con borde pálido (10.7).';
+const BUSCADOR_CON_BORDE = 'Inventario 10.7, el buscador de miembros de Crear viaje (sin decisión encontrada): caja de 50 px con borde pálido de 1,5 px y esquina de 10, la lupa adentro y, con foco, borde turquesa doble.';
+const SOLO_LECTURA = 'Derivado de la caja del 10.1 con fondo gris muy pálido y borde pálido: se lee y se copia, no se escribe. No se apaga para que siga siendo legible. La app no tiene un campo de sólo lectura.';
+const SIN_OJO = 'Inventario 10.1: la contraseña de Entrar es el campo de texto con puntos en lugar de letras.';
+const OJO = 'Derivado de la caja del 10.1: un botón con el ojo adentro, a la derecha, con 44 px para el dedo. La app no tiene hoy un botón para ver la contraseña.';
+const ARROBA = 'Inventario 10.9, el campo de usuario con «@» (sin decisión encontrada): la «@» fija delante, en gris y seminegrita, sin mayúsculas ni corrector. Lleva la caja del 10.1 (48 px, borde de 1 px, esquina de 12); en la app hoy mide 44 px, con borde de 1,5 px y esquina de 10.';
 const FECHA_Y_HORA = 'Los campos de fecha y de hora del teléfono, como en «Editar actividad» del itinerario (inventario 10.2), con la caja del 10.1.';
 const SELECTOR = 'La lista desplegable del teléfono, como «Aparece en Inicio» de la configuración del viaje (D1116), con la caja del 10.1. La flecha es la del teléfono.';
 const AREA = 'El campo de varios renglones de «Editar actividad» (inventario 10.2) con la caja del 10.1. La nota de Viajes (10.12, D290) es otro formato: borde turquesa, esquina de 16 y 200 px de alto.';
 
 const lleno = { flex: '1 1 100%', minWidth: 0 } as const;
 const DIAS = [7, 15, 30, 60].map((dias) => ({ valor: String(dias), etiqueta: dias + ' días antes' }));
+const AYUDA_DE_USUARIO = 'De 3 a 20 caracteres: minúsculas, números, punto y guion bajo.';
+const VER = { mostrar: 'Mostrar la contraseña', ocultar: 'Ocultar la contraseña' };
 const SIN_MESA = 'No encontramos una mesa abierta con ese código. Revísalo.';
 
 // El código recuerda lo escrito para poder probarlo.
@@ -76,7 +83,7 @@ export const TodasLasVariantes = {
     origen: 'La caja es una sola, la del campo de Entrar y Crea tu cuenta (inventario 10.1). ' + OTRO + ' El importe, el código y el buscador conservan su forma de hoy.',
   },
   render: () => (
-    <Variantes columna={320}>
+    <Variantes columna={340}>
       <Variante nombre="Texto con etiqueta" estado="propuesto" origen={TEXTO} fondo="var(--surface)">
         <div style={lleno}><Campo etiqueta="Nombre del viaje" placeholder="Ej.: Cancún con amigos" /></div>
       </Variante>
@@ -86,6 +93,18 @@ export const TodasLasVariantes = {
       <Variante nombre="Con error" estado="propuesto" origen={ERROR} fondo="var(--surface)">
         <div style={lleno}><Campo etiqueta="Tu usuario" defaultValue="ana" error="Ese usuario ya está en uso. Prueba con otro." /></div>
       </Variante>
+      <Variante nombre="Apagado" estado="propuesto" origen={DESHABILITADO} fondo="var(--surface)">
+        <div style={lleno}><Campo etiqueta="Nombre del viaje" defaultValue="Cancún con amigos" disabled /></div>
+      </Variante>
+      <Variante nombre="Sólo lectura" estado="propuesto" origen={SOLO_LECTURA} fondo="var(--surface)">
+        <div style={lleno}><Campo etiqueta="Código del viaje" defaultValue="CANCUN-48213" readOnly /></div>
+      </Variante>
+      <Variante nombre="Contraseña con ojo" estado="propuesto" origen={OJO} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="contrasena" etiqueta="Contraseña" defaultValue="sandia-verde-27" ojo={VER} /></div>
+      </Variante>
+      <Variante nombre="Con «@»" estado="propuesto" origen={ARROBA} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="arroba" etiqueta="Tu usuario" defaultValue="ana.lopez" ayuda={AYUDA_DE_USUARIO} /></div>
+      </Variante>
       <Variante nombre="Importe" estado="propuesto" origen={IMPORTE} fondo="var(--surface)">
         <div style={lleno}><Campo tipo="importe" etiqueta="Monto en pesos" placeholder="0.00" defaultValue="120.50" /></div>
       </Variante>
@@ -94,6 +113,9 @@ export const TodasLasVariantes = {
       </Variante>
       <Variante nombre="Buscador" estado="propuesto" origen={BUSCADOR} fondo="var(--surface)">
         <div style={lleno}><Campo tipo="buscador" etiqueta="Buscar entre tus amigos" placeholder="Buscar entre tus amigos" /></div>
+      </Variante>
+      <Variante nombre="Buscador con borde" estado="propuesto" origen={BUSCADOR_CON_BORDE} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="buscador" conBorde etiqueta="Busca en Amigos o escribe su usuario" placeholder="Nombre o usuario" /></div>
       </Variante>
       <Variante nombre="Fecha y hora" estado="propuesto" origen={FECHA_Y_HORA} fondo="var(--surface)">
         <div style={lleno}><Campo tipo="fecha" etiqueta="Fecha" defaultValue="2026-10-08" /></div>
@@ -184,6 +206,26 @@ export const Buscador = {
   ),
 };
 
+export const BuscadorConBorde = {
+  name: 'Buscador con borde',
+  parameters: { estado: 'propuesto', origen: BUSCADOR_CON_BORDE },
+  render: () => (
+    <Variantes columna={320}>
+      <Variante nombre="Vacío" estado="propuesto" origen={BUSCADOR_CON_BORDE} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="buscador" conBorde etiqueta="Busca en Amigos o escribe su usuario" placeholder="Nombre o usuario" /></div>
+      </Variante>
+      <Variante nombre="Lleno" estado="propuesto" origen={BUSCADOR_CON_BORDE} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="buscador" conBorde etiqueta="Busca en Amigos o escribe su usuario" placeholder="Nombre o usuario" defaultValue="Luis" /></div>
+      </Variante>
+      <Variante nombre="Con el foco del teclado" estado="propuesto" origen={BUSCADOR_CON_BORDE} fondo="var(--surface)">
+        <Forzado estado="foco">
+          <div style={lleno}><Campo tipo="buscador" conBorde etiqueta="Busca en Amigos o escribe su usuario" placeholder="Nombre o usuario" /></div>
+        </Forzado>
+      </Variante>
+    </Variantes>
+  ),
+};
+
 export const FechaYHora = {
   name: 'Fecha y hora',
   parameters: { estado: 'propuesto', origen: FECHA_Y_HORA },
@@ -261,6 +303,87 @@ export const Estados = {
       </Variante>
       <Variante nombre="Deshabilitado" estado="propuesto" origen={DESHABILITADO} fondo="var(--surface)">
         <div style={lleno}><Campo etiqueta="Nombre del viaje" defaultValue="Cancún con amigos" disabled /></div>
+      </Variante>
+    </Variantes>
+  ),
+};
+
+export const ApagadoYSoloLectura = {
+  name: 'Apagado y sólo lectura',
+  parameters: { estado: 'propuesto', origen: DESHABILITADO + ' ' + SOLO_LECTURA },
+  render: () => (
+    <Variantes columna={320}>
+      <Variante nombre="Apagado" estado="propuesto" origen={DESHABILITADO} fondo="var(--surface)">
+        <div style={lleno}><Campo etiqueta="Nombre del viaje" defaultValue="Cancún con amigos" disabled /></div>
+      </Variante>
+      <Variante nombre="Apagado y vacío" estado="propuesto" origen={DESHABILITADO} fondo="var(--surface)">
+        <div style={lleno}><Campo etiqueta="Nombre del viaje" placeholder="Ej.: Cancún con amigos" disabled /></div>
+      </Variante>
+      <Variante nombre="Sólo lectura" estado="propuesto" origen={SOLO_LECTURA} fondo="var(--surface)" nota="El texto se puede seleccionar y copiar, y recibe el foco del teclado.">
+        <div style={lleno}><Campo etiqueta="Código del viaje" defaultValue="CANCUN-48213" readOnly /></div>
+      </Variante>
+      <Variante nombre="Sólo lectura, con ayuda" estado="propuesto" origen={SOLO_LECTURA} fondo="var(--surface)">
+        <div style={lleno}><Campo etiqueta="Nombre del viaje" defaultValue="Cancún con amigos" readOnly ayuda="Sólo quien creó el viaje puede cambiarlo." /></div>
+      </Variante>
+      <Variante nombre="Sólo lectura, con foco" estado="propuesto" origen={SOLO_LECTURA + ' Con foco conserva el borde turquesa del 10.1.'} fondo="var(--surface)">
+        <Forzado estado="foco">
+          <div style={lleno}><Campo etiqueta="Código del viaje" defaultValue="CANCUN-48213" readOnly /></div>
+        </Forzado>
+      </Variante>
+    </Variantes>
+  ),
+};
+
+export const Contrasena = {
+  name: 'Contraseña con ojo',
+  parameters: { estado: 'propuesto', origen: OJO },
+  render: () => (
+    <Variantes columna={320}>
+      <Variante nombre="Sin ojo" estado="propuesto" origen={SIN_OJO} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="contrasena" etiqueta="Contraseña" defaultValue="sandia-verde-27" /></div>
+      </Variante>
+      <Variante nombre="Con ojo, oculta" estado="propuesto" origen={OJO} fondo="var(--surface)" nota="Toca el ojo para ver lo escrito.">
+        <div style={lleno}><Campo tipo="contrasena" etiqueta="Contraseña" defaultValue="sandia-verde-27" ojo={VER} /></div>
+      </Variante>
+      <Variante nombre="Con ojo, a la vista" estado="propuesto" origen={OJO} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="contrasena" etiqueta="Contraseña" defaultValue="sandia-verde-27" ojo={{ ...VER, aLaVista: true }} /></div>
+      </Variante>
+      <Variante nombre="Con error" estado="propuesto" origen={ERROR} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="contrasena" etiqueta="Contraseña" defaultValue="sandia" ojo={VER} error="Usa al menos 8 caracteres." /></div>
+      </Variante>
+      <Variante nombre="Con foco: el campo y el ojo" estado="propuesto" origen={FOCO + ' El ojo, cuando el foco pasa a él, lleva el anillo azul de 2 px de los controles de la app, por dentro del botón. Se muestran los dos a la vez.'} fondo="var(--surface)">
+        <Forzado estado="foco">
+          <div style={lleno}><Campo tipo="contrasena" etiqueta="Contraseña" defaultValue="sandia-verde-27" ojo={VER} /></div>
+        </Forzado>
+      </Variante>
+      <Variante nombre="Apagada" estado="propuesto" origen={DESHABILITADO} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="contrasena" etiqueta="Contraseña" defaultValue="sandia-verde-27" ojo={VER} disabled /></div>
+      </Variante>
+    </Variantes>
+  ),
+};
+
+export const ConArroba = {
+  name: 'Con «@»',
+  parameters: { estado: 'propuesto', origen: ARROBA },
+  render: () => (
+    <Variantes columna={320}>
+      <Variante nombre="Vacío" estado="propuesto" origen={ARROBA} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="arroba" etiqueta="Tu usuario" placeholder="usuario" ayuda={AYUDA_DE_USUARIO} /></div>
+      </Variante>
+      <Variante nombre="Lleno" estado="propuesto" origen={ARROBA} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="arroba" etiqueta="Tu usuario" defaultValue="ana.lopez" ayuda={AYUDA_DE_USUARIO} /></div>
+      </Variante>
+      <Variante nombre="Con foco" estado="propuesto" origen={FOCO} fondo="var(--surface)">
+        <Forzado estado="foco">
+          <div style={lleno}><Campo tipo="arroba" etiqueta="Tu usuario" defaultValue="ana.lopez" /></div>
+        </Forzado>
+      </Variante>
+      <Variante nombre="Con error" estado="propuesto" origen={ERROR + ' En la app el borde del campo con «@» ya es marrón cuando hay un error.'} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="arroba" etiqueta="Tu usuario" defaultValue="ana" error="Ese usuario ya está en uso. Prueba con otro." /></div>
+      </Variante>
+      <Variante nombre="Apagado" estado="propuesto" origen={DESHABILITADO} fondo="var(--surface)">
+        <div style={lleno}><Campo tipo="arroba" etiqueta="Tu usuario" defaultValue="ana.lopez" disabled /></div>
       </Variante>
     </Variantes>
   ),

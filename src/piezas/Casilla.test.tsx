@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Casilla, EnlaceDeCasilla } from './Casilla';
+import { Casilla, EnlaceDeCasilla, GrupoDeCasillas } from './Casilla';
 import CSS from './casilla.css?raw';
 
 /**
@@ -80,5 +80,45 @@ describe('Casilla · las medidas del formato 11.3', () => {
     expect(CSS).toMatch(/\.pz-casilla__control:focus-visible \+ \.pz-casilla__caja \{\n  outline: 2px solid var\(--action\);/);
     expect(CSS).toMatch(/\.pz-casilla__control:disabled ~ \.pz-casilla__texto \{/);
     expect(regla('.pz-casilla--error .pz-casilla__caja')['border-color']).toBe('var(--warning)');
+  });
+});
+
+describe('Casilla · con descripción', () => {
+  it('la descripción va debajo del texto, en gris, dentro de la misma etiqueta', () => {
+    const html = renderToStaticMarkup(<Casilla descripcion="Se borra sola a los 30 días.">Guardar la foto del ticket</Casilla>);
+    expect(html).toContain('<span class="pz-casilla__texto">Guardar la foto del ticket<span class="pz-casilla__descripcion">Se borra sola a los 30 días.</span></span>');
+    expect(regla('.pz-casilla__descripcion')).toEqual({ display: 'block', 'margin-top': '2px', font: '13px/1.45 var(--font-body)', color: 'var(--text-muted)' });
+  });
+
+  it('sin descripción el marcado es el de siempre', () => {
+    expect(renderToStaticMarkup(<Casilla>Protector solar</Casilla>)).toContain('<span class="pz-casilla__texto">Protector solar</span>');
+  });
+});
+
+describe('Casilla · en grupo', () => {
+  it('el grupo es un conjunto de campos con su pregunta', () => {
+    expect(renderToStaticMarkup(<GrupoDeCasillas leyenda="Permisos"><i>a</i></GrupoDeCasillas>))
+      .toBe('<fieldset class="pz-casillas"><legend class="pz-casillas__leyenda">Permisos</legend><i>a</i></fieldset>');
+  });
+
+  it('la pregunta se puede leer sin verse, cuando ya está escrita arriba', () => {
+    expect(renderToStaticMarkup(<GrupoDeCasillas leyenda="Permisos" leyendaOculta><i>a</i></GrupoDeCasillas>))
+      .toContain('<legend class="pz-casillas__leyenda pz-casillas__leyenda--oculta">Permisos</legend>');
+    expect(regla('.pz-casillas__leyenda--oculta')).toMatchObject({ position: 'absolute', width: '1px', height: '1px', 'clip-path': 'inset(50%)' });
+  });
+
+  it('el error del grupo va debajo de las casillas y se lee junto con el grupo', () => {
+    const html = renderToStaticMarkup(<GrupoDeCasillas leyenda="Permisos" error="Elige al menos uno."><i>a</i></GrupoDeCasillas>);
+    const id = /^<fieldset class="pz-casillas pz-casillas--error" aria-describedby="([^"]+)">/.exec(html)?.[1];
+    expect(id).toBeTruthy();
+    expect(html).toContain(`<i>a</i><p class="pz-casillas__error" id="${id}">Elige al menos uno.</p></fieldset>`);
+  });
+
+  it('medidas: sin el marco del navegador, la pregunta con la letra de los grupos y el error en marrón', () => {
+    expect(regla('.pz-casillas')).toEqual({ 'min-width': '0', margin: '0', padding: '0', border: '0' });
+    expect(regla('.pz-casillas__leyenda')).toEqual({
+      margin: '0 0 var(--sp-1)', padding: '0', font: '700 var(--fs-sm) / var(--lh-sm) var(--font-display)', color: 'var(--text)',
+    });
+    expect(regla('.pz-casillas__error')).toEqual({ margin: '0', font: '13px/1.45 var(--font-body)', color: 'var(--warning)' });
   });
 });

@@ -8,12 +8,13 @@ import './etiqueta.css';
  * Tres piezas:
  *   `Etiqueta`  un estado en una píldora. Sale de los cartelitos de Viajes
  *               (inventario 12.8, 12.5, 12.3 y 12.2). La más usada hoy es otra,
- *               turquesa y de letra 11 (12.1), sin decisión.
+ *               turquesa y de letra 11 (12.1), sin decisión. El tono `atraso`
+ *               es el «+25 min» del plan de hoy (12.4, D1240), con sus medidas.
  *   `Contador`  un número en un círculo rojo. Sale del de la campana (12.10,
  *               D230 y D240), que escribe «9+» cuando pasa de nueve.
  *   `Chip`      un dato que se puede quitar con su cruz.
  */
-export type TonoDeEtiqueta = 'neutra' | 'exito' | 'aviso' | 'error' | 'informacion';
+export type TonoDeEtiqueta = 'neutra' | 'exito' | 'aviso' | 'error' | 'informacion' | 'atraso';
 
 type PropsDeEtiqueta = {
   tono?: TonoDeEtiqueta;

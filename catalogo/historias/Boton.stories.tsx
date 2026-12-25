@@ -62,6 +62,15 @@ const Probador = (args: PropsDeBoton) => {
     </div>
   );
 };
+// Los dos botones más usados de la app hoy, que no entran en ninguna jerarquía.
+const MARINO = 'Inventario 1.1, «Azul, esquina 10» (52 veces; D310): azul marino con letra blanca, sin borde ni relieve, 16 px de aire y esquina de 10. Es el botón principal más usado de la app hoy y no tiene lugar entre las jerarquías: el principal elegido es naranja.';
+const GRIS = 'Inventario 2.1, «Gris claro con borde» (67 veces; D310): gris muy pálido con borde gris y letra azul, sin relieve, 16 px de aire y esquina de 10. Es el botón secundario más usado de la app hoy y no tiene lugar: el secundario elegido es blanco con relieve.';
+const SIN_LUGAR = 'Se muestran con sus medidas de hoy, sin las del 25/12 (esquina de 18 y labio). Falta decidir si pasan al principal y al secundario elegidos o si quedan como formatos aparte.';
+const PAR = 'Dos botones lado a lado que se reparten el ancho en partes iguales, con 8 px entre uno y otro, como «Copiar link» e «Invitar amigos» en la mesa. El que confirma va a la derecha.';
+const PAR_DE_HOY = 'El par de las confirmaciones de la app hoy, «Volver» en gris y la acción en azul marino, con 10 px entre uno y otro (inventario 1.1 y 2.1).';
+const par = (espacio: number) => ({ display: 'flex', gap: espacio, flex: '1 1 100%', minWidth: 0 }) as const;
+const mitad = { flex: '1 1 0', minWidth: 0 } as const;
+
 const mas = <Icon name="plus" size={18} />;
 const flecha = <Icon name="chevron-right" size={18} />;
 
@@ -229,4 +238,82 @@ export const Estados = {
       </div>
     );
   },
+};
+
+export const FormatosSinLugar = {
+  name: 'Formatos de la app sin lugar todavía',
+  parameters: { estado: 'propuesto', origen: 'Los dos botones más usados de la app hoy: el azul marino (inventario 1.1) y el gris con borde (2.1). ' + SIN_LUGAR },
+  render: () => (
+    <Variantes columna={230}>
+      <Variante nombre="Azul marino" estado="propuesto" origen={MARINO} nota={SIN_LUGAR}>
+        <Boton formato="marino" anchoCompleto>Continuar</Boton>
+      </Variante>
+      <Variante nombre="Gris con borde" estado="propuesto" origen={GRIS} nota={SIN_LUGAR}>
+        <Boton formato="gris" anchoCompleto>Cancelar</Boton>
+      </Variante>
+      <Variante nombre="Azul marino, chico" estado="propuesto" origen={MARINO + ' ' + CHICO}>
+        <Boton formato="marino" tamano="chico">Copiar</Boton>
+      </Variante>
+      <Variante nombre="Gris con borde, chico" estado="propuesto" origen={GRIS + ' ' + CHICO}>
+        <Boton formato="gris" tamano="chico">Reintentar</Boton>
+      </Variante>
+      <Variante nombre="Azul marino, con ícono" estado="propuesto" origen={MARINO}>
+        <Boton formato="marino" icono={mas} anchoCompleto>Agregar gasto</Boton>
+      </Variante>
+      <Variante nombre="Presionado" estado="propuesto" origen="Al apretarlos se achican apenas, como los botones de la app hoy; no bajan, porque no tienen labio.">
+        <Forzado estado="presionado">
+          <Boton formato="marino" anchoCompleto>Continuar</Boton>
+        </Forzado>
+      </Variante>
+      <Variante nombre="Apagados" estado="propuesto" origen="El 60 % de opacidad de los botones apagados de la app.">
+        <Boton formato="marino" anchoCompleto disabled>Continuar</Boton>
+        <Boton formato="gris" anchoCompleto disabled>Cancelar</Boton>
+      </Variante>
+      <Variante nombre="Al lado de los elegidos" estado="propuesto" origen={SIN_LUGAR}>
+        <Boton formato="marino" anchoCompleto>Continuar</Boton>
+        <Boton anchoCompleto>Continuar</Boton>
+        <Boton formato="gris" anchoCompleto>Cancelar</Boton>
+        <Boton jerarquia="secundario" anchoCompleto>Cancelar</Boton>
+      </Variante>
+    </Variantes>
+  ),
+};
+
+export const ParDeBotones = {
+  name: 'Par de botones',
+  parameters: { estado: 'propuesto', origen: PAR },
+  render: () => (
+    <Variantes columna={300}>
+      <Variante nombre="Secundario y principal" estado="propuesto" origen={PAR}>
+        <div style={par(8)}>
+          <div style={mitad}><Boton jerarquia="secundario" anchoCompleto>Volver</Boton></div>
+          <div style={mitad}><Boton anchoCompleto>Finalizar</Boton></div>
+        </div>
+      </Variante>
+      <Variante nombre="Secundario y de peligro" estado="propuesto" origen={PAR}>
+        <div style={par(8)}>
+          <div style={mitad}><Boton jerarquia="secundario" anchoCompleto>Volver</Boton></div>
+          <div style={mitad}><Boton tono="peligro" anchoCompleto>Cerrar viaje</Boton></div>
+        </div>
+      </Variante>
+      <Variante nombre="Dos de contorno, chicos" estado="propuesto" origen={PAR + ' ' + CHICO}>
+        <div style={par(8)}>
+          <div style={mitad}><Boton jerarquia="contorno" tamano="chico" anchoCompleto>Copiar link</Boton></div>
+          <div style={mitad}><Boton jerarquia="contorno" tamano="chico" anchoCompleto>Invitar amigos</Boton></div>
+        </div>
+      </Variante>
+      <Variante nombre="Gris y azul marino" estado="propuesto" origen={PAR_DE_HOY}>
+        <div style={par(10)}>
+          <div style={mitad}><Boton formato="gris" anchoCompleto>Volver</Boton></div>
+          <div style={mitad}><Boton formato="marino" anchoCompleto>Borrar</Boton></div>
+        </div>
+      </Variante>
+      <Variante nombre="En un teléfono angosto, con textos largos" estado="propuesto" origen={PAR + ' Si un texto no entra en su mitad, pasa a dos renglones.'} ancho={260}>
+        <div style={par(8)}>
+          <div style={mitad}><Boton jerarquia="secundario" anchoCompleto>Seguir editando</Boton></div>
+          <div style={mitad}><Boton anchoCompleto>Guardar y volver</Boton></div>
+        </div>
+      </Variante>
+    </Variantes>
+  ),
 };

@@ -64,16 +64,16 @@ export const TodasLasVariantes = {
   },
   render: () => (
     <Variantes columna={400}>
-      <Variante nombre="Sólo el nombre" estado="propuesto" origen={SOLA}>
+      <Variante nombre="Sólo el nombre" estado="propuesto" origen={SOLA} telefono={375}>
         <DeTitulo nombre="Mesas" />
       </Variante>
-      <Variante nombre="Con subtítulo" estado="propuesto" origen={SUBTITULO}>
+      <Variante nombre="Con subtítulo" estado="propuesto" origen={SUBTITULO} telefono={375}>
         <DeTitulo nombre="Cerrar mesa" subtitulo="Tacos El Güero" icono="check" />
       </Variante>
-      <Variante nombre="Con acción a la derecha" estado="propuesto" origen={ENGRANAJE}>
+      <Variante nombre="Con acción a la derecha" estado="propuesto" origen={ENGRANAJE} telefono={375}>
         <ConEngranaje nombre="Tu mesa" subtitulo="Tacos El Güero" />
       </Variante>
-      <Variante nombre="Con un nombre largo" estado="propuesto" origen="El mismo formato cuando el nombre no entra en un renglón: pasa a dos y el cuadro queda centrado a su altura.">
+      <Variante nombre="Con un nombre largo" estado="propuesto" origen="El mismo formato cuando el nombre no entra en un renglón: pasa a dos y el cuadro queda centrado a su altura." telefono={375}>
         <DeTitulo nombre="Configuración de la cuenta" icono="engranaje" />
       </Variante>
     </Variantes>

@@ -246,3 +246,40 @@ describe('Boton · los estados, todos propuestos', () => {
     expect(CSS).not.toMatch(/data-muestra|cat-/);
   });
 });
+
+describe('Boton · formatos de la app sin lugar todavía', () => {
+  it('con `formato` lleva la clase del formato y deja las de jerarquía y tono', () => {
+    expect(renderToStaticMarkup(<Boton formato="marino">Continuar</Boton>))
+      .toBe('<button type="button" class="pz-boton pz-boton--marino pz-boton--grande">Continuar</button>');
+    expect(renderToStaticMarkup(<Boton formato="gris" jerarquia="secundario" tono="peligro" anchoCompleto>Cancelar</Boton>))
+      .toBe('<button type="button" class="pz-boton pz-boton--gris pz-boton--grande pz-boton--ancho">Cancelar</button>');
+  });
+
+  it('sin `formato` nada cambia: el botón sigue siendo el principal elegido', () => {
+    expect(renderToStaticMarkup(<Boton>Finalizar</Boton>))
+      .toBe('<button type="button" class="pz-boton pz-boton--principal pz-boton--primario pz-boton--grande">Finalizar</button>');
+  });
+
+  it('las medidas son las de `.btn` hoy: 16 de aire y esquina de 10, sin relieve', () => {
+    expect(regla('.pz-boton--marino, .pz-boton--gris')).toEqual({ 'min-height': '0', padding: '16px', 'border-radius': 'var(--radius-sm)' });
+    expect(GLOBAL).toMatch(/\n\.btn \{\n  width: 100%;\n  padding: 16px;\n  border-radius: var\(--radius-sm\);/);
+    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\.pz-boton--(?:marino|gris)[^{}]*\{[^}]*box-shadow/);
+  });
+
+  it('marino: el azul sin borde de `.btn-navy`', () => {
+    expect(regla('.pz-boton--marino')).toEqual({ '--pz-fondo': 'var(--navy)', '--pz-letra': '#fff', '--pz-borde': 'var(--navy)', 'border-width': '0' });
+    expect(GLOBAL).toMatch(/\n\.btn-navy \{\n  background: var\(--navy\);\n  color: #fff;\n\}/);
+    expect(contraste('#fff', deLaApp('var(--navy)'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('gris: el gris claro con borde de `.btn-ghost`', () => {
+    expect(regla('.pz-boton--gris')).toEqual({ '--pz-fondo': 'var(--gray-l)', '--pz-letra': 'var(--navy)', '--pz-borde': 'var(--gray-b)' });
+    expect(GLOBAL).toMatch(/\n\.btn-ghost \{\n  background: var\(--gray-l\);\n  color: var\(--navy\);\n  border: 1\.5px solid var\(--gray-b\);\n\}/);
+    expect(contraste(deLaApp('var(--navy)'), deLaApp('var(--gray-l)'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('presionado se achica apenas, como los botones de hoy, en vez de bajar', () => {
+    expect(regla('.pz-boton--marino:active:not(:disabled), .pz-boton--gris:active:not(:disabled)')).toEqual({ transform: 'scale(0.98)' });
+    expect(GLOBAL).toMatch(/\n\.btn:active \{\n  transform: scale\(0\.98\);\n\}/);
+  });
+});

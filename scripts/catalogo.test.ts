@@ -173,6 +173,10 @@ const COMPONENTES: Record<string, { titulo: string; pieza: string }> = {
   Avatar: { titulo: 'Componentes/Avatar', pieza: 'Avatar' },
   Importe: { titulo: 'Componentes/Importe', pieza: 'Importe' },
   Carga: { titulo: 'Componentes/Carga', pieza: 'Carga' },
+  Segmentos: { titulo: 'Componentes/Segmentos', pieza: 'Segmentos' },
+  OpcionConTilde: { titulo: 'Componentes/Opción con tilde', pieza: 'OpcionConTilde' },
+  CirculoDeElegir: { titulo: 'Componentes/Círculo de elegir', pieza: 'CirculoDeElegir' },
+  PuntoDeNovedad: { titulo: 'Componentes/Punto de novedad', pieza: 'PuntoDeNovedad' },
   Tarjeta: { titulo: 'Compuestos/Tarjeta', pieza: 'Tarjeta' },
   FilaDeLista: { titulo: 'Compuestos/Fila de lista', pieza: 'FilaDeLista' },
   Hoja: { titulo: 'Compuestos/Hoja', pieza: 'Hoja' },
@@ -664,7 +668,7 @@ describe('C433C · la librería por componente', () => {
 
   it('el catálogo tiene la portada y estas páginas de los tres grupos, ni una más', () => {
     expect([...historias.keys()].sort()).toEqual([...LIBRERIA, 'Portada'].sort());
-    expect(historias.size).toBe(31);
+    expect(historias.size).toBe(35);
     // Ningún título fuera de los tres grupos y la portada.
     const titulos = [...historias.values()].map(fuente => /title: '([^']+)'/.exec(fuente)![1]!);
     expect(titulos.filter(t => !/^(?:Catálogo$|(?:Fundamentos|Componentes|Compuestos)\/[^/]+$)/.test(t))).toEqual([]);
@@ -696,7 +700,7 @@ describe('C433C · la librería por componente', () => {
     ]);
     expect(boton.match(/estado: 'elegido'/g)!.length).toBe(3);
     expect(boton.match(/\['elegido',/g)!.length).toBe(3);
-    expect(boton).not.toMatch(/estado="(?:elegido|aprobado)"|'aprobado'/);
+    expect(boton).not.toMatch(/estado="elegido"|['"]aprobado['"]/);
     // En Fundamentos, sólo lo que nombra D1023, citada con su fecha: la marca, las
     // dos letras y los importes.
     for (const [id, cuantas] of [['Color', 1], ['Letra', 2]] as const) {
@@ -705,7 +709,7 @@ describe('C433C · la librería por componente', () => {
       expect(escritas.length, id).toBe(cuantas);
       for (const origen of escritas) expect(origen, id).toMatch(/^D1023 \(28\/11\/2026\): /);
       expect(fuente.match(/elegido/g)!.length, id).toBe(cuantas);
-      expect(fuente, id).not.toMatch(/'aprobado'/);
+      expect(fuente, id).not.toMatch(/['"]aprobado['"]/);
     }
     // En el Encabezado, los dos que Mati ya decidió y, en la grilla, el mismo con
     // saludo en un teléfono angosto (D1063).
@@ -716,7 +720,8 @@ describe('C433C · la librería por componente', () => {
     expect([...encabezado.matchAll(/estado: 'elegido', origen: (\w+)/g)].map(m => m[1])).toEqual(['SALUDO', 'FLECHA']);
     expect([...encabezado.matchAll(/estado="elegido" origen=\{(\w+)\}/g)].map(m => m[1])).toEqual(['SALUDO', 'FLECHA', 'ANGOSTO']);
     expect(encabezado.match(/elegido/g)!.length).toBe(5);
-    expect(encabezado).not.toMatch(/'aprobado'/);
+    // e06:H1 · «aprobado» tampoco entra por una celda, con cualquiera de las dos comillas.
+    expect(encabezado).not.toMatch(/['"]aprobado['"]/);
     for (const id of LIBRERIA.filter(i => !['Boton', 'Color', 'Letra', 'Encabezado'].includes(i))) {
       expect(historias.get(id), id).not.toMatch(/['"](?:elegido|aprobado)['"]/);
     }
@@ -732,6 +737,7 @@ describe('C433C · la librería por componente', () => {
     expect(() => revisarQueDibuja(boton, 'Boton')).not.toThrow();
     expect(componente('Boton', boton).historias.map(h => h.nombre)).toEqual([
       TODAS, 'Principal', 'Secundario', 'Contorno', 'Terciario', 'De peligro', 'Tamaños', 'Con ícono', 'Estados',
+      'Formatos de la app sin lugar todavía', 'Par de botones',
     ]);
     // Sondas: importar la pieza y dibujar otra cosa no pasa.
     const con = (de: string, a: string) => { expect(boton).toContain(de); return boton.replace(de, a); };
@@ -870,7 +876,7 @@ describe('C433C · la librería por componente', () => {
     const propias = fuentes.filter(r => r.startsWith(dePiezas));
     // Una pieza, una hoja y una prueba por componente, más la prueba común de las primarias.
     const piezas = Object.values(COMPONENTES).map(c => c.pieza);
-    expect(piezas.length).toBe(20);
+    expect(piezas.length).toBe(24);
     expect(propias.sort()).toEqual([
       ...piezas.flatMap(pieza => [pieza + '.tsx', pieza + '.test.tsx', hojaDe(pieza)]), 'Primarias.test.tsx',
     ].map(nombre => join('src', 'piezas', nombre)).sort());
@@ -1165,5 +1171,69 @@ describe('C433D · arreglos de la revisión de diseño', () => {
     expect(/\n\.login-toggle \{\n[^}]*\n {2}color: var\(--teal\);/.test(global)).toBe(true);
     expect(/\n\.ingreso-pie \.login-toggle \{\n[^}]*\n {2}color: var\(--link\);/.test(global)).toBe(true);
     expect(leer('src/piezas/boton.css')).toMatch(/\.pz-boton--terciario\.pz-boton--primario \{\n[^}]*--pz-letra: var\(--link\);/);
+  });
+});
+
+// e06 · C433C · H4. Las personas de los ejemplos son personajes del modo de
+// ejemplo de la app: ningún nombre con apellido armado para el catálogo.
+const PERSONAJES = [
+  'Ana López', 'Luis Pérez', 'Diego Torres', 'Sofía Fernández', 'Leo Paz', 'Valentina Ríos', 'Carla Méndez', 'Pablo Núñez', 'Nicolás Salas',
+];
+// La única excepción: E14:S2 pide un nombre de 26 letras o más para la fila que
+// se muestra deslizada, y el modo de ejemplo no tiene ninguno tan largo.
+const NOMBRE_LARGO = 'Valentina Hernández Castillo';
+// Dos o más palabras seguidas con mayúscula que no nombran a una persona:
+// platos, lugares, una letra y comienzos de frase.
+const NO_SON_PERSONAS = [
+  'Con Inicio', 'Con Node', 'El Botón', 'Elegir Tacos', 'La Docena', 'Plus Jakarta Sans', 'Soltando Tacos', 'Soltar Pizza', 'Soltar Tacos',
+  'Tacos El Güero', 'Tagliatelle Bolognese', 'Tomar Tacos',
+];
+// Nombres de pila corrientes: si aparece uno, tiene que ser el de un personaje.
+const NOMBRES_DE_PILA = ['Alejandro', 'Andrea', 'Andrés', 'Antonio', 'Beatriz', 'Camila', 'Carla', 'Carlos', 'Daniel', 'Daniela', 'David', 'Diego',
+  'Eduardo', 'Elena', 'Emilia', 'Emilio', 'Fernanda', 'Fernando', 'Gabriel', 'Gabriela', 'Héctor', 'Isabel', 'Javier', 'Jimena', 'Jorge', 'José',
+  'Juan', 'Julia', 'Julián', 'Laura', 'Lucía', 'Luis', 'Manuel', 'Marcelo', 'Marcos', 'Mariana', 'Mario', 'Marta', 'Martina', 'María', 'Mateo',
+  'Matías', 'Maximiliano', 'Miguel', 'Natalia', 'Nicolás', 'Pablo', 'Paula', 'Pedro', 'Rafael', 'Renata', 'Ricardo', 'Roberto', 'Rodrigo',
+  'Sebastián', 'Sergio', 'Sofía', 'Valentina', 'Valeria', 'Ximena'];
+const conMayusculas = /(?<!\p{L})\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+)+(?!\p{L})/gu;
+function personasFueraDeLista(fuente: string): string[] {
+  const deLosPersonajes = new Set(PERSONAJES.map(p => p.split(' ')[0]!));
+  const conApellido = [...fuente.matchAll(conMayusculas)].map(m => m[0])
+    .filter(n => ![...PERSONAJES, NOMBRE_LARGO, ...NO_SON_PERSONAS].includes(n));
+  const dePila = NOMBRES_DE_PILA.filter(n => !deLosPersonajes.has(n) && new RegExp('(?<!\\p{L})' + n + '(?!\\p{L})', 'u').test(fuente));
+  return [...new Set([...conApellido, ...dePila])];
+}
+
+describe('e06 · C433C · auditoría de la librería', () => {
+  it('H4 · toda persona de los ejemplos es un personaje del modo de ejemplo de la app', () => {
+    // Cada personaje existe en el modo de ejemplo, con ese nombre y ese apellido.
+    const ejemplo = archivos(join('src', 'api', 'mock')).filter(r => !/\.test\.tsx?$/.test(r)).map(leer).join('\n');
+    for (const personaje of PERSONAJES) {
+      const [nombre, apellido] = personaje.split(' ');
+      expect(ejemplo, personaje).toMatch(new RegExp(`'${nombre}', '${apellido}'|first_name: '${nombre}',\\s*last_name: '${apellido}'|'${personaje}'`));
+    }
+    // El nombre largo no existe en la app: es la excepción, una sola, y se dice.
+    expect(ejemplo).not.toContain('Hernández');
+    expect(NOMBRE_LARGO.length).toBeGreaterThanOrEqual(26);
+    // Lo que se lee: las historias, el apoyo, la configuración, el instructivo y las piezas con sus pruebas.
+    const leidos = [
+      ...archivos('catalogo').filter(r => /^catalogo\/(?:historias|apoyo|\.storybook)\/|^catalogo\/README\.md$/.test(r.split('\\').join('/'))),
+      ...archivos(join('src', 'piezas')),
+    ];
+    expect(leidos.length).toBeGreaterThan(100);
+    // Si falla: una persona se nombra con un personaje de `PERSONAJES`; lo que no es
+    // una persona (un plato, un lugar) se suma a `NO_SON_PERSONAS`.
+    for (const ruta of leidos) expect(personasFueraDeLista(leer(ruta)), ruta).toEqual([]);
+    const usados = new Set(leidos.flatMap(r => [...leer(r).matchAll(conMayusculas)].map(m => m[0])));
+    for (const n of [...PERSONAJES, ...NO_SON_PERSONAS, NOMBRE_LARGO]) expect(usados.has(n), 'Sobra en la lista: ' + n).toBe(true);
+    expect(leer(join('catalogo', 'historias', 'FilaDeLista.stories.tsx'))).toContain(`const LARGO = '${NOMBRE_LARGO}';`);
+    // Sondas: los cinco nombres que encontró la auditoría, uno de pila y uno de la app que el catálogo no usa.
+    for (const [frase, fuera] of [
+      ["['Ana López', 'Jimena Ríos']", ['Jimena Ríos', 'Jimena']], ['nombre="Carla Soto"', ['Carla Soto']], ["'Sofía Mora'", ['Sofía Mora']],
+      ['// como le pasa a Pablo Gil.', ['Pablo Gil']], ['<p>Elena Cruz</p>', ['Elena Cruz', 'Elena']], ['nombreDePila="Maximiliano"', ['Maximiliano']],
+      ["'Juan López'", ['Juan López', 'Juan']], ["'Valentina Hernández Castro'", ['Valentina Hernández Castro']],
+    ] as const) expect(personasFueraDeLista(frase), frase).toEqual(fuera);
+    for (const frase of ["['Ana López', 'Luis Pérez']", 'Quitaste a Luis del viaje.', 'Tacos El Güero', "'Valentina Hernández Castillo'", 'Hola, Valentina']) {
+      expect(personasFueraDeLista(frase), frase).toEqual([]);
+    }
   });
 });

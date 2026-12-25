@@ -44,6 +44,18 @@
   color: var(--info);
 }
 
+/* De atraso (inventario 12.4, D1240): `.plan-hoy h3 span` de
+   screens/viajes/inicio.css, con la letra del título que lo lleva. */
+.pz-etiqueta--atraso {
+  padding: 3px 9px;
+  border-radius: 16px;
+  background: var(--warning-tint);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ─── Contador (inventario 12.10, D230 y D240): `.hdr-badge` ─── */
 
 .pz-contador {

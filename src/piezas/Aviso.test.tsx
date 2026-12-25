@@ -80,7 +80,7 @@ describe('Aviso · cartel flotante', () => {
 
   it('un error interrumpe: se anuncia como alerta y lleva su dibujo', () => {
     const html = renderToStaticMarkup(<Cartel tono="error">No se pudo quitar a Luis del viaje.</Cartel>);
-    expect(html).toMatch(/^<div class="pz-cartel" role="alert"><svg/);
+    expect(html).toMatch(/^<div class="pz-cartel pz-cartel--error" role="alert"><svg/);
   });
 
   it('arriba de la barra de abajo cuando la pantalla la tiene', () => {
@@ -106,5 +106,46 @@ describe('Aviso · cartel flotante', () => {
     expect(cartel['font-size']).toBe('13px');
     expect(cartel.position).toBe('fixed');
     expect(cartel.bottom).toBe('24px');
+  });
+});
+
+describe('Aviso · con cruz para cerrar', () => {
+  it('la cruz es un botón con el nombre que recibe, al final de la fila', () => {
+    let veces = 0;
+    const arbol = Aviso({ tono: 'informacion', titulo: 'Tu foto entre amigos', cerrar: { nombre: 'Cerrar aviso', alTocar: () => { veces += 1; } } });
+    const boton = elementos(arbol).find((e) => e.props.className === 'pz-aviso__cerrar')!;
+    expect(boton.type).toBe('button');
+    expect(boton.props.type).toBe('button');
+    expect(boton.props['aria-label']).toBe('Cerrar aviso');
+    (boton.props.onClick as () => void)();
+    expect(veces).toBe(1);
+    expect(renderToStaticMarkup(arbol)).toMatch(/<\/div><button type="button" class="pz-aviso__cerrar" aria-label="Cerrar aviso"><svg [^>]*width="18"/);
+  });
+
+  it('sin `cerrar` no hay cruz', () => {
+    expect(renderToStaticMarkup(<Aviso tono="informacion" titulo="Tu foto entre amigos" />)).not.toContain('pz-aviso__cerrar');
+  });
+
+  it('44 px para el dedo sin agrandar la caja, y el anillo del foco de la app', () => {
+    expect(regla('.pz-aviso__cerrar')).toMatchObject({
+      flex: 'none', width: 'var(--tap-min)', height: 'var(--tap-min)', margin: '-11px -11px -11px 0', border: '0', background: 'none',
+      color: 'var(--text-muted)', cursor: 'pointer',
+    });
+    expect(regla('.pz-aviso__cerrar:focus-visible')).toEqual({ outline: '2px solid var(--action)', 'outline-offset': '-4px' });
+  });
+});
+
+describe('Cartel · de error', () => {
+  it('el de error cambia el negro por el rojo de los errores e interrumpe', () => {
+    const html = renderToStaticMarkup(<Cartel tono="error">No se pudo quitar a Luis del viaje.</Cartel>);
+    expect(html).toMatch(/^<div class="pz-cartel pz-cartel--error" role="alert">/);
+    expect(regla('.pz-cartel--error')).toEqual({ background: 'var(--danger)' });
+  });
+
+  it('los demás tonos siguen en negro', () => {
+    for (const tono of ['aviso', 'informacion', 'exito'] as const) {
+      expect(renderToStaticMarkup(<Cartel tono={tono}>Listo.</Cartel>)).toMatch(/^<div class="pz-cartel" role="status"/);
+    }
+    expect(renderToStaticMarkup(<Cartel tono="error" sobreLaBarra>No se pudo.</Cartel>)).toContain('class="pz-cartel pz-cartel--sobre-barra pz-cartel--error"');
   });
 });

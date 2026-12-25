@@ -21,6 +21,7 @@ const OTRO = 'La app tiene además el punto azul del navegador en «¿Dónde?» 
 const TARJETA = 'Inventario 11.5: así se ve hoy «¿Cómo dividen?», cada opción en una tarjeta con borde de 2 px y esquina de 22; la elegida, con borde turquesa.';
 const SUELTO = 'Derivado del punto turquesa (inventario 11.5) sin la tarjeta, con el texto de 16 px de las opciones de «¿Dónde?» (11.6).';
 const APAGADO = 'Derivado con el 60 % de opacidad de los controles apagados de la app; la app no tiene un radio apagado.';
+const CON_ERROR = 'Derivado del punto turquesa con el marrón que usan los campos de Entrar cuando algo falta (inventario 10.1 y 13.6): el borde de cada punto y el mensaje, una sola vez, debajo del grupo. La app no tiene un radio con error.';
 const FOCO = 'El anillo azul de 2 px de los controles de la app, alrededor del punto de la opción que tiene el foco.';
 
 const lleno = { flex: '1 1 100%', minWidth: 0 } as const;
@@ -72,6 +73,12 @@ export const TodasLasVariantes = {
         <div style={lleno}>
           <Grupo nombre="todas-una" leyenda="¿Cómo dividen?" opciones={[DIVISION[0]!, { ...DIVISION[1]!, apagada: true }]} inicial="consumo" enTarjeta />
         </div>
+      </Variante>
+      <Variante nombre="Con error" estado="propuesto" origen={CON_ERROR}>
+        <div style={lleno}><Grupo nombre="todas-error" leyenda="¿Dónde?" opciones={DONDE} inicial={null} error="Elige una opción para seguir." /></div>
+      </Variante>
+      <Variante nombre="En tarjeta, con error" estado="propuesto" origen={CON_ERROR}>
+        <div style={lleno}><Grupo nombre="todas-error-tarjeta" leyenda="¿Cómo dividen?" opciones={DIVISION} inicial={null} enTarjeta error="Elige cómo dividen para seguir." /></div>
       </Variante>
     </Variantes>
   ),
@@ -131,6 +138,21 @@ export const Estados = {
       </Variante>
       <Variante nombre="Apagado" estado="propuesto" origen={APAGADO}>
         <div style={lleno}><Grupo nombre="estados-apagado" leyenda="¿Dónde?" opciones={DONDE} inicial="aqui" apagado /></div>
+      </Variante>
+    </Variantes>
+  ),
+};
+
+export const ConError = {
+  name: 'Con error',
+  parameters: { estado: 'propuesto', origen: CON_ERROR },
+  render: () => (
+    <Variantes columna={300}>
+      <Variante nombre="Sin elegir" estado="propuesto" origen={CON_ERROR} nota="El mensaje dice qué falta y se lee junto con la pregunta.">
+        <div style={lleno}><Grupo nombre="error-sin" leyenda="¿Dónde?" opciones={DONDE} inicial={null} error="Elige una opción para seguir." /></div>
+      </Variante>
+      <Variante nombre="En tarjeta" estado="propuesto" origen={CON_ERROR}>
+        <div style={lleno}><Grupo nombre="error-tarjeta" leyenda="¿Cómo dividen?" opciones={DIVISION} inicial={null} enTarjeta error="Elige cómo dividen para seguir." /></div>
       </Variante>
     </Variantes>
   ),

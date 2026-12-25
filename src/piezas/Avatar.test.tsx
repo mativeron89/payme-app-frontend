@@ -74,7 +74,7 @@ describe('Avatar · el marcado', () => {
 });
 
 describe('Avatar · grupo apilado', () => {
-  const PERSONAS = ['Ana López', 'Luis Pérez', 'Jimena Ríos', 'Carla Soto', 'Diego Torres'].map((nombre, orden) => ({ nombre, orden }));
+  const PERSONAS = ['Ana López', 'Luis Pérez', 'Valentina Ríos', 'Carla Méndez', 'Diego Torres'].map((nombre, orden) => ({ nombre, orden }));
 
   it('muestra hasta el máximo y cuenta el resto', () => {
     const html = renderToStaticMarkup(<GrupoDeAvatares nombre="5 personas en la mesa" personas={PERSONAS} maximo={3} />);
@@ -109,5 +109,37 @@ describe('Avatar · las medidas', () => {
     expect(regla('.pz-avatares .pz-avatar').border).toBe('1.5px solid var(--surface)');
     expect(regla('.pz-avatares .pz-avatar + .pz-avatar')['margin-left']).toBe('-4px');
     expect(regla('.pz-avatar--resto')).toEqual({ background: 'var(--border)', color: 'var(--text)' });
+  });
+});
+
+describe('Avatar · con foto', () => {
+  it('la foto tapa las iniciales, que quedan debajo por si no carga, y se lee el nombre', () => {
+    expect(renderToStaticMarkup(<Avatar nombre="Ana López" foto="data:image/svg+xml,%3Csvg/%3E" />))
+      .toBe('<span class="pz-avatar pz-avatar--mediano pz-avatar--foto" role="img" aria-label="Ana López">AL<img class="pz-avatar__foto" src="data:image/svg+xml,%3Csvg/%3E" alt=""/></span>');
+  });
+
+  it('la foto llena el círculo sin deformarse', () => {
+    expect(regla('.pz-avatar--foto')).toEqual({ position: 'relative', overflow: 'hidden' });
+    expect(regla('.pz-avatar__foto')).toEqual({ position: 'absolute', inset: '0', width: '100%', height: '100%', 'object-fit': 'cover' });
+  });
+});
+
+describe('Avatar · ficha «falta»', () => {
+  it('lleva su clase y no toma el color de la persona', () => {
+    expect(renderToStaticMarkup(<Avatar nombre="Luis Pérez" orden={2} tamano="chico" falta />))
+      .toBe('<span class="pz-avatar pz-avatar--chico pz-avatar--falta" role="img" aria-label="Luis Pérez">LP</span>');
+  });
+
+  it('medidas de la ficha de quien falta en la mesa (inventario 12.9): borde de rayas gris, fondo blanco y letra gris', () => {
+    expect(regla('.pz-avatar--falta')).toEqual({ border: '1.5px dashed var(--text-muted)', background: 'var(--surface)', color: 'var(--text-muted)' });
+    expect(regla('.pz-avatares .pz-avatar--falta')).toEqual({ border: '1.5px dashed var(--text-muted)' });
+  });
+
+  it('en el grupo cada persona puede faltar', () => {
+    const html = renderToStaticMarkup(
+      <GrupoDeAvatares nombre="2 de 3 ya eligieron" personas={[{ nombre: 'Ana López', orden: 0 }, { nombre: 'Luis Pérez', orden: 1, falta: true }]} />,
+    );
+    expect(html).toContain('<span class="pz-avatar pz-avatar--chico pz-avatar--falta" aria-hidden="true">LP</span>');
+    expect(html.match(/style="/g)).toHaveLength(1);
   });
 });

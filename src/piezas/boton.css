@@ -91,6 +91,31 @@
   --pz-borde: transparent;
 }
 
+/* ─── Formatos de la app sin lugar todavía: propuesto ───
+   Los dos botones más usados de la app hoy, con sus medidas: `.btn`,
+   `.btn-navy` (inventario 1.1) y `.btn-ghost` (inventario 2.1) de
+   styles/global.css. Sin relieve y con la esquina de 10: no son las medidas
+   elegidas el 25/12. */
+.pz-boton--marino,
+.pz-boton--gris {
+  min-height: 0;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+}
+
+.pz-boton--marino {
+  --pz-fondo: var(--navy);
+  --pz-letra: #fff;
+  --pz-borde: var(--navy);
+  border-width: 0;
+}
+
+.pz-boton--gris {
+  --pz-fondo: var(--gray-l);
+  --pz-letra: var(--navy);
+  --pz-borde: var(--gray-b);
+}
+
 /* Chico: la letra de `.btn-sm` y el alto mínimo para tocar de la app. */
 .pz-boton--chico {
   min-height: var(--tap-min);
@@ -118,6 +143,12 @@
 .pz-boton--principal:active:not(:disabled),
 .pz-boton--secundario:active:not(:disabled) {
   box-shadow: 0 1px 0 var(--pz-labio), 0 1px 3px rgba(16, 30, 59, 0.08);
+}
+
+/* Los formatos de la app se achican apenas, como `.btn:active` hoy. */
+.pz-boton--marino:active:not(:disabled),
+.pz-boton--gris:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 /* Foco del teclado: el mismo anillo azul de los campos, más separado para que

@@ -152,3 +152,15 @@
 .pz-radio__control:disabled ~ .pz-radio__texto {
   opacity: 0.6;
 }
+
+/* Con error: el marrón de los campos de Entrar y Crea tu cuenta. La app no
+   tiene un radio con error. */
+.pz-radio--error .pz-radio__punto {
+  border-color: var(--warning);
+}
+
+.pz-radio__error {
+  margin: var(--sp-1) 0 0;
+  font: 13px/1.45 var(--font-body);
+  color: var(--warning);
+}

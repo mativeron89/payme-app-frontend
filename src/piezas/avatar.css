@@ -57,3 +57,31 @@
   background: var(--border);
   color: var(--text);
 }
+
+/* ─── Con foto: `.friend-avatar-image` de styles/global.css. La imagen llena
+   el círculo y tapa las iniciales. ─── */
+
+.pz-avatar--foto {
+  position: relative;
+  overflow: hidden;
+}
+
+.pz-avatar__foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ─── La ficha de quien falta en la mesa (inventario 12.9): `.qc-ficha--falta` ─── */
+
+.pz-avatar--falta {
+  border: 1.5px dashed var(--text-muted);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.pz-avatares .pz-avatar--falta {
+  border: 1.5px dashed var(--text-muted);
+}

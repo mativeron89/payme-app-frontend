@@ -6,12 +6,22 @@ import './pestanas.css';
  *
  * Salen de la solapa pegada a la tarjeta (inventario 8.1, D283 y D299): la
  * más usada de la app, sobre el azul del encabezado. La app tiene además tres
- * barras de segmentos (8.2, 8.3 con D449, 8.5).
+ * barras de segmentos (8.2, 8.3 con D449, 8.5), que son otra pieza: Segmentos.
+ *
+ * Una pestaña puede llevar un número (inventario 12.11, el azul de Amigos). En
+ * la app cuelga 7 px por encima de la solapa; aquí va dentro, junto al texto.
  *
  * Con teclado: el tabulador entra a la pestaña elegida; las flechas pasan a la
  * de al lado y la eligen; Inicio y Fin van a la primera y a la última.
  */
-export type Pestana = { id: string; etiqueta: ReactNode };
+export type Pestana = {
+  id: string;
+  etiqueta: ReactNode;
+  /** Un número junto al texto, como las solicitudes pendientes. En cero no se dibuja. */
+  cantidad?: number;
+  /** Cómo se lee el número completo, por ejemplo «2 pendientes». */
+  nombreDeLaCantidad?: string;
+};
 
 /**
  * A qué pestaña lleva una tecla. `null` si la tecla no mueve nada.
@@ -69,6 +79,9 @@ export function Pestanas({ nombre, pestanas, elegida, alElegir, prefijo = 'pz', 
             onKeyDown={(e) => alTeclear(e, indice)}
           >
             {pestana.etiqueta}
+            {pestana.cantidad !== undefined && pestana.cantidad > 0 && (
+              <span className="pz-pestana__numero" aria-label={pestana.nombreDeLaCantidad}>{pestana.cantidad}</span>
+            )}
           </button>
         );
       })}

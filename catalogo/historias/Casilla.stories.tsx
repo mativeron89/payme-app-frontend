@@ -1,4 +1,4 @@
-import { Casilla, EnlaceDeCasilla } from '../../src/piezas/Casilla';
+import { Casilla, EnlaceDeCasilla, GrupoDeCasillas } from '../../src/piezas/Casilla';
 import { Forzado } from '../apoyo/Forzado';
 import { Variante, Variantes } from '../apoyo/Variantes';
 
@@ -21,9 +21,13 @@ const APAGADA = 'Derivada de la casilla de Notas con el 60 % de opacidad de los 
 const CON_ERROR = 'Derivada de la casilla de Notas con el marrón que usan los campos de Entrar cuando algo falta (inventario 10.1 y 13.6); la app no tiene una casilla con error.';
 const LARGO = 'El texto ocupa los renglones que necesite y la caja queda arriba, como en las casillas de Crea tu cuenta (inventario 11.1).';
 const ENLACE = 'El enlace dentro del texto sale de las casillas de Crea tu cuenta (inventario 11.1), con el turquesa oscuro de los enlaces de la app en lugar del azul del navegador que tienen hoy. Tocar el enlace no marca la casilla.';
+const DESCRIPCION = 'Derivada de la casilla de Notas: debajo del texto, un renglón de 14 px en gris, como el texto de ayuda de los campos. La app no tiene una casilla con descripción; en los permisos de Crea tu cuenta todo va en un solo texto (inventario 11.1).';
+const GRUPO = 'Derivado: varias casillas bajo una misma pregunta, con 12 px entre una y otra como en las listas de Notas (inventario 11.3). La app no agrupa sus casillas bajo una pregunta.';
+const GRUPO_CON_ERROR = 'Derivado del grupo, con el marrón de los campos de Entrar cuando algo falta (inventario 10.1 y 13.6): el mensaje va una sola vez, debajo de todas, y se lee con la pregunta.';
 const FOCO = 'El anillo azul de 2 px de los controles de la app, alrededor de la caja.';
 
 const lleno = { flex: '1 1 100%', minWidth: 0 } as const;
+const AYUDA_FOTO = 'Para volver a verla cuando la necesites.';
 const TEXTO_LARGO = 'Llevar protector solar, repelente y una muda de ropa para la tarde en la playa';
 
 type Args = { children: string; disabled: boolean; error: string };
@@ -66,6 +70,18 @@ export const TodasLasVariantes = {
       <Variante nombre="Con enlace" estado="propuesto" origen={ENLACE}>
         <div style={lleno}>
           <Casilla>He leído y acepto los <EnlaceDeCasilla href="#terminos">Términos de Uso</EnlaceDeCasilla>.</Casilla>
+        </div>
+      </Variante>
+      <Variante nombre="Con descripción" estado="propuesto" origen={DESCRIPCION}>
+        <div style={lleno}><Casilla descripcion={AYUDA_FOTO} defaultChecked>Guardar la foto del ticket</Casilla></div>
+      </Variante>
+      <Variante nombre="En grupo" estado="propuesto" origen={GRUPO}>
+        <div style={lleno}>
+          <GrupoDeCasillas leyenda="¿Qué llevas?">
+            <Casilla defaultChecked>Hielo</Casilla>
+            <Casilla>Fruta</Casilla>
+            <Casilla>Tortillas</Casilla>
+          </GrupoDeCasillas>
         </div>
       </Variante>
     </Variantes>
@@ -174,6 +190,72 @@ export const Estados = {
       </Variante>
       <Variante nombre="Con error" estado="propuesto" origen={CON_ERROR}>
         <div style={lleno}><Casilla error="Marca la casilla para seguir.">Fruta</Casilla></div>
+      </Variante>
+    </Variantes>
+  ),
+};
+
+export const ConDescripcion = {
+  name: 'Con descripción',
+  parameters: { estado: 'propuesto', origen: DESCRIPCION },
+  render: () => (
+    <Variantes columna={300}>
+      <Variante nombre="Sin marcar" estado="propuesto" origen={DESCRIPCION}>
+        <div style={lleno}><Casilla descripcion={AYUDA_FOTO}>Guardar la foto del ticket</Casilla></div>
+      </Variante>
+      <Variante nombre="Marcada" estado="propuesto" origen={DESCRIPCION}>
+        <div style={lleno}><Casilla descripcion={AYUDA_FOTO} defaultChecked>Guardar la foto del ticket</Casilla></div>
+      </Variante>
+      <Variante nombre="Apagada" estado="propuesto" origen={APAGADA}>
+        <div style={lleno}><Casilla descripcion={AYUDA_FOTO} disabled>Guardar la foto del ticket</Casilla></div>
+      </Variante>
+      <Variante nombre="Con descripción larga en un teléfono angosto" estado="propuesto" origen={DESCRIPCION} ancho={260}>
+        <div style={lleno}>
+          <Casilla descripcion="Con lo que eliges en cada mesa se arman tus estadísticas. Puedes apagarlo cuando quieras.">Usar mis consumos para mis estadísticas</Casilla>
+        </div>
+      </Variante>
+    </Variantes>
+  ),
+};
+
+export const EnGrupo = {
+  name: 'En grupo',
+  parameters: { estado: 'propuesto', origen: GRUPO },
+  render: () => (
+    <Variantes columna={300}>
+      <Variante nombre="Con la pregunta a la vista" estado="propuesto" origen={GRUPO}>
+        <div style={lleno}>
+          <GrupoDeCasillas leyenda="¿Qué llevas?">
+            <Casilla defaultChecked>Hielo</Casilla>
+            <Casilla>Fruta</Casilla>
+            <Casilla>Tortillas</Casilla>
+          </GrupoDeCasillas>
+        </div>
+      </Variante>
+      <Variante nombre="Con descripciones" estado="propuesto" origen={GRUPO + ' ' + DESCRIPCION}>
+        <div style={lleno}>
+          <GrupoDeCasillas leyenda="Permisos">
+            <Casilla descripcion={AYUDA_FOTO} defaultChecked>Guardar la foto del ticket</Casilla>
+            <Casilla descripcion="Puedes apagarlo cuando quieras.">Usar mis consumos para mis estadísticas</Casilla>
+          </GrupoDeCasillas>
+        </div>
+      </Variante>
+      <Variante nombre="Con la pregunta sólo para quien escucha" estado="propuesto" origen={GRUPO} nota="La pregunta no se ve, pero el lector de pantalla la dice.">
+        <div style={lleno}>
+          <GrupoDeCasillas leyenda="¿Qué llevas?" leyendaOculta>
+            <Casilla defaultChecked>Hielo</Casilla>
+            <Casilla>Fruta</Casilla>
+          </GrupoDeCasillas>
+        </div>
+      </Variante>
+      <Variante nombre="Con error" estado="propuesto" origen={GRUPO_CON_ERROR}>
+        <div style={lleno}>
+          <GrupoDeCasillas leyenda="¿Qué llevas?" error="Marca al menos una.">
+            <Casilla>Hielo</Casilla>
+            <Casilla>Fruta</Casilla>
+            <Casilla>Tortillas</Casilla>
+          </GrupoDeCasillas>
+        </div>
       </Variante>
     </Variantes>
   ),

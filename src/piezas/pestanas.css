@@ -49,6 +49,39 @@
   outline-offset: -4px;
 }
 
+/* El número azul (inventario 12.11): `.btab-badge` de styles/global.css. En
+   la app va colgado por encima de la solapa; aquí, dentro, junto al texto. */
+.pz-pestana__numero {
+  box-sizing: border-box;
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: var(--r-full);
+  background: var(--action);
+  color: var(--brand-fg);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Derivado: sobre el azul del encabezado el círculo azul no se ve (en la app
+   queda el número suelto). En la pestaña sin elegir va blanco con número azul. */
+.pz-pestana:not(.pz-pestana--elegida) .pz-pestana__numero {
+  background: var(--on-dark);
+  color: var(--navy);
+}
+
+/* Derivado: con el número al lado, «Solicitudes» no entra en un tercio de un
+   teléfono de 320 px. La pestaña con número toma el ancho de su texto y las
+   otras se reparten el resto; cuando todas entran, siguen en partes iguales. */
+.pz-pestanas:has(.pz-pestana__numero) {
+  grid-auto-columns: minmax(min-content, 1fr);
+}
+
 /* La tarjeta blanca que cuelga de la solapa (`.mounted-card`). */
 .pz-pestanas__panel {
   padding: var(--sp-4);

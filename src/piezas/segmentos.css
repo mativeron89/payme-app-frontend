@@ -1,0 +1,220 @@
+/* Segmentos (Segmented control) · propuesta, ninguna pantalla los usa todavía.
+   Las cuatro barras de la app (inventario 8.2 a 8.5), como formatos de una
+   misma pieza. Cada formato copia las medidas de su barra. */
+.pz-segmentos {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pz-segmentos__leyenda {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pz-segmento {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+/* El radio real cubre su segmento, invisible: recibe el toque, el foco y las
+   flechas del teclado. */
+.pz-segmento__control {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pz-segmento__cara {
+  box-sizing: border-box;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  font-family: var(--font-display);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.pz-segmento__icono {
+  display: inline-flex;
+  flex: none;
+}
+
+.pz-segmento__texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pz-segmento__control:disabled {
+  cursor: default;
+}
+
+.pz-segmento__control:disabled + .pz-segmento__cara {
+  opacity: 0.6;
+}
+
+/* ─── Barra (inventario 8.3, D449): `.est-pestanas` y `.est-pestana` de
+   styles/global.css. La app no le fija la letra y queda la del teléfono, de
+   13 px: aquí lleva la de la app, en 14. ─── */
+
+.pz-segmentos--barra .pz-segmentos__barra {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.pz-segmentos--barra .pz-segmento {
+  flex: 1;
+  min-width: 0;
+}
+
+.pz-segmentos--barra .pz-segmento__cara {
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 10px;
+  color: var(--navy);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.pz-segmentos--barra .pz-segmento__control:checked + .pz-segmento__cara {
+  background: var(--navy);
+  color: var(--on-dark);
+}
+
+.pz-segmentos--barra .pz-segmento__control:focus-visible + .pz-segmento__cara {
+  outline: 3px solid var(--action-2);
+  outline-offset: 2px;
+}
+
+/* ─── Chica (inventario 8.4): `.lang-switch` y `.lang-btn`. El radio se
+   estira 8 px hacia arriba y hacia abajo: 44 para el dedo. ─── */
+
+.pz-segmentos--chica .pz-segmentos__barra {
+  display: inline-flex;
+  border: 1px solid var(--gray-l);
+  border-radius: var(--radius-sm);
+}
+
+.pz-segmentos--chica .pz-segmento__cara {
+  min-height: 28px;
+  padding: 4px 10px;
+  color: var(--text-muted);
+  font-size: var(--fs-legacy-sm);
+  font-weight: 600;
+}
+
+.pz-segmentos--chica .pz-segmento__control {
+  top: -8px;
+  height: calc(100% + 16px);
+}
+
+.pz-segmentos--chica .pz-segmento:first-child .pz-segmento__cara {
+  border-radius: calc(var(--radius-sm) - 1px) 0 0 calc(var(--radius-sm) - 1px);
+}
+
+.pz-segmentos--chica .pz-segmento:last-child .pz-segmento__cara {
+  border-radius: 0 calc(var(--radius-sm) - 1px) calc(var(--radius-sm) - 1px) 0;
+}
+
+.pz-segmentos--chica .pz-segmento__control:checked + .pz-segmento__cara {
+  background: var(--action);
+  color: var(--brand-fg);
+}
+
+.pz-segmentos--chica .pz-segmento__control:focus-visible + .pz-segmento__cara {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* ─── Turquesa (inventario 8.5): `.qc-selector` y `.qc-opcion`, con la letra
+   de 16 que lleva en la mesa (styles/ux-consumos.css). ─── */
+
+.pz-segmentos--turquesa .pz-segmentos__barra {
+  display: flex;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.pz-segmentos--turquesa .pz-segmento {
+  flex: 1 1 0;
+  min-width: 44px;
+}
+
+.pz-segmentos--turquesa .pz-segmento__cara {
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pz-segmentos--turquesa .pz-segmento__control {
+  top: -8px;
+  height: calc(100% + 16px);
+}
+
+.pz-segmentos--turquesa .pz-segmento__control:checked + .pz-segmento__cara {
+  background: var(--action-2);
+  color: var(--action-2-fg);
+  font-weight: 800;
+}
+
+.pz-segmentos--turquesa .pz-segmento__control:focus-visible + .pz-segmento__cara {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* ─── Burbujas (inventario 8.2): `.inv-kind-tabs` y `.inv-kind-tab`. ─── */
+
+.pz-segmentos--burbujas .pz-segmentos__barra {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+
+.pz-segmentos--burbujas .pz-segmento__cara {
+  gap: var(--sp-2);
+  min-height: var(--tap-min);
+  padding: var(--sp-3) var(--sp-4);
+  border: 2px solid transparent;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.pz-segmentos--burbujas .pz-segmento__control:checked + .pz-segmento__cara {
+  border-color: var(--action-2);
+  color: var(--text);
+}
+
+.pz-segmentos--burbujas .pz-segmento__control:focus-visible + .pz-segmento__cara {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}

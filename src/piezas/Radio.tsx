@@ -34,11 +34,17 @@ type Props = {
   /** Cada opción como tarjeta, igual que en «¿Cómo dividen?». */
   enTarjeta?: boolean;
   apagado?: boolean;
+  /** Mensaje de error del grupo: va debajo y se lee junto con la pregunta. */
+  error?: string;
 };
 
-export function Radio({ nombre, leyenda, leyendaOculta = false, opciones, valor, alCambiar, enTarjeta = false, apagado = false }: Props) {
+export function Radio({ nombre, leyenda, leyendaOculta = false, opciones, valor, alCambiar, enTarjeta = false, apagado = false, error }: Props) {
+  const idDelError = `pz-radio-${nombre}-error`;
+  const clases = ['pz-radio'];
+  if (enTarjeta) clases.push('pz-radio--tarjeta');
+  if (error) clases.push('pz-radio--error');
   return (
-    <fieldset className={enTarjeta ? 'pz-radio pz-radio--tarjeta' : 'pz-radio'} disabled={apagado || undefined}>
+    <fieldset className={clases.join(' ')} disabled={apagado || undefined} aria-describedby={error ? idDelError : undefined}>
       <legend className={leyendaOculta ? 'pz-radio__leyenda pz-radio__leyenda--oculta' : 'pz-radio__leyenda'}>{leyenda}</legend>
       {opciones.map((opcion) => (
         <label key={opcion.valor} className="pz-radio__opcion">
@@ -59,6 +65,7 @@ export function Radio({ nombre, leyenda, leyendaOculta = false, opciones, valor,
           </span>
         </label>
       ))}
+      {error && <p className="pz-radio__error" id={idDelError}>{error}</p>}
     </fieldset>
   );
 }
