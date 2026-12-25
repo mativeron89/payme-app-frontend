@@ -1,4 +1,4 @@
-import { prepararCambioDeAviso, elegirAmbosPermisos, fotoOpcional, analisisOpcional, confirmarLecturaDelAvisoNuevo, terminarAltaYLeerEventos } from './_avisoDeAlta';
+import { prepararCambioDeAviso, confirmarLecturaDelAvisoNuevo, terminarAltaYLeerEventos } from './_avisoDeAlta';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -99,8 +99,7 @@ async function irACreaTuCuenta(page: Page, modo: 'redirect' | 'popup'): Promise<
 }
 
 async function marcarCasillas(page: Page): Promise<void> {
-  await page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-  await page.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+  await page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
 }
 
 function usuarioDeSesion(page: Page) {
@@ -172,8 +171,8 @@ test.describe('AF-GOOGLE-ALTA-REDIRECT · encendido: «Crea tu cuenta» en la mi
     await expect(google(page)).toHaveAttribute('data-login-uri', LOGIN_URI);
     await expect(google(page)).toHaveAttribute('data-state', /^crear:[A-Za-z0-9_-]{43}$/);
 
-    // Nada avanza sin las casillas, y sin ellas no hay contexto guardado.
-    expect(await page.evaluate((k) => sessionStorage.getItem(k), CONTEXTO)).toBeNull();
+    // Sin marcar sólo viaja la versión del aviso.
+    expect(await page.evaluate((k) => JSON.parse(sessionStorage.getItem(k)!), CONTEXTO)).toEqual({ accepted_notice_version: expect.any(String) });
     await marcarCasillas(page);
     await capturar(page, 'd102-01-crea-tu-cuenta');
     const ctx = await page.evaluate((k) => JSON.parse(sessionStorage.getItem(k) ?? 'null'), CONTEXTO);
@@ -255,10 +254,10 @@ test.describe('AF-GOOGLE-ALTA-REDIRECT · sessionStorage perdido y código venci
     await marcarCasillas(page);
     await google(page).click();
 
-    await expect(page.getByText('Confirma y toca «Crear mi cuenta».')).toBeVisible();
+    await expect(page.locator('.ingreso-alta-vuelta')).toBeVisible();
     await expect(crearMiCuenta(page)).toBeDisabled();
     expect(await pendientes(page)).toBe(1);
-    await expect(page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' })).toBeVisible();
     await capturar(page, 'd102-05-contexto-perdido');
     await marcarCasillas(page);
     await crearMiCuenta(page).click();
@@ -315,10 +314,10 @@ test('409 legal_version_mismatch: el código sigue vivo, se releen los textos y 
   await marcarCasillas(page);
   await google(page).click();
 
-  await expect(page.getByRole('alert')).toHaveText('Actualizamos los documentos. Vuelve a marcar las casillas y toca «Crear mi cuenta».');
+  await expect(page.getByRole('alert')).toHaveText('Actualizamos los documentos. Vuelve a marcar la casilla y toca «Crear mi cuenta».');
   await expect(crearMiCuenta(page)).toBeDisabled();
   expect(await pendientes(page)).toBe(1);
-  await expect(page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' })).toBeVisible();
   await capturar(page, 'd102-07-legal-cambio');
   await marcarCasillas(page);
   await crearMiCuenta(page).click();
@@ -381,96 +380,13 @@ test('«Entrar» (fase 1): su botón no lleva el state de alta, sino `entrar:<ch
   await expect(google(page)).toHaveAttribute('data-state', /^entrar:[A-Za-z0-9_-]{43}$/);
 });
 
-async function prepararAltaConPermisos(page: Page, sinContexto = false) {
-  await preparar(page, { redirect: true, altaRedirect: true, legal: true, username: true });
-  await page.addInitScript(({ sinContexto, contexto }) => {
-    localStorage.setItem('payme.app.mock.sugerencias.v1', 'encendido');
-    if (sinContexto && location.hash.startsWith('#google_signup=')) sessionStorage.removeItem(contexto);
-  }, { sinContexto, contexto: CONTEXTO });
-  // Cargar el mismo doble antes de React tanto al salir como en el documento nuevo.
-  await page.route('**/src/main.tsx', async ruta => {
-    const respuesta = await ruta.fetch();
-    await ruta.fulfill({ response: respuesta, body: "import '/e2e/_permisosGoogleMock.ts';\n" + await respuesta.text() });
-  });
-}
-
-for (const caso of [
-  { nombre: 'marcadas', foto: true, analisis: true },
-  { nombre: 'desmarcadas', foto: false, analisis: false },
-  { nombre: 'sólo foto', foto: true, analisis: false },
-  { nombre: 'sólo análisis', foto: false, analisis: true },
-  { nombre: 'reintento con la misma elección', foto: false, analisis: true, reintento: true },
-  { nombre: 'sin contexto', foto: true, analisis: true, sinContexto: true },
-  { nombre: 'cuenta existente con análisis retirado', foto: true, analisis: true, existente: true },
-]) {
-  test('Google conserva la elección en la redirección: ' + caso.nombre, async ({ page }) => {
-    await prepararAltaConPermisos(page, caso.sinContexto);
-    await irACreaTuCuenta(page, 'redirect');
-    if (caso.reintento) await page.evaluate(() => sessionStorage.setItem('e2e.c308.no-disponible', '1'));
-    if (caso.existente) await page.evaluate(() => {
-      localStorage.setItem('payme.app.mock.google_sin_cuenta.v1', 'false');
-      localStorage.setItem('payme.app.mock.consentimientos_otorgados.v1', 'analisis_interno');
-      localStorage.setItem('payme.app.mock.legal_aceptado.v1', JSON.stringify(['a0000000-0000-4000-8000-000000000001']));
-    });
-    const foto = page.getByRole('checkbox', { name: 'Mostrar mi foto', exact: true });
-    const analisis = page.getByRole('checkbox', { name: 'Análisis interno', exact: true });
-    await expect(foto).toBeChecked({ checked: false });
-    await expect(analisis).toBeChecked({ checked: false });
-    await foto.setChecked(caso.foto);
-    await analisis.setChecked(caso.analisis);
-    await marcarCasillas(page);
-    const contexto = await page.evaluate(k => JSON.parse(sessionStorage.getItem(k) ?? 'null'), CONTEXTO);
-    expect(contexto.permisos).toEqual({
-      aviso: { version: contexto.legal_acceptance.aviso_version, hash: contexto.legal_acceptance.aviso_hash },
-      elecciones: { foto_perfil_no_amigos: caso.foto, analisis_interno: caso.analisis },
-    });
-    await google(page).click();
-    if (caso.sinContexto || caso.reintento) {
-      await expect(crearMiCuenta(page)).toBeVisible();
-      await expect(foto).toBeVisible();
-      await expect(foto).toBeChecked({ checked: !caso.sinContexto && caso.foto });
-      await expect(analisis).toBeVisible();
-      await expect(analisis).toBeChecked({ checked: !caso.sinContexto && caso.analisis });
-      expect(await page.evaluate(k => sessionStorage.getItem(k), CONTEXTO)).toBeNull();
-      await marcarCasillas(page);
-      await crearMiCuenta(page).click();
-    }
-    const arroba = page.getByRole('textbox', { name: 'Tu @usuario', exact: true });
-    await expect(arroba).toBeVisible();
-    expect(await page.evaluate(k => sessionStorage.getItem(k), CONTEXTO)).toBeNull();
-    const operaciones = () => page.evaluate(async () => {
-      const ruta = '/e2e/_permisosGoogleMock.ts';
-      return (await import(/* @vite-ignore */ ruta)).operaciones() as string[];
-    });
-    const sesion = caso.existente ? 'existente' : 'creada';
-    expect(await operaciones()).toEqual([sesion]);
-    const estadoAnalisis = () => page.evaluate(async () => {
-      const ruta = '/e2e/_permisosGoogleMock.ts';
-      return (await import(/* @vite-ignore */ ruta)).estadoAnalisis();
-    });
-    if (caso.existente) expect(await estadoAnalisis()).toBe('revoked');
-    await arroba.fill('ana.nueva');
-    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-    await expect(adentro(page)).toBeVisible();
-    const esperados = [sesion];
-    if (!caso.existente && !caso.sinContexto) {
-      if (caso.foto) esperados.push('foto_perfil_no_amigos');
-      if (caso.analisis) esperados.push('analisis_interno');
-    }
-    expect((await operaciones()).sort()).toEqual(esperados.sort());
-    expect(await estadoAnalisis()).toBe(caso.existente ? 'revoked' : !caso.sinContexto && caso.analisis ? 'granted' : 'never');
-  });
-}
-
-test('La redirección con Aviso nuevo descarta ambas elecciones guardadas', async ({ page }) => {
+test('La redirección con Aviso nuevo no guarda permisos', async ({ page }) => {
   await prepararCambioDeAviso(page);
   await preparar(page, { redirect: true, altaRedirect: true, legal: true, username: true });
   await irACreaTuCuenta(page, 'redirect');
   await marcarCasillas(page);
-  await elegirAmbosPermisos(page);
   const permisos = await page.evaluate(k => JSON.parse(sessionStorage.getItem(k) ?? 'null')?.permisos, CONTEXTO);
-  expect(permisos).toEqual({ aviso: { version: expect.any(String), hash: 'a'.repeat(64) },
-    elecciones: { foto_perfil_no_amigos: true, analisis_interno: true } });
+  expect(permisos).toBeUndefined();
   await google(page).click();
   await confirmarLecturaDelAvisoNuevo(page);
   expect(await page.evaluate(k => sessionStorage.getItem(k), CONTEXTO)).toBeNull();
@@ -479,40 +395,81 @@ test('La redirección con Aviso nuevo descarta ambas elecciones guardadas', asyn
   expect(await terminarAltaYLeerEventos(page)).toEqual(['redirección:409', 'redirección:vigente', 'creada']);
 });
 
-for (const retirar of ['foto', 'análisis'] as const) {
-  for (const recorrido of ['reintentar', 'cambiar de modo'] as const) {
-    test(`Elección al completar el alta: desmarcar ${retirar} y ${recorrido}`, async ({ page }) => {
-      await prepararAltaConPermisos(page);
-      await irACreaTuCuenta(page, 'redirect');
-      await elegirAmbosPermisos(page);
-      await marcarCasillas(page);
-      await page.evaluate(() => sessionStorage.setItem('e2e.c308.no-disponible', '1'));
-      await google(page).click();
 
-      await expect(crearMiCuenta(page)).toBeVisible();
-      const foto = fotoOpcional(page);
-      const analisis = analisisOpcional(page);
-      await expect(foto).toBeChecked();
-      await expect(analisis).toBeChecked();
-      await (retirar === 'foto' ? foto : analisis).uncheck();
-
-      const cambiaModo = recorrido === 'cambiar de modo';
-      if (cambiaModo) {
-        await page.getByRole('button', { name: 'Ya tengo cuenta → entrar', exact: true }).click();
-        await expect(foto).toBeChecked({ checked: false });
-        await expect(analisis).toBeChecked({ checked: false });
-        await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click();
-      }
-      const mantieneFoto = !cambiaModo && retirar === 'análisis';
-      const mantieneAnalisis = !cambiaModo && retirar === 'foto';
-      await expect(foto).toBeChecked({ checked: mantieneFoto });
-      await expect(analisis).toBeChecked({ checked: mantieneAnalisis });
-      await marcarCasillas(page);
-      await crearMiCuenta(page).click();
-      const esperados = ['creada'];
-      if (mantieneFoto) esperados.push('foto_perfil_no_amigos');
-      if (mantieneAnalisis) esperados.push('analisis_interno');
-      expect(await terminarAltaYLeerEventos(page)).toEqual(esperados);
+for (const caso of ['nueva', 'sin nombre', 'existente', 'ya aceptó'] as const) {
+  test('C430 · primer canje y cuenta ' + caso, async ({ page }) => {
+    await preparar(page, { redirect: true, altaRedirect: true, legal: true, sinNombre: caso === 'sin nombre' });
+    await page.route('**/src/main.tsx', async ruta => {
+      const respuesta = await ruta.fetch();
+      await ruta.fulfill({ response: respuesta, body: "import '/e2e/_permisosGoogleMock.ts';\n" + await respuesta.text() });
     });
-  }
+    await irACreaTuCuenta(page, 'redirect');
+    if (caso === 'existente') await page.evaluate(() => {
+      localStorage.setItem('payme.app.mock.sugerencias.v1', 'encendido');
+      localStorage.setItem('payme.app.mock.google_sin_cuenta.v1', 'false');
+      localStorage.setItem('payme.app.mock.legal_aceptado.v1', JSON.stringify(['a0000000-0000-4000-8000-000000000001']));
+    });
+    const unica = page.getByRole('checkbox', { name: 'Acepto los términos y condiciones', exact: true });
+    await expect(unica).not.toBeChecked();
+    await expect(page.getByRole('checkbox')).toHaveCount(1);
+    await expect(google(page)).toBeEnabled();
+    if (caso === 'ya aceptó') await unica.check();
+    await google(page).click();
+    if (caso === 'sin nombre') {
+      await expect(page.getByText('Escribe tu nombre.')).toBeVisible();
+      await page.getByLabel('Nombre', { exact: true }).fill('Persona');
+      await page.getByLabel('Apellido', { exact: true }).fill('Ejemplo');
+      await crearMiCuenta(page).click();
+    }
+    const canjes = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('e2e.canjes') ?? '[]'));
+    if (caso === 'nueva' || caso === 'sin nombre') {
+      await expect(crearMiCuenta(page)).toBeDisabled();
+      await expect(unica).not.toBeChecked();
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      expect(await usuarioDeSesion(page)).toBeNull();
+      expect(await pendientes(page)).toBe(1);
+      expect(await canjes()).toEqual(caso === 'sin nombre' ? ['sin', 'sin'] : ['sin']);
+      await unica.check();
+      await crearMiCuenta(page).click();
+    }
+    await expect(adentro(page)).toBeVisible();
+    const envios = await canjes();
+    expect(envios).toEqual({
+      'nueva': ['sin', 'con', 'creada'], 'sin nombre': ['sin', 'sin', 'con', 'creada'],
+      'existente': ['sin', 'existente'], 'ya aceptó': ['con', 'creada'],
+    }[caso]);
+    if (caso === 'sin nombre') expect(await usuarioDeSesion(page)).toMatchObject({ first_name: 'Persona', last_name: 'Ejemplo' });
+    expect(await pendientes(page)).toBe(0);
+    await codigoEnNingunLado(page);
+  });
 }
+
+test('C430 · el link de alta se conserva en 422 y 409 y sólo se consume al crear', async ({ page }) => {
+  await preparar(page, { redirect: true, altaRedirect: true, legal: true, sinNombre: true });
+  // El dueño sólo habilita el alta en un toque con el alta pública encendida.
+  await page.route('**/src/main.tsx', async ruta => {
+    const respuesta = await ruta.fetch();
+    await ruta.fulfill({ response: respuesta, body: "import '/e2e/_permisosGoogleMock.ts';\n" + await respuesta.text() });
+  });
+  const invitacion = ['invitacion', 'sintetica', 'alta', 'c430'].join('-');
+  const custodia = () => page.evaluate(() => sessionStorage.getItem('payme.app.mock.ff_signup_invitation.v1') !== null);
+  await page.goto('/#/home?signup_invitation=' + invitacion);
+  await expect(google(page)).toHaveAttribute('data-ux-mode', 'redirect');
+  await expect.poll(() => page.evaluate(k => JSON.parse(sessionStorage.getItem(k) ?? '{}').invitation_token, CONTEXTO)).toBe(invitacion);
+  await google(page).click();
+  await expect(page.getByText('Escribe tu nombre.')).toBeVisible();
+  expect(await custodia()).toBe(true);
+  await page.getByLabel('Nombre', { exact: true }).fill('Persona');
+  await page.getByLabel('Apellido', { exact: true }).fill('Ejemplo');
+  await crearMiCuenta(page).click();
+  await expect(crearMiCuenta(page)).toBeDisabled();
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  expect(await custodia()).toBe(true);
+  expect(await usuarioDeSesion(page)).toBeNull();
+  await marcarCasillas(page);
+  await crearMiCuenta(page).click();
+  await expect(adentro(page)).toBeVisible();
+  expect(await custodia()).toBe(false);
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('e2e.conInvitacion') ?? '[]'))).toEqual([true, true, true]);
+  expect(await usuarioDeSesion(page)).toMatchObject({ first_name: 'Persona', last_name: 'Ejemplo' });
+});

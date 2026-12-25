@@ -1,0 +1,52 @@
+/* El texto también activa la casilla. El enlace conserva su foco y acción nativos. */
+.casilla-legal.casilla-unica {
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.casilla-unica span {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .25em;
+  min-width: 0;
+  align-items: center;
+}
+.casilla-unica a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  color: var(--link);
+}
+.casilla-unica input:focus-visible,
+.casilla-unica a:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* GIS intercambia un botón provisorio por un iframe. Si CSP rechaza su
+   estilo, contener sólo el provisorio, sin ocultar el marco ni su foco. */
+.social-google-container > div {
+  max-width: 100%;
+}
+.social-google-container [role="button"] {
+  max-height: 44px;
+  overflow: hidden;
+}
+.social-google-container [role="button"] > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.social-google-container svg {
+  width: 20px;
+  height: 20px;
+  max-width: 20px;
+  max-height: 20px;
+}
+.social-google-container [role="button"] [aria-hidden="true"] + span,
+.social-google-container [role="button"] span + span {
+  display: none;
+}

@@ -168,7 +168,10 @@ const conservados: Record<string, string[]> = {
     "Confirma y toca «Crear mi cuenta».",
     "Escribe tu nombre.",
     "Toca «Continuar con Google» otra vez.",
-    "Declaro que tengo 18 años o más.",
+  ],
+  "components/CasillasDePermisos.tsx": [
+    "Acepto los",
+    "términos y condiciones",
   ],
   "screens/AvisoSinMesas.tsx": [
     "No tienes mesas abiertas",

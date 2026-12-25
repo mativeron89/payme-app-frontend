@@ -202,8 +202,7 @@ test.describe('AF-USUARIO-ARROBA · encendido · la puerta «Elige tu @usuario»
     await entrar(page);
     await expect(page.getByRole('heading', { name: 'Actualizamos nuestros documentos' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Elige tu @usuario' })).toHaveCount(0);
-    await page.getByLabel('Declaro que tengo 18 años o más.').check();
-    await page.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+    await page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
     await page.getByRole('button', { name: 'Continuar', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Elige tu @usuario' })).toBeVisible();
   });

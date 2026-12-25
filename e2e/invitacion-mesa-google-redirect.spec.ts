@@ -32,7 +32,6 @@ const MARCA = 'payme.app.retorno_mesa.v1';
 const MODO = 'payme.app.retorno_mesa_modo.v1';
 const SALIDA = 'payme.app.google_salida.v1';
 const AVISO = 'Parece que Google no terminó. Toca «Continuar con Google» de nuevo.';
-const AVISO_CASILLAS = 'Parece que Google no terminó. Marca las casillas y toca «Continuar con Google» de nuevo.';
 const A1_TXT = 'Para ver la mesa y elegir tus platos, necesitas una cuenta de PayMe.';
 
 interface Seams {
@@ -67,8 +66,7 @@ async function invitadoAbreElLink(page: Page, s: Seams): Promise<MesaAbierta> {
 const google = (page: Page) => page.getByRole('button', { name: 'Continuar con Google', exact: true });
 
 async function marcarCasillas(page: Page): Promise<void> {
-  await page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-  await page.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+  await page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
 }
 
 const almacenado = (page: Page) => page.evaluate(([c, m, mo, sa]) => ({
@@ -114,6 +112,19 @@ async function sumadoALaMesa(page: Page, mesa: MesaAbierta): Promise<void> {
 }
 
 test.describe('AF-INVITACION-TRAS-GOOGLE · con Google en la misma pestaña, el invitado cae en la mesa', () => {
+  test('C430 · Google primero conserva la mesa durante la confirmación', async ({ page }) => {
+    const mesa = await invitadoAbreElLink(page, { altaRedirect: true, sinCuenta: true, legal: true });
+    await page.getByRole('button', { name: 'Crear cuenta gratis' }).click();
+    await expect(google(page)).toHaveAttribute('data-ux-mode', 'redirect');
+    await google(page).click();
+    const crear = page.getByRole('button', { name: 'Crear mi cuenta', exact: true });
+    await expect(crear).toBeDisabled();
+    expect((await almacenado(page)).custodia).not.toBeNull();
+    await marcarCasillas(page);
+    await crear.click();
+    await sumadoALaMesa(page, mesa);
+  });
+
   test('🔴 (a) link → «Crear cuenta gratis» → casillas → Google → consumos directos', async ({ page }) => {
     const mesa = await invitadoAbreElLink(page, { altaRedirect: true, sinCuenta: true, legal: true });
     await page.getByRole('button', { name: 'Crear cuenta gratis' }).click();
@@ -131,8 +142,7 @@ test.describe('AF-INVITACION-TRAS-GOOGLE · con Google en la misma pestaña, el 
     // Las puertas siguen antes: primero la legal, después la mesa.
     const puerta = page.getByRole('dialog', { name: 'Actualizamos nuestros documentos' });
     await expect(puerta).toBeVisible();
-    await puerta.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-    await puerta.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+    await puerta.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
     await puerta.getByRole('button', { name: 'Continuar', exact: true }).click();
     await sumadoALaMesa(page, mesa);
   });
@@ -297,8 +307,7 @@ test.describe('D372 · P02-a · la recarga vuelve al modo que se eligió en la i
     await expect(page.getByRole('button', { name: 'Crear cuenta gratis', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Ya tengo cuenta · Entrar', exact: true })).toHaveCount(0);
     await expect(google(page)).toHaveAttribute('data-ux-mode', 'redirect');
-    await expect(page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' })).not.toBeChecked();
-    await expect(page.getByRole('checkbox', { name: /He leído y acepto los/ })).not.toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' })).not.toBeChecked();
   });
 
   test('🔴 (j) ingreso: la recarga vuelve a «Log in», con la tarjeta de la invitación arriba', async ({ page }) => {
@@ -401,14 +410,14 @@ test.describe('D372 · P02-b · «Parece que Google no terminó»', () => {
     expect((await almacenado(page)).salida).toBeNull();
   });
 
-  test('🔴 (r) en el alta con las casillas a la vista y sin marcar, el aviso pide marcarlas; marcadas, el texto de siempre', async ({ page }) => {
+  test('🔴 (r) el aviso de salida en redirect es independiente de la casilla', async ({ page }) => {
     await invitadoAbreElLink(page, { altaRedirect: true, sinCuenta: true, legal: true });
     await page.getByRole('button', { name: 'Crear cuenta gratis' }).click();
     await expect(google(page)).toHaveAttribute('data-ux-mode', 'redirect');
     await plantarSalida(page);
     await page.reload();
     const aviso = page.locator('.social-provider-slot').getByRole('status');
-    await expect(aviso).toHaveText(AVISO_CASILLAS);
+    await expect(aviso).toHaveText(AVISO);
     await marcarCasillas(page);
     await expect(aviso).toHaveText(AVISO);
   });

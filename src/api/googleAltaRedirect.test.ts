@@ -189,11 +189,15 @@ describe('el contexto del alta en sessionStorage (wire §3)', () => {
     expect(leerContextoAlta()).toBeNull();
   });
 
-  it('conserva sólo elecciones booleanas ligadas al par aceptado', () => {
+  it('descarta permisos anteriores y conserva la invitación sólo con contexto válido', () => {
     const aviso = { version: ACEPTACION.aviso_version, hash: ACEPTACION.aviso_hash };
     const elecciones = { analisis_interno: false, foto_perfil_no_amigos: true };
     const ctx = { accepted_notice_version: aviso.version, legal_acceptance: ACEPTACION, permisos: { aviso, elecciones } };
-    expect(decodeContextoAlta(ctx)).toEqual(ctx);
+    const anterior = { ...ctx, invitation_token: ['invitacion', 'de', 'prueba', 'anterior'].join('-') };
+    expect(decodeContextoAlta(anterior)).toEqual({
+      accepted_notice_version: aviso.version, legal_acceptance: ACEPTACION, invitation_token: anterior.invitation_token,
+    });
+    expect(decodeContextoAlta(anterior)).not.toHaveProperty('permisos');
     for (const permisos of [
       { aviso: { ...aviso, hash: 'b'.repeat(64) }, elecciones },
       { aviso, elecciones: { analisis_interno: 'false' } },

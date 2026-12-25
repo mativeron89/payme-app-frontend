@@ -1,4 +1,4 @@
-import { analisisOpcional, prepararCambioDeAviso, elegirAmbosPermisos, confirmarLecturaDelAvisoNuevo, terminarAltaYLeerEventos } from './_avisoDeAlta';
+import { prepararCambioDeAviso, confirmarLecturaDelAvisoNuevo, terminarAltaYLeerEventos } from './_avisoDeAlta';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -20,8 +20,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const FLAG = 'payme.app.mock.legal_3_0_0.v1';
 const HASH_B = 'b'.repeat(64);
-const MAYOR = 'Declaro que tengo 18 años o más.';
-const TERMINOS = /He leído y acepto los/;
+const TERMINOS = 'Acepto los términos y condiciones';
 
 type Fallo = 'mismatch' | '503' | 'red';
 type Metodo = 'acceptLegal' | 'register' | 'googleRedirectSignup';
@@ -101,26 +100,22 @@ test.describe('AF-01 · la puerta para quien ya tiene cuenta', () => {
     await expect(puerta).toBeVisible();
     return {
       puerta,
-      mayor: puerta.getByRole('checkbox', { name: MAYOR }),
       terminos: puerta.getByRole('checkbox', { name: TERMINOS }),
       continuar: puerta.getByRole('button', { name: 'Continuar', exact: true }),
     };
   }
 
   test('🔴 un 409 con un par nuevo desmarca las casillas, deshabilita «Continuar» y avisa', async ({ page }) => {
-    const { puerta, mayor, terminos, continuar } = await abrirPuerta(page, 'mismatch');
-    await mayor.check();
+    const { puerta, terminos, continuar } = await abrirPuerta(page, 'mismatch');
     await terminos.check();
     await continuar.click();
     // Testigo: la relectura trajo el par nuevo. Sin él, «no marcada» pasaría antes de tiempo.
     await expect.poll(async () => (await espia(page)).releyo).toBe(true);
-    await expect(mayor).not.toBeChecked();
     await expect(terminos).not.toBeChecked();
     await expect(continuar).toBeDisabled();
-    await expect(puerta.getByRole('alert')).toHaveText('Actualizamos los documentos. Vuelve a marcar las casillas y toca «Continuar».');
+    await expect(puerta.getByRole('alert')).toHaveText('Actualizamos los documentos. Vuelve a marcar la casilla y toca «Continuar».');
 
     // Marcar de nuevo, ahora sobre el par nuevo: es el que viaja.
-    await mayor.check();
     await terminos.check();
     await continuar.click();
     await expect(puerta).toHaveCount(0);
@@ -132,13 +127,11 @@ test.describe('AF-01 · la puerta para quien ya tiene cuenta', () => {
 
   for (const [fallo, texto] of [['503', 'No pudimos guardar tu confirmación. Prueba de nuevo.'], ['red', 'No pudimos guardar tu confirmación. Prueba de nuevo.']] as const) {
     test(`control · ${fallo} con el MISMO par: las casillas siguen marcadas`, async ({ page }) => {
-      const { puerta, mayor, terminos, continuar } = await abrirPuerta(page, fallo);
-      await mayor.check();
+      const { puerta, terminos, continuar } = await abrirPuerta(page, fallo);
       await terminos.check();
       await continuar.click();
       // Testigo: el error ya se dijo (un reseteo iría junto con él).
       await expect(puerta.getByRole('alert')).toHaveText(texto);
-      await expect(mayor).toBeChecked();
       await expect(terminos).toBeChecked();
       await expect(continuar).toBeEnabled();
       await continuar.click();
@@ -163,28 +156,23 @@ test.describe('AF-01 · el alta por correo', () => {
     await page.getByLabel('Apellido', { exact: true }).fill('Auditora');
     await page.getByLabel('Email', { exact: true }).fill('alta-par@example.invalid');
     await page.getByLabel('Contraseña', { exact: true }).fill('solo-sintetica-1');
-    const mayor = page.getByRole('checkbox', { name: MAYOR });
     const terminos = page.getByRole('checkbox', { name: TERMINOS });
-    await expect(mayor).toBeVisible();
     await expect(terminos).toBeVisible();
     await instrumentar(page, 'register', fallo);
-    return { mayor, terminos, registrarme: page.getByRole('button', { name: 'Registrarme', exact: true }) };
+    return { terminos, registrarme: page.getByRole('button', { name: 'Registrarme', exact: true }) };
   }
 
   test('🔴 un 409 con un par nuevo desmarca las casillas, deshabilita «Registrarme» y avisa', async ({ page }) => {
-    const { mayor, terminos, registrarme } = await abrirAlta(page, 'mismatch');
-    await mayor.check();
+    const { terminos, registrarme } = await abrirAlta(page, 'mismatch');
     await terminos.check();
     await registrarme.click();
     await expect.poll(async () => (await espia(page)).releyo).toBe(true);
     // Testigo: las casillas volvieron a dibujarse con el par nuevo.
-    await expect(mayor).toBeVisible();
-    await expect(mayor).not.toBeChecked();
+    await expect(terminos).toBeVisible();
     await expect(terminos).not.toBeChecked();
     await expect(registrarme).toBeDisabled();
-    await expect(page.getByRole('alert')).toHaveText('Actualizamos los documentos. Vuelve a marcar las casillas y toca «Registrarme».');
+    await expect(page.getByRole('alert')).toHaveText('Actualizamos los documentos. Vuelve a marcar la casilla y toca «Registrarme».');
 
-    await mayor.check();
     await terminos.check();
     await expect(registrarme).toBeEnabled();
     await registrarme.click();
@@ -196,12 +184,10 @@ test.describe('AF-01 · el alta por correo', () => {
 
   for (const [fallo, texto] of [['503', 'Prueba de nuevo más tarde.'], ['red', 'No pudimos conectar. Prueba de nuevo.']] as const) {
     test(`control · ${fallo} con el MISMO par: las casillas siguen marcadas`, async ({ page }) => {
-      const { mayor, terminos, registrarme } = await abrirAlta(page, fallo);
-      await mayor.check();
+      const { terminos, registrarme } = await abrirAlta(page, fallo);
       await terminos.check();
       await registrarme.click();
       await expect(page.getByRole('alert')).toHaveText(texto);
-      await expect(mayor).toBeChecked();
       await expect(terminos).toBeChecked();
       await expect(registrarme).toBeEnabled();
       await registrarme.click();
@@ -242,14 +228,12 @@ test('AF-01 · Google en redirect: un segundo 409 con un par nuevo también desm
   }, [FLAG, CONTEXTO] as const);
   const google = page.getByRole('button', { name: 'Continuar con Google', exact: true });
   const crearMiCuenta = page.getByRole('button', { name: 'Crear mi cuenta', exact: true });
-  const mayor = page.getByRole('checkbox', { name: MAYOR });
   const terminos = page.getByRole('checkbox', { name: TERMINOS });
-  const aviso = 'Actualizamos los documentos. Vuelve a marcar las casillas y toca «Crear mi cuenta».';
+  const aviso = 'Actualizamos los documentos. Vuelve a marcar la casilla y toca «Crear mi cuenta».';
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click();
   await expect(google).toHaveAttribute('data-ux-mode', 'redirect');
-  await mayor.check();
   await terminos.check();
   await google.click();
   await expect(page.getByRole('alert')).toHaveText(aviso);
@@ -257,22 +241,19 @@ test('AF-01 · Google en redirect: un segundo 409 con un par nuevo también desm
 
   // Segunda vuelta en la misma vista: se marca sobre el par vigente, se publica
   // otro par y el canje vuelve a dar 409.
-  await expect(mayor).toBeVisible();
-  await mayor.check();
+  await expect(terminos).toBeVisible();
   await terminos.check();
   await expect(crearMiCuenta).toBeEnabled();
   await instrumentar(page, 'googleRedirectSignup', 'mismatch');
   await crearMiCuenta.click();
   await expect.poll(async () => (await espia(page)).releyo).toBe(true);
   await expect(page.getByRole('alert')).toHaveText(aviso);
-  await expect(mayor).toBeVisible();
-  await expect(mayor).not.toBeChecked();
+  await expect(terminos).toBeVisible();
   await expect(terminos).not.toBeChecked();
   await expect(crearMiCuenta).toBeDisabled();
 });
 
-for (const volverAMarcar of [false, true]) {
-  test('Alta por correo con Aviso nuevo: ' + (volverAMarcar ? 'se elige sólo análisis' : 'se aceptan sólo los términos'), async ({ page }) => {
+test('Alta por correo con Aviso nuevo sin permisos', async ({ page }) => {
     await prepararCambioDeAviso(page);
     await page.addInitScript(flag => {
       localStorage.setItem(flag, 'on');
@@ -284,19 +265,12 @@ for (const volverAMarcar of [false, true]) {
     await page.getByLabel('Apellido', { exact: true }).fill('Ejemplo');
     await page.getByLabel('Email', { exact: true }).fill('correo@example.invalid');
     await page.getByLabel('Contraseña', { exact: true }).fill('solo-sintetica-1');
-    const mayor = page.getByRole('checkbox', { name: MAYOR });
     const terminos = page.getByRole('checkbox', { name: TERMINOS });
     const alta = page.getByRole('button', { name: 'Registrarme', exact: true });
-    await mayor.check();
     await terminos.check();
-    await elegirAmbosPermisos(page);
     await alta.click();
     await confirmarLecturaDelAvisoNuevo(page);
-    await mayor.check();
     await terminos.check();
-    if (volverAMarcar) await analisisOpcional(page).check();
     await alta.click();
-    const eventos = await terminarAltaYLeerEventos(page);
-    expect(eventos).toEqual(volverAMarcar ? ['correo:409', 'correo:vigente', 'analisis_interno'] : ['correo:409', 'correo:vigente']);
-  });
-}
+    expect(await terminarAltaYLeerEventos(page)).toEqual(['correo:409', 'correo:vigente']);
+});

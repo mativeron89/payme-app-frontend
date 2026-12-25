@@ -1,4 +1,4 @@
-import { prepararCambioDeAviso, elegirAmbosPermisos, confirmarLecturaDelAvisoNuevo, terminarAltaYLeerEventos } from './_avisoDeAlta';
+import { prepararCambioDeAviso, confirmarLecturaDelAvisoNuevo, terminarAltaYLeerEventos } from './_avisoDeAlta';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -28,9 +28,8 @@ import { expect, test, type Page } from '@playwright/test';
  */
 
 const HASH_B = 'b'.repeat(64);
-const MAYOR = 'Declaro que tengo 18 años o más.';
-const TERMINOS = /He leído y acepto los/;
-const AVISO_409 = 'Actualizamos los documentos. Vuelve a marcar las casillas y toca «Continuar con Google».';
+const TERMINOS = 'Acepto los términos y condiciones';
+const AVISO_409 = 'Actualizamos los documentos. Vuelve a marcar la casilla y toca «Continuar con Google».';
 
 type Metodo = 'googleRegister' | 'googleContinue';
 type Fallo = 'mismatch' | '503';
@@ -74,7 +73,9 @@ async function instrumentar(page: Page, metodo: Metodo, fallo: Fallo): Promise<v
 
     const original = api[m].bind(api);
     api[m] = async (...args: unknown[]) => {
-      e.llamadas.push(args[0] as Record<string, unknown>);
+      const datos = args[0] as Record<string, unknown>;
+      if ('permisos' in datos || !datos.legal_acceptance) throw Error('Solicitud de alta inesperada');
+      e.llamadas.push(datos);
       if (e.llamadas.length === 1) {
         throw new HttpError(f === 'mismatch' ? 409 : 503, { error: f === 'mismatch' ? 'legal_version_mismatch' : 'rate_limit_unavailable' });
       }
@@ -88,7 +89,6 @@ const terminosDe = (cuerpo: Record<string, unknown>) => {
   const par = cuerpo.legal_acceptance as Record<string, unknown> | undefined;
   return { version: par?.terminos_version, hash: par?.terminos_hash };
 };
-const mayor = (page: Page) => page.getByRole('checkbox', { name: MAYOR });
 const terminos = (page: Page) => page.getByRole('checkbox', { name: TERMINOS });
 const google = (page: Page) => page.getByRole('button', { name: 'Continuar con Google', exact: true });
 const crearMiCuenta = (page: Page) => page.getByRole('button', { name: 'Crear mi cuenta', exact: true });
@@ -106,15 +106,13 @@ async function entro(page: Page): Promise<void> {
 const googleInerte = (page: Page) => page.locator('.social-google-gated');
 
 async function marcar(page: Page): Promise<void> {
-  await mayor(page).check();
   await terminos(page).check();
 }
 
 /** Tras un 409 con par nuevo: relectura hecha, casillas desmarcadas, Google inerte y el aviso. */
 async function pideMarcarDeNuevo(page: Page): Promise<void> {
   await expect.poll(async () => (await espia(page)).releyo, 'el 409 relee los textos').toBe(true);
-  await expect(mayor(page)).toBeVisible();
-  await expect(mayor(page)).not.toBeChecked();
+  await expect(terminos(page)).toBeVisible();
   await expect(terminos(page)).not.toBeChecked();
   await expect(googleInerte(page)).toHaveCount(1);
   await expect(page.getByRole('alert')).toHaveText(AVISO_409);
@@ -125,10 +123,11 @@ async function pasoConCredencial(page: Page): Promise<void> {
   await preparar(page, { continueOn: false });
   await page.goto('/');
   await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click();
+  await marcar(page);
   await google(page).click();
   await expect(page.getByText('Crea tu cuenta con Google', { exact: true })).toBeVisible();
   await expect(crearMiCuenta(page)).toBeVisible();
-  await expect(mayor(page)).toBeVisible();
+  await expect(terminos(page)).toBeVisible();
 }
 
 test.describe('AF-POPUP-GOOGLE-409 · 1 y 2 · «Crear mi cuenta» y el reintento con Google', () => {
@@ -159,7 +158,6 @@ test.describe('AF-POPUP-GOOGLE-409 · 1 y 2 · «Crear mi cuenta» y el reintent
     await marcar(page);
     await crearMiCuenta(page).click();
     await expect(page.getByRole('alert')).toHaveText('No pudimos completar el ingreso. Prueba de nuevo.');
-    await expect(mayor(page)).toBeChecked();
     await expect(google(page)).toBeVisible();
     // Ahora el 409 llega por el camino 2.
     await instrumentar(page, 'googleRegister', 'mismatch');
@@ -178,7 +176,6 @@ test.describe('AF-POPUP-GOOGLE-409 · 1 y 2 · «Crear mi cuenta» y el reintent
     await marcar(page);
     await crearMiCuenta(page).click();
     await expect(page.getByRole('alert')).toHaveText('No pudimos completar el ingreso. Prueba de nuevo.');
-    await expect(mayor(page)).toBeChecked();
     await expect(terminos(page)).toBeChecked();
     await expect(googleInerte(page)).toHaveCount(0);
     await google(page).click();
@@ -194,7 +191,7 @@ test.describe('AF-POPUP-GOOGLE-409 · 3 · el alta en un toque', () => {
     await preparar(page, { continueOn: true });
     await page.goto('/');
     await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click();
-    await expect(mayor(page)).toBeVisible();
+    await expect(terminos(page)).toBeVisible();
   }
 
   test('🔴 un 409 con par nuevo relee, desmarca y avisa; el segundo toque sobre el par nuevo entra', async ({ page }) => {
@@ -219,7 +216,6 @@ test.describe('AF-POPUP-GOOGLE-409 · 3 · el alta en un toque', () => {
     await google(page).click();
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByRole('alert')).not.toHaveText(AVISO_409);
-    await expect(mayor(page)).toBeChecked();
     await expect(terminos(page)).toBeChecked();
     await expect(googleInerte(page)).toHaveCount(0);
     await google(page).click();
@@ -239,7 +235,6 @@ for (const entrada of ['credencial retenida', 'sin credencial', 'un toque'] as c
       await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click();
     } else await pasoConCredencial(page);
     await marcar(page);
-    await elegirAmbosPermisos(page);
     if (entrada === 'sin credencial') {
       await crearMiCuenta(page).click();
       await expect(page.getByRole('alert')).toContainText('No pudimos completar');

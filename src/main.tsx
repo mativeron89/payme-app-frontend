@@ -4,6 +4,7 @@ import { PublicApp } from './public/PublicApp';
 import { resolverRutaPublica, type RutaPublica } from './public/publicRoute';
 import { retirarSplash } from './splash';
 import './styles/global.css';
+import './styles/crear-cuenta.css';
 import './styles/ux-ui-hojas.css';
 
 /**

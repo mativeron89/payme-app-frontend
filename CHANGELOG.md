@@ -1,3 +1,7 @@
+## 0.322.0 · 2026-12-25
+
+Al crear una cuenta o actualizar la aceptación, una sola casilla enlaza los Términos y el Aviso completos. Google en la misma pestaña permite entrar primero y pide la aceptación si hace falta crear la cuenta. La foto y el análisis interno se gestionan en Mis permisos.
+
 ## 0.321.0 · 2026-12-24
 
 Acortamos las indicaciones al crear una mesa, organizar viajes y configurar tu cuenta.
