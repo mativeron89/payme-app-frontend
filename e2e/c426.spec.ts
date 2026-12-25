@@ -91,14 +91,35 @@ test('C426 · miembros pendientes y editables tras el error', async ({ page }) =
   await buscar.fill('');
   const quitar = page.getByRole('button', { name: 'Quitar', exact: true });
   await expect(quitar).toBeEnabled();
-  await page.getByRole('button', { name: 'Crear viaje', exact: true }).click();
+  const crear = page.getByRole('button', { name: 'Crear viaje', exact: true });
+  const nombre = page.getByLabel('Nombre del viaje');
+  await page.locator('#vjc-del').fill('2027-01-05');
+  await page.locator('#vjc-al').fill('2027-01-07');
+  await page.locator('#vjc-hora').fill('21:15');
+  const campos = page.locator('.vjc input');
+  await expect(campos).toHaveCount(5);
+  await crear.click();
   await expect(quitar).toBeDisabled();
-  await buscar.fill('@mari');
-  await expect(agregar).toBeDisabled();
+  await expect(page.locator('.vjc input:enabled')).toHaveCount(0);
+  await expect(nombre.fill('Otro', { timeout: 350 })).rejects.toThrow(/Timeout/);
+  await expect(nombre).toHaveValue('Puebla');
   await fallar(page);
-  await expect(agregar).toBeEnabled();
-  await buscar.fill('');
+  await expect(crear).toBeFocused();
   await expect(quitar).toBeEnabled();
+  await buscar.fill('@mari');
+  await expect(agregar).toBeEnabled();
+  await nombre.focus();
+  await crear.evaluate(b => (b as HTMLButtonElement).click());
+  await expect(agregar).toBeDisabled();
+  await expect(buscar).toBeDisabled();
+  await fallar(page);
+  await expect(nombre).toBeFocused();
+  await expect(agregar).toBeEnabled();
+  const valores = ['Puebla', '2027-01-05', '2027-01-07', '21:15', '@mari'];
+  for (const [i, valor] of valores.entries()) {
+    await expect(campos.nth(i)).toBeEditable();
+    await expect(campos.nth(i)).toHaveValue(valor);
+  }
 });
 
 for (const lista of [false, true]) {
@@ -114,7 +135,8 @@ for (const lista of [false, true]) {
       await campos.last().press('Enter');
       await campos.last().fill('Mapa');
     }
-    await hoja.getByRole('button', { name: 'Guardar' }).click();
+    const guardar = hoja.getByRole('button', { name: 'Guardar' });
+    await guardar.click();
     const valores = lista ? ['Museo', 'Boletos', 'Mapa'] : ['Museo'];
     for (const i of valores.keys()) await expect(campos.nth(i)).not.toBeEditable();
     if (lista) {
@@ -122,6 +144,12 @@ for (const lista of [false, true]) {
       await expect(hoja.getByRole('button', { name: 'Agregar' })).toBeDisabled();
     }
     await fallar(page);
+    await expect(guardar).toBeFocused();
+    await campos.last().focus();
+    await guardar.evaluate(b => (b as HTMLButtonElement).click());
+    await expect(guardar).toBeDisabled();
+    await fallar(page);
+    await expect(campos.last()).toBeFocused();
     for (const [i, valor] of valores.entries()) {
       await expect(campos.nth(i)).toBeEditable();
       await expect(campos.nth(i)).toHaveValue(valor);
@@ -142,14 +170,24 @@ for (const nombre of ['Sugerencias para dividir', 'Análisis interno de PayMe'])
       const ruta = '/src/api/index.ts';
       const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
       let cambios = 0, lecturas = 0;
-      api.grantConsentimiento = api.revokeConsentimiento = async () => {
+      api.grantConsentimiento = async () => {
         document.body.dataset.cambios = String(++cambios);
         throw new Error('sin respuesta');
+      };
+      api.revokeConsentimiento = async f => {
+        document.body.dataset.cambios = String(++cambios);
+        if (cambios !== 4) throw new Error('sin respuesta');
+        return { purpose_key: f, granted: false, state: 'revoked' };
       };
       api.getConsentimiento = async f => {
         if (cambios === 0) return { purpose_key: f, granted: false, state: 'never' };
         document.body.dataset.consultas = String(++lecturas);
         if (lecturas === 3) throw new Error('sin respuesta');
+        if (lecturas === 4) {
+          await new Promise<void>(r => document.addEventListener('fallar', () => r(), { once: true }));
+          throw new Error('sin respuesta');
+        }
+        if (lecturas === 5) return { purpose_key: f, granted: true, state: 'granted' };
         return { purpose_key: f, granted: lecturas === 1, state: lecturas === 1 ? 'granted' : 'revoked' };
       };
     });
@@ -161,5 +199,158 @@ for (const nombre of ['Sugerencias para dividir', 'Análisis interno de PayMe'])
     }
     await expect(control).toHaveCount(0);
     await expect(page.getByText('Por ahora no está disponible. Prueba de nuevo más tarde.')).toBeVisible();
+    if (nombre.startsWith('Sugerencias')) {
+      expect(await page.evaluate(async () => {
+        const ruta = '/src/api/sugerencias.ts';
+        return (await import(/* @vite-ignore */ ruta)).permisoDeSugerencias.vacia();
+      })).toBe(true);
+    }
+    const consultar = page.getByRole('button', { name: 'Consultar estado' });
+    await expect(consultar).toBeFocused();
+    await consultar.click();
+    await expect(consultar).toBeDisabled();
+    await expect(consultar).toBeFocused();
+    await consultar.press('Enter');
+    await expect(page.locator('body')).toHaveAttribute('data-consultas', '4');
+    await fallar(page);
+    await expect(consultar).toBeEnabled();
+    await expect(consultar).toBeFocused();
+    await consultar.click();
+    await expect(control).toBeChecked();
+    await expect(control).toBeFocused();
+    await expect(page.locator('body')).toHaveAttribute('data-cambios', '3');
+    await expect(page.locator('body')).toHaveAttribute('data-consultas', '5');
+    await control.click();
+    await expect(control).not.toBeChecked();
+    await expect(page.locator('body')).toHaveAttribute('data-cambios', '4');
+    await expect(page.locator('body')).toHaveAttribute('data-consultas', '5');
   });
 }
+
+test('C426B · consulta disponible también al retirar con la capacidad apagada', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('payme.app.mock.sugerencias.v1', 'apagado');
+    localStorage.setItem('payme.app.mock.consentimientos_otorgados.v1', 'sugerencias');
+  });
+  await ingresar(page);
+  await irEnLaApp(page, '/mas');
+  const control = page.getByRole('switch', { name: 'Sugerencias para dividir' });
+  await expect(control).toBeChecked();
+  await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    let cambios = 0, lecturas = 0;
+    api.revokeConsentimiento = async f => {
+      document.body.dataset.cambios = String(++cambios);
+      if (cambios === 1) throw new Error('red');
+      return { purpose_key: f, granted: false, state: 'revoked' };
+    };
+    api.getConsentimiento = async f => {
+      if (++lecturas === 1) throw new Error('red');
+      return { purpose_key: f, granted: true, state: 'granted' };
+    };
+  });
+  await control.click();
+  const consultar = page.getByRole('button', { name: 'Consultar estado' });
+  await expect(consultar).toBeFocused();
+  await consultar.click();
+  await expect(control).toBeChecked();
+  await expect(page.locator('body')).toHaveAttribute('data-cambios', '1');
+  await control.click();
+  await expect(control).not.toBeChecked();
+  await expect(control).toBeDisabled();
+  await expect(page.locator('body')).toHaveAttribute('data-cambios', '2');
+});
+
+for (const activar of [true, false]) {
+  test('C426B · una escritura por gesto y lecturas según el error, activar ' + activar, async ({ page }) => {
+    await page.addInitScript(inicio => {
+      localStorage.setItem('payme.app.mock.sugerencias.v1', 'encendido');
+      if (inicio) localStorage.setItem('payme.app.mock.consentimientos_otorgados.v1', 'sugerencias');
+    }, !activar);
+    await ingresar(page);
+    await irEnLaApp(page, '/mas');
+    const control = page.getByRole('switch', { name: 'Sugerencias para dividir' });
+    await expect(control).toBeEnabled();
+    await expect(control).toBeChecked({ checked: !activar });
+    const fila = page.locator('.privacidad-fila').filter({ has: control });
+    const ahora = 'Por ahora no está disponible. Prueba de nuevo más tarde.';
+    const fallo = 'No se pudo guardar';
+    for (const [codigo, lecturas, aviso] of [
+      [401, 0, fallo], [403, 0, 'Esta opción no está disponible para tu cuenta.'], [409, 0, ahora],
+      [422, 0, fallo], [429, 0, fallo], ['consent_grant_unavailable', 0, ahora],
+      [408, 1, fallo], [500, 1, fallo], [502, 1, fallo], [503, 1, fallo], ['red', 1, fallo], ['caida', 1, ahora],
+    ] as const) {
+      await test.step(String(codigo), async () => {
+        await page.evaluate(async ({ codigo, activar }) => {
+          const ruta = '/src/api/index.ts', mock = '/src/api/mock/mockApi.ts';
+          const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+          const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+          const conteo = { altas: 0, bajas: 0, lecturas: 0 };
+          const registrar = () => { document.body.dataset.pedidos = JSON.stringify(conteo); };
+          registrar();
+          const error = typeof codigo === 'number' ? new MockApiError(codigo, 'rechazo') : new Error(codigo);
+          api.grantConsentimiento = async () => { conteo.altas++; registrar(); throw error; };
+          api.revokeConsentimiento = async () => { conteo.bajas++; registrar(); throw error; };
+          api.getConsentimiento = async f => {
+            conteo.lecturas++;
+            registrar();
+            if (codigo === 'caida') throw new Error('red');
+            return { purpose_key: f, granted: !activar, state: activar ? 'revoked' : 'granted' };
+          };
+        }, { codigo, activar });
+        await control.click();
+        await expect(page.locator('body')).toHaveAttribute('data-pedidos', JSON.stringify({
+          altas: Number(activar), bajas: Number(!activar), lecturas,
+        }));
+        if (codigo === 'caida') {
+          await expect(control).toHaveCount(0);
+          await expect(page.getByRole('button', { name: 'Consultar estado' })).toBeFocused();
+          await expect(page.getByText(ahora)).toBeVisible();
+        } else {
+          await expect(control).toBeEnabled();
+          await expect(control).toBeChecked({ checked: !activar });
+          await expect(fila.getByRole('status')).toHaveText(aviso);
+        }
+      });
+    }
+  });
+}
+
+test('C426B · el foco de la foto se mantiene durante la consulta en Mis permisos', async ({ page }) => {
+  await ingresar(page);
+  await irEnLaApp(page, '/mas');
+  await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    let consultas = 0, cambios = 0;
+    api.getFotoPerfilNoAmigos = async () => {
+      // StrictMode puede leer la foto más de una vez al montar. Contar desde el gesto.
+      if (cambios) {
+        document.body.dataset.consultas = String(++consultas);
+        if (consultas === 1) throw new Error('red');
+        await new Promise<void>(r => document.addEventListener('fallar', () => r(), { once: true }));
+      }
+      return { purpose_key: 'foto_perfil_no_amigos', granted: true, state: 'granted',
+        since: '2026-10-23T00:00:00.000Z', notice_version: '3.1.0', notice_hash: 'a'.repeat(64) };
+    };
+    api.revokeFotoPerfilNoAmigos = async () => {
+      document.body.dataset.cambios = String(++cambios);
+      throw new Error('red');
+    };
+  });
+  await page.getByRole('button', { name: 'Mis permisos' }).click();
+  const filaFoto = page.locator('.privacidad-fila').filter({ hasText: 'Mostrar mi foto' });
+  const control = filaFoto.getByRole('switch');
+  await control.click();
+  const consultar = filaFoto.getByRole('button', { name: 'Consultar estado' });
+  await expect(consultar).toBeFocused();
+  await consultar.click();
+  await expect(consultar).toBeDisabled();
+  await expect(consultar).toBeFocused();
+  await expect(page.locator('body')).toHaveAttribute('data-consultas', '2');
+  await fallar(page);
+  await expect(control).toBeFocused();
+  await expect(control).toBeChecked();
+  await expect(page.locator('body')).toHaveAttribute('data-cambios', '1');
+});

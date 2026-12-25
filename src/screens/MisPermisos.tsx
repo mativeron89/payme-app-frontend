@@ -21,21 +21,26 @@ export function MisPermisos({ session, onBack, soloRevocar = false }: {
   const sesionRef = useRef(session);
   sesionRef.current = session;
   const epoca = useRef(0);
-  const [consultas, setConsultas] = useState(0);
+
   useEffect(() => {
-    const marca = ++epoca.current;
     setOcupado(false);
     setMensaje(null);
     setEstado(null);
-    void Promise.resolve().then(async () => {
-      if (marca !== epoca.current) return;
-      try {
-        const actual = await api.getConsentimiento('analisis_interno', sesionRef.current);
-        if (marca === epoca.current) { setEstado(actual); setMensaje(null); }
-      } catch { if (marca === epoca.current) setMensaje('por_ahora'); }
-    });
+    void consultar();
     return () => { epoca.current++; };
-  }, [session.family_id, session.principal_id, consultas]);
+  }, [session.family_id, session.principal_id]);
+
+  async function consultar() {
+    const marca = ++epoca.current;
+    setOcupado(true);
+    await Promise.resolve();
+    if (marca !== epoca.current) return;
+    try {
+      const actual = await api.getConsentimiento('analisis_interno', sesionRef.current);
+      if (marca === epoca.current) { setEstado(actual); setMensaje(null); }
+    } catch { if (marca === epoca.current) setMensaje('por_ahora'); }
+    finally { if (marca === epoca.current) setOcupado(false); }
+  }
 
   const sinAlta = soloRevocar || !capacidad?.enabled;
   async function cambiar(activar: boolean) {
@@ -66,8 +71,7 @@ export function MisPermisos({ session, onBack, soloRevocar = false }: {
       <section className="card config-card" aria-label={t('Mis permisos')}>
         {!foto.noSoportado && <FilaFotoView estado={foto.estado} onCambiar={foto.cambiar} onConsultar={foto.consultar} />}
         <FilaPermisoOpcionalView finalidad="analisis_interno" estado={estado} ocupado={ocupado} mensaje={mensaje}
-          soloRevocar={sinAlta} onCambiar={activar => { void cambiar(activar); }} />
-        {!estado && mensaje && <button className="btn btn-ghost" onClick={() => setConsultas(n => n + 1)}>{t('Consultar estado')}</button>}
+          soloRevocar={sinAlta} onConsultar={consultar} onCambiar={activar => { void cambiar(activar); }} />
       </section>
     </div>
   </div>;

@@ -42,6 +42,21 @@ export function SeccionPrivacidadView({ sugerencias, recomendaciones }: {
   );
 }
 
+// Mantener el foco en la misma fila cuando se reemplaza un control por el otro.
+function useFocoDeFila(ocupado: boolean, consultar: boolean) {
+  const boton = useRef<HTMLButtonElement>(null);
+  const control = useRef<HTMLInputElement>(null);
+  const pendiente = useRef(false);
+  useEffect(() => {
+    if (!pendiente.current || ocupado) return;
+    pendiente.current = false;
+    if (document.activeElement !== document.body) return;
+    if (consultar) boton.current?.focus();
+    else control.current?.focus();
+  }, [ocupado, consultar]);
+  return { boton, control, recordar: () => { pendiente.current = true; } };
+}
+
 /** D499 b5 · la fila simple de la foto. D505 · sólo el título (sin descripción), el enlace al Aviso, los mensajes y el interruptor. */
 export function FilaFotoView({ estado, onCambiar, onConsultar }: {
   readonly estado: EstadoPrivacidadFoto;
@@ -50,6 +65,10 @@ export function FilaFotoView({ estado, onCambiar, onConsultar }: {
 }) {
   const { t } = useIdioma();
   const { permiso, ocupado, error } = estado;
+  const [consultando, setConsultando] = useState(false);
+  useEffect(() => { if (!ocupado) setConsultando(false); }, [ocupado]);
+  const mostrarConsulta = !!error || (consultando && ocupado);
+  const foco = useFocoDeFila(ocupado, mostrarConsulta && !permiso);
   const habilitado = fotoHabilitada(estado, false);
   const nota = error === ERROR_LECTURA ? t('No pudimos confirmar el estado del permiso. Puedes consultar de nuevo.')
     : error === ERROR_CAMBIO ? t('No se confirmó el cambio. Consulta el estado antes de volver a intentarlo.')
@@ -66,20 +85,26 @@ export function FilaFotoView({ estado, onCambiar, onConsultar }: {
           {t('Más en el Aviso de Privacidad.')}
         </a>
         {nota && <div className="caption privacidad-mensaje" role={error ? 'alert' : 'status'}>{nota}</div>}
-        {error && (
-          <button type="button" className="btn btn-ghost btn-sm privacidad-consultar" disabled={ocupado} onClick={onConsultar}>
+        {mostrarConsulta && (
+          <button type="button" className="btn btn-ghost btn-sm privacidad-consultar" ref={foco.boton}
+            aria-disabled={ocupado} onClick={() => {
+              if (ocupado) return;
+              foco.recordar();
+              setConsultando(true);
+              onConsultar();
+            }}>
             {t('Consultar estado')}
           </button>
         )}
       </div>
-      {(permiso !== null || !error) && <input
+      {(permiso !== null || !mostrarConsulta) && <input ref={foco.control}
         type="checkbox"
         role="switch"
         className="notif-switch"
         aria-labelledby="privacidad-foto-titulo"
         checked={permiso?.granted === true}
         disabled={!habilitado}
-        onChange={onCambiar}
+        onChange={() => { foco.recordar(); onCambiar(); }}
       />}
     </div>
   );
@@ -115,13 +140,14 @@ export async function trasErrorDePermiso(err: unknown, finalidad: FinalidadOpcio
   }
 }
 
-export function FilaPermisoOpcionalView({ finalidad, estado, ocupado, mensaje, onCambiar, soloRevocar = false }: {
+export function FilaPermisoOpcionalView({ finalidad, estado, ocupado, mensaje, onCambiar, onConsultar, soloRevocar = false }: {
   readonly finalidad: FinalidadOpcional;
   /** O1 · con la capacidad apagada: el interruptor sólo apaga; nunca otorga. */
   readonly soloRevocar?: boolean;
   readonly estado: EstadoDeConsentimiento | null;
   readonly ocupado: boolean;
   readonly mensaje: MensajeDeFila | null;
+  readonly onConsultar?: () => void;
   readonly onCambiar: (activar: boolean) => void;
 }) {
   const { t } = useIdioma();
@@ -137,6 +163,8 @@ export function FilaPermisoOpcionalView({ finalidad, estado, ocupado, mensaje, o
   const aviso = mensaje === 'no_elegible' ? t('Esta opción no está disponible para tu cuenta.')
     : mensaje === 'por_ahora' ? t('Por ahora no está disponible. Prueba de nuevo más tarde.')
       : mensaje === 'no_se_guardo' ? t('No se pudo guardar') : null;
+  const consultar = estado === null && mensaje !== null;
+  const foco = useFocoDeFila(ocupado, consultar);
   const id = `privacidad-${finalidad}`;
   return (
     <div className="list-row privacidad-fila privacidad-fila--con-texto" style={{ cursor: 'default' }} aria-busy={ocupado}>
@@ -147,8 +175,18 @@ export function FilaPermisoOpcionalView({ finalidad, estado, ocupado, mensaje, o
           {t('Más en el Aviso de Privacidad.')}
         </a>
         {aviso && <div className="caption privacidad-mensaje" role="status">{aviso}</div>}
+        {consultar && onConsultar && (
+          <button type="button" className="btn btn-ghost btn-sm privacidad-consultar" ref={foco.boton}
+            aria-disabled={ocupado} onClick={() => {
+              if (ocupado) return;
+              foco.recordar();
+              onConsultar();
+            }}>
+            {t('Consultar estado')}
+          </button>
+        )}
       </div>
-      {(estado !== null || !mensaje) && <input
+      {!consultar && <input ref={foco.control}
         type="checkbox"
         role="switch"
         className="notif-switch"
@@ -156,7 +194,7 @@ export function FilaPermisoOpcionalView({ finalidad, estado, ocupado, mensaje, o
         aria-describedby={`${id}-texto`}
         checked={estado?.granted === true}
         disabled={ocupado || estado === null || (soloRevocar && !estado.granted)}
-        onChange={(e) => { if (!soloRevocar || !e.target.checked) onCambiar(e.target.checked); }}
+        onChange={(e) => { if (!soloRevocar || !e.target.checked) { foco.recordar(); onCambiar(e.target.checked); } }}
       />}
     </div>
   );
@@ -240,7 +278,24 @@ function useFilaOpcional(finalidad: FinalidadOpcional, session: StoredSession, c
   if (modo !== 'oculta') yaVisible.current = true;
   const soloRevocar = modo === 'solo_revocar';
   // Una consulta fallida no afirma ninguna posición del interruptor.
-  const mensaje = mensajeDelCambio ?? (lista.error ? 'por_ahora' : null);
+  const mensaje = mensajeDelCambio ?? (cambiado === undefined && lista.error ? 'por_ahora' : null);
+
+  async function consultar() {
+    if (ocupado || estado !== null) return;
+    const marca = ++epoca.current;
+    setOcupado(true);
+    try {
+      const actual = await api.getConsentimiento(finalidad, sesionRef.current);
+      if (marca !== epoca.current) return;
+      setCambiado(actual);
+      setMensajeDelCambio(null);
+      if (finalidad === 'sugerencias') recordarPermisoDeSugerencias(actual.granted);
+    } catch {
+      if (marca === epoca.current) setMensajeDelCambio('por_ahora');
+    } finally {
+      if (marca === epoca.current) setOcupado(false);
+    }
+  }
 
   async function cambiar(activar: boolean) {
     if (ocupado || !lista.leida || estado === null || (activar && soloRevocar)) return;
@@ -275,5 +330,5 @@ function useFilaOpcional(finalidad: FinalidadOpcional, session: StoredSession, c
   // Con la capacidad apagada, un error de lectura no muestra una fila: no hay nada que revocar que se sepa.
   if (modo === 'oculta' || (soloRevocar && estado === null && cambiado !== null)) return null;
   return <FilaPermisoOpcionalView finalidad={finalidad} estado={estado} ocupado={ocupado || !lista.leida} mensaje={mensaje}
-    soloRevocar={soloRevocar} onCambiar={(activar) => { void cambiar(activar); }} />;
+    soloRevocar={soloRevocar} onConsultar={consultar} onCambiar={(activar) => { void cambiar(activar); }} />;
 }

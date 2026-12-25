@@ -901,6 +901,17 @@ function useClaveDeAlta() {
   };
 }
 
+// Tras un fallo la hoja sigue abierta. Si la persona movió el foco, respetarlo.
+function useFocoAlGuardar(enviando: boolean) {
+  const foco = useRef<Element | null>(null);
+  useEffect(() => {
+    if (enviando) return;
+    if (document.activeElement === document.body && foco.current instanceof HTMLElement) foco.current.focus();
+    foco.current = null;
+  }, [enviando]);
+  return foco;
+}
+
 export function HojaDeNota({ entrada, tope, onCancelar, onGuardar }: {
   entrada: NotaDeTexto | null;
   tope: number;
@@ -911,6 +922,7 @@ export function HojaDeNota({ entrada, tope, onCancelar, onGuardar }: {
   const [texto, setTexto] = useState(entrada?.texto ?? '');
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const foco = useFocoAlGuardar(enviando);
   const enviandoRef = useRef(false);
   const campo = useRef<HTMLTextAreaElement | null>(null);
   const clave = useClaveDeAlta();
@@ -918,12 +930,14 @@ export function HojaDeNota({ entrada, tope, onCancelar, onGuardar }: {
 
   async function guardar() {
     if (enviandoRef.current || texto.trim().length === 0) return;
+    foco.current = document.activeElement;
     enviandoRef.current = true;
     setEnviando(true);
     setMensaje(null);
     try {
       const r = await onGuardar(texto, clave.para(texto));
-      if (!r.cerrar) {
+      if (r.cerrar) foco.current = null;
+      else {
         setMensaje(r.mensaje);
         if (r.nuevaClave) clave.olvidar();
       }
@@ -980,6 +994,7 @@ export function HojaDeLista({ entrada, limites, onCancelar, onGuardar }: {
   const [nuevo, setNuevo] = useState('');
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const foco = useFocoAlGuardar(enviando);
   const enviandoRef = useRef(false);
   const campoTitulo = useRef<HTMLInputElement | null>(null);
   const campoNuevo = useRef<HTMLInputElement | null>(null);
@@ -1006,12 +1021,14 @@ export function HojaDeLista({ entrada, limites, onCancelar, onGuardar }: {
   async function guardar() {
     const lista = paraGuardar();
     if (enviandoRef.current || titulo.trim().length === 0 || lista.length === 0) return;
+    foco.current = document.activeElement;
     enviandoRef.current = true;
     setEnviando(true);
     setMensaje(null);
     try {
       const r = await onGuardar(titulo, lista, clave.para(JSON.stringify([titulo, lista])));
-      if (!r.cerrar) {
+      if (r.cerrar) foco.current = null;
+      else {
         setMensaje(r.mensaje);
         if (r.nuevaClave) clave.olvidar();
       }
