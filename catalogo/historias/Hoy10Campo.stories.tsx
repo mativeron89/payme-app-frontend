@@ -1,7 +1,7 @@
 import { Icon } from '../../src/components/Icon';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/10 · Campo para escribir' };
+export default { title: 'Inventario anterior/10 · Campo para escribir' };
 
 const fondo = 'var(--bg)';
 

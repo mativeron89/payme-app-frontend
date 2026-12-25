@@ -2,7 +2,7 @@ import { AppHeaderBack, BubbleTabs } from '../../src/components/AppHeader';
 import { FilaDeTitulo } from '../../src/components/TarjetaDeTitulo';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/1 · Elegido por Mati/Encabezado con flecha' };
+export default { title: 'Inventario anterior/Encabezado con flecha' };
 
 const nada = () => undefined;
 

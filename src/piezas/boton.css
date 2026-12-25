@@ -1,23 +1,19 @@
-/* Los tres botones que Mati eligió el 25/12/2026 («Naranja», «B, con relieve»
-   y «Relieve en todos.»). Ninguna pantalla los usa todavía: los muestra el
-   catálogo. Las medidas de `.pz-boton` y de las tres variantes son las de esa
-   elección y las fija `Boton.test.tsx`.
-
-   El labio es la primera sombra: 3 px del color de cada variante, por debajo
-   del botón. No ocupa lugar: quien apila dos botones deja el espacio. */
+/* Botón de la librería. Ninguna pantalla lo usa todavía: lo muestra el
+   catálogo. Las medidas de `.pz-boton`, el relieve y las tres combinaciones
+   elegidas son las que Mati eligió el 25/12/2026 («Naranja», «Relieve en
+   todos.» y «B, con relieve») y las fija `Boton.test.tsx`. Lo demás es una
+   propuesta armada con formatos que la app ya tiene. */
 .pz-boton {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 100%;
   min-height: 51px;
   padding: 8px 16px;
   border: 1.5px solid var(--pz-borde);
   border-radius: 18px;
   background: var(--pz-fondo);
   color: var(--pz-letra);
-  box-shadow: 0 3px 0 var(--pz-labio), 0 2px 6px rgba(16, 30, 59, 0.08);
   font-family: var(--font-display);
   font-size: 15px;
   font-weight: 700;
@@ -27,41 +23,106 @@
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.pz-boton--principal {
+/* El relieve. El labio es la primera sombra: 3 px del color de cada variante,
+   por debajo del botón. No ocupa lugar: quien apila dos botones deja el
+   espacio. */
+.pz-boton--principal,
+.pz-boton--secundario {
+  box-shadow: 0 3px 0 var(--pz-labio), 0 2px 6px rgba(16, 30, 59, 0.08);
+}
+
+/* ─── Elegido el 25/12 ─── */
+
+.pz-boton--principal.pz-boton--primario {
   --pz-fondo: rgb(240, 112, 60);
   --pz-letra: #fff;
   --pz-borde: rgb(240, 112, 60);
   --pz-labio: #c9501f;
 }
 
-.pz-boton--secundario {
+.pz-boton--secundario.pz-boton--primario {
   --pz-fondo: #fff;
   --pz-letra: rgb(16, 30, 59);
   --pz-borde: #cbd5e1;
   --pz-labio: #cbd5e1;
 }
 
-.pz-boton--peligro {
+.pz-boton--principal.pz-boton--peligro {
   --pz-fondo: #fbe7e4;
   --pz-letra: #b3452f;
   --pz-borde: rgba(179, 69, 47, 0.22);
   --pz-labio: #ecc3bb;
 }
 
-/* ─── Estados SIN DECIDIR: una propuesta, no una elección de Mati ───
-   `data-muestra` deja al catálogo mostrar presionado y foco sin tocar nada. */
+/* ─── Propuesto: sale de formatos que la app ya tiene ─── */
 
-/* Presionado: el botón baja sobre su labio. */
-.pz-boton:active:not(:disabled),
-.pz-boton[data-muestra='presionado'] {
+/* Contorno: `.btn-outline`, sin relleno, con borde y letra del azul de acción. */
+.pz-boton--contorno.pz-boton--primario {
+  --pz-fondo: transparent;
+  --pz-letra: var(--action);
+  --pz-borde: var(--action);
+}
+
+/* Terciario: `.login-toggle` en el ingreso, sólo la letra de enlace en negrita. */
+.pz-boton--terciario.pz-boton--primario {
+  --pz-fondo: transparent;
+  --pz-letra: var(--link);
+  --pz-borde: transparent;
+}
+
+/* De peligro, las tres que la app no tiene: su par primario con la letra del
+   de peligro elegido (y el borde, en contorno). */
+.pz-boton--secundario.pz-boton--peligro {
+  --pz-fondo: #fff;
+  --pz-letra: #b3452f;
+  --pz-borde: #cbd5e1;
+  --pz-labio: #cbd5e1;
+}
+
+.pz-boton--contorno.pz-boton--peligro {
+  --pz-fondo: transparent;
+  --pz-letra: #b3452f;
+  --pz-borde: #b3452f;
+}
+
+.pz-boton--terciario.pz-boton--peligro {
+  --pz-fondo: transparent;
+  --pz-letra: #b3452f;
+  --pz-borde: transparent;
+}
+
+/* Chico: la letra de `.btn-sm` y el alto mínimo para tocar de la app. */
+.pz-boton--chico {
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.pz-boton--ancho {
+  display: flex;
+  width: 100%;
+}
+
+.pz-boton__icono {
+  display: inline-flex;
+  flex: none;
+}
+
+/* ─── Estados: una propuesta, no una elección de Mati ─── */
+
+/* Presionado: el botón baja; con relieve, sobre su labio. */
+.pz-boton:active:not(:disabled) {
   transform: translateY(2px);
+}
+
+.pz-boton--principal:active:not(:disabled),
+.pz-boton--secundario:active:not(:disabled) {
   box-shadow: 0 1px 0 var(--pz-labio), 0 1px 3px rgba(16, 30, 59, 0.08);
 }
 
 /* Foco del teclado: el mismo anillo azul de los campos, más separado para que
    no pise el labio. */
-.pz-boton:focus-visible,
-.pz-boton[data-muestra='foco'] {
+.pz-boton:focus-visible {
   outline: 2px solid var(--action);
   outline-offset: 4px;
 }
@@ -72,10 +133,14 @@
   cursor: default;
 }
 
-/* Ocupado: conserva su color y suma un giro antes del texto. */
+/* Ocupado: conserva su color y cambia el ícono por un giro antes del texto. */
 .pz-boton[aria-busy='true'] {
   opacity: 1;
   cursor: progress;
+}
+
+.pz-boton[aria-busy='true'] .pz-boton__icono {
+  display: none;
 }
 
 .pz-boton[aria-busy='true']::before {

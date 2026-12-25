@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '../../src/components/Icon';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/13 · Error y aviso' };
+export default { title: 'Inventario anterior/13 · Error y aviso' };
 
 // Lo que en la app va pegado a la pantalla (position: fixed) queda dentro de este marco.
 const Marco = ({ alto, children }: { alto: number; children: ReactNode }) => (

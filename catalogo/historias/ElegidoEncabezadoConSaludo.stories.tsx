@@ -3,7 +3,7 @@ import { Icon } from '../../src/components/Icon';
 import { FilaDeTitulo } from '../../src/components/TarjetaDeTitulo';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/1 · Elegido por Mati/Encabezado con saludo' };
+export default { title: 'Inventario anterior/Encabezado con saludo' };
 
 const nada = () => undefined;
 

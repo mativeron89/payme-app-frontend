@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/20 · Letra y tamaños' };
+export default { title: 'Inventario anterior/20 · Letra y tamaños' };
 
 // Mide la pieza marcada tal como la deja el CSS de la app y lo escribe debajo.
 const Medida = ({ veces, children }: { veces: string; children: ReactNode }) => {

@@ -4,7 +4,7 @@ import { TarjetaDeLink } from '../../src/components/TarjetaDeLink';
 import { FilaDeTitulo } from '../../src/components/TarjetaDeTitulo';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/06 · Burbuja de título con ícono' };
+export default { title: 'Inventario anterior/06 · Burbuja de título con ícono' };
 
 const nada = () => undefined;
 const fondo = 'var(--bg)';

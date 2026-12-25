@@ -3,7 +3,7 @@ import { Icon } from '../../src/components/Icon';
 import { ManijaDeLaHoja } from '../../src/components/ManijaDeLaHoja';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/15 · Hoja desde abajo' };
+export default { title: 'Inventario anterior/15 · Hoja desde abajo' };
 
 // La pantalla del teléfono: el velo y la hoja de la app (pegados a la ventana) quedan adentro de este marco.
 // El alto máximo de cada hoja va en porcentaje del marco, con el mismo número que la app usa sobre la pantalla.

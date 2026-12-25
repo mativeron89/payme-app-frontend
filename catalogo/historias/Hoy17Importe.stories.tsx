@@ -1,6 +1,6 @@
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/17 · Importe' };
+export default { title: 'Inventario anterior/17 · Importe' };
 
 const cuenta = (texto: string) => <p className="caption" style={{ marginTop: 8 }}>{texto}</p>;
 

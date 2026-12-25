@@ -5,13 +5,13 @@ import { FilaDeTitulo } from '../../src/components/TarjetaDeTitulo';
 import { TopBar } from '../../src/components/ui';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/05 · Encabezado de pantalla' };
+export default { title: 'Inventario anterior/05 · Encabezado de pantalla' };
 
 const nada = () => undefined;
 const fondo = 'var(--bg)';
 
 export const Hoy = () => (
-  <Familia titulo="5 · Encabezado de pantalla" elegida="«Encabezado con saludo» y «Encabezado con flecha»" nota="Lo que hay arriba de cada pantalla. Hoy hay 10 formatos.">
+  <Familia titulo="5 · Encabezado de pantalla" nota="Lo que hay arriba de cada pantalla. Hoy hay 10 formatos.">
     <Muestra n={1} ancho={414} nombre="Saludo, logo y pestañas" donde="Inicio" decision="D1094, D1127 y D1166" fondo={fondo}>
       <AppHeader
         userName="Ana López"

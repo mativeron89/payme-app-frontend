@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/19 · Color' };
+export default { title: 'Inventario anterior/19 · Color' };
 
 // El valor sale del CSS de la app en el momento de mostrarlo; los que no tienen nombre están escritos a mano en el CSS.
 const leer = (nombre: string) => getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();

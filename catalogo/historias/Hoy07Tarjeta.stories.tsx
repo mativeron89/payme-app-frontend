@@ -1,7 +1,7 @@
 import { Icon } from '../../src/components/Icon';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/07 · Tarjeta o burbuja' };
+export default { title: 'Inventario anterior/07 · Tarjeta o burbuja' };
 
 const fondo = 'var(--bg)';
 

@@ -2,7 +2,7 @@ import { AppHeader, BubbleTabs, MountedCard } from '../../src/components/AppHead
 import { Icon } from '../../src/components/Icon';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/08 · Pestañas' };
+export default { title: 'Inventario anterior/08 · Pestañas' };
 
 const nada = () => undefined;
 

@@ -5,21 +5,35 @@ import '../../src/styles/global.css';
 import '../../src/styles/ux-ui-hojas.css';
 import '../apoyo/hojasDeLaApp';
 import '../apoyo/catalogo.css';
+import { conRotulo } from '../apoyo/Rotulo';
 
 // El build de la app deja su versión en esta constante y algunos componentes
 // reales la leen al cargarse. El catálogo no es la app: lo dice aquí.
 (globalThis as { __APP_VERSION__?: string }).__APP_VERSION__ = 'catálogo';
 
 export default {
+  // Arriba de cada historia de la librería, su estado y de dónde sale.
+  decorators: [conRotulo],
   parameters: {
     layout: 'fullscreen',
+    controls: { expanded: false, disableSaveFromUI: true },
+    actions: { disable: true },
+    interactions: { disable: true },
     options: {
       storySort: {
-        order: ['Catálogo', 'Ratificado', 'Por ratificar', [
-          '1 · Elegido por Mati',
-          ['Botón principal', 'Botón secundario', 'Botón de peligro', 'Encabezado con saludo', 'Encabezado con flecha'],
-          '2 · Como está hoy',
-        ]],
+        order: [
+          'Catálogo',
+          'Fundamentos', ['Color', 'Letra', 'Espacios y esquinas', 'Íconos'],
+          'Componentes', [
+            'Botón', 'Botón de ícono', 'Casilla', 'Radio', 'Interruptor', 'Campo', 'Etiqueta', 'Aviso', 'Pestañas', 'Avatar',
+            'Importe', 'Carga',
+          ],
+          'Compuestos', [
+            'Encabezado', 'Tarjeta de título', 'Tarjeta', 'Fila de lista', 'Hoja', 'Barra de abajo', 'Estado vacío',
+            'Selector de propina',
+          ],
+          'Inventario anterior',
+        ],
       },
     },
   },

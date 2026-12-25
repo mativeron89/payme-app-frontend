@@ -2,36 +2,62 @@ import ratificadas from '../ratificadas.json';
 
 export default { title: 'Catálogo' };
 
-// Una pieza por archivo. La portada no es una pieza.
-const piezas = Object.keys(import.meta.glob(['./*.stories.tsx', '!./Portada.stories.tsx']));
-const cuenta = (prefijo: string) => piezas.filter(ruta => ruta.startsWith('./' + prefijo)).length;
-const elegidas = cuenta('Elegido');
-const deHoy = cuenta('Hoy');
-// Lo que todavía no está en ninguna de las tres secciones, con el nombre de su página.
-const nombres: Record<string, string> = { FilaDeTitulo: 'Fila de título' };
-const yaRatificadas = new Set((ratificadas as { id: string }[]).map(fila => fila.id));
-const sueltas = piezas
-  .map(ruta => ruta.slice(2).split('.')[0]!)
-  .filter(id => !/^(?:Elegido|Hoy)/.test(id) && !yaRatificadas.has(id))
-  .map(id => nombres[id] ?? id);
-const secciones = [
-  ['Ratificado', ratificadas.length, 'Piezas que Mati vio aquí y aprobó. Lo que no está en esta sección no se usa en pantallas nuevas.'],
-  ['Elegido por Mati', elegidas, 'Lo que ya eligió, armado como pieza de la app. Falta que lo vea aquí para ratificarlo.'],
-  ['Como está hoy', deHoy, 'Una página por familia, con todos los formatos que la app tiene hoy, para elegir uno.'],
+// Lo que hay en el catálogo se cuenta de las propias historias: cada una
+// declara su grupo en el título y su estado en `parameters.estado`.
+type Historia = { name?: string; parameters?: { estado?: string } };
+const modulos = import.meta.glob<Record<string, Historia> & { default: { title: string } }>(
+  ['./*.stories.tsx', '!./Portada.stories.tsx'], { eager: true },
+);
+const componentes = Object.values(modulos).map(({ default: meta, ...historias }) => {
+  const [grupo, nombre] = meta.title.split('/') as [string, string];
+  // La grilla «Todas las variantes» repite lo que muestran las demás: no se cuenta.
+  const estados = Object.values(historias).filter(h => h.name !== 'Todas las variantes').map(h => h.parameters?.estado);
+  const cuenta = (estado: string) => estados.filter(e => e === estado).length;
+  return { grupo, nombre, aprobadas: cuenta('aprobado'), elegidas: cuenta('elegido'), propuestas: cuenta('propuesto') };
+});
+const GRUPOS = [
+  ['Fundamentos', 'Color, letra, espacios, esquinas, sombras e íconos: lo que comparten todos los componentes.'],
+  ['Componentes', 'Las piezas simples: botón, casilla, campo, etiqueta y las demás.'],
+  ['Compuestos', 'Lo que se arma con varias piezas: encabezado, tarjeta, fila de lista, hoja y las demás.'],
 ] as const;
+const ESTADOS = [
+  ['Aprobado', 'Mati lo vio aquí y dijo que sí. Sólo lo aprobado se usa en pantallas nuevas. Hoy son ' + ratificadas.length + '.'],
+  ['Elegido el 25/12', 'Lo que Mati eligió sobre imágenes de la app. Falta que lo vea aquí para aprobarlo.'],
+  ['Propuesto', 'Armado con un formato que la app ya tiene; cada uno dice de cuál sale. Falta decidirlo.'],
+] as const;
+const anteriores = componentes.filter(c => !GRUPOS.some(([grupo]) => grupo === c.grupo)).length;
+const cuerpo = { marginTop: 6, fontFamily: 'var(--font-body)' } as const;
 
 export const Portada = () => (
-  <main lang="es" style={{ maxWidth: 560, margin: 'auto', padding: '42px 24px' }}>
-    <h1 style={{ fontSize: 28, fontWeight: 800 }}>Catálogo de diseño</h1>
-    {secciones.map(([nombre, cantidad, explicacion]) => (
-      <section key={nombre} style={{ marginTop: 24 }}>
-        <h2 className="title-card-title">{nombre} · {cantidad}</h2>
-        <p style={{ marginTop: 6, fontFamily: 'var(--font-body)' }}>{explicacion}</p>
-      </section>
+  <main lang="es" style={{ maxWidth: 640, margin: 'auto', padding: '42px 24px 64px' }}>
+    <h1 style={{ fontSize: 28, fontWeight: 800 }}>PayMe · Catálogo de diseño</h1>
+    <p style={cuerpo}>
+      Una librería de componentes para aplicar después a la app, pantalla por pantalla. Cada componente tiene una
+      página con todas sus variantes, y cada variante lleva un rótulo con su estado.
+    </p>
+    <h2 className="title-card-title" style={{ marginTop: 28 }}>Los rótulos</h2>
+    {ESTADOS.map(([nombre, explicacion]) => (
+      <p key={nombre} style={cuerpo}><b>{nombre}.</b> {explicacion}</p>
     ))}
-    {sueltas.length > 0 && (
-      <p style={{ marginTop: 24, fontFamily: 'var(--font-body)' }}>
-        Además, por ratificar fuera de esas secciones: {sueltas.length} ({sueltas.join(', ')}).
+    {GRUPOS.map(([grupo, explicacion]) => {
+      const suyos = componentes.filter(c => c.grupo === grupo);
+      return (
+        <section key={grupo} style={{ marginTop: 28 }}>
+          <h2 className="title-card-title">{grupo} · {suyos.length}</h2>
+          <p style={cuerpo}>{explicacion}</p>
+          {suyos.map(c => (
+            <p key={c.nombre} style={cuerpo}>
+              <b>{c.nombre}.</b> Páginas aprobadas: {c.aprobadas} · elegidas el 25/12: {c.elegidas} · propuestas: {c.propuestas}.
+            </p>
+          ))}
+          {suyos.length === 0 && <p style={cuerpo}>Todavía no hay ninguno cargado.</p>}
+        </section>
+      );
+    })}
+    {anteriores > 0 && (
+      <p style={{ ...cuerpo, marginTop: 28 }}>
+        «Inventario anterior» ({anteriores} páginas) muestra los formatos que la app tiene hoy. Se retira a medida que
+        cada familia pasa a ser un componente.
       </p>
     )}
   </main>

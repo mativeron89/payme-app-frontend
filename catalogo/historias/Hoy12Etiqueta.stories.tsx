@@ -2,7 +2,7 @@ import { FichasDeIniciales } from '../../src/components/FichasDeIniciales';
 import { Icon } from '../../src/components/Icon';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/12 · Etiqueta' };
+export default { title: 'Inventario anterior/12 · Etiqueta' };
 
 const igual = (s: string) => s;
 const filaDeViaje = (nombre: string, meta: string, chip: string, clase: string) => (

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CuadroDeTarjeta } from '../../src/components/TarjetaDeTitulo';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/21 · Espacios y esquinas' };
+export default { title: 'Inventario anterior/21 · Espacios y esquinas' };
 
 // Mide la esquina de la pieza marcada tal como la deja el CSS de la app y la escribe debajo.
 const Esquina = ({ veces, children }: { veces?: string; children: ReactNode }) => {

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '../../src/components/Icon';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/16 · Barra de abajo' };
+export default { title: 'Inventario anterior/16 · Barra de abajo' };
 
 // El pie de una pantalla: la barra de la app se apoya en el borde de abajo de este marco.
 const Pie = ({ alto, children }: { alto: number; children: ReactNode }) => (

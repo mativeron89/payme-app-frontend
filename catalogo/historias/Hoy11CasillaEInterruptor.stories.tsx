@@ -1,7 +1,7 @@
 import { Icon } from '../../src/components/Icon';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/11 · Casilla e interruptor' };
+export default { title: 'Inventario anterior/11 · Casilla e interruptor' };
 
 const fichas = [
   { texto: 'Tú', color: '#1d4ed8', marcada: true },

@@ -3,7 +3,7 @@ import { Icon, type IconName } from '../../src/components/Icon';
 import { CuadroDeTarjeta, ICONOS_DE_LA_INVITACION, ICONOS_DE_TARJETA, type IconoDeLaInvitacion, type IconoDeTarjeta } from '../../src/components/TarjetaDeTitulo';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
-export default { title: 'Por ratificar/2 · Como está hoy/18 · Ícono' };
+export default { title: 'Inventario anterior/18 · Ícono' };
 
 // Los nombres del juego de íconos, en el orden en que están escritos en la app.
 const JUEGO: IconName[] = ['qr', 'hash', 'home', 'users', 'users-group', 'settings', 'globe', 'bell', 'plus', 'card', 'wallet', 'receipt', 'camera', 'image', 'chart', 'pin', 'lock', 'link', 'copy', 'message', 'search', 'trash', 'eye', 'eye-off', 'share', 'download', 'menu', 'plus-circle', 'mail', 'refresh', 'store', 'bank', 'check-circle', 'check', 'warning', 'x-circle', 'party', 'dining', 'tools-kitchen-2', 'pasta', 'sushi', 'taco', 'coffee', 'briefcase', 'archive', 'cart', 'glass', 'scan', 'apple', 'clock', 'sun-rise', 'sun-high', 'sun-low', 'moon', 'help', 'map', 'arrow-up-right', 'arrow-down-left', 'minus', 'cash', 'arrow-right', 'arrow-left', 'chevron-down', 'chevron-right', 'notas', 'chevron-left', 'x', 'tres-puntos', 'star', 'star-fill', 'cubiertos', 'pencil', 'info', 'grid-dots'];
