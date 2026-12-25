@@ -9,8 +9,8 @@ const elegidas = cuenta('Elegido');
 const deHoy = cuenta('Hoy');
 const sueltas = piezas.length - ratificadas.length - elegidas - deHoy;
 const secciones = [
-  ['Ratificado', ratificadas.length, 'Piezas que Mati vio acá y aprobó. Lo que no está en esta sección no se usa en pantallas nuevas.'],
-  ['Elegido por Mati', elegidas, 'Lo que ya eligió, armado como pieza de la app. Falta que lo vea acá para ratificarlo.'],
+  ['Ratificado', ratificadas.length, 'Piezas que Mati vio aquí y aprobó. Lo que no está en esta sección no se usa en pantallas nuevas.'],
+  ['Elegido por Mati', elegidas, 'Lo que ya eligió, armado como pieza de la app. Falta que lo vea aquí para ratificarlo.'],
   ['Como está hoy', deHoy, 'Una página por familia, con todos los formatos que la app tiene hoy, para elegir uno.'],
 ] as const;
 

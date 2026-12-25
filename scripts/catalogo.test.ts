@@ -240,19 +240,31 @@ it.each([
 // sección «Ratificado» sigue dependiendo de `ratificadas.json`.
 const BOTONES = ['ElegidoBotonDePeligro', 'ElegidoBotonPrincipal', 'ElegidoBotonSecundario'];
 const ENCABEZADOS = ['ElegidoEncabezadoConFlecha', 'ElegidoEncabezadoConSaludo'];
+const DE_HOY = [
+  'Hoy01BotonPrincipal', 'Hoy02BotonSecundario', 'Hoy03BotonDeTexto', 'Hoy04BorrarCerrarSalir', 'Hoy05Encabezado',
+  'Hoy06BurbujaDeTitulo', 'Hoy07Tarjeta', 'Hoy08Pestanas', 'Hoy09FilaDeLista', 'Hoy10Campo', 'Hoy11CasillaEInterruptor',
+  'Hoy12Etiqueta', 'Hoy13ErrorYAviso', 'Hoy14VacioYCarga', 'Hoy15HojaDesdeAbajo', 'Hoy16BarraDeAbajo', 'Hoy17Importe',
+  'Hoy18Icono', 'Hoy19Color', 'Hoy20Letra', 'Hoy21EspaciosYEsquinas',
+];
 const titulo = (fuente: string) =>
   (literal(modulo(fuente).filter(ts.isExportAssignment)[0]!.expression) as { title: string }).title;
 const dePiezas = join('src', 'piezas', ' ').trimEnd();
 const usaPiezas = /['"\x60][^'"\x60\n]*\bpiezas\/[^'"\x60\n]*['"\x60]/;
 
 describe('C433 · piezas elegidas y cómo está hoy', () => {
-  it('cada pieza elegida monta el componente de la app y va en su sección', () => {
+  it('el catálogo tiene estas 27 piezas y la portada, ni una más', () => {
+    expect([...historias.keys()].sort()).toEqual([...BOTONES, ...ENCABEZADOS, 'FilaDeTitulo', ...DE_HOY, 'Portada']);
+    expect(historias.size).toBe(28);
+  });
+
+  it('los botones elegidos salen de src/piezas y los encabezados de src/components/AppHeader', () => {
     const elegidas = [...historias.keys()].filter(id => id.startsWith('Elegido')).sort();
     expect(elegidas).toEqual([...BOTONES, ...ENCABEZADOS]);
     for (const id of BOTONES) {
       expect(historias.get(id), id).toContain("import { Boton } from '../../src/piezas/Boton';");
     }
-    // Los encabezados ya existen en la app: se montan los reales, no una copia.
+    // Los encabezados ya existen en la app, en src/components/AppHeader: se
+    // montan los reales, no una copia ni una pieza nueva.
     for (const id of ENCABEZADOS) {
       expect(historias.get(id), id).toMatch(/^import \{ [\w, ]+ \} from '\.\.\/\.\.\/src\/components\/AppHeader';$/m);
     }
@@ -307,5 +319,10 @@ describe('C433 · piezas elegidas y cómo está hoy', () => {
     expect(portada).toContain("import.meta.glob(['./*.stories.tsx', '!./Portada.stories.tsx'])");
     expect(portada).toMatch(/cuenta\('Elegido'\)/);
     expect(portada).toMatch(/cuenta\('Hoy'\)/);
+    // La portada habla como la app: de tú, y «aquí».
+    const aca = /(?<!\p{L})ac[áa](?!\p{L})/iu;
+    expect(portada).not.toMatch(aca);
+    expect('Mati lo vio acá y aprobó.').toMatch(aca);
+    expect('Saca la foto y destaca.').not.toMatch(aca);
   });
 });
