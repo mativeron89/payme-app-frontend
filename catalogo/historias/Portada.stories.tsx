@@ -22,10 +22,9 @@ const GRUPOS = [
 ] as const;
 const ESTADOS = [
   ['Aprobado', 'Mati lo vio aquí y dijo que sí. Sólo lo aprobado se usa en pantallas nuevas. Hoy son ' + ratificadas.length + '.'],
-  ['Elegido el 25/12', 'Lo que Mati eligió sobre imágenes de la app. Falta que lo vea aquí para aprobarlo.'],
+  ['Elegido', 'Lo que Mati ya decidió, con su fecha o su número de decisión. Falta que lo vea aquí para aprobarlo.'],
   ['Propuesto', 'Armado con un formato que la app ya tiene; cada uno dice de cuál sale. Falta decidirlo.'],
 ] as const;
-const anteriores = componentes.filter(c => !GRUPOS.some(([grupo]) => grupo === c.grupo)).length;
 const cuerpo = { marginTop: 6, fontFamily: 'var(--font-body)' } as const;
 
 export const Portada = () => (
@@ -47,18 +46,12 @@ export const Portada = () => (
           <p style={cuerpo}>{explicacion}</p>
           {suyos.map(c => (
             <p key={c.nombre} style={cuerpo}>
-              <b>{c.nombre}.</b> Páginas aprobadas: {c.aprobadas} · elegidas el 25/12: {c.elegidas} · propuestas: {c.propuestas}.
+              <b>{c.nombre}.</b> Páginas aprobadas: {c.aprobadas} · elegidas: {c.elegidas} · propuestas: {c.propuestas}.
             </p>
           ))}
           {suyos.length === 0 && <p style={cuerpo}>Todavía no hay ninguno cargado.</p>}
         </section>
       );
     })}
-    {anteriores > 0 && (
-      <p style={{ ...cuerpo, marginTop: 28 }}>
-        «Inventario anterior» ({anteriores} páginas) muestra los formatos que la app tiene hoy. Se retira a medida que
-        cada familia pasa a ser un componente.
-      </p>
-    )}
   </main>
 );

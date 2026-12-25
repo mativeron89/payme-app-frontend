@@ -28,12 +28,13 @@ const JERARQUIAS: [JerarquiaDeBoton, string][] = [
 ];
 const TONOS: [TonoDeBoton, string][] = [['primario', 'primario'], ['peligro', 'de peligro']];
 
-// De dónde sale cada combinación. Tres las eligió Mati el 25/12 sobre imágenes
-// de la app; las demás se arman con formatos que la app ya tiene.
+// De dónde sale cada combinación. Tres las eligió Mati el 25/12/2026 sobre
+// imágenes de la app, y su origen empieza con esa fecha; las demás se arman con
+// formatos que la app ya tiene.
 const ORIGENES: Record<`${JerarquiaDeBoton} ${TonoDeBoton}`, [Estado, string]> = {
-  'principal primario': ['elegido', '«Naranja» y «Relieve en todos.»: naranja con letra blanca, esquina de 18 px, labio de 3 px, letra de 15 px en negrita y 51 px de alto.'],
-  'principal peligro': ['elegido', '«B, con relieve»: rosa con letra roja, a todo el ancho y sin candado.'],
-  'secundario primario': ['elegido', '«Relieve en todos.»: blanco, letra azul, borde y labio grises.'],
+  'principal primario': ['elegido', '25/12/2026 · «Naranja» y «Relieve en todos.»: naranja con letra blanca, esquina de 18 px, labio de 3 px, letra de 15 px en negrita y 51 px de alto.'],
+  'principal peligro': ['elegido', '25/12/2026 · «B, con relieve»: rosa con letra roja, a todo el ancho y sin candado.'],
+  'secundario primario': ['elegido', '25/12/2026 · «Relieve en todos.»: blanco, letra azul, borde y labio grises.'],
   'secundario peligro': ['propuesto', 'Derivado del secundario elegido con la letra del de peligro; la app no tiene este formato (su «Salir del viaje», inventario 4.4, es blanco con letra azul).'],
   'contorno primario': ['propuesto', 'Inventario 2.2, «Borde azul» (el contorno más usado: 12 veces): sin relleno, con borde y letra del azul de acción. Alto, esquina y letra del elegido; sin relieve, como en la app.'],
   'contorno peligro': ['propuesto', 'Derivado del contorno con el borde y la letra del de peligro; la app no tiene este formato.'],
@@ -68,7 +69,7 @@ export const TodasLasVariantes = {
   name: 'Todas las variantes',
   parameters: {
     estado: 'propuesto',
-    origen: 'Arriba, el tono primario; abajo, el de peligro. Tres combinaciones son las elegidas el 25/12 y cinco son propuestas: cada una lleva su rótulo.',
+    origen: 'Arriba, el tono primario; abajo, el de peligro. Tres combinaciones están elegidas y cinco son propuestas: cada una lleva su rótulo.',
   },
   render: () => (
     <Variantes columna={230}>

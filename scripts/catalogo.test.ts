@@ -152,16 +152,25 @@ type Fila = {
 const GRUPO = /^(Fundamentos|Componentes|Compuestos)\/[^/]+$/;
 const ESTADOS = ['aprobado', 'elegido', 'propuesto'];
 const TODAS = 'Todas las variantes';
-// Mientras llegan sus reemplazos: las páginas del inventario anterior, que no
-// declaran estado. Lista cerrada: no entra ninguna más y se vacía en la etapa 2.
-const ENCABEZADOS = ['ElegidoEncabezadoConFlecha', 'ElegidoEncabezadoConSaludo'];
-const DE_HOY = [
-  'Hoy05Encabezado', 'Hoy06BurbujaDeTitulo', 'Hoy07Tarjeta', 'Hoy08Pestanas', 'Hoy09FilaDeLista', 'Hoy10Campo',
-  'Hoy11CasillaEInterruptor', 'Hoy12Etiqueta', 'Hoy13ErrorYAviso', 'Hoy14VacioYCarga', 'Hoy15HojaDesdeAbajo',
-  'Hoy16BarraDeAbajo', 'Hoy17Importe', 'Hoy18Icono', 'Hoy19Color', 'Hoy20Letra', 'Hoy21EspaciosYEsquinas',
-];
-const ANTERIORES = [...ENCABEZADOS, 'FilaDeTitulo', ...DE_HOY];
-const COMPONENTES = ['Boton'];
+// Lista cerrada: cada archivo de historias, con el título que lleva en el menú.
+// No entra ninguno que no esté aquí.
+const FUNDAMENTOS: Record<string, string> = {
+  Color: 'Fundamentos/Color', Letra: 'Fundamentos/Letra',
+  EspaciosYEsquinas: 'Fundamentos/Espacios y esquinas', Iconos: 'Fundamentos/Íconos',
+};
+// Los componentes, con la pieza de `src/piezas/` que dibuja cada uno.
+const COMPONENTES: Record<string, { titulo: string; pieza: string }> = {
+  Boton: { titulo: 'Componentes/Botón', pieza: 'Boton' },
+  BotonDeIcono: { titulo: 'Componentes/Botón de ícono', pieza: 'BotonDeIcono' },
+};
+const TITULOS: Record<string, string> = {
+  ...FUNDAMENTOS, ...Object.fromEntries(Object.entries(COMPONENTES).map(([id, c]) => [id, c.titulo])),
+};
+const LIBRERIA = Object.keys(TITULOS);
+// «Elegido» también es una lista cerrada: lo que Mati ya decidió, y su origen
+// empieza con la fecha o con el número de la decisión.
+const ELEGIDAS = ['Color/Marca', 'Letra/Familias', 'Letra/Importes', 'Boton/Principal', 'Boton/Secundario', 'Boton/DePeligro'];
+const DECIDIDO = /^(?:\d\d\/\d\d\/\d{4} · |D\d{2,4}(?:(?:, | y )D\d{2,4})*(?: \(\d\d\/\d\d\/\d{4}\))?: )/;
 
 const cadena = (n: ts.Node | undefined) => (n && ts.isStringLiteralLike(n) ? n.text : undefined);
 // Las claves de un objeto literal, sin spreads, claves calculadas ni repetidas:
@@ -176,6 +185,15 @@ function claves(n: ts.Node | undefined, que: string): Map<string, ts.Node> {
   return mapa;
 }
 type Declarada = { exporta: string; nombre: string; estado: string };
+// El origen de una historia: escrito en ella o tomado de la tabla de orígenes
+// del mismo archivo (`ORIGENES['clave'][1]`, con o sin un agregado detrás).
+function origenEscrito(fuente: string, origen: ts.Node): string | undefined {
+  const escrito = cadena(origen);
+  if (escrito !== undefined) return escrito;
+  const clave = /^ORIGENES\['([\w ]+)'\]\[1\](?: \+ '[^']*')?$/.exec(origen.getText())?.[1];
+  if (!clave) return undefined;
+  return new RegExp("^ {2}'" + clave + "': \\['\\w+', '([^']+)'\\],$", 'm').exec(fuente)?.[1];
+}
 function componente(id: string, fuente: string): { titulo: string; historias: Declarada[] } {
   const sentencias = modulo(fuente);
   const metas = sentencias.filter(ts.isExportAssignment);
@@ -209,10 +227,21 @@ function componente(id: string, fuente: string): { titulo: string; historias: De
       if (!origen || (escrito !== undefined ? escrito.trim().length < 20 : /^(?:undefined|null|void\b.*)$/.test(origen.getText()))) {
         throw Error('Falta el origen: ' + id + ' · ' + exporta);
       }
+      if (estado === 'elegido' && !DECIDIDO.test(origenEscrito(fuente, origen) ?? '')) {
+        throw Error('Lo elegido empieza con su fecha o su decisión: ' + id + ' · ' + exporta);
+      }
       historias.push({ exporta, nombre, estado });
     }
   }
   if (!historias.length) throw Error('Componente sin historias: ' + id);
+  // También las celdas: una variante elegida dentro de una grilla dice de cuándo es.
+  const celdas = [
+    ...[...fuente.matchAll(/estado="elegido"([^>]*)/g)].map(m => /\sorigen="([^"]*)"/.exec(m[1]!)?.[1] ?? ''),
+    ...[...fuente.matchAll(/\['elegido', ('[^']*'|[^,\]]*)/g)].map(m => (m[1]!.startsWith("'") ? m[1]!.slice(1, -1) : '')),
+  ];
+  if (/estado=\{[^}]*elegido|estado: 'elegido' as const/.test(fuente) || celdas.some(origen => !DECIDIDO.test(origen))) {
+    throw Error('Lo elegido empieza con su fecha o su decisión: ' + id + ' · una celda');
+  }
   if (!titulo.startsWith('Fundamentos/') && historias[0]!.nombre !== TODAS) throw Error('Primero «' + TODAS + '»: ' + id);
   return { titulo, historias };
 }
@@ -220,15 +249,15 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const esImagen = (b: Buffer | undefined) => Boolean(b && b.length >= 2048
   && (b.subarray(0, 8).equals(PNG) || (b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP')));
 const imagenDelCatalogo = (ruta: string) => { try { return readFileSync(join('catalogo', ruta)); } catch { return undefined; } };
-function validarLista(historias: Map<string, string>, lista: Fila[], anteriores: string[] = [], imagen = imagenDelCatalogo) {
+function validarLista(historias: Map<string, string>, lista: Fila[], imagen = imagenDelCatalogo) {
   const aprobadas = new Set<string>();
   for (const [id, fuente] of historias) {
-    if (id === 'Portada' || anteriores.includes(id)) {
+    if (id === 'Portada') {
       const sentencias = modulo(fuente);
       const meta = sentencias.filter(ts.isExportAssignment);
       if (meta.length !== 1) throw Error('Falta título único');
       const { title } = literal(meta[0]!.expression) as { title: string };
-      if (id === 'Portada' ? title !== 'Catálogo' : !/^Inventario anterior\/[^/]+$/.test(title)) throw Error('Página fuera de lugar: ' + id);
+      if (title !== 'Catálogo') throw Error('Página fuera de lugar: ' + id);
       const piezas = sentencias.filter(s => ts.isVariableStatement(s) && s.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword));
       const pieza = piezas[0];
       if (piezas.length !== 1 || !pieza || !ts.isVariableStatement(pieza)
@@ -236,8 +265,6 @@ function validarLista(historias: Map<string, string>, lista: Fila[], anteriores:
         || sentencias.some(s => ts.isExportDeclaration(s) || ts.isFunctionDeclaration(s))) {
         throw Error('Una pieza por archivo');
       }
-      // Sin estado declarado no hay rótulo: no puede pasar por aprobada ni por elegida.
-      if (id !== 'Portada' && /\bparameters\b/.test(fuente)) throw Error('El inventario anterior no declara estado: ' + id);
       continue;
     }
     for (const h of componente(id, fuente).historias) if (h.estado === 'aprobado') aprobadas.add(id + '/' + h.exporta);
@@ -269,7 +296,7 @@ const sonda = (estado: string, extra = '') => "import { Sonda } from '../../src/
   + "export const Una = { name: 'Una', parameters: { estado: '" + estado + "', origen: 'Sale de un formato inventado para la guarda.'" + extra + " } };\n";
 it('«aprobado» ⇔ fila en ratificadas.json, con la fuente de la decisión y una imagen real', () => {
   const lista: Fila[] = JSON.parse(texto('ratificadas.json'));
-  validarLista(historias, lista, ANTERIORES);
+  validarLista(historias, lista);
   // Hoy Mati no aprobó nada aquí: ni filas ni historias que digan «aprobado».
   expect(lista).toEqual([]);
   const aprobada = new Map([['Sonda', sonda('aprobado')]]);
@@ -278,28 +305,30 @@ it('«aprobado» ⇔ fila en ratificadas.json, con la fuente de la decisión y u
     fuente: 'DECISION_MATI_0000_SONDA_20261225.md', sha256: 'a'.repeat(64), imagen: 'imagenes/sonda.png',
   };
   const real = () => Buffer.concat([PNG, Buffer.alloc(4096, 7)]);
-  expect(() => validarLista(aprobada, [fila], [], real)).not.toThrow();
+  expect(() => validarLista(aprobada, [fila], real)).not.toThrow();
   expect(() => validarLista(aprobada, [])).toThrow('Falta ratificación');
-  expect(() => validarLista(new Map(), [fila], [], real)).toThrow('sin historia aprobada');
-  expect(() => validarLista(new Map([['Sonda', sonda('elegido')]]), [fila], [], real)).toThrow('sin historia aprobada');
-  expect(() => validarLista(aprobada, [{ ...fila, historia: 'Todas' }], [], real)).toThrow('sin historia aprobada');
-  expect(() => validarLista(aprobada, [fila, fila], [], real)).toThrow('sin historia aprobada');
+  expect(() => validarLista(new Map(), [fila], real)).toThrow('sin historia aprobada');
+  expect(() => validarLista(new Map([['Sonda', sonda('propuesto')]]), [fila], real)).toThrow('sin historia aprobada');
+  const elegida = sonda('elegido').replace('Sale de un formato', 'D1023 (28/11/2026): sale de un formato');
+  expect(() => validarLista(new Map([['Sonda', elegida]]), [fila], real)).toThrow('sin historia aprobada');
+  expect(() => validarLista(aprobada, [{ ...fila, historia: 'Todas' }], real)).toThrow('sin historia aprobada');
+  expect(() => validarLista(aprobada, [fila, fila], real)).toThrow('sin historia aprobada');
   for (const cambio of [{ componente: 'Otra' }, { fecha: '25/12' }, { literal: ' ' }]) {
-    expect(() => validarLista(aprobada, [{ ...fila, ...cambio }], [], real), JSON.stringify(cambio)).toThrow('Ratificación incompleta');
+    expect(() => validarLista(aprobada, [{ ...fila, ...cambio }], real), JSON.stringify(cambio)).toThrow('Ratificación incompleta');
   }
   for (const cambio of [{ fuente: '' }, { fuente: 'lo dijo en una llamada' }, { sha256: '' }, { sha256: 'a'.repeat(63) }, { sha256: undefined as unknown as string }]) {
-    expect(() => validarLista(aprobada, [{ ...fila, ...cambio }], [], real), JSON.stringify(cambio)).toThrow('sin fuente de la decisión');
+    expect(() => validarLista(aprobada, [{ ...fila, ...cambio }], real), JSON.stringify(cambio)).toThrow('sin fuente de la decisión');
   }
-  expect(() => validarLista(aprobada, [{ ...fila, imagen: '../sonda.png' }], [], real)).toThrow('sin imagen real');
+  expect(() => validarLista(aprobada, [{ ...fila, imagen: '../sonda.png' }], real)).toThrow('sin imagen real');
   for (const falsa of [() => undefined, () => Buffer.alloc(0), () => PNG, () => Buffer.alloc(4096, 7)]) {
-    expect(() => validarLista(aprobada, [fila], [], falsa)).toThrow('sin imagen real');
+    expect(() => validarLista(aprobada, [fila], falsa)).toThrow('sin imagen real');
   }
   // Sin lector inyectado, la imagen se busca en el catálogo: la de la sonda no existe.
   expect(() => validarLista(aprobada, [fila])).toThrow('sin imagen real');
 });
 
 it('cada historia declara su estado y su origen; cada componente, su grupo y su descripción', () => {
-  for (const id of COMPONENTES) expect(() => componente(id, historias.get(id)!), id).not.toThrow();
+  for (const id of LIBRERIA) expect(componente(id, historias.get(id)!).titulo, id).toBe(TITULOS[id]);
   expect(componente('Sonda', sonda('propuesto')).historias).toEqual([
     { exporta: 'Todas', nombre: TODAS, estado: 'propuesto' }, { exporta: 'Una', nombre: 'Una', estado: 'propuesto' },
   ]);
@@ -329,12 +358,40 @@ it('cada historia declara su estado y su origen; cada componente, su grupo y su 
   // En Fundamentos no hay variantes que reunir ni nombre en inglés que dar.
   expect(() => componente('Sonda', base.replace("'Componentes/Sonda'", "'Fundamentos/Sonda'").replace('Sonda (Probe). ', 'La sonda. ')
     .replace("name: 'Todas las variantes'", "name: 'Resumen'"))).not.toThrow();
-  // El inventario anterior no puede declarar estado para ganarse un rótulo.
+  // Una página sin estado no entra, se llame como se llame su grupo.
   const vieja = "export default { title: 'Inventario anterior/Sonda' };\nexport const Hoy = () => null;\n";
-  expect(() => validarLista(new Map([['Sonda', vieja]]), [], ['Sonda'])).not.toThrow();
-  expect(() => validarLista(new Map([['Sonda', vieja + "Hoy.parameters = { estado: 'aprobado' };\n"]]), [], ['Sonda'])).toThrow('no declara estado');
-  expect(() => validarLista(new Map([['Sonda', vieja.replace('Inventario anterior', 'Componentes')]]), [], ['Sonda'])).toThrow('fuera de lugar');
   expect(() => validarLista(new Map([['Sonda', vieja]]), [])).toThrow('Grupo desconocido');
+  expect(() => validarLista(new Map([['Sonda', vieja.replace('Inventario anterior', 'Componentes')]]), [])).toThrow('objeto literal');
+  expect(() => validarLista(new Map([['Portada', vieja]]), [])).toThrow('fuera de lugar');
+});
+
+it('lo elegido dice de cuándo es: su origen empieza con la fecha o con el número de la decisión', () => {
+  for (const origen of ['25/12/2026 · «Naranja» y «Relieve en todos.»: naranja con letra blanca.', 'D1023 (28/11/2026): «Sí, Hoy afinada».',
+    'D1094, D1127 y D1166: el encabezado con saludo.', 'D694 y D1023 (28/11/2026): el naranja de Escanear.']) {
+    expect(origen).toMatch(DECIDIDO);
+  }
+  for (const origen of ['«Naranja» y «Relieve en todos.»: naranja con letra blanca.', 'Elegido el 25/12: naranja con letra blanca.',
+    'Lo decidió Mati en D1023, el 28/11.', 'Derivado de D1023: la app no tiene este formato.', '25/12 · «Naranja».', 'D1023 «Sí, Hoy afinada».',
+    'Inventario 19, D1023: el azul de la marca.']) {
+    expect(origen).not.toMatch(DECIDIDO);
+  }
+  const rechaza = (fuente: string) => expect(() => componente('Sonda', fuente), fuente).toThrow('Lo elegido empieza con su fecha o su decisión');
+  const fechada = sonda('elegido').replace("origen: 'Sale de un formato inventado para la guarda.'", "origen: 'D1023 (28/11/2026): la sonda se conserva sin cambios.'");
+  expect(() => componente('Sonda', fechada)).not.toThrow();
+  rechaza(sonda('elegido'));
+  rechaza(sonda('elegido').replace("origen: 'Sale de un formato inventado para la guarda.'", 'origen: ORIGEN'));
+  rechaza(sonda('elegido').replace("origen: 'Sale de un formato inventado para la guarda.'", "origen: ORIGENES['una sonda'][1]"));
+  // Por la tabla de orígenes del archivo, si la fila empieza como debe.
+  const porTabla = (fila: string) => "const ORIGENES = {\n  'una sonda': ['elegido', '" + fila + "'],\n};\n"
+    + sonda('elegido').replace("origen: 'Sale de un formato inventado para la guarda.'", "origen: ORIGENES['una sonda'][1] + ' Y algo más.'");
+  expect(() => componente('Sonda', porTabla('25/12/2026 · «Sí, ésa.»: la sonda elegida.'))).not.toThrow();
+  rechaza(porTabla('«Sí, ésa.»: la sonda elegida.'));
+  // Y cada celda elegida de una grilla, igual.
+  const celda = (origen: string) => sonda('propuesto') + 'const c = <Variante nombre="Una" estado="elegido" origen="' + origen + '">x</Variante>;\n';
+  expect(() => componente('Sonda', celda('D1023 (28/11/2026): la sonda se conserva.'))).not.toThrow();
+  rechaza(celda('Sale de un formato inventado para la guarda.'));
+  rechaza(sonda('propuesto') + 'const c = <Variante nombre="Una" origen="D1023 (28/11/2026): al revés." estado="elegido">x</Variante>;\n');
+  rechaza(sonda('propuesto') + "const c = <Variante nombre=\"Una\" estado={elegida ? 'elegido' : 'propuesto'} origen=\"x\">x</Variante>;\n");
 });
 
 const dependencia = /(?:^|[/'"\x60])(?:catalogo|@?storybook)(?:[/'"\x60)?#]|$)/im;
@@ -540,35 +597,54 @@ describe('C433C · la librería por componente', () => {
     expect(tsc.status).toBe(0);
   }, 120_000);
 
-  it('el catálogo tiene estos componentes, la portada y el inventario anterior, ni una página más', () => {
-    expect([...historias.keys()].sort()).toEqual([...COMPONENTES, ...ANTERIORES, 'Portada'].sort());
-    expect(historias.size).toBe(22);
-    // Ningún título fuera de los tres grupos, la portada y el inventario que se retira.
+  it('el catálogo tiene la portada y estas páginas de los tres grupos, ni una más', () => {
+    expect([...historias.keys()].sort()).toEqual([...LIBRERIA, 'Portada'].sort());
+    expect(historias.size).toBe(7);
+    // Ningún título fuera de los tres grupos y la portada.
     const titulos = [...historias.values()].map(fuente => /title: '([^']+)'/.exec(fuente)![1]!);
-    expect(titulos.filter(t => !/^(?:Catálogo$|(?:Fundamentos|Componentes|Compuestos|Inventario anterior)\/[^/]+$)/.test(t))).toEqual([]);
-    for (const id of DE_HOY) {
-      const numero = /^Hoy(\d\d)[A-Z]\w+$/.exec(id)![1];
-      expect(historias.get(id), id).toMatch(new RegExp("title: 'Inventario anterior/" + numero + ' · '));
+    expect(titulos.filter(t => !/^(?:Catálogo$|(?:Fundamentos|Componentes|Compuestos)\/[^/]+$)/.test(t))).toEqual([]);
+    // Y cada página tiene su lugar en el orden del menú.
+    const preview = texto('.storybook/preview.ts');
+    for (const titulo of Object.values(TITULOS)) {
+      const [grupo, nombre] = titulo.split('/') as [string, string];
+      const lista = new RegExp("\\n {10}'" + grupo + "', \\[([^\\]]*)\\]").exec(preview)?.[1] ?? '';
+      expect(lista, titulo).toContain("'" + nombre + "'");
     }
   });
 
   it('las secciones «Elegido por Mati» y «Como está hoy» ya no existen en ningún texto', () => {
     const lee = [...fuentesDelCatalogo().filter(a => /^(?:historias|apoyo|\.storybook)\//.test(a)), 'README.md'];
-    for (const archivo of lee) expect(texto(archivo), archivo).not.toMatch(/Elegido por Mati|Como está hoy|Por ratificar|Ratificado/);
+    for (const archivo of lee) {
+      expect(texto(archivo), archivo).not.toMatch(/Elegido por Mati|Como está hoy|Por ratificar|Ratificado|Inventario anterior|Elegido el 25\/12/);
+    }
+    for (const viejo of ['Hoy05Encabezado', 'ElegidoEncabezadoConSaludo', 'FilaDeTitulo']) expect(historias.has(viejo), viejo).toBe(false);
   });
 
-  it('«Elegido el 25/12» es una lista cerrada: lo que Mati eligió sobre imágenes y nada más', () => {
-    const elegidas = COMPONENTES.flatMap(id => componente(id, historias.get(id)!).historias
+  it('«Elegido» es una lista cerrada: lo que Mati ya decidió, con su fecha o su decisión, y nada más', () => {
+    const elegidas = LIBRERIA.flatMap(id => componente(id, historias.get(id)!).historias
       .filter(h => h.estado === 'elegido').map(h => id + '/' + h.exporta));
-    expect(elegidas).toEqual(['Boton/Principal', 'Boton/Secundario', 'Boton/DePeligro']);
-    // Dentro de la página, tres combinaciones de botón y ninguna otra celda.
+    expect(elegidas).toEqual(ELEGIDAS);
+    // Dentro de la página del Botón, tres combinaciones y ninguna otra celda.
     const boton = historias.get('Boton')!;
-    expect([...boton.matchAll(/^ {2}'(\w+ \w+)': \['elegido', '(«[^»]+»)/gm)].map(m => m[1] + ' ' + m[2])).toEqual([
+    expect([...boton.matchAll(/^ {2}'(\w+ \w+)': \['elegido', '25\/12\/2026 · («[^»]+»)/gm)].map(m => m[1] + ' ' + m[2])).toEqual([
       'principal primario «Naranja»', 'principal peligro «B, con relieve»', 'secundario primario «Relieve en todos.»',
     ]);
     expect(boton.match(/estado: 'elegido'/g)!.length).toBe(3);
     expect(boton.match(/\['elegido',/g)!.length).toBe(3);
     expect(boton).not.toMatch(/estado="(?:elegido|aprobado)"|'aprobado'/);
+    // En Fundamentos, sólo lo que nombra D1023, citada con su fecha: la marca, las
+    // dos letras y los importes.
+    for (const [id, cuantas] of [['Color', 1], ['Letra', 2]] as const) {
+      const fuente = historias.get(id)!;
+      const escritas = [...fuente.matchAll(/estado: 'elegido',\s+origen: '([^']+)'/g)].map(m => m[1]!);
+      expect(escritas.length, id).toBe(cuantas);
+      for (const origen of escritas) expect(origen, id).toMatch(/^D1023 \(28\/11\/2026\): /);
+      expect(fuente.match(/elegido/g)!.length, id).toBe(cuantas);
+      expect(fuente, id).not.toMatch(/'aprobado'/);
+    }
+    for (const id of LIBRERIA.filter(i => !['Boton', 'Color', 'Letra'].includes(i))) {
+      expect(historias.get(id), id).not.toMatch(/elegido|aprobado/);
+    }
     // Convención 7 · el contraste del blanco sobre el naranja queda a la vista.
     expect(boton).toContain('contraste de 2,96 a 1');
   });
@@ -592,6 +668,85 @@ describe('C433C · la librería por componente', () => {
     expect(() => revisarQueDibuja(boton.replaceAll('<Boton', '<Otra').replaceAll('</Boton>', '</Otra>'), 'Boton')).toThrow('no dibuja su pieza');
   });
 
+  it('cada componente se dibuja con su pieza de src/piezas y trae su hoja y su prueba', () => {
+    for (const [id, { pieza }] of Object.entries(COMPONENTES)) {
+      const fuente = historias.get(id)!;
+      expect(lecturas(id, fuente).imports, id).toContain('../../src/piezas/' + pieza);
+      expect(() => revisarQueDibuja(fuente, pieza), id).not.toThrow();
+      expect(() => leer(join('src', 'piezas', pieza + '.tsx')), id).not.toThrow();
+      expect(() => leer(join('src', 'piezas', pieza + '.test.tsx')), id).not.toThrow();
+      const hojas = [...leer(join('src', 'piezas', pieza + '.tsx')).matchAll(/^import '\.\/([a-z-]+\.css)';$/gm)].map(m => m[1]!);
+      expect(hojas.length, id).toBe(1);
+      expect(leer(join('src', 'piezas', hojas[0]!)), id).toMatch(/^\.pz-/m);
+    }
+  });
+
+  it('el Botón de ícono: cuatro tonos, sus usos y sus estados, todo propuesto', () => {
+    const fuente = historias.get('BotonDeIcono')!;
+    expect(lecturas('BotonDeIcono.stories.tsx', fuente).imports).toEqual([
+      '../../src/components/Icon', '../../src/piezas/BotonDeIcono', '../apoyo/Forzado', '../apoyo/Variantes',
+    ]);
+    expect(componente('BotonDeIcono', fuente).historias).toEqual([
+      TODAS, 'Neutro', 'Tenue', 'De peligro', 'Sobre fondo oscuro', 'Para qué se usa', 'Estados',
+    ].map(nombre => expect.objectContaining({ nombre, estado: 'propuesto' })));
+    // Sin texto a la vista, cada uno lleva su nombre para el lector de pantalla.
+    const sf = ts.createSourceFile('historia.tsx', fuente, ts.ScriptTarget.Latest, true);
+    let dibujados = 0;
+    const ver = (n: ts.Node): void => {
+      if ((ts.isJsxSelfClosingElement(n) || ts.isJsxOpeningElement(n)) && n.tagName.getText(sf) === 'BotonDeIcono') {
+        dibujados++;
+        const atributos = n.attributes.properties.map(a => (ts.isJsxAttribute(a) ? a.name.getText(sf) : '...'));
+        expect(atributos.includes('nombre') || atributos.includes('...'), n.getText(sf)).toBe(true);
+      }
+      ts.forEachChild(n, ver);
+    };
+    ver(sf);
+    expect(dibujados).toBeGreaterThanOrEqual(5);
+  });
+
+  it('Fundamentos: cada variable que se muestra o se usa existe en la hoja global de la app', () => {
+    const global = leer(join('src', 'styles', 'global.css'));
+    const declarada = (v: string) => new RegExp('(?:^|[\\s;{])' + v + ':').test(global);
+    // En las historias y el apoyo: las nombradas para mostrarlas y las usadas en un estilo.
+    const lee = fuentesDelCatalogo().filter(a => /^(?:historias|apoyo)\//.test(a));
+    const nombradas = new Set<string>();
+    for (const archivo of lee) {
+      for (const m of texto(archivo).matchAll(/['"\x60(](--[a-z][\w-]*)['"\x60),]/g)) nombradas.add(m[1]!);
+    }
+    expect(nombradas.size).toBeGreaterThan(60);
+    expect([...nombradas].filter(v => !declarada(v))).toEqual([]);
+    // En las hojas de las piezas: las de la app, o las propias (`--pz-`) declaradas ahí mismo.
+    const hojas = archivos('src').filter(r => r.startsWith(dePiezas) && r.endsWith('.css'));
+    expect(hojas.length).toBeGreaterThanOrEqual(2);
+    for (const ruta of hojas) {
+      const hoja = leer(ruta);
+      const usadas = [...new Set([...hoja.matchAll(/var\((--[\w-]+)/g)].map(m => m[1]!))];
+      expect(usadas.length, ruta).toBeGreaterThan(2);
+      const faltan = usadas.filter(v => (v.startsWith('--pz-') ? !new RegExp('(?:^|[\\s;{])' + v + ':').test(hoja) : !declarada(v)));
+      expect(faltan, ruta).toEqual([]);
+    }
+    // Sondas: una variable que no existe anula la regla entera, y la guarda la ve.
+    expect(declarada('--sp-4')).toBe(true);
+    for (const v of ['--sp-5', '--pz-letra', '--tap', '--naranja']) expect(declarada(v), v).toBe(false);
+  });
+
+  it('Fundamentos › Íconos muestra el juego completo: los mismos nombres que tiene la app', () => {
+    const icono = ts.createSourceFile('Icon.tsx', leer(join('src', 'components', 'Icon.tsx')), ts.ScriptTarget.Latest, true);
+    let deLaApp: string[] = [];
+    const ver = (n: ts.Node): void => {
+      if (ts.isVariableDeclaration(n) && n.name.getText(icono) === 'GLYPHS') {
+        let objeto = n.initializer!;
+        while (ts.isSatisfiesExpression(objeto) || ts.isAsExpression(objeto)) objeto = objeto.expression;
+        deLaApp = (objeto as ts.ObjectLiteralExpression).properties.map(p => (ts.isStringLiteral(p.name!) ? p.name.text : p.name!.getText(icono)));
+      }
+      ts.forEachChild(n, ver);
+    };
+    ver(icono);
+    expect(deLaApp.length).toBeGreaterThan(70);
+    const lista = /const JUEGO: IconName\[\] = \[([^\]]+)\];/.exec(historias.get('Iconos')!)![1]!;
+    expect([...lista.matchAll(/'([^']+)'/g)].map(m => m[1])).toEqual(deLaApp);
+  });
+
   it('los estados quietos se arman en el catálogo: las piezas no traen ganchos suyos', () => {
     const propias = archivos('src').filter(r => r.startsWith(dePiezas) && !/\.test\.tsx?$/.test(r));
     expect(propias.length).toBeGreaterThanOrEqual(2);
@@ -607,8 +762,9 @@ describe('C433C · la librería por componente', () => {
   it('las piezas nuevas existen y ninguna pantalla las usa todavía', () => {
     const fuentes = [...archivos('src'), ...archivos('landing')].filter(r => /\.(?:[cm]?[jt]sx?|css|html)$/.test(r));
     const propias = fuentes.filter(r => r.startsWith(dePiezas));
-    expect(propias).toContain(join('src', 'piezas', 'Boton.tsx'));
-    expect(propias).toContain(join('src', 'piezas', 'boton.css'));
+    expect(propias.filter(r => !/\.test\.tsx$/.test(r)).sort()).toEqual([
+      'Boton.tsx', 'BotonDeIcono.tsx', 'boton-de-icono.css', 'boton.css',
+    ].map(nombre => join('src', 'piezas', nombre)));
     expect(fuentes.length - propias.length).toBeGreaterThan(100);
     for (const ruta of fuentes) {
       if (!propias.includes(ruta)) expect(usaPiezas.test(leer(ruta)), ruta).toBe(false);
@@ -635,9 +791,9 @@ describe('C433C · la librería por componente', () => {
     const configuracion = claves((sentencias[6] as ts.ExportAssignment).expression, 'preview');
     expect([...configuracion.keys()]).toEqual(['decorators', 'parameters']);
     expect(configuracion.get('decorators')!.getText()).toBe('[conRotulo]');
-    // El menú: portada, los tres grupos en su orden y, al final, lo que se retira.
+    // El menú: la portada y los tres grupos en su orden, y nada más.
     const orden = /order: \[([\s\S]*?)\n {8}\],/.exec(preview)![1]!;
-    expect([...orden.matchAll(/^ {10}'([^']+)'/gm)].map(m => m[1])).toEqual(['Catálogo', 'Fundamentos', 'Componentes', 'Compuestos', 'Inventario anterior']);
+    expect([...orden.matchAll(/^ {10}'([^']+)'/gm)].map(m => m[1])).toEqual(['Catálogo', 'Fundamentos', 'Componentes', 'Compuestos']);
     // Una sola regla para las demás: una hoja nueva de la app entra sola. Va en
     // su módulo porque, en el mismo archivo, Vite la adelanta a la hoja global.
     expect(preview).not.toContain('import.meta.glob');
@@ -651,7 +807,7 @@ describe('C433C · la librería por componente', () => {
   it('el rótulo sale del estado de la historia, con estos tres textos', () => {
     const rotulo = texto('apoyo/Rotulo.tsx');
     expect([...rotulo.matchAll(/^ {2}(\w+): \{ texto: '([^']+)'/gm)].map(m => m[1] + ' → ' + m[2])).toEqual([
-      'aprobado → Aprobado', 'elegido → Elegido el 25/12', 'propuesto → Propuesto',
+      'aprobado → Aprobado', 'elegido → Elegido', 'propuesto → Propuesto',
     ]);
     expect(rotulo).toContain('const { estado, origen, descripcion, nota } = parameters;');
     expect(rotulo).toContain('if (!estado || !origen) return <Historia />;');
@@ -664,13 +820,16 @@ describe('C433C · la librería por componente', () => {
     expect(gestor).not.toMatch(/brandUrl|brandImage|brandTarget/);
     // Los controles, sólo en las historias marcadas: las que tienen algo que mover.
     expect(gestor).toContain("tags?.includes('controles') ? porDefecto : false");
-    const boton = historias.get('Boton')!;
-    expect(boton.match(/tags: \['controles'\]/g)!.length).toBe(boton.match(/render: Probador/g)!.length);
+    for (const id of Object.keys(COMPONENTES)) {
+      const fuente = historias.get(id)!;
+      expect(fuente.match(/tags: \['controles'\]/g)!.length, id).toBe(fuente.match(/render: Probador/g)!.length);
+    }
+    for (const id of Object.keys(FUNDAMENTOS)) expect(historias.get(id), id).not.toMatch(/controles|argTypes|args:/);
   });
 
   it('e06:H1 · cada archivo del catálogo importa sólo de su lista cerrada', () => {
     const fuentes = fuentesDelCatalogo();
-    expect(fuentes.length).toBeGreaterThan(30);
+    expect(fuentes.length).toBeGreaterThanOrEqual(18);
     for (const archivo of fuentes) expect(() => revisarLecturas(archivo, texto(archivo)), archivo).not.toThrow();
     // Los dos únicos `import.meta.glob` del catálogo, con sus patrones exactos.
     expect(fuentes.filter(a => lecturas(a, texto(a)).globs.length)).toEqual(Object.keys(GLOBS_EXACTOS));
@@ -708,16 +867,12 @@ describe('C433C · la librería por componente', () => {
   it('e06:H2 · ninguna historia arrastra la red, la sesión ni el arranque de la app', () => {
     const entradas = fuentesDelCatalogo().filter(a => /^(?:historias|apoyo|\.storybook)\//.test(a)).map(a => join('catalogo', a));
     const deLaApp = [...alcanza(entradas)].filter(r => r.startsWith('src/'));
-    expect(deLaApp.length).toBeGreaterThan(20);
+    expect(deLaApp.length).toBeGreaterThanOrEqual(8);
     expect(deLaApp.filter(r => capaDeRed.test(r))).toEqual([]);
-    // Par:P5 · por lo permitido: de la capa de datos entran sólo estos tres módulos
-    // (sin red propia: leen la versión del mismo origen, un enlace y las iniciales),
-    // por los componentes reales que el catálogo documenta. Cualquier otro, rojo.
-    expect(deLaApp.filter(r => /^src\/(?:api|auth)\//.test(r)).sort())
-      .toEqual(['src/api/emailChangeLink.ts', 'src/api/miembros.ts', 'src/api/versionPublicada.ts']);
-    // Y de contextos, sólo el del idioma y el de los avisos flotantes: ninguno de sesión.
-    expect(deLaApp.filter(r => /\.tsx?$/.test(r) && /createContext|useContext\b/.test(leer(r))).sort())
-      .toEqual(['src/components/ui.tsx', 'src/i18n/idioma.tsx']);
+    // Par:P5 · por lo permitido, y medido: hoy las historias no alcanzan ningún módulo
+    // de la capa de datos ni ningún contexto. El que entre, entra a esta lista con su motivo.
+    expect(deLaApp.filter(r => /^src\/(?:api|auth)\//.test(r)).sort()).toEqual([]);
+    expect(deLaApp.filter(r => /\.tsx?$/.test(r) && /createContext|useContext\b/.test(leer(r))).sort()).toEqual([]);
     expect(deLaApp.filter(r => /\.tsx?$/.test(r) && llamaAfuera.test(leer(r)))).toEqual([]);
     // Control: la pantalla que tres historias importaban sí la arrastra, y la guarda la ve.
     const pantalla = [...alcanza([join('src', 'screens', 'viajes', 'InsigniaDelViaje.tsx')])];
@@ -727,7 +882,7 @@ describe('C433C · la librería por componente', () => {
 
   it('E14:S1 · los textos del catálogo hablan como la app y sin primera persona', () => {
     const lee = fuentesDelCatalogo().filter(a => /^(?:historias|apoyo|\.storybook)\//.test(a));
-    expect(lee.length).toBeGreaterThanOrEqual(25);
+    expect(lee.length).toBeGreaterThanOrEqual(16);
     for (const archivo of lee) {
       expect(texto(archivo), archivo).not.toMatch(aca);
       expect(texto(archivo), archivo).not.toMatch(primeraPersona);
@@ -746,9 +901,12 @@ describe('C433C · la librería por componente', () => {
 
   it('la portada explica los tres grupos y los tres rótulos, y cuenta de las propias historias', () => {
     const portada = historias.get('Portada')!;
-    for (const dice of ['Fundamentos', 'Componentes', 'Compuestos', 'Aprobado', 'Elegido el 25/12', 'Propuesto', 'Inventario anterior']) {
+    for (const dice of ['Fundamentos', 'Componentes', 'Compuestos', "['Aprobado', ", "['Elegido', ", "['Propuesto', ",
+      'Lo que Mati ya decidió, con su fecha o su número de decisión. Falta que lo vea aquí para aprobarlo.']) {
       expect(portada, dice).toContain(dice);
     }
+    // Sólo cuenta páginas de los tres grupos: no hay otro grupo que contar.
+    expect(portada).not.toMatch(/anteriores|25\/12/);
     expect(portada).toContain("['./*.stories.tsx', '!./Portada.stories.tsx'], { eager: true },");
     expect(portada).toContain("h.name !== '" + TODAS + "'");
     expect(portada).toContain('ratificadas.length');

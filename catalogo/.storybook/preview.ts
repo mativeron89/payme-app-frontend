@@ -32,7 +32,6 @@ export default {
             'Encabezado', 'Tarjeta de título', 'Tarjeta', 'Fila de lista', 'Hoja', 'Barra de abajo', 'Estado vacío',
             'Selector de propina',
           ],
-          'Inventario anterior',
         ],
       },
     },

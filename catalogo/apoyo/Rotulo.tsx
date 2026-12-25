@@ -6,7 +6,7 @@ export type Estado = 'aprobado' | 'elegido' | 'propuesto';
 
 const ROTULOS: Record<Estado, { texto: string; fondo: string; letra: string }> = {
   aprobado: { texto: 'Aprobado', fondo: '#dcfce7', letra: '#14532d' },
-  elegido: { texto: 'Elegido el 25/12', fondo: '#e4f7f8', letra: '#0a5c60' },
+  elegido: { texto: 'Elegido', fondo: '#e4f7f8', letra: '#0a5c60' },
   propuesto: { texto: 'Propuesto', fondo: '#f1f5f9', letra: '#334155' },
 };
 

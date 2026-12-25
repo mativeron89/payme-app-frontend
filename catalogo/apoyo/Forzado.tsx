@@ -8,11 +8,14 @@ const FORZADOS = {
   foco: { pseudo: ':focus-visible', clase: 'cat-foco' },
 } as const;
 
-let copiadas = false;
+// Cada página trae la hoja de su pieza al abrirse: la copia se rehace cuando
+// cambia la cantidad de hojas cargadas, no una sola vez.
+let hoja: CSSStyleSheet | undefined;
+let vistas = -1;
 function copiarReglas() {
-  if (copiadas) return;
-  copiadas = true;
-  const hoja = new CSSStyleSheet();
+  if (vistas === document.styleSheets.length) return;
+  vistas = document.styleSheets.length;
+  const copias: string[] = [];
   for (const origen of Array.from(document.styleSheets)) {
     let reglas: CSSRule[];
     try {
@@ -26,11 +29,15 @@ function copiarReglas() {
         const selectores = regla.selectorText.split(/,(?![^(]*\))/).filter(s => s.includes(pseudo));
         if (!selectores.length) continue;
         const selector = selectores.map(s => '.' + clase + ' ' + s.trim().split(pseudo).join('')).join(', ');
-        hoja.insertRule(selector + ' { ' + regla.style.cssText + ' }', hoja.cssRules.length);
+        copias.push(selector + ' { ' + regla.style.cssText + ' }');
       }
     }
   }
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, hoja];
+  if (!hoja) {
+    hoja = new CSSStyleSheet();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, hoja];
+  }
+  hoja.replaceSync(copias.join('\n'));
 }
 
 export function Forzado({ estado, children }: { estado: keyof typeof FORZADOS; children: ReactNode }) {

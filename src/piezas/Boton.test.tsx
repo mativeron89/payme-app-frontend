@@ -232,6 +232,16 @@ describe('Boton · los estados, todos propuestos', () => {
     expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\n  \.pz-boton\[aria-busy='true'\]::before \{\n    animation: none;/);
   });
 
+  it('cada variable que usa la hoja existe: las de la app en su hoja global, las propias (`--pz-`) aquí mismo', () => {
+    // Una variable que no existe anula la regla entera sin dar error.
+    const usadas = [...new Set([...CSS.matchAll(/var\((--[\w-]+)/g)].map(m => m[1]!))];
+    expect(usadas.length).toBeGreaterThan(3);
+    const declarada = (v: string, hoja: string) => new RegExp(`(?:^|[\\s;{])${v}:`).test(hoja);
+    expect(usadas.filter(v => !declarada(v, v.startsWith('--pz-') ? CSS : GLOBAL))).toEqual([]);
+    expect(declarada('--sp-5', GLOBAL)).toBe(false);
+    expect(declarada('--pz-letra', GLOBAL)).toBe(false);
+  });
+
   it('la pieza no trae ganchos del catálogo: los estados quietos se arman allá', () => {
     expect(CSS).not.toMatch(/data-muestra|cat-/);
   });

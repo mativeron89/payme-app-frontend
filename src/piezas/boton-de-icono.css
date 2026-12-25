@@ -1,0 +1,75 @@
+/* Botón de ícono de la librería. Ninguna pantalla lo usa todavía: lo muestra
+   el catálogo. Mati no eligió ninguno: todo es una propuesta armada con los
+   botones de ícono que la app ya tiene, y `BotonDeIcono.test.tsx` fija de cuál
+   sale cada valor. */
+
+/* La caja: la del tacho de Avisos (`.aviso-borrar`, D178). 44 por 44 para
+   tocar, redonda y sin nada a la vista más que el dibujo. */
+.pz-boton-icono {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pz-letra);
+  cursor: pointer;
+}
+
+/* Neutro: la cruz de la guía (`.guia-cerrar`). */
+.pz-boton-icono--neutro {
+  --pz-letra: var(--text);
+}
+
+/* Tenue: el tacho de Avisos. */
+.pz-boton-icono--tenue {
+  --pz-letra: var(--text-muted);
+}
+
+/* De peligro: la cruz que quita el tutorial de Inicio (`.tarjeta-tutorial-quitar`). */
+.pz-boton-icono--peligro {
+  --pz-letra: var(--danger);
+}
+
+/* Sobre fondo oscuro: la flecha de volver del encabezado (`.hdr-back`, D1094). */
+.pz-boton-icono--sobreOscuro {
+  --pz-letra: var(--on-dark);
+}
+
+/* ─── Estados ─── */
+
+/* Presionado: el fondo de la pantalla detrás, como «Quitar» al crear un viaje
+   (`.vjc-quitar:active`). */
+.pz-boton-icono:active:not(:disabled) {
+  background: var(--bg);
+}
+
+/* Sobre fondo oscuro ese gris claro taparía el dibujo blanco: va el blanco al
+   14 % del ojo del saldo (`.eye-btn`). */
+.pz-boton-icono--sobreOscuro:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Foco del teclado: el anillo azul por dentro, como el tacho de Avisos. */
+.pz-boton-icono:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -4px;
+}
+
+/* Sobre fondo oscuro el azul no se vería: el anillo turquesa del encabezado
+   (`.hdr button:focus-visible`). */
+.pz-boton-icono--sobreOscuro:focus-visible {
+  outline: 2px solid var(--action-2);
+  outline-offset: 2px;
+}
+
+/* Apagado: a la mitad, como el tacho de Avisos. */
+.pz-boton-icono:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
