@@ -525,7 +525,7 @@ const IMPORTS_EXACTOS: Record<string, string[]> = {
   '.storybook/main.ts': [],
   '.storybook/manager.js': ['storybook/manager-api', 'storybook/theming'],
   '.storybook/preview.ts': [
-    '../../src/styles/global.css', '../../src/styles/ux-ui-hojas.css', '../apoyo/hojasDeLaApp', '../apoyo/catalogo.css',
+    '../../src/styles/global.css', '../../src/styles/crear-cuenta.css', '../../src/styles/ux-ui-hojas.css', '../apoyo/hojasDeLaApp', '../apoyo/catalogo.css',
     '../apoyo/Rotulo',
   ],
   'apoyo/hojasDeLaApp.ts': [],

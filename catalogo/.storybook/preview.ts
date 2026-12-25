@@ -1,6 +1,6 @@
 // El catálogo se ve como la app: sus mismas hojas y sus mismas letras (las dos
-// familias las declara la hoja global). Primero las dos que la app carga al
-// arrancar; después, las de cada pantalla y componente.
+// familias las declara la hoja global). Primero las que la app carga al
+// arrancar, en su orden; después, las de cada pantalla y componente.
 import '../../src/styles/global.css';
 import '../../src/styles/crear-cuenta.css';
 import '../../src/styles/ux-ui-hojas.css';
