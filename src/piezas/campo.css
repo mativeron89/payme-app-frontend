@@ -1,0 +1,331 @@
+/* Campo (Input) · propuesta, ninguna pantalla lo usa todavía.
+   Medidas del campo de Entrar y Crea tu cuenta (inventario 10.1):
+   `.ingreso-campo`, `.ingreso-etiqueta` e `.ingreso-input` de
+   styles/global.css; la ayuda y el error, de `.arroba-ayuda` y `.arroba-error`. */
+.pz-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pz-campo__etiqueta {
+  font: 700 12.5px/1.3 var(--font-body);
+  color: var(--text);
+}
+
+.pz-campo__etiqueta--oculta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pz-campo__control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--border-control);
+  border-radius: 12px;
+  background: var(--surface);
+  font: 16px/1.3 var(--font-body);
+  color: var(--text);
+}
+
+.pz-campo__control::placeholder {
+  color: var(--gray-txt);
+}
+
+.pz-campo__control:focus-visible {
+  outline: none;
+  border-color: var(--link);
+  box-shadow: 0 0 0 3px rgba(10, 123, 128, 0.14);
+}
+
+.pz-campo__control[aria-invalid='true'] {
+  border-width: 2px;
+  border-color: var(--warning);
+}
+
+.pz-campo__control:disabled {
+  opacity: 0.6;
+}
+
+.pz-campo__ayuda {
+  margin: 0;
+  font: 13px/1.45 var(--font-body);
+  color: var(--gray-txt);
+}
+
+.pz-campo__error {
+  margin: 0;
+  font: 13px/1.45 var(--font-body);
+  color: var(--warning);
+}
+
+/* ─── Importe: el signo afuera y el número con la letra de los importes
+   (inventario 10.11 y 10.4) ─── */
+
+.pz-campo__caja {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.pz-campo__caja--importe {
+  gap: 6px;
+}
+
+.pz-campo__prefijo {
+  flex: none;
+  font: 700 var(--fs-body) / 1.3 var(--font-display);
+  color: var(--text);
+}
+
+.pz-campo__caja--importe .pz-campo__control {
+  flex: 1;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Buscador: sin caja, con lupa y una línea abajo (inventario 10.6, D195) ─── */
+
+.pz-campo__lupa {
+  position: absolute;
+  inset-inline-start: 16px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.pz-campo__caja--buscador .pz-campo__control {
+  height: auto;
+  min-height: 45px;
+  padding-inline: calc(16px + 18px + 8px) 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.pz-campo__caja--buscador .pz-campo__control::placeholder {
+  color: var(--text-muted);
+}
+
+.pz-campo__caja--buscador .pz-campo__control:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+
+/* ─── Fecha y hora: los del teléfono, alineados como un texto ─── */
+
+.pz-campo__control[type='date'],
+.pz-campo__control[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+}
+
+/* ─── Selector: la lista del teléfono con la caja del campo ─── */
+
+.pz-campo__control--selector {
+  padding: 0 10px;
+}
+
+/* ─── Área de texto ─── */
+
+.pz-campo__control--area {
+  display: block;
+  height: auto;
+  min-height: 96px;
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* ─── Código en casilleros (inventario 10.10): `.unirse-celda` y
+   `.unirse-prefijo` de styles/global.css ─── */
+
+.pz-codigo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pz-codigo__prefijo {
+  font: 800 18px/1 var(--font-display);
+  color: var(--navy);
+}
+
+.pz-codigo__celdas {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* El campo real cubre los casilleros, invisible. Letra de 16 para que el
+   iPhone no acerque la pantalla al enfocarlo. */
+.pz-codigo__control {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+}
+
+.pz-codigo__celda {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 0;
+  height: 54px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.pz-codigo__control:focus-visible ~ .pz-codigo__celda--proxima {
+  border: 2px solid var(--navy);
+}
+
+.pz-campo--error .pz-codigo__celda {
+  border: 2px solid var(--warning);
+}
+
+.pz-codigo__control:disabled ~ .pz-codigo__celda {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+/* ─── Sólo lectura: propuesto, la app no lo tiene. Se lee y se copia, no se
+   escribe; no se apaga para que siga siendo legible. ─── */
+
+.pz-campo__control[readonly] {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+/* ─── Contraseña con ojo: propuesto, la app no lo tiene. El botón va dentro
+   de la caja, con 44 px para el dedo. ─── */
+
+.pz-campo__caja--contrasena .pz-campo__control {
+  padding-inline-end: 48px;
+}
+
+.pz-campo__ojo {
+  position: absolute;
+  inset-inline-end: 2px;
+  top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.pz-campo__ojo:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+
+/* ─── Con «@» (inventario 10.9): `.arroba-input`, `.arroba-prefijo` y
+   `.arroba-texto` de styles/global.css, con la caja del 10.1. ─── */
+
+.pz-campo__caja--arroba {
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border-control);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.pz-campo__prefijo--arroba {
+  margin-right: 2px;
+  font: 600 16px var(--font-body);
+  color: var(--gray-txt);
+}
+
+.pz-campo__caja--arroba .pz-campo__control {
+  flex: 1 1 auto;
+  height: auto;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.pz-campo__caja--arroba .pz-campo__control:focus-visible {
+  box-shadow: none;
+}
+
+.pz-campo__caja--arroba:has(.pz-campo__control:focus-visible) {
+  border-color: var(--link);
+  box-shadow: 0 0 0 3px rgba(10, 123, 128, 0.14);
+}
+
+.pz-campo--error .pz-campo__caja--arroba {
+  border-width: 2px;
+  border-color: var(--warning);
+}
+
+.pz-campo__caja--arroba .pz-campo__control[aria-invalid='true'] {
+  border: 0;
+}
+
+.pz-campo__caja--arroba:has(.pz-campo__control:disabled) {
+  opacity: 0.6;
+}
+
+.pz-campo__caja--arroba .pz-campo__control:disabled {
+  opacity: 1;
+}
+
+/* ─── Buscador con borde (inventario 10.7): `.vjc-buscar-input` y
+   `.vjc-input` de screens/viajes/crear.css. ─── */
+
+.pz-campo__caja--con-borde .pz-campo__control {
+  min-height: 50px;
+  padding-inline: 40px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.pz-campo__caja--con-borde .pz-campo__lupa {
+  inset-inline-start: 12px;
+}
+
+.pz-campo__caja--con-borde .pz-campo__control::placeholder {
+  font-size: var(--fs-sm);
+}
+
+.pz-campo__caja--con-borde .pz-campo__control:focus-visible {
+  outline: none;
+  border-color: var(--action-2);
+  box-shadow: 0 0 0 1px var(--action-2);
+}

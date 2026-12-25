@@ -1,0 +1,223 @@
+/* Tarjetas del catálogo de piezas. Ninguna pantalla las usa todavía. Las
+   medidas son las de los formatos de la app de los que salen (`.card`,
+   `.fila-ticket`, `.mi-progress`, `.viaje-tarjeta`) y las fija
+   `Tarjeta.test.tsx`. La base lleva la esquina de `.card`, de 16 px. */
+.pz-tarjeta {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--sh-2);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.pz-tarjeta--con-relleno {
+  padding: var(--sp-4);
+}
+
+/* ── Mesa abierta ── */
+.pz-tarjeta-mesa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pz-tarjeta-mesa:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.pz-tarjeta-mesa-cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 44px;
+}
+
+.pz-tarjeta-mesa-restaurante {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pz-tarjeta-mesa-importe {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.pz-tarjeta-mesa-flecha {
+  color: var(--text-muted);
+}
+
+.pz-tarjeta-mesa-barra {
+  display: block;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.pz-tarjeta-mesa-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--action-2);
+}
+
+.pz-tarjeta-mesa-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pz-tarjeta-mesa-vence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-weight: 700;
+  color: var(--brand-ink);
+}
+
+/* ── Viaje ── */
+.pz-tarjeta-viaje {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--sh-1), var(--sh-3);
+  overflow: hidden;
+}
+
+.pz-tarjeta-viaje > button {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pz-tarjeta-viaje > button:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -3px;
+}
+
+.pz-tarjeta-viaje-cuerpo {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: var(--sp-4);
+  text-align: left;
+}
+
+.pz-tarjeta-viaje-insignia {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--teal-l);
+  color: var(--teal-txt);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.pz-tarjeta-viaje-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pz-tarjeta-viaje-nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pz-tarjeta-viaje-balance {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pz-tarjeta-viaje-balance--a-favor {
+  color: var(--success);
+}
+
+.pz-tarjeta-viaje-balance--cero {
+  color: var(--text);
+}
+
+.pz-tarjeta-viaje-balance--deuda {
+  color: var(--danger);
+}
+
+.pz-tarjeta-viaje-divisor {
+  flex: none;
+  width: 1px;
+  background: var(--border);
+}
+
+.pz-tarjeta-viaje-gasto {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  width: 76px;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pz-tarjeta-viaje-gasto svg path {
+  stroke-width: 2.2;
+}

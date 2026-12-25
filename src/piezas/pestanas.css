@@ -1,0 +1,105 @@
+/* Pestañas (Tabs) · propuesta, ninguna pantalla las usa todavía.
+   Medidas de la solapa pegada a la tarjeta (inventario 8.1, D283 y D299):
+   `.btabs` y `.btab` de styles/global.css. Van sobre el azul del encabezado. */
+.pz-pestanas {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: end;
+  height: 40px;
+}
+
+.pz-pestana {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--on-dark-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* El dedo tiene 45 px aunque la solapa mida 40. */
+.pz-pestana::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.pz-pestana--elegida {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pz-pestana:focus-visible {
+  outline: 2px solid var(--action-2);
+  outline-offset: -4px;
+}
+
+/* El número azul (inventario 12.11): `.btab-badge` de styles/global.css. En
+   la app va colgado por encima de la solapa; aquí, dentro, junto al texto. */
+.pz-pestana__numero {
+  box-sizing: border-box;
+  flex: none;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: var(--r-full);
+  background: var(--action);
+  color: var(--brand-fg);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Derivado: sobre el azul del encabezado el círculo azul no se ve (en la app
+   queda el número suelto). En la pestaña sin elegir va blanco con número azul. */
+.pz-pestana:not(.pz-pestana--elegida) .pz-pestana__numero {
+  background: var(--on-dark);
+  color: var(--navy);
+}
+
+/* Derivado: con el número al lado, «Solicitudes» no entra en un tercio de un
+   teléfono de 320 px. La pestaña con número toma el ancho de su texto y las
+   otras se reparten el resto; cuando todas entran, siguen en partes iguales. */
+.pz-pestanas:has(.pz-pestana__numero) {
+  grid-auto-columns: minmax(min-content, 1fr);
+}
+
+/* La tarjeta blanca que cuelga de la solapa (`.mounted-card`). */
+.pz-pestanas__panel {
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  font: var(--fs-body) / var(--lh-body) var(--font-body);
+  color: var(--text);
+}
+
+.pz-pestanas__panel--costura-izquierda {
+  border-top-left-radius: 0;
+}
+
+.pz-pestanas__panel--costura-derecha {
+  border-top-right-radius: 0;
+}
+
+.pz-pestanas__panel:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}

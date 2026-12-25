@@ -1,0 +1,178 @@
+/* Aviso (Alert / Toast) · propuesta, ninguna pantalla lo usa todavía.
+   En línea: medidas de `.state-error` y `.state-warn` de styles/global.css
+   (inventario 13.1 y 13.8). */
+.pz-aviso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--pz-aviso-tinta);
+  border-radius: var(--r-lg);
+  background: var(--pz-aviso-fondo);
+  color: var(--pz-aviso-tinta);
+}
+
+.pz-aviso--error {
+  --pz-aviso-fondo: var(--danger-tint);
+  --pz-aviso-tinta: var(--danger);
+}
+
+.pz-aviso--aviso {
+  --pz-aviso-fondo: var(--warning-tint);
+  --pz-aviso-tinta: var(--warning);
+}
+
+.pz-aviso--informacion {
+  --pz-aviso-fondo: var(--info-tint);
+  --pz-aviso-tinta: var(--info);
+}
+
+.pz-aviso--exito {
+  --pz-aviso-fondo: var(--success-tint);
+  --pz-aviso-tinta: var(--success);
+}
+
+.pz-aviso__fila {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.pz-aviso__dibujo {
+  flex: none;
+}
+
+.pz-aviso__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.pz-aviso__titulo {
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: var(--lh-body);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.pz-aviso__detalle {
+  margin: 2px 0 0;
+  font: var(--fs-sm) / 1.45 var(--font-body);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* La acción: el botón gris chico de esas mismas cajas (`.btn-ghost.btn-sm`),
+   con 44 px de alto para el dedo. */
+.pz-aviso__accion {
+  box-sizing: border-box;
+  min-height: var(--tap-min);
+  padding: 12px;
+  border: 1.5px solid var(--gray-b);
+  border-radius: var(--r-sm);
+  background: var(--gray-l);
+  font: 700 13px/1.2 var(--font-display);
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.pz-aviso__accion:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* La cruz para cerrar: propuesta, las cajas de la app no se cierran. 44 px
+   para el dedo, sin agrandar la caja. */
+.pz-aviso__cerrar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: -11px -11px -11px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.pz-aviso__cerrar:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -4px;
+}
+
+/* ─── Cartel flotante (inventario 13.13, D1152 a D1156): `.toast` ─── */
+
+.pz-cartel {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 200;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--slate);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: var(--sh-3);
+}
+
+.pz-cartel--sobre-barra {
+  bottom: calc(104px + env(safe-area-inset-bottom));
+}
+
+/* De error: propuesto. La app usa el cartel negro también para los errores;
+   aquí lleva el rojo de los errores, con letra blanca (5,44 a 1). */
+.pz-cartel--error {
+  background: var(--danger);
+}
+
+.pz-cartel__dibujo {
+  flex: none;
+}
+
+.pz-cartel__texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pz-cartel__accion {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 700 13px/1.4 var(--font-body);
+  color: #fff;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* El botón se ve como un texto, pero el dedo tiene 44 px de alto. */
+.pz-cartel__accion::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  right: -8px;
+  height: var(--tap-min);
+  transform: translateY(-50%);
+}
+
+.pz-cartel__accion:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

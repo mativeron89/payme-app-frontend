@@ -1,0 +1,93 @@
+/* Fila de lista del catálogo de piezas. Ninguna pantalla la usa todavía. Las
+   medidas son las de `.list-row` dentro de `.config-card` y las fija
+   `FilaDeLista.test.tsx`. El interruptor es la pieza `Interruptor`. */
+.pz-fila {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.pz-fila:last-child {
+  border-bottom: 0;
+}
+
+.pz-fila--boton {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Con interruptor: sus 48 px de alto más 6 arriba y abajo dan los 60 de la
+   fila. El texto y el interruptor ocupan todo el ancho que queda. */
+.pz-fila--interruptor {
+  padding-block: 6px;
+}
+
+.pz-fila-ocupa {
+  flex: 1;
+  min-width: 0;
+}
+
+.pz-fila--boton:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+
+.pz-fila-icono {
+  display: inline-flex;
+  flex: none;
+}
+
+.pz-fila-avatar {
+  display: inline-flex;
+  flex: none;
+}
+
+/* Apagada: baja el contenido, no el fondo, para que la lista no se manche. */
+.pz-fila--apagada {
+  cursor: default;
+}
+
+.pz-fila--apagada > * {
+  opacity: 0.5;
+}
+
+.pz-fila-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pz-fila-titulo {
+  font-weight: 600;
+}
+
+.pz-fila-detalle {
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.pz-fila-importe {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pz-fila-flecha {
+  flex: none;
+}
