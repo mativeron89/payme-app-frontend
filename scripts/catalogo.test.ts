@@ -917,6 +917,25 @@ describe('C433C · la librería por componente', () => {
       }
     }
     expect(conControles).toBeGreaterThan(30);
+    // Cada control se llama en español, como lo lee quien no programa: el nombre de la
+    // propiedad si ya es una palabra, o el que le pone `argTypes`.
+    const enCodigo = /[a-z][A-Z]|_|^(?:children|disabled|placeholder|checked|type|value|size|label|name)$/;
+    const nombresDe = (fuente: string) => {
+      const tipos = new Map([.../^ {2}argTypes: \{\n([\s\S]*?)\n {2}\},$/m.exec(fuente)?.[1]?.matchAll(/^ {4}(\w+): \{(.*)\},$/gm) ?? []]
+        .map(m => [m[1]!, /name: '([^']*)'/.exec(m[2]!)?.[1]] as const));
+      const claves = [...fuente.matchAll(/^ {2}args: \{([\s\S]*?)\},?$/gm)]
+        .flatMap(m => [...m[1]!.replace(/'(?:[^'\\]|\\.)*'/g, "''").matchAll(/(\w+):/g)].map(c => c[1]!));
+      return [...new Set([...claves, ...tipos.keys()])].map(clave => tipos.get(clave) ?? clave);
+    };
+    let nombres = 0;
+    for (const id of LIBRERIA) {
+      const visibles = nombresDe(historias.get(id)!);
+      expect(visibles.filter(n => enCodigo.test(n)), id).toEqual([]);
+      nombres += visibles.length;
+    }
+    expect(nombres).toBeGreaterThan(60);
+    expect(nombresDe("  argTypes: {\n    disabled: { control: 'boolean' },\n  },\n  args: { defaultChecked: true, texto: 'a: b' },\n"))
+      .toEqual(['defaultChecked', 'texto', 'disabled']);
     for (const id of Object.keys(FUNDAMENTOS)) expect(historias.get(id), id).not.toMatch(/controles|argTypes|args:/);
   });
 

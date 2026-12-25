@@ -11,6 +11,7 @@ export default {
     etiqueta: { control: 'text' },
     descripcion: { name: 'descripción', control: 'text' },
     disabled: { name: 'deshabilitado', control: 'boolean' },
+    defaultChecked: { name: 'encendido', control: 'boolean' },
   },
 };
 
