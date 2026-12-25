@@ -5,15 +5,13 @@ import { claveDelPar, parCambio, PuertaLegalView, puertaLista } from './PuertaLe
 import { FOTO_NOTICE } from '../api/fotoPerfilNoAmigos';
 import type { StoredSession } from '../api/storage';
 
-function render(aceptaMayor: boolean, aceptaTerminos: boolean, busy = false, error: string | null = null): string {
+function render(aceptaTerminos: boolean, busy = false, error: string | null = null): string {
   return renderToStaticMarkup(
     <IdiomaProvider>
       <PuertaLegalView
-        aceptaMayor={aceptaMayor}
         aceptaTerminos={aceptaTerminos}
         busy={busy}
         error={error}
-        onAceptaMayor={() => undefined}
         onAceptaTerminos={() => undefined}
         onContinuar={() => undefined}
         onCerrarSesion={() => undefined}
@@ -23,12 +21,11 @@ function render(aceptaMayor: boolean, aceptaTerminos: boolean, busy = false, err
 }
 
 describe('AF2 · puerta de aceptación para quien ya tiene cuenta (decisiones 40, 44, 45)', () => {
-  it('muestra los textos aprobados, los dos enlaces y las dos salidas', () => {
-    const html = render(false, false);
+  it('muestra los textos aprobados, el enlace conjunto y las dos salidas', () => {
+    const html = render(false);
     expect(html).toContain('Actualizamos nuestros documentos');
     expect(html).toContain('Para seguir usando PayMe, confirma lo siguiente:');
-    expect(html).toContain('Declaro que tengo 18 años o más.');
-    expect(html).toContain('He leído y acepto los');
+    expect(html).toContain('Acepto los');
     expect(html).toContain('href="/terminos"');
     expect(html).toContain('href="/privacy"');
     expect(html).toContain('se mostrará a tus amigos y a quien organice una mesa');
@@ -40,17 +37,15 @@ describe('AF2 · puerta de aceptación para quien ya tiene cuenta (decisiones 40
     expect(html).toContain('aria-modal="true"');
   });
 
-  it('«Continuar» sólo se habilita con las DOS casillas marcadas', () => {
+  it('«Continuar» sólo se habilita con la casilla marcada', () => {
     const boton = (html: string) => /<button[^>]*class="ingreso-entrar"[^>]*>/.exec(html)![0];
-    expect(boton(render(false, false))).toContain('disabled=""');
-    expect(boton(render(true, false))).toContain('disabled=""');
-    expect(boton(render(false, true))).toContain('disabled=""');
-    expect(boton(render(true, true))).not.toContain('disabled=""');
-    expect(boton(render(true, true, true))).toContain('disabled=""');
+    expect(boton(render(false))).toContain('disabled=""');
+    expect(boton(render(true))).not.toContain('disabled=""');
+    expect(boton(render(true, true))).toContain('disabled=""');
   });
 
   it('un error se dice sin cerrar la puerta', () => {
-    const html = render(true, true, false, 'No pudimos guardar tu confirmación. Prueba de nuevo.');
+    const html = render(true, false, 'No pudimos guardar tu confirmación. Prueba de nuevo.');
     expect(html).toContain('role="alert"');
     expect(html).toContain('No pudimos guardar tu confirmación');
     expect(html).toContain('Continuar');
@@ -118,13 +113,13 @@ describe('AF-01 · el gesto queda atado al par versión+hash', () => {
 });
 
 // D457 · vista futura: aceptar documentos no es conceder la finalidad opcional.
-it('D457 conserva dos casillas vacías y un acceso acotado a privacidad con el par nuevo', () => {
+it('D457 conserva una casilla vacía y un acceso acotado a privacidad con el par nuevo', () => {
   const html = renderToStaticMarkup(<IdiomaProvider><PuertaLegalView
-    fotoOpcional aceptaMayor={false} aceptaTerminos={false} busy={false} error={null}
+    fotoOpcional aceptaTerminos={false} busy={false} error={null}
     accesoPermisos={<button type="button">Consultar permiso de foto</button>}
-    onAceptaMayor={() => undefined} onAceptaTerminos={() => undefined}
+    onAceptaTerminos={() => undefined}
     onContinuar={() => undefined} onCerrarSesion={() => undefined} /></IdiomaProvider>);
-  expect([...html.matchAll(/type="checkbox"/g)]).toHaveLength(2);
+  expect([...html.matchAll(/type="checkbox"/g)]).toHaveLength(1);
   expect(html).not.toContain('checked=""');
   expect(html).toContain('Puedes cambiar tu elección en Mis permisos');
   expect(html).toContain('Consultar permiso de foto');

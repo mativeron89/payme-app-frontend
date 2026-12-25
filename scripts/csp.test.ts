@@ -71,8 +71,8 @@ describe('n186 · App: CSP OBLIGATORIA', () => {
     const GIS = "'sha256-RU4sU0AaS8IBGZx8XrGt/pa9A5SLA3dQszGeqT5L3Kw='";
     for (const directiva of ['style-src', 'style-src-elem']) {
       const fuentes = d.get(directiva) ?? [];
-      expect(fuentes, directiva).toHaveLength(4);
-      expect(fuentes, directiva).toEqual(expect.arrayContaining(["'self'", 'https://accounts.google.com/gsi/style', GIS]));
+      expect(fuentes, directiva).toHaveLength(5);
+      expect(fuentes, directiva).toEqual(expect.arrayContaining(["'self'", 'https://accounts.google.com/gsi/style', GIS, "'sha256-88QphsXJQwxKP9xXR175ZSMzpaq6Swzj9u3QQ+G2Wig='"]));
       expect(fuentes.join(' '), directiva).not.toMatch(/unsafe-|\*|https?:\/\/(?!accounts\.google\.com\/gsi\/style)/);
     }
   });

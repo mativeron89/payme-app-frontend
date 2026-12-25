@@ -86,8 +86,8 @@ const eventos = (page: Page) => page.evaluate(() =>
   (window as unknown as { eventosPermisos: string[] }).eventosPermisos);
 
 async function marcarTerminos(page: Page) {
-  await page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-  await page.getByRole('checkbox', { name: /He leído y acepto/ }).check();
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await page.getByRole('checkbox', { name: 'Acepto los términos y condiciones', exact: true }).check();
 }
 async function ingresar(page: Page, email = 'persona@example.invalid') {
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -98,44 +98,17 @@ async function captura(page: Page, info: TestInfo, nombre: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.screenshot({ path: info.outputPath(nombre + '.png') });
 }
-const foto = (p: Page) => p.getByRole('checkbox', { name: 'Mostrar mi foto', exact: true });
-const analisis = (p: Page) => p.getByRole('checkbox', { name: 'Análisis interno', exact: true });
-
-for (const caso of [
-  { foto: 'never', analisis: 'revoked', nombre: 'sin marcar se conservan un permiso nuevo y un retiro previo', captura: true, escritos: [] },
-  { foto: 'never', analisis: 'revoked', nombre: 'marcar foto por primera vez respeta el retiro de análisis', marcarFoto: true, escritos: ['otorga foto'] },
-  { foto: 'revoked', analisis: 'never', nombre: 'volver a marcar la foto retirada deja análisis sin otorgar', marcarFoto: true, escritos: ['otorga foto'] },
-  { foto: 'revoked', analisis: 'never', nombre: 'marcar análisis por primera vez respeta el retiro de foto', marcarAnalisis: true, escritos: ['otorga análisis'] },
-  { foto: 'never', analisis: 'revoked', nombre: 'volver a marcar el análisis retirado deja foto sin otorgar', marcarAnalisis: true, escritos: ['otorga análisis'] },
-  { foto: 'granted', analisis: 'granted', nombre: 'mantener un permiso y retirar el otro', marcarAnalisis: false, escritos: ['retira análisis'] },
-  { foto: 'granted', analisis: 'granted', nombre: 'retirar foto y conservar el análisis otorgado', marcarFoto: false, escritos: ['retira foto'] },
-] as const) {
-  test(caso.nombre, async ({ page }, info) => {
-    const esperarRetiro = caso.marcarAnalisis === false;
-    await preparar(page, { ...caso, retener: true, esperarRetiro });
-    await conRecursoRetenido(page, '**/prueba-estado-permiso', async () => {
+for (const foto of ['never', 'granted', 'revoked'] as const) {
+  for (const analisis of ['never', 'granted', 'revoked'] as const) {
+    test('La puerta conserva foto ' + foto + ' y análisis ' + analisis, async ({ page }) => {
+      await preparar(page, { foto, analisis });
       await ingresar(page);
-      await expect(page.getByRole('dialog', { name: 'Actualizamos nuestros documentos' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Continuar', exact: true })).toBeDisabled();
-      await expect(foto(page)).toHaveCount(0);
-    }, async ruta => { await ruta.fulfill({ body: 'ok' }); });
-    await marcarTerminos(page);
-    await expect(foto(page)).toBeChecked({ checked: caso.foto === 'granted' });
-    await expect(analisis(page)).toBeChecked({ checked: caso.analisis === 'granted' });
-    if ('captura' in caso) await captura(page, info, 'reaceptacion-320');
-    if (caso.marcarFoto !== undefined) await foto(page).setChecked(caso.marcarFoto);
-    if (caso.marcarAnalisis !== undefined) await analisis(page).setChecked(caso.marcarAnalisis);
-    const continuar = page.getByRole('button', { name: 'Continuar', exact: true });
-    if (esperarRetiro) {
-      await conRecursoRetenido(page, '**/prueba-retirar-analisis', async () => {
-        await continuar.click();
-        await expect(foto(page)).toBeDisabled();
-        expect(await eventos(page)).toEqual(['aceptó']);
-      }, ruta => ruta.fulfill({ body: 'ok' }));
-    } else await continuar.click();
-    await expect(page.getByRole('heading', { name: 'Actualizamos nuestros documentos' })).toHaveCount(0);
-    expect(await eventos(page)).toEqual(['aceptó', ...caso.escritos]);
-  });
+      await marcarTerminos(page);
+      await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
+      expect(await eventos(page)).toEqual(['aceptó']);
+    });
+  }
 }
 
 async function altaConCorreo(page: Page, arroba = true) {
@@ -148,14 +121,9 @@ async function altaConCorreo(page: Page, arroba = true) {
   await marcarTerminos(page);
 }
 
-for (const elegida of ['foto', 'análisis', 'ninguna'] as const) {
-  test('Elección de ' + elegida + ' después de confirmar el usuario', async ({ page }, info) => {
+test('Alta sin permisos antes y después de confirmar el usuario', async ({ page }, info) => {
     await altaConCorreo(page);
-    await expect(foto(page)).toBeChecked({ checked: false });
-    await expect(analisis(page)).toBeChecked({ checked: false });
-    if (elegida === 'ninguna') await captura(page, info, 'alta-320');
-    if (elegida === 'foto') await foto(page).check();
-    if (elegida === 'análisis') await analisis(page).check();
+    await captura(page, info, 'alta-320');
     await page.getByRole('button', { name: 'Registrarme' }).click();
     await page.getByRole('textbox', { name: 'Tu @usuario', exact: true }).fill('ejemplolocal');
     await conRecursoRetenido(page, '**/prueba-guardar-arroba', async () => {
@@ -164,34 +132,12 @@ for (const elegida of ['foto', 'análisis', 'ninguna'] as const) {
       expect(await eventos(page)).toEqual([]);
     }, async ruta => { await ruta.fulfill({ body: 'ok' }); });
     await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
-    expect(await eventos(page)).toEqual(elegida === 'ninguna' ? ['guardó @'] : ['guardó @', 'otorga ' + elegida]);
-  });
-}
-
-for (const inicial of ['never', 'granted'] as const) {
-  const operacion = inicial === 'never' ? 'otorgar' : 'retirar';
-  test('Al fallar al ' + operacion + ' se conservan los términos y el estado anterior', async ({ page }) => {
-    await preparar(page, { foto: 'revoked', analisis: inicial, fallo: true });
-    await ingresar(page);
-    await marcarTerminos(page);
-    await expect(analisis(page)).toBeChecked({ checked: inicial === 'granted' });
-    await analisis(page).setChecked(inicial === 'never');
-    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-    await expect(page.getByText(/Tus términos quedaron aceptados/)).toBeVisible();
-    expect(await eventos(page)).toEqual(['aceptó', inicial === 'never' ? 'otorga análisis' : 'retira análisis']);
-    await expect(page.getByRole('dialog', { name: 'Actualizamos nuestros documentos' })).toHaveCount(0);
-    await page.evaluate(() => { location.hash = '/mas'; });
-    await page.getByRole('button', { name: 'Mis permisos' }).click();
-    const control = page.getByRole('switch', { name: /Análisis interno/ });
-    await expect(control).toBeEnabled();
-    await expect(control).toBeChecked({ checked: inicial === 'granted' });
-  });
-}
+    expect(await eventos(page)).toEqual(['guardó @']);
+});
 
 test('Retirar análisis desde la puerta sigue siendo posible sin abrir el Aviso', async ({ page }) => {
   await preparar(page, { foto: 'revoked', analisis: 'granted' });
   await ingresar(page);
-  await expect(analisis(page)).toBeChecked();
   await page.evaluate(async () => {
     const ruta = '/src/api/index.ts';
     const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
@@ -204,7 +150,6 @@ test('Retirar análisis desde la puerta sigue siendo posible sin abrir el Aviso'
   await control.click();
   await expect(control).not.toBeChecked();
   await page.getByRole('button', { name: 'Volver', exact: true }).click();
-  await expect(analisis(page)).not.toBeChecked();
   await marcarTerminos(page);
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Actualizamos nuestros documentos' })).toHaveCount(0);
@@ -229,9 +174,8 @@ test('Configuración separa Privacidad de Mis permisos', async ({ page }, info) 
   await captura(page, info, 'mis-permisos-320');
 });
 
-test('Una sesión vencida durante el guardado del usuario descarta la elección', async ({ page }) => {
+test('Una sesión vencida durante el guardado del usuario no altera permisos', async ({ page }) => {
   await altaConCorreo(page);
-  await foto(page).check();
   await page.getByRole('button', { name: 'Registrarme' }).click();
   await page.getByRole('textbox', { name: 'Tu @usuario' }).fill('ejemplolocal');
   await conRecursoRetenido(page, '**/prueba-guardar-arroba', async () => {
@@ -252,12 +196,9 @@ test('Una sesión vencida durante el guardado del usuario descarta la elección'
 
 for (const finalidad of ['foto', 'analisis'] as const) {
   for (const previo of ['granted', 'never'] as const) {
-    test(`Lectura fallida de ${finalidad} con estado ${previo}: acepta sin escribir permisos`, async ({ page }) => {
+    test(`Sin depender de la lectura de ${finalidad} con estado ${previo}: acepta sin escribir permisos`, async ({ page }) => {
       await preparar(page, { foto: 'revoked', analisis: 'revoked', [finalidad]: previo, lecturaFallida: finalidad });
       await ingresar(page);
-      await expect(page.getByText(/No pudimos confirmar el estado del permiso/)).toBeVisible();
-      await expect(finalidad === 'foto' ? foto(page) : analisis(page)).toHaveCount(0);
-      await expect(finalidad === 'foto' ? analisis(page) : foto(page)).not.toBeChecked();
       await marcarTerminos(page);
       await page.getByRole('button', { name: 'Continuar', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
@@ -268,8 +209,6 @@ for (const finalidad of ['foto', 'analisis'] as const) {
 
 test('Alta rechazada por correo: elegir @ después de entrar con otra cuenta no otorga permisos', async ({ page }) => {
   await altaConCorreo(page);
-  await foto(page).check();
-  await analisis(page).check();
   await page.evaluate(async () => {
     const fachada = '/src/api/index.ts';
     const errores = '/src/api/http.ts';
@@ -288,13 +227,11 @@ test('Alta rechazada por correo: elegir @ después de entrar con otra cuenta no 
   expect(await eventos(page)).toEqual(['guardó @']);
 });
 
-test('Alta con @ apagado: aplica la elección al crear la cuenta', async ({ page }) => {
+test('Alta con @ apagado: no concede permisos', async ({ page }) => {
   await altaConCorreo(page, false);
-  await foto(page).check();
-  await expect(analisis(page)).toBeChecked({ checked: false });
   await page.getByRole('button', { name: 'Registrarme' }).click();
   await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
-  await expect.poll(() => eventos(page)).toEqual(['otorga foto']);
+  await expect.poll(() => eventos(page)).toEqual([]);
   await expect(page.getByRole('textbox', { name: 'Tu @usuario' })).toHaveCount(0);
 });
 
@@ -313,8 +250,6 @@ test('Google en ventana emergente conserva el retiro de una cuenta existente al 
   });
   await page.getByRole('button', { name: 'Crea tu cuenta' }).click();
   await marcarTerminos(page);
-  await foto(page).check();
-  await analisis(page).check();
   await page.getByRole('button', { name: 'Continuar con Google', exact: true }).click();
   await page.getByRole('textbox', { name: 'Tu @usuario', exact: true }).fill('ejemplolocal');
   expect(await eventos(page)).toEqual(['existente']);
@@ -324,10 +259,8 @@ test('Google en ventana emergente conserva el retiro de una cuenta existente al 
   expect(await eventos(page)).toEqual(['existente', 'guardó @']);
 });
 
-test('Cerrar sesión antes del @ descarta las elecciones al entrar con otra cuenta', async ({ page }) => {
+test('Cerrar sesión antes del @ no modifica permisos al entrar con otra cuenta', async ({ page }) => {
   await altaConCorreo(page);
-  await foto(page).check();
-  await analisis(page).check();
   await page.getByRole('button', { name: 'Registrarme' }).click();
   const arroba = page.getByRole('textbox', { name: 'Tu @usuario', exact: true });
   await expect(arroba).toBeVisible();

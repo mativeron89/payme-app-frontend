@@ -155,8 +155,7 @@ test.describe('AF-ALTA-POPUP-D106 · el censo de caminos con Google, con todo en
     await preparar(page);
     await page.goto(`/#/home?signup_invitation=${SIGNUP}`);
     await esAltaEnRedirect(page);
-    await page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-    await page.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+    await page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
     const contexto = await page.evaluate(() => sessionStorage.getItem('payme.app.google_alta_contexto.v1'));
     expect(JSON.parse(contexto ?? 'null')).toMatchObject({ invitation_token: SIGNUP });
     await nuncaPopup(page);

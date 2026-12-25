@@ -170,8 +170,7 @@ test.describe('AF-VERSION-NUEVA · en el ingreso', () => {
     await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click();
     const google = page.getByRole('button', { name: 'Continuar con Google', exact: true });
     await expect(google).toHaveAttribute('data-ux-mode', 'redirect');
-    await page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-    await page.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+    await page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
     await google.click();
     await expect(page.getByText('Confirma y toca «Crear mi cuenta».'))
       .toBeVisible();

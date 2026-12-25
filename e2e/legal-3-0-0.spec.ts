@@ -49,29 +49,24 @@ test.describe('alta con correo', () => {
     await expect(page.getByRole('button', { name: 'Registrarme', exact: true })).toBeEnabled();
   });
 
-  test('paquete ENCENDIDO: dos casillas sin marcar, simplificado en vez del completo, y el alta viaja con legal_acceptance', async ({ page }) => {
+  test('paquete ENCENDIDO: una casilla sin marcar, sin párrafos, y el alta viaja con legal_acceptance', async ({ page }) => {
     await conPaquete(page, true);
     await irAlAlta(page);
     await capturarRegistro(page);
-    const mayor = page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' });
-    const terminos = page.getByRole('checkbox', { name: /He leído y acepto los/ });
-    await expect(mayor).not.toBeChecked();
+    const terminos = page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' });
     await expect(terminos).not.toBeChecked();
-    await expect(page.getByRole('link', { name: 'Términos de Uso' })).toHaveAttribute('href', '/terminos');
-    await expect(page.getByRole('link', { name: 'Aviso de Privacidad', exact: true })).toHaveAttribute('href', '/privacy');
-    // D457 · el Simplificado es un desplegable común al alta y a la puerta: se abre y se lee.
-    await page.getByText('Aviso de Privacidad Simplificado', { exact: true }).click();
-    await expect(page.locator('details.legal-notice pre')).toContainText('AVISO SIMPLIFICADO DE DEMOSTRACIÓN');
+    await expect(page.getByRole('checkbox')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'términos y condiciones' })).toHaveAttribute('href', '/terminos');
+    await expect(page.locator('details.legal-notice')).toHaveCount(0);
     await expect(page.getByLabel('Aviso de privacidad', { exact: true })).toHaveCount(0);
     const registrarme = page.getByRole('button', { name: 'Registrarme', exact: true });
-    await expect(registrarme).toBeDisabled();
-    await mayor.check();
     await expect(registrarme).toBeDisabled();
     await terminos.check();
     await expect(registrarme).toBeEnabled();
     await registrarme.click();
     await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toBeVisible();
     const cuerpo = await page.evaluate(() => JSON.parse(localStorage.getItem('payme.app.e2e.legal.register') ?? 'null')) as Record<string, unknown>;
+    expect(cuerpo).not.toHaveProperty('permisos');
     expect(cuerpo.legal_acceptance).toEqual({
       aviso_version: '2.5.5', aviso_hash: HASH_MOCK_AVISO,
       terminos_version: '1.0.0', terminos_hash: 'd'.repeat(64),
@@ -92,8 +87,7 @@ test.describe('nota «Al entrar aceptas el Aviso»', () => {
   test('paquete ENCENDIDO, «Crea tu cuenta»: con las casillas, sin la nota', async ({ page }) => {
     await conPaquete(page, true);
     await irAlAlta(page);
-    await expect(page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' })).toBeVisible();
-    await expect(page.getByRole('checkbox', { name: /He leído y acepto los/ })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' })).toBeVisible();
     await expect(nota(page)).toHaveCount(0);
   });
 
@@ -143,7 +137,7 @@ test.describe('puerta para quien ya tiene cuenta', () => {
     await expect(page.getByText('Actualizamos nuestros documentos')).toHaveCount(0);
   });
 
-  test('paquete ENCENDIDO: la puerta bloquea, exige las dos casillas, acepta y no vuelve al recargar', async ({ page }) => {
+  test('paquete ENCENDIDO: la puerta bloquea, exige la casilla, acepta y no vuelve al recargar', async ({ page }) => {
     await conPaquete(page, true);
     await page.goto('/');
     await page.getByLabel('Email', { exact: true }).fill('mati@payme.mx');
@@ -154,9 +148,7 @@ test.describe('puerta para quien ya tiene cuenta', () => {
     await expect(page.getByRole('button', { name: 'Escanear', exact: true })).toHaveCount(0);
     const continuar = puerta.getByRole('button', { name: 'Continuar', exact: true });
     await expect(continuar).toBeDisabled();
-    await puerta.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-    await expect(continuar).toBeDisabled();
-    await puerta.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+    await puerta.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
     await expect(continuar).toBeEnabled();
     await continuar.click();
     await expect(puerta).toHaveCount(0);
@@ -263,8 +255,7 @@ test.describe('AF2-P1 · Google respeta la carga del paquete legal', () => {
         await expect(page.getByRole('button', { name: 'Reintentar', exact: true }).first()).toBeVisible();
       } else {
         await page.evaluate(() => document.dispatchEvent(new Event('c169-terminos-listos')));
-        await page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-        await page.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+        await page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
         await expect(bloqueo).toHaveCount(0);
         await expect.poll(() => page.evaluate(
           () => sessionStorage.getItem('payme.app.google_alta_contexto.v1'),

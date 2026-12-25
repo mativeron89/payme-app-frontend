@@ -204,7 +204,28 @@
  },
  {
   "archivo": "src/public/TerminosUsoPage.tsx",
-  "texto": "No pudimos leer los Términos vigentes en este momento. No mostramos una copia guardada para no publicar un texto que puede estar vencido.",
+  "texto": "No pudimos leer los Términos vigentes en este momento.",
+  "grupo": "c",
+  "veces": 1,
+  "motivo": "legal: aviso, términos o eliminación de datos"
+ },
+ {
+  "archivo": "src/public/TerminosUsoPage.tsx",
+  "texto": "No pudimos leer el aviso vigente en este momento.",
+  "grupo": "c",
+  "veces": 1,
+  "motivo": "legal: aviso, términos o eliminación de datos"
+ },
+ {
+  "archivo": "src/public/TerminosUsoPage.tsx",
+  "texto": "No mostramos una copia guardada para no publicar un texto que puede estar vencido.",
+  "grupo": "c",
+  "veces": 1,
+  "motivo": "legal: aviso, términos o eliminación de datos"
+ },
+ {
+  "archivo": "src/public/TerminosUsoPage.tsx",
+  "texto": "Aviso de Privacidad Integral",
   "grupo": "c",
   "veces": 1,
   "motivo": "legal: aviso, términos o eliminación de datos"
@@ -754,13 +775,6 @@
   "grupo": "c",
   "veces": 1,
   "motivo": "legal: aviso, términos o eliminación de datos"
- },
- {
-  "archivo": "src/screens/LoginScreen.tsx",
-  "texto": "Al registrarte, tu nombre de usuario (@), nombre y apellido podrán ser visibles para otros usuarios registrados mediante la función de búsqueda, aun cuando no formen parte de tus contactos.",
-  "grupo": "c",
-  "veces": 1,
-  "motivo": "legal: frase literal del alta del paquete legal 3.1.0 (D456/D457); no se traduce"
  },
  {
   "archivo": "src/screens/viajes/ResultadoVisita.tsx",

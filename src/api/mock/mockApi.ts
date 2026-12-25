@@ -798,18 +798,19 @@ export async function mockGoogleRedirectSignup(data: GoogleRedirectSignupRequest
     terminal();
     throw new MockApiError(403, 'registration_not_available');
   }
+  const nombreDeclarado = typeof data.first_name === 'string' && data.first_name.trim().length > 0
+    && typeof data.last_name === 'string' && data.last_name.trim().length > 0;
+  if (fila.sinNombre && !nombreDeclarado) vivo(422, 'profile_required');
   // Con el paquete 3.0.0 vigente, la aceptación tiene que ser la del par vigente.
   if (paqueteLegalMockEncendido()) {
     const a = data.legal_acceptance;
     if (!a || a.aviso_version !== MOCK_AVISO_VERSION || a.aviso_hash !== FRIEND_AVATAR_NOTICE_HASH
         || a.terminos_version !== MOCK_TERMINOS_PAR.version || a.terminos_hash !== MOCK_TERMINOS_PAR.hash
         || a.adult_declaration !== true) {
-      vivo(409, 'legal_version_mismatch');
+      // AB revierte la transacción completa. El 409 no consume intentos.
+      throw new MockApiError(409, 'legal_version_mismatch');
     }
   }
-  const nombreDeclarado = typeof data.first_name === 'string' && data.first_name.trim().length > 0
-    && typeof data.last_name === 'string' && data.last_name.trim().length > 0;
-  if (fila.sinNombre && !nombreDeclarado) vivo(422, 'profile_required');
   terminal();
   const nombre = fila.sinNombre
     ? { first_name: data.first_name!, last_name: data.last_name! }

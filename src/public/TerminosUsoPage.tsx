@@ -3,25 +3,36 @@ import { useCallback, useEffect, useState } from 'react';
 import { leerTextoLegal } from '../api/publicLegal';
 import type { EstadoAviso } from './PrivacyNoticePage';
 
-/**
- * `/terminos` · los Términos de uso vigentes, tal cual los publica su dueño
- * (`GET /api/legal/terminos_uso`, LEGAL-3.0.0 · AF2). Mismas reglas que
- * `/privacy`: sin copia de respaldo, un intento, reintento sólo a pedido, el
- * cuerpo nunca se inyecta como HTML y no se toca sesión ni `localStorage`.
- * Mientras el dueño no sirva el documento (paquete apagado → 404) la página
- * dice «no verificable», que es la verdad.
- */
-const soloFecha = (iso: string): string => iso.slice(0, 10);
+// Se publica el par completo o un fallo explícito. El idioma del título
+// viaja en el fragmento del enlace, sin sesión ni almacenamiento.
+type Texto = Extract<EstadoAviso, { fase: 'ok' }>['aviso'];
+export type EstadoDocumentos =
+  | { fase: 'cargando' }
+  | { fase: 'no-verificable'; faltaAviso?: boolean }
+  | { fase: 'ok'; terminos: Texto; aviso: Texto };
+
+export const tituloTerminos = (ingles: boolean) => ingles ? 'Terms and conditions' : 'Términos y condiciones';
+
+function Documento({ titulo, texto }: { titulo: string; texto: Texto }) {
+  return (
+    <section lang="es">
+      <h2 className="pub-h2">{titulo}</h2>
+      <p className="pub-meta">Versión {texto.version} · vigente desde {texto.effective_from.slice(0, 10)}</p>
+      <div className="pub-cuerpo"><TextoLegal texto={texto.body} /></div>
+    </section>
+  );
+}
 
 export function TerminosUsoView(
-  { estado, onReintentar }: {
-    readonly estado: EstadoAviso;
+  { estado, onReintentar, ingles = false }: {
+    readonly estado: EstadoDocumentos;
+    readonly ingles?: boolean;
     readonly onReintentar: () => void;
   },
 ): JSX.Element {
   return (
     <section className="pub-doc" aria-labelledby="pub-titulo">
-      <h1 id="pub-titulo" className="pub-h1">Términos de uso</h1>
+      <h1 id="pub-titulo" className="pub-h1" lang={ingles ? 'en' : 'es'}>{tituloTerminos(ingles)}</h1>
       <div className="pub-estado" aria-live="polite">
         {estado.fase === 'cargando' && (
           <p className="pub-nota">Cargando los Términos vigentes…</p>
@@ -29,7 +40,8 @@ export function TerminosUsoView(
         {estado.fase === 'no-verificable' && (
           <div className="pub-aviso pub-aviso-alerta">
             <p className="pub-nota">
-              No pudimos leer los Términos vigentes en este momento. No mostramos
+              {estado.faltaAviso ? 'No pudimos leer el aviso vigente en este momento.'
+                : 'No pudimos leer los Términos vigentes en este momento.'}{' '}No mostramos
               una copia guardada para no publicar un texto que puede estar vencido.
             </p>
             <button type="button" className="pub-boton" onClick={onReintentar}>
@@ -40,32 +52,32 @@ export function TerminosUsoView(
       </div>
       {estado.fase === 'ok' && (
         <>
-          <p className="pub-meta">
-            Versión {estado.aviso.version} · vigente desde{' '}
-            {soloFecha(estado.aviso.effective_from)}
-          </p>
-          <div className="pub-cuerpo" lang="es"><TextoLegal texto={estado.aviso.body} /></div>
+          <Documento titulo="Términos de uso" texto={estado.terminos} />
+          <Documento titulo="Aviso de Privacidad Integral" texto={estado.aviso} />
         </>
       )}
     </section>
   );
 }
 
-export function TerminosUsoPage(): JSX.Element {
-  const [estado, setEstado] = useState<EstadoAviso>({ fase: 'cargando' });
+export function TerminosUsoPage({ ingles }: { ingles: boolean }): JSX.Element {
+  const [estado, setEstado] = useState<EstadoDocumentos>({ fase: 'cargando' });
   const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     let vivo = true;
     setEstado({ fase: 'cargando' });
-    void leerTextoLegal('terminos_uso').then((r) => {
-      if (!vivo) return;
-      setEstado(r.estado === 'ok' ? { fase: 'ok', aviso: r.aviso } : { fase: 'no-verificable' });
-    });
+    void Promise.all([leerTextoLegal('terminos_uso'), leerTextoLegal('aviso_privacidad')])
+      .then(([terminos, aviso]) => {
+        if (!vivo) return;
+        setEstado(terminos.estado === 'ok' && aviso.estado === 'ok'
+          ? { fase: 'ok', terminos: terminos.aviso, aviso: aviso.aviso }
+          : { fase: 'no-verificable', faltaAviso: terminos.estado === 'ok' });
+      });
     return () => { vivo = false; };
   }, [intento]);
 
   const reintentar = useCallback(() => setIntento((n) => n + 1), []);
 
-  return <TerminosUsoView estado={estado} onReintentar={reintentar} />;
+  return <TerminosUsoView ingles={ingles} estado={estado} onReintentar={reintentar} />;
 }

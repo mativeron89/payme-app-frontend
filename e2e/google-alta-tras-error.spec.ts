@@ -70,8 +70,7 @@ const paso = (page: Page) => page.getByText('Crea tu cuenta con Google', { exact
 const contexto = (page: Page) => page.evaluate((k) => sessionStorage.getItem(k), CONTEXTO);
 
 async function marcarCasillas(page: Page): Promise<void> {
-  await page.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-  await page.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+  await page.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
 }
 
 /** «Entrar» con Google en la misma pestaña; el mock vuelve sin vínculo. */
@@ -105,8 +104,8 @@ test.describe('AF-HIGIENE-ALTA · alta con Google después de «Entrar» sin cue
     // Y ningún cartel que pida esos datos.
     await expect(page.locator('.note-datos-google, .note-correo-social')).toHaveCount(0);
 
-    // Sin las casillas no hay contexto; con ellas, el que viaja al canje.
-    expect(await contexto(page)).toBeNull();
+    // Sin marcar sólo se recuerda la versión del aviso.
+    expect(JSON.parse((await contexto(page)) ?? 'null')).toEqual({ accepted_notice_version: expect.any(String) });
     await marcarCasillas(page);
     await capturar(page, 'alta-tras-error-01-paso');
     expect(JSON.parse((await contexto(page)) ?? 'null')).toEqual({

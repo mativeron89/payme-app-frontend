@@ -1,4 +1,3 @@
-import type { Eleccion, EleccionDeAlta } from '../components/permisosDeTerminos';
 import type { LegalAcceptanceRequest } from './types';
 import { navegarComoEl303 } from './googleRedirect';
 import { mockGoogleRedirectSignupLoginUri } from './mock/mockApi';
@@ -14,7 +13,7 @@ import { mockGoogleRedirectSignupLoginUri } from './mock/mockApi';
  *
  * La ida y vuelta (wire §2 a §5):
  * 1. el botón de «Crea tu cuenta» va en redirect con `state` = `alta:<id>`;
- * 2. lo que hoy viaja a `/google/continue` salvo el `id_token` —aviso, casillas,
+ * 2. lo que hoy viaja a `/google/continue` salvo el `id_token` —aviso, aceptación opcional,
  *    invitación y, si ya se pidieron, nombre y apellido— queda en
  *    `sessionStorage` antes de salir (sobrevive la ida y vuelta en la pestaña);
  * 3. Google vuelve con `#google_signup=<código>`: se lee ANTES del router, se
@@ -47,7 +46,7 @@ export const CLAVE_CONTEXTO_ALTA = 'payme.app.google_alta_contexto.v1';
 
 /** Lo que hoy viaja a `/google/continue` salvo el `id_token`. Nunca el código. */
 export interface ContextoAlta {
-  readonly permisos?: EleccionDeAlta;
+  readonly permisos?: never;
   readonly accepted_notice_version: string;
   readonly legal_acceptance?: LegalAcceptanceRequest;
   readonly invitation_token?: string;
@@ -84,8 +83,8 @@ function decodeAceptacion(value: unknown): LegalAcceptanceRequest | null {
 
 /**
  * Lee el contexto guardado, fail-closed: cualquier forma rara es «no hay
- * contexto», y la pantalla vuelve a mostrar las casillas (wire: «si se perdió
- * el sessionStorage, volver a mostrar las casillas»).
+ * contexto», y la pantalla vuelve a mostrar la casilla (wire: «si se perdió
+ * el sessionStorage, volver a mostrar la casilla»).
  */
 export function decodeContextoAlta(value: unknown): ContextoAlta | null {
   if (!plainObject(value)) return null;
@@ -93,7 +92,6 @@ export function decodeContextoAlta(value: unknown): ContextoAlta | null {
   if (Object.keys(value).some((k) => !permitidas.has(k))) return null;
   if (typeof value.accepted_notice_version !== 'string' || !VERSION.test(value.accepted_notice_version)) return null;
   const ctx: {
-    permisos?: EleccionDeAlta;
     accepted_notice_version: string;
     legal_acceptance?: LegalAcceptanceRequest;
     invitation_token?: string;
@@ -105,6 +103,8 @@ export function decodeContextoAlta(value: unknown): ContextoAlta | null {
     if (!aceptacion) return null;
     ctx.legal_acceptance = aceptacion;
   }
+  // Una pestaña iniciada antes de 0.322 puede volver con elecciones. Validar
+  // la forma anterior y descartarlas sin perder la invitación ni el par.
   if (value.permisos !== undefined) {
     const p = value.permisos;
     const legal = ctx.legal_acceptance;
@@ -112,12 +112,9 @@ export function decodeContextoAlta(value: unknown): ContextoAlta | null {
         || !plainObject(p.aviso) || Object.keys(p.aviso).length !== 2
         || p.aviso.version !== legal.aviso_version || p.aviso.hash !== legal.aviso_hash
         || ctx.accepted_notice_version !== legal.aviso_version || !plainObject(p.elecciones)) return null;
-    const elecciones: Eleccion = {};
     for (const [finalidad, marcada] of Object.entries(p.elecciones)) {
       if ((finalidad !== 'foto_perfil_no_amigos' && finalidad !== 'analisis_interno') || typeof marcada !== 'boolean') return null;
-      elecciones[finalidad] = marcada;
     }
-    ctx.permisos = { elecciones, aviso: { version: legal.aviso_version, hash: legal.aviso_hash } };
   }
   if (value.invitation_token !== undefined) {
     if (!texto(value.invitation_token, 200)) return null;
@@ -137,7 +134,7 @@ function sesion(): Storage | null {
 }
 
 export function guardarContextoAlta(ctx: ContextoAlta): void {
-  try { sesion()?.setItem(CLAVE_CONTEXTO_ALTA, JSON.stringify(ctx)); } catch { /* sin storage: al volver se piden las casillas */ }
+  try { sesion()?.setItem(CLAVE_CONTEXTO_ALTA, JSON.stringify(ctx)); } catch { /* sin storage: al volver se pide la aceptación */ }
 }
 
 export function leerContextoAlta(): ContextoAlta | null {
