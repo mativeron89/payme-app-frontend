@@ -69,13 +69,24 @@ describe('TarjetaDeMesa', () => {
 
 describe('TarjetaDeViaje', () => {
   const viaje = renderToStaticMarkup(
-    <TarjetaDeViaje nombre="Cancún 2026" inicial="C" balance="−$542" tono="deuda" alAbrir={nada} alAgregarGasto={nada} />,
+    <TarjetaDeViaje nombre="Cancún 2026" inicial="C" balance="−$542" tono="deuda" alAbrir={nada}
+      gasto={{ etiqueta: 'Gasto', nombre: 'Cargar un gasto a mano en Cancún 2026', alTocar: nada }} />,
   );
 
   it('tiene dos botones: abrir el viaje y cargar un gasto, que nombra al viaje', () => {
     expect(viaje.match(/<button type="button"/g)).toHaveLength(2);
     expect(viaje).toContain('aria-label="Cargar un gasto a mano en Cancún 2026"');
     expect(viaje).toContain('<span>Gasto</span>');
+    // Los dos textos llegan de afuera; sin `gasto` (viaje cerrado) no hay segundo botón.
+    const otro = renderToStaticMarkup(
+      <TarjetaDeViaje nombre="Cancún 2026" inicial="C" balance="−$542" tono="deuda" alAbrir={nada}
+        gasto={{ etiqueta: 'Expense', nombre: 'Add an expense to Cancún 2026', alTocar: nada }} />,
+    );
+    expect(otro).toContain('aria-label="Add an expense to Cancún 2026"');
+    expect(otro).toContain('<span>Expense</span>');
+    expect(otro).not.toMatch(/Gasto|Cargar/);
+    const cerrado = renderToStaticMarkup(<TarjetaDeViaje nombre="Cancún 2026" inicial="C" balance="$0" tono="cero" alAbrir={nada} />);
+    expect(cerrado.match(/<button type="button"/g)).toHaveLength(1);
   });
 
   it('el balance lleva el color de su signo', () => {

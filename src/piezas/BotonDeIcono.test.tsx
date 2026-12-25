@@ -130,7 +130,7 @@ describe('BotonDeIcono · la caja sale de los botones de ícono de la app', () =
 });
 
 describe('BotonDeIcono · los estados, todos propuestos', () => {
-  it('presionado: el fondo de la pantalla detrás, como «Quitar» al crear un viaje', () => {
+  it('presionado: el fondo de la pantalla de atrás, como «Quitar» al crear un viaje', () => {
     expect(CREAR).toMatch(/\n\.vjc-quitar:active \{\n  background: var\(--bg\);\n\}/);
     expect(regla('.pz-boton-icono:active:not(:disabled)')).toEqual({ background: 'var(--bg)' });
   });

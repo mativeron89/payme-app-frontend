@@ -15,6 +15,9 @@ const CERO = 'El 0 % se elige igual que cualquier otra opción: elegir es obliga
 const MONTO = 'La sexta opción dice «Monto en pesos» (D905) y abre un campo para escribir el importe, con teclado de números.';
 const NARANJA = 'La opción elegida va en naranja, como hoy en la app. D845 dejó el naranja para la acción principal: queda a la vista para revisarlo.';
 
+// Los textos del selector de la app. La pieza no trae ninguno: los recibe.
+const TEXTOS = { titulo: 'Propina de la mesa', monto: 'Monto en pesos', nombreDelMonto: 'Monto de la propina de la mesa' };
+
 // El selector no guarda nada: quien lo usa recuerda lo elegido. Cada muestra
 // arranca en su valor y después responde al toque.
 const Selector = ({ inicial, montoInicial = '' }: { inicial: ValorDePropina; montoInicial?: string }) => {
@@ -23,7 +26,7 @@ const Selector = ({ inicial, montoInicial = '' }: { inicial: ValorDePropina; mon
   return (
     <div style={{ width: '100%', maxWidth: 366 }}>
       <Tarjeta>
-        <SelectorDePropina valor={valor} alCambiar={setValor} monto={monto} alCambiarMonto={setMonto} />
+        <SelectorDePropina valor={valor} alCambiar={setValor} monto={monto} alCambiarMonto={setMonto} textos={TEXTOS} />
       </Tarjeta>
     </div>
   );

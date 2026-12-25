@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { censarFuente } from './textosFueraDelTraductor.mjs';
 
 const leer = (p: string) => readFileSync(p, 'utf8');
 const texto = (p: string) => leer(join('catalogo', p));
@@ -566,6 +567,11 @@ const fuentesDelCatalogo = () => archivos('catalogo')
 // otras piezas llevan contenido de ejemplo (un texto, un marco de teléfono), pero
 // nada que se toque ni clases de la app: eso lo ponen las piezas. Las únicas
 // clases admitidas son el velo y el título de hoja de la app, que `Hoja` usa.
+// Las clases que nombran los selectores de una hoja de estilos.
+function clasesDe(css: string): string[] {
+  const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  return [...sinComentarios.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)].flatMap(m => [...m[1]!.matchAll(/\.([A-Za-z_][\w-]*)/g)].map(c => c[1]!));
+}
 const SIN_ACCION = /^(?:div|span|p|b|strong|em|h[1-6]|ul|ol|li|br|hr)$/;
 const CLASES_DE_LA_APP = ['sheet-overlay'];
 function revisarQueDibuja(fuente: string, pieza: string, conContenido = false) {
@@ -740,8 +746,17 @@ describe('C433C · la librería por componente', () => {
       expect(() => leer(join('src', 'piezas', pieza + '.test.tsx')), id).not.toThrow();
       const hojas = [...leer(join('src', 'piezas', pieza + '.tsx')).matchAll(/^import '\.\/([a-z-]+\.css)';$/gm)].map(m => m[1]!);
       expect(hojas, id).toEqual([hojaDe(pieza)]);
-      expect(leer(join('src', 'piezas', hojas[0]!)), id).toMatch(/^\.pz-/m);
+      // Toda clase de la hoja de una pieza empieza con «pz-»: no pisa ni toma prestada una de la app.
+      const clases = clasesDe(leer(join('src', 'piezas', hojas[0]!)));
+      expect(clases.length, id).toBeGreaterThan(0);
+      expect(clases.filter(clase => !clase.startsWith('pz-')), id).toEqual([]);
+      // Y la pieza no trae textos: los recibe ya traducidos. Lo mide el mismo censo que cuida a la app.
+      const ruta = join('src', 'piezas', pieza + '.tsx');
+      expect(censarFuente(ruta, leer(ruta)).map(h => h.texto), id).toEqual([]);
     }
+    // Sondas: una clase de la app y un texto fijo se ven.
+    expect(clasesDe('/* .nota */\n.pz-a, .pz-a > .card:hover {\n  margin: 0.5px;\n}\n@media (min-width: 1.5em) {\n  .btn.pz-b {\n  }\n}\n')).toEqual(['pz-a', 'pz-a', 'card', 'btn', 'pz-b']);
+    expect(censarFuente('src/piezas/X.tsx', 'export const X = () => <button aria-label="Cerrar">Guardar</button>;').map(h => h.texto).sort()).toEqual(['Cerrar', 'Guardar']);
     // Sondas de la revisión con contenido: un texto de ejemplo pasa; lo que se toca, no.
     const tarjeta = historias.get('Tarjeta')!;
     const con = (de: string, a: string) => { expect(tarjeta).toContain(de); return tarjeta.replace(de, a); };

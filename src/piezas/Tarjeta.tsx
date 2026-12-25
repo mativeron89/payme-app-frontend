@@ -81,7 +81,7 @@ export function TarjetaDeViaje({
   balance,
   tono,
   alAbrir,
-  alAgregarGasto,
+  gasto,
 }: {
   readonly nombre: string;
   /** La letra de la insignia. */
@@ -91,8 +91,11 @@ export function TarjetaDeViaje({
   /** El signo del balance, que decide su color. */
   readonly tono: 'a-favor' | 'cero' | 'deuda';
   readonly alAbrir: () => void;
-  /** Sin esta acción (viaje cerrado) no se dibuja el botón «Gasto». */
-  readonly alAgregarGasto?: () => void;
+  /**
+   * El botón «Gasto»: su texto, su nombre para el lector de pantalla (que nombra
+   * al viaje) y lo que hace, ya traducidos. Sin él (viaje cerrado) no se dibuja.
+   */
+  readonly gasto?: { readonly etiqueta: string; readonly nombre: string; readonly alTocar: () => void };
 }) {
   return (
     <div className="pz-tarjeta-viaje">
@@ -103,13 +106,12 @@ export function TarjetaDeViaje({
           <span className={`pz-tarjeta-viaje-balance pz-tarjeta-viaje-balance--${tono}`}>{balance}</span>
         </span>
       </button>
-      {alAgregarGasto && (
+      {gasto && (
         <>
           <span className="pz-tarjeta-viaje-divisor" aria-hidden="true" />
-          <button type="button" className="pz-tarjeta-viaje-gasto" aria-label={`Cargar un gasto a mano en ${nombre}`}
-            onClick={alAgregarGasto}>
+          <button type="button" className="pz-tarjeta-viaje-gasto" aria-label={gasto.nombre} onClick={gasto.alTocar}>
             <Icon name="plus" size={22} />
-            <span>Gasto</span>
+            <span>{gasto.etiqueta}</span>
           </button>
         </>
       )}

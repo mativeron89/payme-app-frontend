@@ -22,6 +22,8 @@ export default {
 };
 
 const nada = () => undefined;
+// Los textos del botón «Gasto» de la app. La pieza no trae ninguno: los recibe.
+const gastoEn = (viaje: string) => ({ etiqueta: 'Gasto', nombre: `Cargar un gasto a mano en ${viaje}`, alTocar: nada });
 
 const BASE = 'Inventario 7, n.º 1, «Blanca, esquina 22»: la tarjeta más usada de la app (93 veces; D310). Con 16 px de relleno, o sin relleno para las listas.';
 const MESA = 'Derivada de dos formatos que la app tiene por separado: la mesa en tarjeta suelta de «Mesas» (inventario 9, n.º 5; D1062) y la barra de avance con el vencimiento de la tarjeta de título de la mesa (inventario 6, n.º 3; D469). La app no tiene los cuatro datos juntos en una tarjeta.';
@@ -57,12 +59,12 @@ export const TodasLasVariantes = {
       </Variante>
       <Variante nombre="De viaje, con deuda" estado="propuesto" origen={VIAJE}>
         <Ancho>
-          <TarjetaDeViaje nombre="Cancún 2026" inicial="C" balance="−$542" tono="deuda" alAbrir={nada} alAgregarGasto={nada} />
+          <TarjetaDeViaje nombre="Cancún 2026" inicial="C" balance="−$542" tono="deuda" alAbrir={nada} gasto={gastoEn('Cancún 2026')} />
         </Ancho>
       </Variante>
       <Variante nombre="De viaje, a favor" estado="propuesto" origen="El mismo formato con el balance a favor, en verde (inventario 7, n.º 2).">
         <Ancho>
-          <TarjetaDeViaje nombre="Oaxaca con amigos" inicial="O" balance="+$1,250" tono="a-favor" alAbrir={nada} alAgregarGasto={nada} />
+          <TarjetaDeViaje nombre="Oaxaca con amigos" inicial="O" balance="+$1,250" tono="a-favor" alAbrir={nada} gasto={gastoEn('Oaxaca con amigos')} />
         </Ancho>
       </Variante>
       <Variante nombre="De viaje, cerrado" estado="propuesto" origen="El mismo formato sin el botón «Gasto»: en un viaje cerrado ya no se cargan gastos (inventario 7, n.º 2).">
@@ -112,6 +114,6 @@ export const DeViaje = {
   args: { nombre: 'Cancún 2026', inicial: 'C', balance: '−$542', tono: 'deuda', conGasto: true },
   argTypes: sinControles('nombre', 'inicial', 'balance', 'tono', 'conGasto'),
   render: ({ conGasto, ...args }: DeUnViaje) => (
-    <Ancho><TarjetaDeViaje {...args} alAbrir={nada} alAgregarGasto={conGasto ? nada : undefined} /></Ancho>
+    <Ancho><TarjetaDeViaje {...args} alAbrir={nada} gasto={conGasto ? gastoEn(args.nombre) : undefined} /></Ancho>
   ),
 };

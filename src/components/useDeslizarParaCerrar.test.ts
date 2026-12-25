@@ -19,7 +19,7 @@ afterEach(() => {
 it('cada hoja tiene una manija común, salvo el ticket que usa sólo su encabezado', () => {
   const nombres = ['CreateMesaFlow', 'DiagnosticoPantalla', 'GuiaAgregarAInicio', 'HojaDeDecision', 'HojaDeLaMesa',
     'InformacionDeAmigo', 'AvisosScreen', 'MesaDetailView', 'MesasScreen', 'SocialScreen',
-    'HojaParaQueViaje', 'NotasScreen', 'SelectorDeMoneda', 'ViajeScreen'];
+    'HojaParaQueViaje', 'NotasScreen', 'SelectorDeMoneda', 'ViajeScreen', 'Hoja'];
   const hojas = execFileSync('git', ['ls-files', 'src/**/*.tsx'], { encoding: 'utf8' }).trim().split('\n')
     .filter(p => !p.endsWith('.test.tsx'))
     .map(p => ({ nombre: basename(p, '.tsx'), codigo: readFileSync(p, 'utf8') }))

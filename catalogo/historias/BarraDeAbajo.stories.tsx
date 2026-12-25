@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarraDeAbajo, type LugarDeLaBarra } from '../../src/piezas/BarraDeAbajo';
+import { BarraDeAbajo, type LugarDeLaBarra, type TextosDeLaBarra } from '../../src/piezas/BarraDeAbajo';
 import { Variante, Variantes } from '../apoyo/Variantes';
 
 export default {
@@ -15,6 +15,12 @@ export default {
 
 const nada = () => undefined;
 
+// Los textos de la barra de la app. La pieza no trae ninguno: los recibe.
+const TEXTOS: TextosDeLaBarra = {
+  navegacion: 'Navegación principal', inicio: 'Inicio', mesas: 'Mesas', escanear: 'Escanear', amigos: 'Amigos', mas: 'Más',
+  amigosConPendientes: cantidad => (cantidad === 1 ? 'Amigos, 1 solicitud pendiente' : `Amigos, ${cantidad} solicitudes pendientes`),
+};
+
 const BARRA = 'Inventario 16, n.º 1, «Con el círculo Escanear» (70 capturas): cuatro lugares y el círculo de 64 px medio apoyado (D846), con su degradé (D694 y D1023) y la etiqueta «Escanear» igual a las demás (D1129).';
 const NUMERO = 'El número rojo de Amigos: las solicitudes de amistad sin contestar (D230). Muestra hasta 9 y después «9+»; el lector de pantalla dice la cantidad exacta.';
 const FLUJO = 'En un paso de flujo no se marca ningún lugar: ninguno de los cuatro es la pantalla en la que está la persona.';
@@ -26,7 +32,7 @@ const Pie = ({ activo, pendientes = 0, vivo = false }: { activo: LugarDeLaBarra 
   const [lugar, setLugar] = useState(activo);
   return (
     <div style={{ position: 'relative', width: '100%', maxWidth: 390, height: 132, overflow: 'hidden', borderRadius: 12, background: 'var(--bg)' }}>
-      <BarraDeAbajo activo={vivo ? lugar : activo} pendientes={pendientes} alElegir={vivo ? setLugar : nada} alEscanear={nada} />
+      <BarraDeAbajo activo={vivo ? lugar : activo} pendientes={pendientes} textos={TEXTOS} alElegir={vivo ? setLugar : nada} alEscanear={nada} />
     </div>
   );
 };

@@ -24,8 +24,10 @@ function regla(selector: string): Record<string, string> {
 }
 
 const nada = () => undefined;
+// Los textos de la app, que la pieza recibe: no trae ninguno propio.
+const TEXTOS = { titulo: 'Propina de la mesa', monto: 'Monto en pesos', nombreDelMonto: 'Monto de la propina de la mesa' };
 const selector = (valor: number | 'monto' | null, monto = '') => renderToStaticMarkup(
-  <SelectorDePropina valor={valor} alCambiar={nada} monto={monto} alCambiarMonto={nada} />,
+  <SelectorDePropina valor={valor} alCambiar={nada} monto={monto} alCambiarMonto={nada} textos={TEXTOS} />,
 );
 const apretados = (html: string) => [...html.matchAll(/aria-pressed="true"[^>]*>([^<]+)</g)].map((m) => m[1]);
 
@@ -64,6 +66,19 @@ describe('SelectorDePropina · las opciones', () => {
     expect(html).toContain('<span class="pz-campo__prefijo" aria-hidden="true">$</span>');
     expect(html).toMatch(/<input type="text" class="pz-campo__control"[^>]*inputMode="decimal"[^>]*placeholder="0\.00"[^>]*value="150\.50"\/>/);
     expect(CSS).not.toMatch(/pz-propina-campo/);
+  });
+});
+
+describe('SelectorDePropina · los textos', () => {
+  it('todo texto llega de afuera: en otro idioma no queda ninguno en español', () => {
+    const html = renderToStaticMarkup(
+      <SelectorDePropina valor="monto" alCambiar={nada} monto="20" alCambiarMonto={nada}
+        textos={{ titulo: 'Table tip', monto: 'Amount in pesos', nombreDelMonto: 'Table tip amount' }} />,
+    );
+    expect(html).toMatch(/<div class="pz-propina-titulo" id="[^"]+">Table tip<\/div>/);
+    expect(apretados(html)).toEqual(['Amount in pesos']);
+    expect(html).toMatch(/for="[^"]+">Table tip amount<\/label>/);
+    expect(html).not.toMatch(/Propina|Monto/);
   });
 });
 

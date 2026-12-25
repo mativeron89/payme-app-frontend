@@ -27,14 +27,22 @@ export function SelectorDePropina({
   alCambiar,
   monto = '',
   alCambiarMonto,
-  titulo = 'Propina de la mesa',
+  textos,
 }: {
   readonly valor: ValorDePropina;
   readonly alCambiar: (valor: number | 'monto') => void;
   /** Lo escrito en «Monto en pesos». */
   readonly monto?: string;
   readonly alCambiarMonto?: (monto: string) => void;
-  readonly titulo?: string;
+  /** Los textos, ya traducidos: la pieza no trae ninguno. */
+  readonly textos: {
+    /** «Propina de la mesa». */
+    readonly titulo: string;
+    /** La sexta opción: «Monto en pesos» (D905). */
+    readonly monto: string;
+    /** El nombre del campo para el lector de pantalla. */
+    readonly nombreDelMonto: string;
+  };
 }) {
   const idDelTitulo = useId();
 
@@ -66,14 +74,14 @@ export function SelectorDePropina({
 
   return (
     <div className="pz-propina">
-      <div className="pz-propina-titulo" id={idDelTitulo}>{titulo}</div>
+      <div className="pz-propina-titulo" id={idDelTitulo}>{textos.titulo}</div>
       <div className="pz-propina-opciones" role="group" aria-labelledby={idDelTitulo} onKeyDown={conFlechas}>
         {PORCENTAJES_DE_PROPINA.map((porcentaje) => opcion(porcentaje, `${porcentaje}%`))}
-        {opcion('monto', 'Monto en pesos')}
+        {opcion('monto', textos.monto)}
       </div>
       {valor === 'monto' && (
         <div className="pz-propina-monto">
-          <Campo tipo="importe" etiqueta="Monto de la propina de la mesa" etiquetaOculta placeholder="0.00"
+          <Campo tipo="importe" etiqueta={textos.nombreDelMonto} etiquetaOculta placeholder="0.00"
             value={monto} onChange={(evento) => alCambiarMonto?.(evento.currentTarget.value)} />
         </div>
       )}

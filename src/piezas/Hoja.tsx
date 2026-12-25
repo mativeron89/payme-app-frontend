@@ -13,8 +13,11 @@ interface PartesDeLaHoja {
   readonly children?: ReactNode;
   /** Los botones, apilados al pie. El primero es el que se espera que la persona toque. */
   readonly acciones?: ReactNode;
-  /** Muestra la cruz arriba a la derecha. Para las hojas de formulario. */
-  readonly conCruz?: boolean;
+  /**
+   * El nombre de la cruz para el lector de pantalla («Cerrar», ya traducido).
+   * Con él se muestra la cruz arriba a la derecha. Para las hojas de formulario.
+   */
+  readonly nombreDeLaCruz?: string;
   readonly alCerrar: () => void;
 }
 
@@ -23,18 +26,20 @@ interface PartesDeLaHoja {
  * La usa `Hoja`; suelta sirve para mostrarla quieta.
  */
 export function LaminaDeHoja({
-  titulo, texto, children, acciones, conCruz = false, alCerrar, refDeLaHoja,
+  titulo, texto, children, acciones, nombreDeLaCruz, alCerrar, refDeLaHoja,
 }: PartesDeLaHoja & {
   readonly refDeLaHoja?: Ref<HTMLDivElement>;
 }) {
   const idDelTitulo = useId();
   return (
-    <div ref={refDeLaHoja} className="sheet pz-hoja" role="dialog" aria-modal="true" aria-labelledby={idDelTitulo} tabIndex={-1}>
+    <div ref={refDeLaHoja} className="sheet pz-hoja" role="dialog" aria-modal="true" aria-labelledby={idDelTitulo} tabIndex={-1}
+      // Como en las hojas de la app: un toque adentro no llega al velo, que la cierra.
+      onClick={(evento) => evento.stopPropagation()}>
       <ManijaDeLaHoja />
       <div className="pz-hoja-cabeza">
         <h2 id={idDelTitulo} className="pz-hoja-titulo" data-cabecera-hoja="true">{titulo}</h2>
-        {conCruz && (
-          <button type="button" className="pz-hoja-cruz" aria-label="Cerrar" onClick={alCerrar}>
+        {nombreDeLaCruz && (
+          <button type="button" className="pz-hoja-cruz" aria-label={nombreDeLaCruz} onClick={alCerrar}>
             <span aria-hidden="true">✕</span>
           </button>
         )}
@@ -89,7 +94,7 @@ type PropsAbierta = PartesDeLaHoja & { readonly destino?: HTMLElement | null };
 
 function Colgada({ hoja, destino, ...partes }: PropsAbierta & { readonly hoja: RefObject<HTMLDivElement> }) {
   return createPortal(
-    <div className="sheet-overlay" onClick={(evento) => { if (evento.target === evento.currentTarget) partes.alCerrar(); }}>
+    <div className="sheet-overlay" onClick={partes.alCerrar}>
       <LaminaDeHoja {...partes} refDeLaHoja={hoja} />
     </div>,
     destino ?? document.body,

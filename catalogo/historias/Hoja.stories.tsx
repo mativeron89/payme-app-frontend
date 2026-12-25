@@ -47,7 +47,7 @@ const CampoDeNombre = () => {
 type Cual = 'decision' | 'peligro' | 'formulario';
 const partesDe = (cual: Cual, alCerrar: () => void) => cual === 'formulario'
   ? {
-    titulo: 'Nombre de la mesa', conCruz: true, children: <CampoDeNombre />,
+    titulo: 'Nombre de la mesa', nombreDeLaCruz: 'Cerrar', children: <CampoDeNombre />,
     acciones: <Boton jerarquia="principal" anchoCompleto onClick={alCerrar}>Guardar</Boton>,
   }
   : cual === 'peligro'

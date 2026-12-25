@@ -43,7 +43,7 @@
 
 /* ─── Estados ─── */
 
-/* Presionado: el fondo de la pantalla detrás, como «Quitar» al crear un viaje
+/* Presionado: el fondo de la pantalla de atrás, como «Quitar» al crear un viaje
    (`.vjc-quitar:active`). */
 .pz-boton-icono:active:not(:disabled) {
   background: var(--bg);

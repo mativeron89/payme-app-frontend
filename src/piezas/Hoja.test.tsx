@@ -52,9 +52,12 @@ describe('LaminaDeHoja · lo que se ve de la hoja', () => {
 
   it('con cruz, cerrar es un botón con nombre', () => {
     const formulario = renderToStaticMarkup(
-      <LaminaDeHoja titulo="Agregar gasto" conCruz alCerrar={nada}><input aria-label="Monto" /></LaminaDeHoja>,
+      <LaminaDeHoja titulo="Agregar gasto" nombreDeLaCruz="Cerrar" alCerrar={nada}><input aria-label="Monto" /></LaminaDeHoja>,
     );
     expect(formulario).toContain('<button type="button" class="pz-hoja-cruz" aria-label="Cerrar">');
+    // El nombre de la cruz llega de afuera: la pieza no trae textos propios.
+    expect(renderToStaticMarkup(<LaminaDeHoja titulo="Add expense" nombreDeLaCruz="Close" alCerrar={nada} />))
+      .toContain('<button type="button" class="pz-hoja-cruz" aria-label="Close">');
     expect(formulario).toContain('<div class="pz-hoja-cuerpo"><input aria-label="Monto"/></div>');
   });
 });
