@@ -1,16 +1,19 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const leer = (p: string) => readFileSync(p, 'utf8');
 const texto = (p: string) => leer(join('catalogo', p));
-const omitidos = new Set(['node_modules', 'storybook-static', 'storybook.lock']);
+const omitidos = new Set(['node_modules', 'storybook-static']);
 function archivos(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(e => {
     if (/^\.env/i.test(e.name) || e.isSymbolicLink()) throw Error('Entrada no permitida');
     if (dir === 'catalogo' && omitidos.has(e.name)) return [];
     const ruta = join(dir, e.name);
+    if (ruta === join('catalogo', '.storybook', 'storybook.lock') && e.isFile()) return [];
     return e.isDirectory() ? archivos(ruta) : [ruta];
   });
 }
@@ -77,11 +80,55 @@ describe('Catálogo local · instalación y arranque', () => {
 
   it('C3/C5 · sin extensiones, avisos ni configuración de la app', () => {
     expect(config(main)).toEqual(esperada);
-    expect(readdirSync('catalogo/.storybook').sort()).toEqual(['main.ts', 'manager.js', 'preview.ts']);
-    const vite = texto('vite.config.ts');
-    expect(vite).not.toMatch(/loadEnv|\.\.\/|allowedHosts|insecure/);
-    for (const fragmento of ['plugins: [react()]', 'publicDir: false', "envDir: '.vacio'", "dedupe: ['react', 'react-dom']"]) {
-      expect(vite).toContain(fragmento);
+    const ficheros = readdirSync('catalogo/.storybook', { withFileTypes: true });
+    expect(ficheros.every(e => e.isFile())).toBe(true);
+    expect(ficheros.map(e => e.name).filter(n => n !== 'storybook.lock').sort())
+      .toEqual(['main.ts', 'manager.js', 'preview.ts']);
+  });
+
+  it('C4 · Git ignora el lock generado junto a main.ts', () => {
+    const ruta = 'catalogo/.storybook/storybook.lock';
+    expect(execFileSync('git', ['check-ignore', '--', ruta], {
+      encoding: 'utf8', env: { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' },
+    }).trim()).toBe(ruta);
+  });
+
+  it('C5 · Vite sólo carga el guardián y la configuración aislada', () => {
+    // Comparamos los dos árboles impresos sin comentarios, sin ejecutar plugins.
+    const imprimir = (fuente: string) => ts.createPrinter({ removeComments: true }).printFile(
+      ts.createSourceFile('vite.config.ts', fuente, ts.ScriptTarget.Latest, true),
+    );
+    expect(imprimir(texto('vite.config.ts'))).toBe(imprimir(`
+      import './guardar.mjs';
+      import react from '@vitejs/plugin-react';
+      import { defineConfig } from 'vite';
+      export default defineConfig({
+        plugins: [react()],
+        publicDir: false,
+        envDir: '.vacio',
+        resolve: { dedupe: ['react', 'react-dom'] },
+      });
+    `));
+  });
+
+  it('C5 · el guardián exige la carpeta propia y rechaza archivos de entorno', () => {
+    const temporal = mkdtempSync(join(tmpdir(), 'catalogo-'));
+    const dir = join(temporal, 'catalogo');
+    const modulo = join(dir, 'guardar.mjs');
+    const ejecutar = (cwd: string) => spawnSync(process.execPath, [modulo], { cwd, env: {}, encoding: 'utf8' });
+    try {
+      mkdirSync(dir);
+      copyFileSync('catalogo/guardar.mjs', modulo);
+      expect(ejecutar(dir).status).toBe(0);
+      const ajena = ejecutar(temporal);
+      expect(ajena.status).toBe(1);
+      expect(ajena.stderr).toContain('desde la carpeta del catálogo');
+      writeFileSync(join(dir, '.env'), 'SONDA=inventada');
+      const contaminada = ejecutar(dir);
+      expect(contaminada.status).toBe(1);
+      expect(contaminada.stderr).toContain('no admite archivos de entorno');
+    } finally {
+      rmSync(temporal, { recursive: true, force: true });
     }
   });
 
@@ -156,10 +203,28 @@ const formas = {
   clabe: /\b\d{18}\b/,
   tarjeta: /\b(?:\d[ -]?){12,18}\d\b/,
 };
+// npm puede incluir el contacto del proveedor en la nota de deprecación.
+// Sólo se excluye esa cadena en la entrada de una dependencia del lock.
+function textoParaBarrido(ruta: string, contenido: string) {
+  if (ruta !== join('catalogo', 'package-lock.json')) return contenido;
+  const lock = JSON.parse(contenido);
+  for (const [nombre, entrada] of Object.entries<Record<string, unknown>>(lock.packages)) {
+    if (nombre.startsWith('node_modules/') && typeof entrada.deprecated === 'string') delete entrada.deprecated;
+  }
+  return JSON.stringify(lock);
+}
+it('C8 · sólo se omite la nota de deprecación de una dependencia del lock', () => {
+  const correo = ['sonda', 'dominio.invalid'].join('@');
+  const muestra = (campo: string) => JSON.stringify({ packages: { 'node_modules/prueba': { [campo]: correo } } });
+  const ruta = join('catalogo', 'package-lock.json');
+  expect(textoParaBarrido(ruta, muestra('deprecated'))).not.toMatch(formas.correo);
+  expect(textoParaBarrido(ruta, muestra('description'))).toMatch(formas.correo);
+  expect(textoParaBarrido('catalogo/package.json', muestra('deprecated'))).toMatch(formas.correo);
+});
 it('C8 · sin datos personales ni llamadas a servicios', () => {
   for (const ruta of archivos('catalogo')) {
     if (/\.(png|webp)$/.test(ruta)) continue;
-    const contenido = leer(ruta);
+    const contenido = textoParaBarrido(ruta, leer(ruta));
     for (const [nombre, patron] of Object.entries(formas)) expect(patron.test(contenido), ruta + ' · ' + nombre).toBe(false);
     if (/\.[cm]?[jt]sx?$/.test(ruta)) expect(contenido).not.toMatch(/\b(fetch|XMLHttpRequest|WebSocket|Stripe|Google)\b|https?:\/\//i);
   }

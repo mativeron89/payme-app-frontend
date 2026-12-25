@@ -1,8 +1,13 @@
-import { mkdirSync, readdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const raiz = fileURLToPath(new URL('.', import.meta.url));
+const raiz = realpathSync(fileURLToPath(new URL('.', import.meta.url)));
+// Storybook busca archivos de entorno en el directorio de ejecución, incluso con -c.
+if (realpathSync(process.cwd()) !== raiz) {
+  throw new Error('Ejecutá Storybook desde la carpeta del catálogo.');
+}
+
 function revisar(dir, dependencia = false) {
   for (const entrada of readdirSync(dir, { withFileTypes: true })) {
     if (/^\.env/i.test(entrada.name) || (!dependencia && entrada.isSymbolicLink())) {

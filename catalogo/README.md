@@ -1,11 +1,16 @@
 # Catálogo de diseño
 
-Con Node 22 y un entorno limpio, desde la raíz de la app, con sus dependencias ya instaladas:
+Con Node 22 y las dependencias de la app instaladas, empezá en la raíz de la app.
+Compilá dentro de `catalogo/` sin heredar variables de la terminal. Usá una carpeta
+temporal para la configuración de Storybook y dos archivos vacíos para npm.
 
 ```sh
-cd catalogo
-npm ci --ignore-scripts
-npm run build
+cd catalogo || exit 1
+temporal=$(mktemp -d) || exit 1
+touch "$temporal/usuario" "$temporal/global" &&
+env -i PATH="$PATH" HOME="$temporal" USER="$USER" LOGNAME="$LOGNAME" \
+  NPM_CONFIG_USERCONFIG="$temporal/usuario" NPM_CONFIG_GLOBALCONFIG="$temporal/global" \
+  sh -ec 'npm ci --ignore-scripts --no-audit --no-fund && npm run build' &&
 python3 -m http.server 6006 --bind 127.0.0.1 --directory storybook-static
 ```
 
