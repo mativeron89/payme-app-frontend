@@ -867,16 +867,22 @@ describe('C433C · la librería por componente', () => {
   it('el catálogo carga todas las hojas de la app, con la global primero, y rotula cada historia', () => {
     const preview = texto('.storybook/preview.ts');
     const sentencias = modulo(preview);
-    expect(sentencias.slice(0, 5).map(s => s.getText())).toEqual([
-      "import '../../src/styles/global.css';", "import '../../src/styles/ux-ui-hojas.css';",
+    // Las hojas que la app carga al arrancar, las mismas y en su orden: se leen de
+    // `src/main.tsx`, así que una que se sume allá deja esto en rojo hasta sumarla aquí.
+    const alArrancar = [...leer(join('src', 'main.tsx')).matchAll(/^import '\.\/styles\/([\w-]+\.css)';$/gm)].map(m => m[1]!);
+    expect(alArrancar.slice(0, 1)).toEqual(['global.css']);
+    expect(alArrancar.length).toBeGreaterThanOrEqual(3);
+    const primeras = alArrancar.length;
+    expect(sentencias.slice(0, primeras + 3).map(s => s.getText())).toEqual([
+      ...alArrancar.map(hoja => "import '../../src/styles/" + hoja + "';"),
       "import '../apoyo/hojasDeLaApp';", "import '../apoyo/catalogo.css';",
       "import { conRotulo } from '../apoyo/Rotulo';",
     ]);
     // e06:H3 · algunos componentes reales leen la versión al cargarse: sin esta
     // línea, cinco historias no abren.
-    expect(sentencias[5]?.getText()).toBe("(globalThis as { __APP_VERSION__?: string }).__APP_VERSION__ = 'catálogo';");
-    expect(sentencias.length).toBe(7);
-    const configuracion = claves((sentencias[6] as ts.ExportAssignment).expression, 'preview');
+    expect(sentencias[primeras + 3]?.getText()).toBe("(globalThis as { __APP_VERSION__?: string }).__APP_VERSION__ = 'catálogo';");
+    expect(sentencias.length).toBe(primeras + 5);
+    const configuracion = claves((sentencias[primeras + 4] as ts.ExportAssignment).expression, 'preview');
     expect([...configuracion.keys()]).toEqual(['decorators', 'parameters']);
     expect(configuracion.get('decorators')!.getText()).toBe('[conRotulo]');
     // El menú: la portada y los tres grupos en su orden, y nada más.

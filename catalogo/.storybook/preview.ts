@@ -2,6 +2,7 @@
 // familias las declara la hoja global). Primero las dos que la app carga al
 // arrancar; después, las de cada pantalla y componente.
 import '../../src/styles/global.css';
+import '../../src/styles/crear-cuenta.css';
 import '../../src/styles/ux-ui-hojas.css';
 import '../apoyo/hojasDeLaApp';
 import '../apoyo/catalogo.css';
