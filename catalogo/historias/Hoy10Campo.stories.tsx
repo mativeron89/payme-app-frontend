@@ -73,7 +73,7 @@ export const Hoy = () => (
         <label className="arroba-etiqueta" htmlFor="hoy10-arroba">Tu @usuario</label>
         <div className="arroba-input">
           <span className="arroba-prefijo" aria-hidden="true">@</span>
-          <input id="hoy10-arroba" className="arroba-texto" defaultValue="anarios" />
+          <input id="hoy10-arroba" className="arroba-texto" defaultValue="ana.lopez" />
         </div>
         <div className="arroba-ayuda">De 3 a 20 caracteres: minúsculas, números, punto y guion bajo.</div>
       </div>

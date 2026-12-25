@@ -13,7 +13,7 @@ const Marco = ({ alto, children }: { alto: number; children: ReactNode }) => (
 
 export const Hoy = () => (
   <Familia titulo="13 · Error y aviso" nota="14 formatos hoy. Un error se muestra en rojo, en marrón, en gris o en turquesa, con caja o sin caja.">
-    <Muestra n={1} nombre="Error: caja rosa con título" donde="Inicio · la mesa no carga; Mesas" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={1} nombre="Error: caja rosa con título" donde="Inicio · la mesa no carga; Mesas" decision="Sin decisión encontrada" fondo="var(--bg)">
       <div className="state-error">
         <div className="state-error-row">
           <Icon name="x-circle" size={22} />
@@ -26,30 +26,30 @@ export const Hoy = () => (
       </div>
     </Muestra>
 
-    <Muestra n={2} nombre="Error: caja rosa, letra roja" donde="Ingreso · Contraseña nueva" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={2} nombre="Error: caja rosa, letra roja" donde="Ingreso · Contraseña nueva" decision="Sin decisión encontrada" fondo="var(--surface)">
       <div className="form-error" role="alert">Este link venció o ya se usó. Pide otro.</div>
     </Muestra>
 
-    <Muestra n={3} nombre="Error: caja amarilla con borde" donde="Ingreso · Entrar" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={3} nombre="Error: caja amarilla con borde" donde="Ingreso · Entrar" decision="Sin decisión encontrada" fondo="var(--surface)">
       <div className="ingreso-error" role="alert">Email o contraseña incorrectos.</div>
     </Muestra>
 
-    <Muestra n={4} nombre="Error: caja amarilla sin borde" donde="Inicio · Unirme con QR" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={4} nombre="Error: caja amarilla sin borde" donde="Inicio · Unirme con QR" decision="Sin decisión encontrada" fondo="var(--surface)">
       <p className="unirse-aviso escanear-qr-aviso" role="alert">No pudimos leer el QR. Saca otra foto con el QR entero y buena luz.</p>
     </Muestra>
 
-    <Muestra n={5} nombre="Error: letra roja" donde="Inicio · Unirme con código" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={5} nombre="Error: letra roja" donde="Inicio · Unirme con código" decision="Sin decisión encontrada" fondo="var(--surface)">
       <p className="unirse-error" role="alert">
         <Icon name="x-circle" size={16} />
         <span>No encontramos una mesa abierta con ese código. Revísalo.</span>
       </p>
     </Muestra>
 
-    <Muestra n={6} nombre="Error: letra marrón" donde="Ingreso · Elige tu usuario" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={6} nombre="Error: letra marrón" donde="Ingreso · Elige tu usuario" decision="Sin decisión encontrada" fondo="var(--surface)">
       <div className="arroba-error" aria-live="polite">Sólo minúsculas, números, punto y guion bajo.</div>
     </Muestra>
 
-    <Muestra n={7} nombre="Error: gris con triángulo" donde="Mesa · la mesa no carga" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={7} nombre="Error: gris con triángulo" donde="Mesa · la mesa no carga" decision="Sin decisión encontrada" fondo="var(--bg)">
       <div className="empty">
         <div className="emoji"><Icon name="warning" size={40} /></div>
         <div>No pudimos cargar tu mesa</div>
@@ -60,7 +60,7 @@ export const Hoy = () => (
       </div>
     </Muestra>
 
-    <Muestra n={8} nombre="Aviso: caja crema" donde="Viaje · Importar el plan, filas con dudas; Escanear" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={8} nombre="Aviso: caja crema" donde="Viaje · Importar el plan, filas con dudas; Escanear" decision="Sin decisión encontrada" fondo="var(--bg)">
       <div className="iti-scroll">
         <div role="alert" className="state-warn">
           <strong>2 filas con dudas</strong>
@@ -84,13 +84,13 @@ export const Hoy = () => (
       </p>
     </Muestra>
 
-    <Muestra n={11} nombre="Listo: caja celeste con borde" donde="Ingreso · Recuperar contraseña" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={11} nombre="Listo: caja celeste con borde" donde="Ingreso · Recuperar contraseña" decision="Sin decisión encontrada" fondo="var(--surface)">
       <div className="recovery-request-success" role="status">
         Si existe una cuenta con ese correo, te enviaremos instrucciones.
       </div>
     </Muestra>
 
-    <Muestra n={12} nombre="Listo: franja verde" donde="Crear mesa · hoja del ticket" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={12} nombre="Listo: franja verde" donde="Crear mesa · hoja del ticket" decision="Sin decisión encontrada" fondo="var(--surface)">
       <div className="cuadre-ticket cuadre-ticket--cuadra">
         <Icon name="check" size={18} />
         <span>Cuadra con el ticket: $790.</span>
@@ -103,7 +103,7 @@ export const Hoy = () => (
       </Marco>
     </Muestra>
 
-    <Muestra n={14} nombre="Caja con botones" donde="Amigos · aviso de la foto" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={14} nombre="Caja con botones" donde="Amigos · aviso de la foto" decision="Sin decisión encontrada" fondo="var(--bg)">
       <aside className="friend-avatar-notice" aria-label="Actualización del Aviso de Privacidad">
         <div className="friend-avatar-notice-icon" aria-hidden="true">
           <Icon name="users" size={21} />

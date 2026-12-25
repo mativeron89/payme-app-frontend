@@ -3,7 +3,6 @@ import { Icon } from '../../src/components/Icon';
 import { TarjetaDeLink } from '../../src/components/TarjetaDeLink';
 import { FilaDeTitulo } from '../../src/components/TarjetaDeTitulo';
 import { TopBar } from '../../src/components/ui';
-import { CuadroDelViaje } from '../../src/screens/viajes/InsigniaDelViaje';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
 export default { title: 'Por ratificar/2 · Como está hoy/05 · Encabezado de pantalla' };
@@ -12,10 +11,10 @@ const nada = () => undefined;
 const fondo = 'var(--bg)';
 
 export const Hoy = () => (
-  <Familia titulo="5 · Encabezado de pantalla" nota="Lo que hay arriba de cada pantalla. Hoy hay 10 formatos.">
+  <Familia titulo="5 · Encabezado de pantalla" elegida="«Encabezado con saludo» y «Encabezado con flecha»" nota="Lo que hay arriba de cada pantalla. Hoy hay 10 formatos.">
     <Muestra n={1} ancho={414} nombre="Saludo, logo y pestañas" donde="Inicio" decision="D1094, D1127 y D1166" fondo={fondo}>
       <AppHeader
-        userName="Ana Ríos"
+        userName="Ana López"
         saludo
         nombreDePila="Ana"
         alignChrome
@@ -43,7 +42,7 @@ export const Hoy = () => (
       </div>
     </Muestra>
     <Muestra n={2} ancho={414} nombre="Saludo y logo" donde="Mesas y Configuración" decision="D1094, D1127 y D1166" fondo={fondo}>
-      <AppHeader userName="Ana Ríos" nombreDePila="Ana" unread={5} onBell={nada} />
+      <AppHeader userName="Ana López" nombreDePila="Ana" unread={5} onBell={nada} />
       <div className="title-card">
         <FilaDeTitulo icono="mesa"><h1 className="title-card-title">Mesas</h1></FilaDeTitulo>
       </div>
@@ -51,7 +50,7 @@ export const Hoy = () => (
     <Muestra n={3} ancho={414} nombre="Flecha y logo" donde="El viaje y las pantallas con «Volver»" decision="D1094 y D1166" fondo={fondo}>
       <AppHeaderBack onBack={nada} unread={5} onBell={nada} />
       <div className="title-card vjv-titulo-con-engranaje">
-        <FilaDeTitulo cuadro={<CuadroDelViaje nombre="Cancún 2026" />}>
+        <FilaDeTitulo cuadro={<span className="title-card-cuadro vj-cuadro" style={{ background: '#0F766E' }} aria-hidden="true">C</span>}>
           <h1 className="title-card-title">Cancún 2026</h1>
         </FilaDeTitulo>
         <span className="vjv-titulo-divisor" aria-hidden="true" />

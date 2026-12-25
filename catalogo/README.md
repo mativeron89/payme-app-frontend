@@ -22,4 +22,6 @@ El catálogo tiene tres secciones. «Ratificado» son las piezas que Mati aprob�
 
 Las piezas de `src/piezas/` todavía no las usa ninguna pantalla: una pieza entra a una pantalla recién cuando está ratificada. En `apoyo/` va lo que comparten las historias (`Familia` y `Muestra` para rotular, los estados de un botón) y lo que arma la vista previa, que carga las mismas hojas y letras que la app.
 
+Una historia importa sólo de `react`, de `../apoyo/` y de `../../src/components/` o `../../src/piezas/`. Nada de pantallas (`src/screens`), de la capa de red (`src/api`), de la sesión ni de un paquete: si la pieza vive en una pantalla, se copia su marcado con las clases de la app. Los textos del catálogo van como los de la app (de tú, «aquí») y sin primera persona; lo que no tiene decisión se rotula «Sin decisión encontrada». Todo esto lo fija `scripts/catalogo.test.ts`.
+
 Cada actualización requiere revisión e08 del código exacto. Piso de Storybook 10.6.2. Ignorá las sugerencias de actualización de storybook.lock.

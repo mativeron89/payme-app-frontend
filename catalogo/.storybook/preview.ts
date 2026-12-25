@@ -7,7 +7,7 @@ import '../apoyo/hojasDeLaApp';
 import '../apoyo/catalogo.css';
 
 // El build de la app deja su versión en esta constante y algunos componentes
-// reales la leen al cargarse. El catálogo no es la app: lo dice acá.
+// reales la leen al cargarse. El catálogo no es la app: lo dice aquí.
 (globalThis as { __APP_VERSION__?: string }).__APP_VERSION__ = 'catálogo';
 
 export default {

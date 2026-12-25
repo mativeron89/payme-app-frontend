@@ -4,7 +4,7 @@ import { Familia, Muestra } from '../apoyo/Muestra';
 export default { title: 'Por ratificar/2 · Como está hoy/02 · Botón secundario' };
 
 export const Hoy = () => (
-  <Familia titulo="2 · Botón secundario" nota="La acción que acompaña a la principal. Hoy hay 14 formatos.">
+  <Familia titulo="2 · Botón secundario" elegida="«Botón secundario»" nota="La acción que acompaña a la principal. Hoy hay 14 formatos.">
     <Muestra n={1} nombre="Gris claro con borde" donde="Crear viaje · Cancelar · en 20 pantallas" decision="D310">
       <button type="button" className="btn btn-ghost">Cancelar</button>
     </Muestra>

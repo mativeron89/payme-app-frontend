@@ -1,5 +1,4 @@
 import { Icon } from '../../src/components/Icon';
-import { InsigniaDelViaje } from '../../src/screens/viajes/InsigniaDelViaje';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
 export default { title: 'Por ratificar/2 · Como está hoy/07 · Tarjeta o burbuja' };
@@ -20,7 +19,7 @@ export const Hoy = () => (
       <div className="viaje-grupo">
         <div className="viaje-tarjeta">
           <button type="button" className="viaje-burbuja">
-            <InsigniaDelViaje nombre="Cancún 2026" burbuja />
+            <span className="vj-insignia vj-insignia--burbuja" aria-hidden="true">C</span>
             <span className="viaje-burbuja-texto">
               <span className="viaje-burbuja-nombre">Cancún 2026</span>
               <span className="viaje-burbuja-monto viaje-burbuja-monto--deuda">−$542</span>
@@ -81,7 +80,7 @@ export const Hoy = () => (
           <div className="vjv-tr-persona">
             <span className="vj-avatar" aria-hidden="true">LP</span>
             <div className="vjv-tr-quien">
-              <div className="vjv-tr-nombre">Luis Paz</div>
+              <div className="vjv-tr-nombre">Luis Pérez</div>
             </div>
             <div className="vjv-tr-monto">$750</div>
           </div>
@@ -121,14 +120,14 @@ export const Hoy = () => (
         <div className="desplegable-cuerpo">
           <ul className="solicitudes-lista">
             <li className="solicitud">
-              <p className="solicitud-texto"><strong>Luis Paz</strong> quiere unirse</p>
+              <p className="solicitud-texto"><strong>Luis Pérez</strong> quiere unirse</p>
               <div className="solicitud-acciones">
                 <button type="button" className="solicitud-rechazar">Rechazar</button>
                 <button type="button" className="solicitud-aceptar">Aceptar</button>
               </div>
             </li>
             <li className="solicitud">
-              <p className="solicitud-texto"><strong>Ana Ríos</strong> quiere unirse</p>
+              <p className="solicitud-texto"><strong>Ana López</strong> quiere unirse</p>
               <div className="solicitud-acciones">
                 <button type="button" className="solicitud-rechazar">Rechazar</button>
                 <button type="button" className="solicitud-aceptar">Aceptar</button>
@@ -201,7 +200,7 @@ export const Hoy = () => (
             <label className="arroba-etiqueta" htmlFor="hoy07-arroba">Tu @usuario</label>
             <div className="arroba-input">
               <span className="arroba-prefijo" aria-hidden="true">@</span>
-              <input id="hoy07-arroba" className="arroba-texto" defaultValue="anarios" />
+              <input id="hoy07-arroba" className="arroba-texto" defaultValue="ana.lopez" />
             </div>
             <div className="arroba-ayuda">De 3 a 20 caracteres: minúsculas, números, punto y guion bajo.</div>
           </div>

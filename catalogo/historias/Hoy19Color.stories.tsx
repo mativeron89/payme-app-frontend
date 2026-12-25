@@ -22,7 +22,7 @@ const Color = ({ nombres, suelto, nota }: { nombres?: string[]; suelto?: string;
 const Grupo = ({ children }: { children: ReactNode }) => <div style={{ background: 'var(--surface)', borderRadius: 10, padding: '6px 12px' }}>{children}</div>;
 
 export const Hoy = () => (
-  <Familia titulo="19 · Color" nota="65 valores distintos a la vista según el inventario. Acá van los que el CSS de la app tiene con nombre y algunos escritos a mano, agrupados y numerados como la lámina. El valor está leído del CSS; las veces son las del inventario.">
+  <Familia titulo="19 · Color" nota="65 valores distintos a la vista según el inventario. Aquí van los que el CSS de la app tiene con nombre y algunos escritos a mano, agrupados y numerados como la lámina. El valor está leído del CSS; las veces son las del inventario.">
     <Muestra n={1} nombre="Azul de la marca" donde="Letra, botones y encabezado" decision="D1023">
       <Grupo><Color nombres={['--navy', '--action', '--text']} nota="Es la letra más usada: 2360 veces. Tres nombres para el mismo color." /></Grupo>
     </Muestra>
@@ -38,7 +38,7 @@ export const Hoy = () => (
       <Grupo><Color nombres={['--brand', '--orange']} nota="Letra blanca encima: 2,96 a 1, no llega a 4,5 (es lo ratificado). Letra azul encima: 5,58." /></Grupo>
     </Muestra>
 
-    <Muestra n={4} nombre="Naranja: puntos y letra elegida" donde="Barra de abajo, Amigos, Entrar" decision="ninguna encontrada">
+    <Muestra n={4} nombre="Naranja: puntos y letra elegida" donde="Barra de abajo, Amigos, Entrar" decision="Sin decisión encontrada">
       <Grupo>
         <Color nombres={['--brand-ink', '--orange-txt']} nota="Como letra: 49 veces." />
         <Color suelto="#f25c25" />
@@ -53,7 +53,7 @@ export const Hoy = () => (
       <Grupo><Color nombres={['--link', '--teal-txt']} nota="Como letra: 292 veces. Sobre blanco da 5,05 a 1: llega." /></Grupo>
     </Muestra>
 
-    <Muestra n={7} nombre="Otros tres casi turquesa" donde="Viaje, Viajes, Amigos" decision="ninguna encontrada">
+    <Muestra n={7} nombre="Otros tres casi turquesa" donde="Viaje, Viajes, Amigos" decision="Sin decisión encontrada">
       <Grupo>
         <Color suelto="#0f766e" nota="Uno de los seis colores de viaje." />
         <Color nombres={['--info']} />
@@ -61,7 +61,7 @@ export const Hoy = () => (
       </Grupo>
     </Muestra>
 
-    <Muestra n={8} nombre="Dos celestes casi iguales" donde="Avisos, Solicitudes" decision="ninguna encontrada">
+    <Muestra n={8} nombre="Dos celestes casi iguales" donde="Avisos, Solicitudes" decision="Sin decisión encontrada">
       <Grupo>
         <Color nombres={['--teal-l']} />
         <Color nombres={['--info-tint']} />
@@ -89,21 +89,21 @@ export const Hoy = () => (
       </Grupo>
     </Muestra>
 
-    <Muestra n={12} nombre="Dos marrones" donde="Entrar, Elige tu usuario, Mesa" decision="ninguna encontrada">
+    <Muestra n={12} nombre="Dos marrones" donde="Entrar, Elige tu usuario, Mesa" decision="Sin decisión encontrada">
       <Grupo>
         <Color nombres={['--warning']} />
         <Color suelto="#7c2d12" />
       </Grupo>
     </Muestra>
 
-    <Muestra n={13} nombre="Dos amarillos" donde="Entrar, Viajes, Mesa" decision="ninguna encontrada">
+    <Muestra n={13} nombre="Dos amarillos" donde="Entrar, Viajes, Mesa" decision="Sin decisión encontrada">
       <Grupo>
         <Color nombres={['--warning-tint']} />
         <Color suelto="#fef3c7" />
       </Grupo>
     </Muestra>
 
-    <Muestra n={14} nombre="Tres verdes" donde="Ticket, Amigos, Crear mesa" decision="ninguna encontrada">
+    <Muestra n={14} nombre="Tres verdes" donde="Ticket, Amigos, Crear mesa" decision="Sin decisión encontrada">
       <Grupo>
         <Color nombres={['--success']} />
         <Color nombres={['--green']} />
@@ -120,11 +120,11 @@ export const Hoy = () => (
       </Grupo>
     </Muestra>
 
-    <Muestra n={16} nombre="Gris de borde que se ve" donde="Campos de Entrar, Viajes, Crear mesa" decision="ninguna encontrada">
+    <Muestra n={16} nombre="Gris de borde que se ve" donde="Campos de Entrar, Viajes, Crear mesa" decision="Sin decisión encontrada">
       <Grupo><Color nombres={['--border-control']} nota="Sobre blanco da 3,51 a 1: llega a 3, el mínimo para bordes." /></Grupo>
     </Muestra>
 
-    <Muestra n={17} nombre="Dos grises de borde que casi no se ven" donde="Viajes, Más, Amigos" decision="ninguna encontrada">
+    <Muestra n={17} nombre="Dos grises de borde que casi no se ven" donde="Viajes, Más, Amigos" decision="Sin decisión encontrada">
       <Grupo>
         <Color nombres={['--border']} nota="Sobre blanco da 1,22 a 1: no llega." />
         <Color nombres={['--gray-b']} nota="Es el de las flechas de Grupos: 1,48 a 1." />

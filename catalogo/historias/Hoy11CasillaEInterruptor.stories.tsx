@@ -38,7 +38,7 @@ export const Hoy = () => (
       </section>
     </Muestra>
 
-    <Muestra n={2} nombre="Cuadrada en tarjeta" donde="Viaje · Agregar gasto, ¿Quién pagó?" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={2} nombre="Cuadrada en tarjeta" donde="Viaje · Agregar gasto, ¿Quién pagó?" decision="Sin decisión encontrada" fondo="var(--surface)">
       <div className="vjt-opciones">
         <button type="button" role="checkbox" aria-checked className="vjt-opcion vjq-opcion">
           <span className="vjt-casilla" aria-hidden="true"><Icon name="check" size={16} /></span>
@@ -122,7 +122,7 @@ export const Hoy = () => (
       </div>
     </Muestra>
 
-    <Muestra n={6} nombre="Punto azul" donde="Viaje · Qué visitar, ¿Dónde?" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={6} nombre="Punto azul" donde="Viaje · Qué visitar, ¿Dónde?" decision="Sin decisión encontrada" fondo="var(--surface)">
       <div className="visita-ubicacion">
         <div role="radiogroup" aria-label="¿Dónde?" className="visita-opciones">
           <label>
@@ -150,7 +150,7 @@ export const Hoy = () => (
       </div>
     </Muestra>
 
-    <Muestra n={8} nombre="Interruptor 40 × 22, turquesa" donde="Más · Notificaciones" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={8} nombre="Interruptor 40 × 22, turquesa" donde="Más · Notificaciones" decision="Sin decisión encontrada" fondo="var(--bg)">
       <section className="card config-card" aria-label="Mesas">
         {([['Te invitan a una mesa', true, 'dining'], ['Tu mesa venció', false, 'clock']] as const).map(([titulo, encendido, icono]) => (
           <div key={titulo} className="list-row notif-row" style={{ cursor: 'default' }}>
@@ -167,7 +167,7 @@ export const Hoy = () => (
       </section>
     </Muestra>
 
-    <Muestra n={9} nombre="Botones con tilde" donde="Viaje · Qué visitar, ¿Cuándo?" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={9} nombre="Botones con tilde" donde="Viaje · Qué visitar, ¿Cuándo?" decision="Sin decisión encontrada" fondo="var(--surface)">
       <div className="visita-chips">
         <button type="button" className="visita-chip" aria-pressed={false}><span>Mañana</span></button>
         <button type="button" className="visita-chip" aria-pressed={false}><span>Tarde</span></button>
@@ -175,7 +175,7 @@ export const Hoy = () => (
       </div>
     </Muestra>
 
-    <Muestra n={10} nombre="Botones, elegido en naranja" donde="Mesa · Propina de la mesa" decision="ninguna encontrada; D845 dejó el naranja sólo para la acción principal" fondo="var(--bg)">
+    <Muestra n={10} nombre="Botones, elegido en naranja" donde="Mesa · Propina de la mesa" decision="Sin decisión encontrada; D845 dejó el naranja sólo para la acción principal" fondo="var(--bg)">
       {[10, null].map((elegido) => (
         <section key={String(elegido)} className="card propina-mesa" aria-label="Propina de la mesa" style={{ marginBottom: 8 }}>
           <div className="propina-mesa-titulo">Propina de la mesa</div>

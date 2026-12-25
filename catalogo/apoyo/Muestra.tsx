@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
-export const Familia = ({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) => (
+export const Familia = ({ titulo, nota, elegida, children }: { titulo: string; nota?: string; elegida?: string; children: ReactNode }) => (
   <main lang="es" style={{ maxWidth: 880, margin: 'auto', padding: '32px 20px 64px' }}>
     <h1 style={{ fontSize: 24, fontWeight: 800 }}>{titulo}</h1>
     {nota && <p style={{ marginTop: 6, fontFamily: 'var(--font-body)' }}>{nota}</p>}
+    {elegida && (
+      <p style={{ marginTop: 10, fontFamily: 'var(--font-body)', fontWeight: 700 }}>
+        Mati ya eligió para esta familia: mira {elegida} en la sección «1 · Elegido por Mati».
+      </p>
+    )}
     <div style={{ display: 'grid', gap: 20, marginTop: 24 }}>{children}</div>
   </main>
 );

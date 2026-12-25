@@ -1,12 +1,10 @@
 import { FichasDeIniciales } from '../../src/components/FichasDeIniciales';
 import { Icon } from '../../src/components/Icon';
-import { FilaDeNotas } from '../../src/screens/viajes/FilaDeNotas';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
 export default { title: 'Por ratificar/2 · Como está hoy/12 · Etiqueta' };
 
 const igual = (s: string) => s;
-const nada = () => undefined;
 const filaDeViaje = (nombre: string, meta: string, chip: string, clase: string) => (
   <ul className="vjl-lista">
     <li>
@@ -25,7 +23,7 @@ const filaDeViaje = (nombre: string, meta: string, chip: string, clase: string) 
 
 export const Hoy = () => (
   <Familia titulo="12 · Etiqueta" nota="13 formatos hoy. Cartelitos que dicen un estado o un número: celeste, turquesa, verde, amarillo, gris, rojo y azul.">
-    <Muestra n={1} nombre="Celeste" donde="Inicio · Tu mesa abierta" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={1} nombre="Celeste" donde="Inicio · Tu mesa abierta" decision="Sin decisión encontrada" fondo="var(--bg)">
       <div className="home-mesas">
         <button type="button" className="mesa-card">
           <div className="mesa-top">
@@ -57,7 +55,7 @@ export const Hoy = () => (
       </section>
     </Muestra>
 
-    <Muestra n={5} nombre="Verde" donde="Viaje · Itinerario, el día de hoy · Viaje · pago recibido" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={5} nombre="Verde" donde="Viaje · Itinerario, el día de hoy · Viaje · pago recibido" decision="Sin decisión encontrada" fondo="var(--bg)">
       <section className="vj-card iti-dia" aria-label="jue 8 oct · Cancún">
         <h2 className="vjc-etiqueta"><time dateTime="2026-10-08">jue 8 oct · Cancún</time>
           <span className="vjv-chip vjv-chip-ok">Hoy</span>
@@ -83,7 +81,7 @@ export const Hoy = () => (
       </section>
     </Muestra>
 
-    <Muestra n={7} nombre="Gris" donde="Viajes · Crear viaje, Fechas" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={7} nombre="Gris" donde="Viajes · Crear viaje, Fechas" decision="Sin decisión encontrada" fondo="var(--bg)">
       <section className="vj-card">
         <div className="vjc-etiqueta-fila">
           <h2 className="vjc-etiqueta">Fechas</h2>
@@ -92,7 +90,7 @@ export const Hoy = () => (
       </section>
     </Muestra>
 
-    <Muestra n={8} nombre="Gris muy pálido" donde="Viaje esperando pagos · estado de un pago" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={8} nombre="Gris muy pálido" donde="Viaje esperando pagos · estado de un pago" decision="Sin decisión encontrada" fondo="var(--bg)">
       <div className="vj-card">
         <span className="vjv-chip">Pendiente</span>
       </div>
@@ -126,7 +124,7 @@ export const Hoy = () => (
       </button>
     </Muestra>
 
-    <Muestra n={11} nombre="Número azul" donde="Amigos · pestaña Solicitudes" decision="ninguna encontrada. En Amigos queda por encima de su pestaña" fondo="var(--navy)">
+    <Muestra n={11} nombre="Número azul" donde="Amigos · pestaña Solicitudes" decision="Sin decisión encontrada. En Amigos queda por encima de su pestaña" fondo="var(--navy)">
       <div className="btabs" role="tablist">
         <button type="button" role="tab" aria-selected className="btab on">Amigos</button>
         <button type="button" role="tab" aria-selected={false} className="btab">Grupos</button>
@@ -137,7 +135,7 @@ export const Hoy = () => (
       </div>
     </Muestra>
 
-    <Muestra n={12} nombre="Número celeste" donde="Viaje · desplegable Miembros" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={12} nombre="Número celeste" donde="Viaje · desplegable Miembros" decision="Sin decisión encontrada" fondo="var(--bg)">
       <section className="vj-card vjv-miembros">
         <button type="button" className="vjv-miembros-cabeza" aria-expanded={false}>
           <span className="vjv-miembros-titulo">Miembros</span>
@@ -148,7 +146,14 @@ export const Hoy = () => (
     </Muestra>
 
     <Muestra n={13} nombre="Punto naranja" donde="Viaje · fila Notas con algo nuevo" decision="D290 (Notas)" fondo="var(--bg)">
-      <FilaDeNotas resumen={{ escribieron: 2, total: 4, nuevo: true }} onAbrir={nada} />
+      <button type="button" className="nts-fila">
+        <Icon name="notas" size={20} className="nts-fila-icono" />
+        <span className="nts-fila-texto">Notas</span>
+        <span className="nts-punto" role="img" aria-label="Hay notas nuevas" />
+        <span className="nts-fila-espacio" />
+        <span className="nts-fila-resumen">2 de 4 escribieron</span>
+        <Icon name="chevron-right" size={18} className="nts-fila-chev" />
+      </button>
     </Muestra>
   </Familia>
 );

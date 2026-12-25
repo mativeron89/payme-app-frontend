@@ -5,7 +5,7 @@ import { Familia, Muestra } from '../apoyo/Muestra';
 export default { title: 'Por ratificar/2 · Como está hoy/04 · Borrar, cerrar o salir' };
 
 export const Hoy = () => (
-  <Familia titulo="4 · Borrar, cerrar o salir" nota="Las acciones que terminan o quitan algo. Hoy hay 11 formatos.">
+  <Familia titulo="4 · Borrar, cerrar o salir" elegida="«Botón de peligro»" nota="Las acciones que terminan o quitan algo. Hoy hay 11 formatos.">
     <Muestra n={1} nombre="Rosa chico con candado" donde="Engranaje de la mesa · Cerrar mesa" decision="D181">
       <div className="mesa-cerrar">
         <button type="button" className="btn btn-cerrar-mesa btn-sm btn-fit">

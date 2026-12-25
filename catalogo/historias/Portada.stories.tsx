@@ -7,7 +7,13 @@ const piezas = Object.keys(import.meta.glob(['./*.stories.tsx', '!./Portada.stor
 const cuenta = (prefijo: string) => piezas.filter(ruta => ruta.startsWith('./' + prefijo)).length;
 const elegidas = cuenta('Elegido');
 const deHoy = cuenta('Hoy');
-const sueltas = piezas.length - ratificadas.length - elegidas - deHoy;
+// Lo que todavía no está en ninguna de las tres secciones, con el nombre de su página.
+const nombres: Record<string, string> = { FilaDeTitulo: 'Fila de título' };
+const yaRatificadas = new Set((ratificadas as { id: string }[]).map(fila => fila.id));
+const sueltas = piezas
+  .map(ruta => ruta.slice(2).split('.')[0]!)
+  .filter(id => !/^(?:Elegido|Hoy)/.test(id) && !yaRatificadas.has(id))
+  .map(id => nombres[id] ?? id);
 const secciones = [
   ['Ratificado', ratificadas.length, 'Piezas que Mati vio aquí y aprobó. Lo que no está en esta sección no se usa en pantallas nuevas.'],
   ['Elegido por Mati', elegidas, 'Lo que ya eligió, armado como pieza de la app. Falta que lo vea aquí para ratificarlo.'],
@@ -23,9 +29,9 @@ export const Portada = () => (
         <p style={{ marginTop: 6, fontFamily: 'var(--font-body)' }}>{explicacion}</p>
       </section>
     ))}
-    {sueltas > 0 && (
+    {sueltas.length > 0 && (
       <p style={{ marginTop: 24, fontFamily: 'var(--font-body)' }}>
-        Además, por ratificar fuera de esas secciones: {sueltas}.
+        Además, por ratificar fuera de esas secciones: {sueltas.length} ({sueltas.join(', ')}).
       </p>
     )}
   </main>

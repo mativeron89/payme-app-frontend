@@ -62,26 +62,26 @@ export const Hoy = () => (
       ))}
     </div>
 
-    <Muestra n={1} nombre="Cerrar: cruz chica gris" donde="Hojas: de la mesa, de monedas, de avisos" decision="ninguna encontrada">
+    <Muestra n={1} nombre="Cerrar: cruz chica gris" donde="Hojas: de la mesa, de monedas, de avisos" decision="Sin decisión encontrada">
       <Caja><button type="button" className="sheet-close" aria-label="Cerrar">✕</button></Caja>
       {cuenta('Es una letra, no un dibujo.')}
     </Muestra>
 
-    <Muestra n={2} nombre="Cerrar: cruz grande" donde="Tu mesa · la guía" decision="ninguna encontrada">
+    <Muestra n={2} nombre="Cerrar: cruz grande" donde="Tu mesa · la guía" decision="Sin decisión encontrada">
       <Caja><button type="button" className="guia-cerrar" aria-label="Cerrar guía"><Icon name="x" size={20} /></button></Caja>
       {cuenta('Del juego, a 20.')}
     </Muestra>
 
-    <Muestra n={3} nombre="Cerrar: cruz gruesa" donde="Ticket · la explicación de una opción" decision="ninguna encontrada">
+    <Muestra n={3} nombre="Cerrar: cruz gruesa" donde="Ticket · la explicación de una opción" decision="Sin decisión encontrada">
       <Caja>
         <div style={{ position: 'relative', width: 52, height: 52 }}>
           <button type="button" className="ayuda-opcion-cerrar" aria-label="Cerrar la explicación"><Icon name="x" size={20} /></button>
         </div>
       </Caja>
-      {cuenta('Del juego, a 20, con el trazo de siempre. No ubiqué en el código la cruz de trazo grueso que muestra la lámina.')}
+      {cuenta('Del juego, a 20, con el trazo de siempre. No se ubicó en el código la cruz de trazo grueso que muestra la lámina.')}
     </Muestra>
 
-    <Muestra n={4} nombre="Quitar: cruz roja" donde="Inicio · la tarjeta del tutorial" decision="ninguna encontrada">
+    <Muestra n={4} nombre="Quitar: cruz roja" donde="Inicio · la tarjeta del tutorial" decision="Sin decisión encontrada">
       <Caja>
         <div style={{ position: 'relative', width: 48, height: 48 }}>
           <button type="button" className="tarjeta-tutorial-quitar" aria-label="Quitar el tutorial de Inicio"><Icon name="x" size={18} /></button>
@@ -90,7 +90,7 @@ export const Hoy = () => (
       {cuenta('Del juego, a 18, con el trazo engrosado a 2,6.')}
     </Muestra>
 
-    <Muestra n={5} nombre="Quitar: cruz azul" donde="Qué visitar · una parada" decision="ninguna encontrada">
+    <Muestra n={5} nombre="Quitar: cruz azul" donde="Qué visitar · una parada" decision="Sin decisión encontrada">
       <Caja>
         <ol className="visita-lista" style={{ padding: 0 }}>
           <li style={{ display: 'block', padding: 0 }}><button type="button" aria-label="Quitar Museo de Arte"><Icon name="x" size={18} /></button></li>
@@ -108,14 +108,14 @@ export const Hoy = () => (
       <Caja fondo="var(--navy)"><button type="button" className="hdr-back" aria-label="Volver"><Icon name="chevron-left" size={20} /></button></Caja>
     </Muestra>
 
-    <Muestra n={8} nombre="Volver: flecha en círculo" donde="Mesa cerrada y dos pantallas más" decision="ninguna encontrada (es el anterior)">
+    <Muestra n={8} nombre="Volver: flecha en círculo" donde="Mesa cerrada y dos pantallas más" decision="Sin decisión encontrada (es el anterior)">
       <Caja>
         <button type="button" className="back-btn" aria-label="Volver"><span aria-hidden="true">←</span></button>
       </Caja>
       {cuenta('Es una letra, no un dibujo.')}
     </Muestra>
 
-    <Muestra n={9} nombre="Volver: con la palabra" donde="Escanear · la cámara" decision="ninguna encontrada">
+    <Muestra n={9} nombre="Volver: con la palabra" donde="Escanear · la cámara" decision="Sin decisión encontrada">
       <Caja fondo="#000">
         <button type="button" className="camara-volver"><Icon name="arrow-left" size={20} />Volver</button>
       </Caja>
@@ -125,7 +125,7 @@ export const Hoy = () => (
       <Caja fondo="var(--navy)"><button type="button" className="hdr-back" aria-label="Inicio"><Icon name="home" size={20} /></button></Caja>
     </Muestra>
 
-    <Muestra n={11} nombre="Seguir: flecha larga" donde="Más · Configuración" decision="ninguna encontrada">
+    <Muestra n={11} nombre="Seguir: flecha larga" donde="Más · Configuración" decision="Sin decisión encontrada">
       <Caja><span aria-hidden="true" style={{ color: 'var(--navy)', lineHeight: 0 }}><Icon name="arrow-right" size={16} /></span></Caja>
     </Muestra>
 
@@ -138,18 +138,18 @@ export const Hoy = () => (
       <Caja><span className="hist-chevron" aria-hidden="true"><Icon name="chevron-down" size={20} /></span></Caja>
     </Muestra>
 
-    <Muestra n={14} nombre="Seguir: flecha que no se ve" donde="Amigos · Grupos" decision="ninguna encontrada. Gris claro sobre blanco: 1,48 a 1">
+    <Muestra n={14} nombre="Seguir: flecha que no se ve" donde="Amigos · Grupos" decision="Sin decisión encontrada. Gris claro sobre blanco: 1,48 a 1">
       <Caja><span style={{ color: 'var(--gray-b)' }}>→</span></Caja>
       {cuenta('Es una letra, no un dibujo.')}
     </Muestra>
 
-    <Muestra n={15} nombre="Seguir: flecha en diagonal" donde="Qué visitar · abrir el mapa" decision="ninguna encontrada">
+    <Muestra n={15} nombre="Seguir: flecha en diagonal" donde="Qué visitar · abrir el mapa" decision="Sin decisión encontrada">
       <Caja>
         <ol className="visita-lista" style={{ padding: 0 }}>
           <li style={{ display: 'block', padding: 0 }}><a>Museo de Arte <span aria-hidden="true">↗</span></a></li>
         </ol>
       </Caja>
-      {cuenta('Es una letra, no un dibujo. El juego tiene otra flecha en diagonal, que hoy no se usa acá.')}
+      {cuenta('Es una letra, no un dibujo. El juego tiene otra flecha en diagonal, que hoy no se usa aquí.')}
     </Muestra>
 
     <Muestra n={16} nombre="Configuración: un sol" donde="Títulos de Configuración del viaje, Más y Configuración" decision="D285 (la tarjeta)">
@@ -174,10 +174,10 @@ export const Hoy = () => (
           </button>
         </div>
       </Caja>
-      {cuenta('Es una letra dentro de un círculo. El juego tiene un dibujo de ayuda que no se usa acá.')}
+      {cuenta('Es una letra dentro de un círculo. El juego tiene un dibujo de ayuda que no se usa aquí.')}
     </Muestra>
 
-    <Muestra n={19} nombre="Dibujo: emoji" donde="Amigos · Grupos" decision="ninguna encontrada">
+    <Muestra n={19} nombre="Dibujo: emoji" donde="Amigos · Grupos" decision="Sin decisión encontrada">
       <Caja><div className="group-ico" aria-hidden="true">👥</div></Caja>
       {cuenta('Es un emoji que guarda cada grupo, no un dibujo de la app.')}
     </Muestra>

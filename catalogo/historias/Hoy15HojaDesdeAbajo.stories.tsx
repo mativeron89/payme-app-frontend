@@ -144,7 +144,7 @@ export const Hoy = () => (
       </Pantalla>
     </Muestra>
 
-    <Muestra n={6} nombre="Casi toda la pantalla" donde="Viaje · Agregar gasto, elegir la moneda" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={6} nombre="Casi toda la pantalla" donde="Viaje · Agregar gasto, elegir la moneda" decision="Sin decisión encontrada" fondo="var(--surface)">
       <Pantalla alto={700}>
         <div className="sheet-overlay">
           <div className="sheet vjm-hoja" role="dialog" aria-modal="true" aria-label="Elige la moneda" style={{ maxHeight: '85%' }}>
@@ -171,7 +171,7 @@ export const Hoy = () => (
       </Pantalla>
     </Muestra>
 
-    <Muestra n={7} nombre="Título con cruz grande" donde="Mesa · Configuración de la mesa (el engranaje)" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={7} nombre="Título con cruz grande" donde="Mesa · Configuración de la mesa (el engranaje)" decision="Sin decisión encontrada" fondo="var(--surface)">
       <Pantalla alto={560}>
         <div className="sheet-overlay">
           <div className="sheet hoja-de-la-mesa" role="dialog" aria-modal="true" aria-label="Configuración de la mesa" style={{ maxHeight: '94%' }}>
@@ -183,7 +183,7 @@ export const Hoy = () => (
             <p className="mesa-codigo-para-unirse">
               Código para unirse: <strong>PA-9910</strong>
             </p>
-            <p className="caption" style={{ textAlign: 'center' }}>Acá va el QR de la mesa: no se puede mostrar suelto, se dibuja con el link real.</p>
+            <p className="caption" style={{ textAlign: 'center' }}>Aquí va el QR de la mesa: no se puede mostrar suelto, se dibuja con el link real.</p>
             <a className="btn share-wa miparte-wa" href="#whatsapp">
               <Icon name="message" size={18} className="ico-inline" /> Compartir por WhatsApp
             </a>
@@ -252,7 +252,7 @@ export const Hoy = () => (
       </Pantalla>
     </Muestra>
 
-    <Muestra n={9} nombre="Tarjeta al centro" donde="Ingreso · Elige tu usuario, contraseña nueva, permisos" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={9} nombre="Tarjeta al centro" donde="Ingreso · Elige tu usuario, contraseña nueva, permisos" decision="Sin decisión encontrada" fondo="var(--surface)">
       <Pantalla alto={560}>
         <div className="login-screen" style={{ minHeight: '100%' }}>
           <section className="login-card puerta-arroba" role="dialog" aria-modal="true" aria-labelledby="hoy15-usuario">
@@ -263,7 +263,7 @@ export const Hoy = () => (
                 <label className="arroba-etiqueta" htmlFor="hoy15-campo">Tu @usuario</label>
                 <div className="arroba-input">
                   <span className="arroba-prefijo" aria-hidden="true">@</span>
-                  <input id="hoy15-campo" className="arroba-texto" defaultValue="lunavera" autoCapitalize="none" autoComplete="off" spellCheck={false} />
+                  <input id="hoy15-campo" className="arroba-texto" defaultValue="ana.lopez" autoCapitalize="none" autoComplete="off" spellCheck={false} />
                 </div>
                 <div className="arroba-ayuda" aria-live="polite">De 3 a 20 caracteres: minúsculas, números, punto y guion bajo.</div>
               </div>

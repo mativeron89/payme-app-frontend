@@ -10,7 +10,7 @@ export const Hoy = () => (
   <Familia titulo="8 · Pestañas" nota="Elegir una opción entre varias. Hoy hay 5 formatos.">
     <Muestra n={1} ancho={414} nombre="Solapa pegada a la tarjeta" donde="Inicio, Amigos y Balance del viaje" decision="D283 y D299" fondo="var(--bg)">
       <AppHeader
-        userName="Ana Ríos"
+        userName="Ana López"
         saludo
         nombreDePila="Ana"
         alignChrome

@@ -12,11 +12,11 @@ export const Hoy = () => (
       <EstadoVacio inicio titulo="No tienes mesas abiertas" onClick={nada} aria-label="No tienes mesas abiertas. Escanear un ticket" />
     </Muestra>
 
-    <Muestra n={2} nombre="Vacío: ícono, frase y enlace" donde="Mesas · sin mesas cerradas" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={2} nombre="Vacío: ícono, frase y enlace" donde="Mesas · sin mesas cerradas" decision="Sin decisión encontrada" fondo="var(--bg)">
       <EstadoVacio titulo="Todavía no cerraste ninguna mesa." icono="receipt" accion="Escanear" onClick={nada} />
     </Muestra>
 
-    <Muestra n={3} nombre="Vacío: tarjeta, ícono y botón" donde="Viajes · sin viajes" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={3} nombre="Vacío: tarjeta, ícono y botón" donde="Viajes · sin viajes" decision="Sin decisión encontrada" fondo="var(--bg)">
       <div className="vj-card vjl-vacio">
         <span className="vjl-ico" aria-hidden="true">
           <Icon name="briefcase" size={22} />
@@ -36,21 +36,21 @@ export const Hoy = () => (
       </div>
     </Muestra>
 
-    <Muestra n={5} nombre="Vacío: ícono y letra gris" donde="Amigos · sin amigos" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={5} nombre="Vacío: ícono y letra gris" donde="Amigos · sin amigos" decision="Sin decisión encontrada" fondo="var(--surface)">
       <div className="empty">
         <div className="emoji"><Icon name="users" size={40} /></div>
         Todavía no agregaste amigos.
       </div>
     </Muestra>
 
-    <Muestra n={6} nombre="Vacío: ícono, texto largo y enlace" donde="Más · Mis estadísticas" decision="ninguna encontrada. Es la misma pieza del 2, con el título más grande" fondo="var(--surface)">
+    <Muestra n={6} nombre="Vacío: ícono, texto largo y enlace" donde="Más · Mis estadísticas" decision="Sin decisión encontrada. Es la misma pieza del 2, con el título más grande" fondo="var(--surface)">
       <section className="est-resumen est-panel" aria-labelledby="hoy14-resumen">
         <h2 id="hoy14-resumen">Tu consumo registrado</h2>
         <EstadoVacio claseTitulo="est-vacio" icono="receipt" accion="Ir a Inicio" onClick={nada} titulo="Todavía no registramos consumos este mes." />
       </section>
     </Muestra>
 
-    <Muestra n={7} nombre="Vacío: renglón gris" donde="Viaje · Notas, alguien que no anotó" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={7} nombre="Vacío: renglón gris" donde="Viaje · Notas, alguien que no anotó" decision="Sin decisión encontrada" fondo="var(--bg)">
       <section className="nts-apartado" aria-label="Apartado de Diego Torres">
         <div className="nts-cabecera">
           <span className="nts-avatar nts-avatar-normal" aria-hidden="true">DT</span>
@@ -71,20 +71,20 @@ export const Hoy = () => (
       </div>
     </Muestra>
 
-    <Muestra n={9} nombre="Carga: renglón gris" donde="Viaje · Qué visitar" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={9} nombre="Carga: renglón gris" donde="Viaje · Qué visitar" decision="Sin decisión encontrada" fondo="var(--bg)">
       <div className="vj-card">
         <div role="status" className="loading">Armando tu recorrido…</div>
         {[1, 2, 3, 4].map((n) => <div key={n} aria-hidden="true" className="visita-esqueleto" />)}
       </div>
     </Muestra>
 
-    <Muestra n={10} nombre="Carga: casi nada" donde="Mesa · mientras llega la mesa" decision="ninguna encontrada" fondo="var(--bg)">
+    <Muestra n={10} nombre="Carga: casi nada" donde="Mesa · mientras llega la mesa" decision="Sin decisión encontrada" fondo="var(--bg)">
       <div className="sk-neutro" aria-busy="true" aria-label="Cargando mesa…"><span className="sk-line w55" /></div>
     </Muestra>
 
     <Muestra n={11} nombre="Carga: arranque" donde="Al abrir la app" decision="D286, D300, D330">
       <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, color: 'var(--text)' }}>
-        No se puede mostrar suelto: la pantalla de arranque está escrita en la página de entrada de la app, con su estilo ahí mismo. No tiene componente ni hoja de estilos para cargar acá. Es fondo azul, dos puntas turquesas y la palabra PayMe al centro.
+        No se puede mostrar suelto: la pantalla de arranque está escrita en la página de entrada de la app, con su estilo ahí mismo. No tiene componente ni hoja de estilos para cargar aquí. Es fondo azul, dos puntas turquesas y la palabra PayMe al centro.
       </p>
     </Muestra>
   </Familia>

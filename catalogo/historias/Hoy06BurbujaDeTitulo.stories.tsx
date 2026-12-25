@@ -2,8 +2,6 @@ import { AppHeaderBack } from '../../src/components/AppHeader';
 import { Icon } from '../../src/components/Icon';
 import { TarjetaDeLink } from '../../src/components/TarjetaDeLink';
 import { FilaDeTitulo } from '../../src/components/TarjetaDeTitulo';
-import { IconoDeEstadisticas } from '../../src/screens/IconosDeEstadisticas';
-import { CuadroDelViaje } from '../../src/screens/viajes/InsigniaDelViaje';
 import { Familia, Muestra } from '../apoyo/Muestra';
 
 export default { title: 'Por ratificar/2 · Como está hoy/06 · Burbuja de título con ícono' };
@@ -55,7 +53,7 @@ export const Hoy = () => (
     <Muestra n={4} ancho={414} nombre="Cuadro verde con letra, engranaje aparte" donde="El viaje, abierto" decision="D255 y D297" fondo={fondo}>
       <AppHeaderBack onBack={nada} />
       <div className="title-card vjv-titulo-con-engranaje">
-        <FilaDeTitulo cuadro={<CuadroDelViaje nombre="Cancún 2026" />}>
+        <FilaDeTitulo cuadro={<span className="title-card-cuadro vj-cuadro" style={{ background: '#0F766E' }} aria-hidden="true">C</span>}>
           <h1 className="title-card-title">Cancún 2026</h1>
         </FilaDeTitulo>
         <span className="vjv-titulo-divisor" aria-hidden="true" />
@@ -67,7 +65,7 @@ export const Hoy = () => (
     <Muestra n={5} ancho={414} nombre="Con etiqueta de estado" donde="El viaje, esperando pagos" decision="D291" fondo={fondo}>
       <AppHeaderBack onBack={nada} />
       <div className="title-card">
-        <FilaDeTitulo cuadro={<CuadroDelViaje nombre="Monterrey fin de semana" />}>
+        <FilaDeTitulo cuadro={<span className="title-card-cuadro vj-cuadro" style={{ background: '#0F766E' }} aria-hidden="true">M</span>}>
           <h1 className="title-card-title">Monterrey fin de semana</h1>
           <div className="title-card-sub">Gasto del grupo $2,250</div>
         </FilaDeTitulo>
@@ -92,7 +90,9 @@ export const Hoy = () => (
       <div className="title-card est-cabecera">
         <FilaDeTitulo icono="tendencia"><h1 className="title-card-title">Evolución</h1></FilaDeTitulo>
         <p className="est-rango">
-          <IconoDeEstadisticas nombre="calendario" />
+          <svg className="est-icono" width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+            <path d="M4 6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 10h16M8 3v4M16 3v4" />
+          </svg>
           <span>Mayo a octubre · 6 meses</span>
         </p>
       </div>

@@ -84,7 +84,7 @@ export const Hoy = () => (
       </Pie>
     </Muestra>
 
-    <Muestra n={5} nombre="Sólo un botón" donde="Viajes · Crear viaje, Qué visitar, Agregar gasto" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={5} nombre="Sólo un botón" donde="Viajes · Crear viaje, Qué visitar, Agregar gasto" decision="Sin decisión encontrada" fondo="var(--surface)">
       <Pie alto={130}>
         <div className="vj-pie">
           <button type="button" className="btn btn-navy" disabled>Crear viaje</button>
@@ -92,7 +92,7 @@ export const Hoy = () => (
       </Pie>
     </Muestra>
 
-    <Muestra n={6} nombre="Monto y botón" donde="Viaje · Ticket" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={6} nombre="Monto y botón" donde="Viaje · Ticket" decision="Sin decisión encontrada" fondo="var(--surface)">
       <Pie alto={190}>
         <div className="vj-pie">
           <div className="vjt-pie-fila">
@@ -107,7 +107,7 @@ export const Hoy = () => (
       </Pie>
     </Muestra>
 
-    <Muestra n={7} nombre="Vieja, con borde" donde="Mesa cerrada" decision="ninguna encontrada" fondo="var(--surface)">
+    <Muestra n={7} nombre="Vieja, con borde" donde="Mesa cerrada" decision="Sin decisión encontrada" fondo="var(--surface)">
       <Pie alto={110}>
         <div className="action-bar">
           <button type="button" className="btn btn-navy">

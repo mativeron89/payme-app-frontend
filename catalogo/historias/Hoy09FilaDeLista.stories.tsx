@@ -94,9 +94,9 @@ export const Hoy = () => (
     <Muestra n={7} nombre="Persona con botón" donde="Invitar amigos a la mesa" decision="D968" fondo={fondo}>
       <div className="card">
         <div className="inv-row">
-          <Avatar name="Sofía Luna" variant="marca" />
+          <Avatar name="Sofía Fernández" variant="marca" />
           <div className="fr-name">
-            <div className="n">Sofía Luna</div>
+            <div className="n">Sofía Fernández</div>
           </div>
           <button type="button" className="btn btn-sm btn-fit btn-outline">Invitar</button>
         </div>
