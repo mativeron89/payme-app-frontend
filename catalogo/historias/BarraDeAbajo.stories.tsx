@@ -5,7 +5,7 @@ import { Variante, Variantes } from '../apoyo/Variantes';
 export default {
   title: 'Compuestos/Barra de abajo',
   parameters: {
-    descripcion: 'Barra de abajo (Bottom navigation). Los cuatro lugares de la app y, al centro, el círculo de Escanear. Es una pieza nueva con las medidas de la barra de la app, tomadas del estilo que calcula el navegador.',
+    descripcion: 'Barra de abajo (Bottom navigation). Los cuatro lugares de la app y, al centro, el círculo de Escanear. Es una pieza nueva, con las mismas medidas que tiene la barra en la app.',
   },
   argTypes: {
     activo: { name: 'lugar activo', control: 'inline-radio', options: ['inicio', 'mesas', 'amigos', 'mas', 'ninguno'] },

@@ -28,4 +28,6 @@ El menú tiene tres grupos: Fundamentos (color, letra, espacios e íconos), Comp
 
 Una historia importa sólo de `react`, de `../apoyo/` y de `../../src/components/` o `../../src/piezas/`. Nada de pantallas (`src/screens`), de la capa de red (`src/api`), de la sesión ni de un paquete: si la pieza vive en una pantalla, se copia su marcado con las clases de la app. Los textos del catálogo van como los de la app (de tú, «aquí») y sin primera persona; lo que no tiene decisión se rotula «Sin decisión encontrada». Todo esto lo fija `scripts/catalogo.test.ts`.
 
+Lo que en la app ocupa todo el ancho de la pantalla (el encabezado, una lista) se muestra con el ancho real de un teléfono: `telefono={375}` o `telefono={320}` en `Variante`, o `Telefono` de `apoyo/Variantes` en una historia suelta. La muestra lleva su ancho escrito debajo y, si la ventana es más angosta, se desplaza ella: ninguna página se corre de costado. Fuera de eso, una historia no fija anchos de más de 320 px.
+
 Cada actualización requiere revisión e08 del código exacto. Piso de Storybook 10.6.2. Ignorá las sugerencias de actualización de storybook.lock.

@@ -1,13 +1,13 @@
 /* Tarjetas del catálogo de piezas. Ninguna pantalla las usa todavía. Las
    medidas son las de los formatos de la app de los que salen (`.card`,
    `.fila-ticket`, `.mi-progress`, `.viaje-tarjeta`) y las fija
-   `Tarjeta.test.tsx`. */
+   `Tarjeta.test.tsx`. La base lleva la esquina de `.card`, de 16 px. */
 .pz-tarjeta {
   display: block;
   box-sizing: border-box;
   width: 100%;
   border: 0;
-  border-radius: var(--r-lg);
+  border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--sh-2);
   color: var(--text);

@@ -119,7 +119,7 @@ export const LaElegida = {
       <Variante nombre="La última" estado="propuesto" origen={TARJETA}>
         <Solapas prefijo="elegida-ultima" pestanas={TRES} inicial="viajes" />
       </Variante>
-      <Variante nombre="En un teléfono de 320 px" estado="propuesto" origen="Las pestañas se reparten el ancho en partes iguales y el nombre va en un solo renglón, como hoy: en el teléfono más angosto «Estadísticas» entra justo." ancho={348}>
+      <Variante nombre="En un teléfono de 320 px" estado="propuesto" origen="Las pestañas se reparten el ancho en partes iguales y el nombre va en un solo renglón, como hoy: en el teléfono más angosto «Estadísticas» entra justo." telefono={320}>
         <Solapas prefijo="elegida-angosto" pestanas={TRES} inicial="estadisticas" />
       </Variante>
     </Variantes>

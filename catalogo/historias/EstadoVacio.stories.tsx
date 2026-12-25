@@ -5,7 +5,7 @@ import { Variante, Variantes } from '../apoyo/Variantes';
 export default {
   title: 'Compuestos/Estado vacío',
   parameters: {
-    descripcion: 'Estado vacío (Empty state). Lo que se ve cuando todavía no hay nada que mostrar: una frase y la acción para empezar. Es el componente de la app (EstadoVacio), sin copiar. Todo el bloque se toca.',
+    descripcion: 'Estado vacío (Empty state). Lo que se ve cuando todavía no hay nada que mostrar: una frase y la acción para empezar. Es el mismo componente que usa la app, sin copiar. Todo el bloque se toca.',
   },
   argTypes: {
     titulo: { name: 'frase', control: 'text' },

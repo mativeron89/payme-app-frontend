@@ -38,7 +38,7 @@ const ORIGENES: Record<`${JerarquiaDeBoton} ${TonoDeBoton}`, [Estado, string]> =
   'secundario peligro': ['propuesto', 'Derivado del secundario elegido con la letra del de peligro; la app no tiene este formato (su «Salir del viaje», inventario 4.4, es blanco con letra azul).'],
   'contorno primario': ['propuesto', 'Inventario 2.2, «Borde azul» (el contorno más usado: 12 veces): sin relleno, con borde y letra del azul de acción. Alto, esquina y letra del elegido; sin relieve, como en la app.'],
   'contorno peligro': ['propuesto', 'Derivado del contorno con el borde y la letra del de peligro; la app no tiene este formato.'],
-  'terciario primario': ['propuesto', 'Inventario 3.1, «Turquesa oscuro, negrita» (el botón de texto más usado: 11 veces): sólo la letra, del color de los enlaces. Alto y letra del elegido.'],
+  'terciario primario': ['propuesto', 'Inventario 3.1 (el botón de texto más usado: 11 veces): sólo la letra, en negrita. Toma el turquesa oscuro que ese botón tiene al pie de Entrar, no el claro de su formato base, que como letra sobre blanco da 2,97 a 1. Alto y letra del elegido.'],
   'terciario peligro': ['propuesto', 'Derivado del terciario con la letra del de peligro; la app no tiene este formato (su «Borrar» sin caja, inventario 4.9, es turquesa).'],
 };
 const CHICO = 'Tamaño chico: la letra de 13 px del botón compacto de la app (inventario 2.2 y 4.1) y 44 px de alto, su mínimo para tocar.';
@@ -165,11 +165,11 @@ export const ConIcono = {
   name: 'Con ícono',
   parameters: {
     estado: 'propuesto',
-    origen: 'La app ya acompaña el texto de algunos botones con un ícono de 18 px: antes del texto (inventario 3.11, «Con lápiz») o después (inventario 3.10, «Con flecha», D290).',
+    origen: 'La app ya acompaña el texto de algunos botones con un ícono de 18 px: antes del texto (inventario 3.11, «Con lápiz») o después (inventario 3.10, «Con flecha»).',
   },
   render: () => {
     const origenAntes = 'Ícono antes del texto, como «Modificar ítems» (inventario 3.11).';
-    const origenDespues = 'Ícono después del texto, como «Ver todo» (inventario 3.10, D290).';
+    const origenDespues = 'Ícono después del texto, como «Ver todo» (inventario 3.10).';
     return (
       <Variantes>
         <Variante nombre="Principal, ícono a la izquierda" estado="propuesto" origen={origenAntes}>
@@ -208,7 +208,7 @@ export const Estados = {
         <Forzado estado="foco"><Boton jerarquia={j} anchoCompleto={j !== 'terciario'}>Finalizar</Boton></Forzado>
       )],
       ['Apagado', 'Como los botones de hoy: 60 % de opacidad y no admite toques.', j => <Boton jerarquia={j} anchoCompleto={j !== 'terciario'} disabled>Finalizar</Boton>],
-      ['Ocupado', 'Un giro junto al texto y sin admitir otro toque, como «Unirme con código» mientras envía (D237).', j => (
+      ['Ocupado', 'Un giro junto al texto y sin admitir otro toque, como «Unirme con código» mientras envía.', j => (
         <Boton jerarquia={j} anchoCompleto={j !== 'terciario'} ocupado>Guardando</Boton>
       )],
     ];

@@ -8,7 +8,7 @@ type IconoDeTarjeta = keyof typeof ICONOS_DE_TARJETA;
 export default {
   title: 'Compuestos/Tarjeta de título',
   parameters: {
-    descripcion: 'Tarjeta de título (Title card). El nombre de la pantalla, debajo del encabezado: un cuadro azul de 48 px con su ícono y el nombre en 22 px. Es la tarjeta de la app (FilaDeTitulo dentro de la caja «title-card»), sin copiar.',
+    descripcion: 'Tarjeta de título (Title card). El nombre de la pantalla, debajo del encabezado: un cuadro azul de 48 px con su ícono y el nombre en 22 px. Es la misma tarjeta que usa la app, sin copiar.',
   },
   argTypes: {
     nombre: { control: 'text' },

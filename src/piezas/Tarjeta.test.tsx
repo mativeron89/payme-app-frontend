@@ -34,9 +34,19 @@ describe('Tarjeta · la base', () => {
 
   it('usa la superficie, la esquina y la sombra de las tarjetas de la app', () => {
     expect(regla('.pz-tarjeta')).toMatchObject({
-      background: 'var(--surface)', 'border-radius': 'var(--r-lg)', 'box-shadow': 'var(--sh-2)', overflow: 'hidden',
+      background: 'var(--surface)', 'border-radius': 'var(--radius)', 'box-shadow': 'var(--sh-2)', overflow: 'hidden',
     });
     expect(regla('.pz-tarjeta--con-relleno').padding).toBe('var(--sp-4)');
+  });
+
+  it('E14:S3 · la esquina es la de «.card» de la app, que mide 16 px', () => {
+    // La regla de la app, tal como la tiene su hoja: una sola `.card`.
+    const deLaApp = [...GLOBAL.matchAll(/(?:^|\n)\.card \{\n([^}]*)\}/g)].map((m) => m[1]!);
+    expect(deLaApp).toHaveLength(1);
+    const esquina = /border-radius: ([^;]+);/.exec(deLaApp[0]!)![1]!;
+    expect(regla('.pz-tarjeta')['border-radius']).toBe(esquina);
+    expect(esquina).toBe('var(--radius)');
+    expect(GLOBAL.match(/\n  --radius: [^;]+;/g)).toEqual(['\n  --radius: 16px;']);
   });
 });
 

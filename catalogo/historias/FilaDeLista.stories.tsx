@@ -7,7 +7,7 @@ import { Variante, Variantes } from '../apoyo/Variantes';
 export default {
   title: 'Compuestos/Fila de lista',
   parameters: {
-    descripcion: 'Fila de lista (List row). Un renglón con su nombre y, a los lados, lo que haga falta: un ícono, una flecha, un importe o un interruptor. Es una pieza nueva; las acciones al deslizar son las de la app (FilaDeslizable), sin copiar.',
+    descripcion: 'Fila de lista (List row). Un renglón con su nombre y, a los lados, lo que haga falta: un ícono, una flecha, un importe o un interruptor. Es una pieza nueva; las acciones al deslizar son las mismas de la app, sin copiar.',
   },
   argTypes: {
     titulo: { name: 'título', control: 'text' },
@@ -23,6 +23,9 @@ const ICONO = 'Inventario 9, n.º 1: el ícono de 16 px a la izquierda del nombr
 const INTERRUPTOR = 'La fila de arriba con el interruptor azul de 48 por 44 px de «Tu itinerario» (inventario 11, n.º 7; D1230 pide que exista, no el dibujo). Toda la fila lo enciende y lo apaga.';
 const IMPORTE = 'Derivada: la fila de arriba con el importe a la derecha, en la letra de los importes de las filas de mesa (inventario 9, n.º 5; D1062). La app no tiene este formato tal cual.';
 const DESLIZAR = 'Al deslizar la fila hacia la izquierda aparecen «Información» y «Eliminar», como en Amigos (inventario 9, n.º 6; D239 y D944). Es el componente de la app.';
+// La fila abierta se corre 192 px: de un nombre corto no queda nada a la vista.
+const LARGO = 'Valentina Hernández Castillo';
+const CORRIDA = 'El nombre queda cortado a la izquierda, como en la app.';
 
 const Lista = ({ children }: { children: ReactNode }) => (
   <div style={{ width: '100%', maxWidth: 366 }}><Tarjeta relleno={false}>{children}</Tarjeta></div>
@@ -75,11 +78,11 @@ export const TodasLasVariantes = {
           <FilaDeLista titulo="Cena del viernes" detalle="12 de diciembre" importe="$1,280" />
         </Lista>
       </Variante>
-      <Variante nombre="Con acciones al deslizar" estado="propuesto" origen={DESLIZAR + ' La segunda fila está deslizada.'}>
-        <Lista>
+      <Variante nombre="Con acciones al deslizar" estado="propuesto" origen={DESLIZAR + ' La segunda fila está deslizada. ' + CORRIDA} telefono={375} relleno={16}>
+        <Tarjeta relleno={false}>
           <Deslizable nombre="Sofía Fernández" alInicio={false} />
-          <Deslizable nombre="Leo Paz" alInicio />
-        </Lista>
+          <Deslizable nombre={LARGO} alInicio />
+        </Tarjeta>
       </Variante>
     </Variantes>
   ),
@@ -133,11 +136,11 @@ export const ConAccionesAlDeslizar = {
   parameters: { estado: 'propuesto', origen: DESLIZAR },
   render: () => (
     <Variantes columna={400}>
-      <Variante nombre="Cerrada" estado="propuesto" origen="Así se ve antes de deslizar. Se abre arrastrando la fila hacia la izquierda.">
-        <Lista><Deslizable nombre="Sofía Fernández" alInicio={false} /></Lista>
+      <Variante nombre="Cerrada" estado="propuesto" origen="Así se ve antes de deslizar. Se abre arrastrando la fila hacia la izquierda." telefono={375} relleno={16}>
+        <Tarjeta relleno={false}><Deslizable nombre={LARGO} alInicio={false} /></Tarjeta>
       </Variante>
-      <Variante nombre="Abierta" estado="propuesto" origen="La fila corrida hacia la izquierda, con «Información» y «Eliminar» a la vista (D239 y D944). Se cierra deslizando de vuelta.">
-        <Lista><Deslizable nombre="Leo Paz" alInicio /></Lista>
+      <Variante nombre="Abierta" estado="propuesto" origen={'La fila corrida hacia la izquierda, con «Información» y «Eliminar» a la vista (D239 y D944). ' + CORRIDA + ' Se cierra deslizando de vuelta.'} telefono={375} relleno={16}>
+        <Tarjeta relleno={false}><Deslizable nombre={LARGO} alInicio /></Tarjeta>
       </Variante>
     </Variantes>
   ),

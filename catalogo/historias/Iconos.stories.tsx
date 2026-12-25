@@ -4,7 +4,7 @@ import { CuadroDeTarjeta, ICONOS_DE_LA_INVITACION, ICONOS_DE_TARJETA, type Icono
 export default {
   title: 'Fundamentos/Íconos',
   parameters: {
-    descripcion: 'Los dibujos de la app: el juego de íconos, sus tamaños y los que van en el cuadro de la tarjeta de título.',
+    descripcion: 'Los dibujos de la app: el juego de íconos, sus tamaños y los que van en el cuadro de la tarjeta de título. Los nombres van en inglés porque son los que usa el código.',
   },
 };
 

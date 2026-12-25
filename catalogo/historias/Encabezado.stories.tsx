@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { AppHeader, AppHeaderBack, BubbleTabs, MountedCard } from '../../src/components/AppHeader';
 import { FilaDeTitulo } from '../../src/components/TarjetaDeTitulo';
-import { Variante, Variantes } from '../apoyo/Variantes';
+import { Telefono, Variante, Variantes } from '../apoyo/Variantes';
 
 export default {
   title: 'Compuestos/Encabezado',
   parameters: {
-    descripcion: 'Encabezado (App header). Lo que va arriba de cada pantalla: el logo al centro, la campana de avisos y, según la pantalla, el saludo o la flecha para volver. Es el encabezado de la app (AppHeader y AppHeaderBack), sin copiar.',
+    descripcion: 'Encabezado (App header). Lo que va arriba de cada pantalla: el logo al centro, la campana de avisos y, según la pantalla, el saludo o la flecha para volver. Es el mismo encabezado que usa la app, sin copiar. Cada muestra tiene el ancho real de un teléfono y lo dice debajo.',
   },
   argTypes: {
     nombre: { name: 'nombre de pila', control: 'text' },
@@ -21,15 +21,11 @@ const SALUDO = 'D1094, D1127 y D1166: saludo, logo al centro y campana, sólo en
 const FLECHA = 'D1094 y D1166: flecha para volver, logo al centro y campana, sin saludo, en todas las demás pantallas. Inventario 5, n.º 3, el encabezado más usado.';
 const PESTANAS_SALUDO = 'Inventario 5, n.º 1: el saludo con las pestañas pegadas debajo, en Inicio y Amigos (D1166). La pestaña activa se une a la tarjeta de contenido.';
 const PESTANAS_FLECHA = 'Inventario 5, n.º 4: la flecha con las pestañas pegadas debajo, en el balance del viaje (D261 y D262).';
-const ANGOSTO = 'D1063: el logo queda al centro aunque el nombre largo se corte. Es el mismo encabezado con saludo, en un teléfono angosto.';
+const ANGOSTO = 'D1063: el logo queda al centro aunque el nombre largo se corte. Es el mismo encabezado con saludo, en un teléfono de 320 px de ancho.';
 
-// El ancho de un teléfono. Las pestañas y la tarjeta de título se montan sobre
-// la banda azul, como en la app.
-const Telefono = ({ children }: { children: ReactNode }) => (
-  <div style={{ width: '100%', maxWidth: 390, paddingBottom: 16, borderRadius: 12, overflow: 'hidden', background: 'var(--bg)' }}>
-    {children}
-  </div>
-);
+// Las pestañas y la tarjeta de título se montan sobre la banda azul, como en la
+// app. Debajo de cada muestra queda un poco del fondo de la pantalla.
+const ABAJO = '0 0 16px';
 const Titulo = ({ nombre, icono }: { nombre: string; icono: 'mesa' | 'escudo' }) => (
   <div className="title-card">
     <FilaDeTitulo icono={icono}>
@@ -52,7 +48,7 @@ const costura = (pestanas: { id: string }[], activa: string) =>
 const SaludoConPestanas = ({ nombre = 'Ana', avisos = 2 }: { nombre?: string; avisos?: number }) => {
   const [activa, setActiva] = useState('pago');
   return (
-    <Telefono>
+    <>
       <AppHeader
         userName={nombre} saludo nombreDePila={nombre} alignChrome unread={avisos} onBell={nada}
         tabs={<BubbleTabs tabs={DE_INICIO} active={activa} onSelect={setActiva} />}
@@ -62,13 +58,13 @@ const SaludoConPestanas = ({ nombre = 'Ana', avisos = 2 }: { nombre?: string; av
           <Contenido de={DE_INICIO.find(p => p.id === activa)!.label} />
         </MountedCard>
       </div>
-    </Telefono>
+    </>
   );
 };
 const FlechaConPestanas = ({ avisos = 0 }: { avisos?: number }) => {
   const [activa, setActiva] = useState('consumos');
   return (
-    <Telefono>
+    <>
       <AppHeaderBack
         onBack={nada} onBell={nada} unread={avisos}
         tabs={<BubbleTabs tabs={DEL_VIAJE} active={activa} onSelect={setActiva} />}
@@ -78,7 +74,7 @@ const FlechaConPestanas = ({ avisos = 0 }: { avisos?: number }) => {
           <Contenido de={DEL_VIAJE.find(p => p.id === activa)!.label} />
         </MountedCard>
       </div>
-    </Telefono>
+    </>
   );
 };
 
@@ -90,29 +86,23 @@ export const TodasLasVariantes = {
   },
   render: () => (
     <Variantes columna={400}>
-      <Variante nombre="Con saludo" estado="elegido" origen={SALUDO}>
-        <Telefono>
-          <AppHeader userName="Ana" nombreDePila="Ana" unread={2} onBell={nada} />
-          <Titulo nombre="Mesas" icono="mesa" />
-        </Telefono>
+      <Variante nombre="Con saludo" estado="elegido" origen={SALUDO} telefono={375} relleno={ABAJO}>
+        <AppHeader userName="Ana" nombreDePila="Ana" unread={2} onBell={nada} />
+        <Titulo nombre="Mesas" icono="mesa" />
       </Variante>
-      <Variante nombre="Con flecha" estado="elegido" origen={FLECHA}>
-        <Telefono>
-          <AppHeaderBack onBack={nada} onBell={nada} />
-          <Titulo nombre="Bloqueados" icono="escudo" />
-        </Telefono>
+      <Variante nombre="Con flecha" estado="elegido" origen={FLECHA} telefono={375} relleno={ABAJO}>
+        <AppHeaderBack onBack={nada} onBell={nada} />
+        <Titulo nombre="Bloqueados" icono="escudo" />
       </Variante>
-      <Variante nombre="Con saludo y pestañas" estado="propuesto" origen={PESTANAS_SALUDO}>
+      <Variante nombre="Con saludo y pestañas" estado="propuesto" origen={PESTANAS_SALUDO} telefono={375} relleno={ABAJO}>
         <SaludoConPestanas />
       </Variante>
-      <Variante nombre="Con flecha y pestañas" estado="propuesto" origen={PESTANAS_FLECHA}>
+      <Variante nombre="Con flecha y pestañas" estado="propuesto" origen={PESTANAS_FLECHA} telefono={375} relleno={ABAJO}>
         <FlechaConPestanas />
       </Variante>
-      <Variante nombre="Con saludo, angosto y nombre largo" estado="elegido" origen={ANGOSTO} ancho={372}>
-        <Telefono>
-          <AppHeader userName="Maximiliano" nombreDePila="Maximiliano" unread={12} onBell={nada} />
-          <Titulo nombre="Mesas" icono="mesa" />
-        </Telefono>
+      <Variante nombre="Con saludo, angosto y nombre largo" estado="elegido" origen={ANGOSTO} telefono={320} relleno={ABAJO}>
+        <AppHeader userName="Maximiliano" nombreDePila="Maximiliano" unread={12} onBell={nada} />
+        <Titulo nombre="Mesas" icono="mesa" />
       </Variante>
     </Variantes>
   ),
@@ -124,7 +114,7 @@ export const ConSaludo = {
   parameters: { estado: 'elegido', origen: SALUDO },
   args: { nombre: 'Ana', avisos: 2 },
   render: ({ nombre, avisos }: { nombre: string; avisos: number }) => (
-    <Telefono>
+    <Telefono ancho={375} relleno={ABAJO}>
       <AppHeader userName={nombre} nombreDePila={nombre} unread={avisos} onBell={nada} />
       <Titulo nombre="Mesas" icono="mesa" />
     </Telefono>
@@ -138,7 +128,7 @@ export const ConFlecha = {
   args: { avisos: 3 },
   argTypes: { nombre: { table: { disable: true } } },
   render: ({ avisos }: { avisos: number }) => (
-    <Telefono>
+    <Telefono ancho={375} relleno={ABAJO}>
       <AppHeaderBack onBack={nada} onBell={nada} unread={avisos} />
       <Titulo nombre="Bloqueados" icono="escudo" />
     </Telefono>
@@ -153,10 +143,10 @@ export const ConPestanas = {
   },
   render: () => (
     <Variantes columna={400}>
-      <Variante nombre="Con saludo y pestañas" estado="propuesto" origen={PESTANAS_SALUDO}>
+      <Variante nombre="Con saludo y pestañas" estado="propuesto" origen={PESTANAS_SALUDO} telefono={375} relleno={ABAJO}>
         <SaludoConPestanas />
       </Variante>
-      <Variante nombre="Con flecha y pestañas" estado="propuesto" origen={PESTANAS_FLECHA}>
+      <Variante nombre="Con flecha y pestañas" estado="propuesto" origen={PESTANAS_FLECHA} telefono={375} relleno={ABAJO}>
         <FlechaConPestanas />
       </Variante>
     </Variantes>

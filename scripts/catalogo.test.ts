@@ -776,8 +776,8 @@ describe('C433C · la librería por componente', () => {
       expect(lecturas(id, fuente).imports.filter(i => i.includes('/piezas/')), id).toEqual([]);
       expect(() => leer(join('src', 'components', modulo + '.tsx')), id).not.toThrow();
       expect(() => leer(join('src', 'piezas', id + '.tsx')), id).toThrow();
-      // Y lo dice: la descripción aclara que es el de la app, sin copiar.
-      expect(/descripcion: '([^']+)'/.exec(fuente)![1], id).toMatch(/de la app \([^)]+\), sin copiar\./);
+      // Y lo dice con palabras de quien mira la pantalla: es el mismo de la app, sin copiar.
+      expect(/descripcion: '([^']+)'/.exec(fuente)![1], id).toMatch(/ Es (?:el mismo|la misma) [a-záéíóúñ ]+ que usa la app, sin copiar\./);
     }
   });
 
@@ -1057,5 +1057,107 @@ describe('C433C · la librería por componente', () => {
     expect(portada).toContain("h.name !== '" + TODAS + "'");
     expect(portada).toContain('ratificadas.length');
     expect(lecturas('Portada.stories.tsx', portada).imports).toEqual(['../ratificadas.json']);
+  });
+});
+
+// Lo que se lee en una página: cadenas y textos con cuatro palabras o más.
+function frases(fuente: string): string[] {
+  const encontradas: string[] = [];
+  const visitar = (n: ts.Node) => {
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isJsxText(n) || ts.isTemplateHead(n)
+      || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) {
+      if ((n.text.match(/\p{L}{3,}/gu) ?? []).length >= 4) encontradas.push(n.text);
+    }
+    ts.forEachChild(n, visitar);
+  };
+  visitar(ts.createSourceFile('historia.tsx', fuente, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX));
+  return encontradas;
+}
+// Un nombre del código en medio de una frase: dos palabras pegadas con mayúscula
+// en el medio, una clase entre comillas o la jerga de cómo se midió.
+const nombreDelCodigo = /(?<!\p{L})(?!PayMe(?!\p{L}))\p{L}*\p{Ll}\p{Lu}\p{L}*|«[a-z]+(?:-[a-z]+)+»|estilo que calcula/u;
+
+describe('C433D · arreglos de la revisión de diseño', () => {
+  it('E14:S1 · ninguna muestra fuerza el ancho de la página: se achica o se desplaza por dentro', () => {
+    // La medida real es del navegador: el recorrido del compilado a 390 px de
+    // ancho no admite que una página desborde. Esto cuida la causa.
+    const apoyo = texto('apoyo/Variantes.tsx');
+    // La celda de la grilla no impone el ancho de lo que lleva adentro.
+    expect(apoyo).toMatch(/<section\s+style=\{\{[^}]*\bminWidth: 0\b/);
+    expect(apoyo).toContain("width: ancho, maxWidth: '100%'");
+    // La muestra de teléfono mide lo que dice, lo rotula y, si no entra, se desplaza ella.
+    expect(apoyo).toContain("export const Telefono = ({ ancho, relleno = 0, sangria = 20, children }: {");
+    expect(apoyo).toContain('ancho: 375 | 320;');
+    expect(apoyo).toContain("<div style={{ maxWidth: '100%', overflowX: 'auto' }}>");
+    expect(apoyo).toContain('<div data-telefono={ancho} style={{ boxSizing: \'border-box\', width: ancho, padding: relleno,');
+    expect(apoyo).toContain('Teléfono de {ancho} px de ancho');
+    // Fuera de esa muestra, ninguna historia fija un ancho de más de 320 px: es lo
+    // que queda en un teléfono de 390 px sin los márgenes de la página y de la celda.
+    let anchos = 0;
+    for (const [id, fuente] of historias) {
+      const fijos = [...fuente.matchAll(/\b(?:width|minWidth): (\d+)|(?<!<Telefono )\bancho=\{(\d+)\}/g)].map(m => Number(m[1] ?? m[2]));
+      expect(fijos.filter(n => n > 320), id).toEqual([]);
+      anchos += fijos.length;
+    }
+    expect(anchos).toBeGreaterThan(5);
+    // El Encabezado va siempre en una muestra de teléfono: 375 px, y 320 el angosto.
+    const encabezado = historias.get('Encabezado')!;
+    expect(encabezado).not.toMatch(/maxWidth|ancho=\{\d+\}\s*>/);
+    expect([...encabezado.matchAll(/telefono=\{(\d+)\}|<Telefono ancho=\{(\d+)\}/g)].map(m => Number(m[1] ?? m[2])))
+      .toEqual([375, 375, 375, 375, 320, 375, 375, 375, 375]);
+  });
+
+  it('E14:S2 · la fila que se muestra deslizada lleva un nombre que se alcanza a ver', () => {
+    // Abierta, la fila se corre 192 px: un nombre corto queda entero fuera de la
+    // vista. La medida real también es del recorrido del compilado.
+    const fila = historias.get('FilaDeLista')!;
+    const abiertas = [...fila.matchAll(/<Deslizable nombre=(?:"([^"]+)"|\{(\w+)\}) alInicio \/>/g)].map(m => m[1] ?? m[2]);
+    expect(abiertas).toEqual(['LARGO', 'LARGO']);
+    expect(/^const LARGO = '([^']+)';$/m.exec(fila)![1]!.length).toBeGreaterThanOrEqual(26);
+    expect([...fila.matchAll(/telefono=\{(\d+)\}/g)].map(m => m[1])).toEqual(['375', '375', '375']);
+  });
+
+  it('E14:S3 · el rótulo de la Tarjeta base dice la esquina que tiene la app', () => {
+    const tarjeta = historias.get('Tarjeta')!;
+    expect(tarjeta).toContain("const BASE = 'Inventario 7, n.º 1: la tarjeta blanca más usada de la app (93 veces; D310), con esquina de 16 px.");
+    expect(tarjeta).not.toMatch(/esquina (?:de )?22/);
+  });
+
+  it('E14:T1 · el Botón no cita decisiones que hablan de otra cosa', () => {
+    // D237 es de las pestañas y D290 del pizarrón de notas del viaje.
+    expect(historias.get('Boton')).not.toMatch(/D237|D290/);
+  });
+
+  it('E14:T2 · lo que se lee no trae nombres del código', () => {
+    let leidas = 0;
+    for (const [id, fuente] of historias) {
+      const todas = frases(fuente);
+      expect(todas.filter(f => nombreDelCodigo.test(f)), id).toEqual([]);
+      leidas += todas.length;
+    }
+    expect(leidas).toBeGreaterThan(300);
+    for (const s of ['Es el encabezado de la app (AppHeader y AppHeaderBack), sin copiar.', 'las de la app (FilaDeslizable)',
+      'dentro de la caja «title-card», sin copiar', 'tomadas del estilo que calcula el navegador', 'usa nombreDePila']) {
+      expect(s).toMatch(nombreDelCodigo);
+    }
+    for (const s of ['PayMe · Catálogo de diseño', 'Tacos El Güero', 'Es el mismo encabezado que usa la app, sin copiar.', '«Relieve en todos.»',
+      'el punto turquesa de «¿Cómo dividen?»', 'Inventario 9, n.º 1']) {
+      expect(s).not.toMatch(nombreDelCodigo);
+    }
+    expect(frases("const a = 'Una frase de más de tres palabras'; const b = 'corto'; const c = <p>Otra frase bien larga aquí</p>;"))
+      .toEqual(['Una frase de más de tres palabras', 'Otra frase bien larga aquí']);
+    // Los nombres de los íconos sí son los del código, y la página lo dice.
+    expect(historias.get('Iconos')).toContain('Los nombres van en inglés porque son los que usa el código.');
+  });
+
+  it('E14:T3 · el rótulo del Botón terciario dice de dónde toma el color', () => {
+    const boton = historias.get('Boton')!;
+    const terciario = /'terciario primario': \['propuesto', '([^']+)'\],/.exec(boton)![1]!;
+    expect(terciario).toContain('Toma el turquesa oscuro que ese botón tiene al pie de Entrar, no el claro de su formato base');
+    // Y es cierto en la hoja de la app: la base usa el claro y el pie de Entrar, el oscuro.
+    const global = leer('src/styles/global.css');
+    expect(/\n\.login-toggle \{\n[^}]*\n {2}color: var\(--teal\);/.test(global)).toBe(true);
+    expect(/\n\.ingreso-pie \.login-toggle \{\n[^}]*\n {2}color: var\(--link\);/.test(global)).toBe(true);
+    expect(leer('src/piezas/boton.css')).toMatch(/\.pz-boton--terciario\.pz-boton--primario \{\n[^}]*--pz-letra: var\(--link\);/);
   });
 });

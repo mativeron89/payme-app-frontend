@@ -25,7 +25,7 @@ const nada = () => undefined;
 // Los textos del botón «Gasto» de la app. La pieza no trae ninguno: los recibe.
 const gastoEn = (viaje: string) => ({ etiqueta: 'Gasto', nombre: `Cargar un gasto a mano en ${viaje}`, alTocar: nada });
 
-const BASE = 'Inventario 7, n.º 1, «Blanca, esquina 22»: la tarjeta más usada de la app (93 veces; D310). Con 16 px de relleno, o sin relleno para las listas.';
+const BASE = 'Inventario 7, n.º 1: la tarjeta blanca más usada de la app (93 veces; D310), con esquina de 16 px. Con 16 px de relleno, o sin relleno para las listas.';
 const MESA = 'Derivada de dos formatos que la app tiene por separado: la mesa en tarjeta suelta de «Mesas» (inventario 9, n.º 5; D1062) y la barra de avance con el vencimiento de la tarjeta de título de la mesa (inventario 6, n.º 3; D469). La app no tiene los cuatro datos juntos en una tarjeta.';
 const VIAJE = 'Inventario 7, n.º 2, «Blanca, borde y más sombra»: la tarjeta del viaje en Inicio (20 veces; D275 y D291), con la insignia, el nombre, el balance de la persona y el botón «Gasto».';
 
