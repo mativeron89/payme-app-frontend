@@ -262,59 +262,107 @@ test('C426B · consulta disponible también al retirar con la capacidad apagada'
   await expect(page.locator('body')).toHaveAttribute('data-cambios', '2');
 });
 
-for (const activar of [true, false]) {
-  test('C426B · una escritura por gesto y lecturas según el error, activar ' + activar, async ({ page }) => {
-    await page.addInitScript(inicio => {
-      localStorage.setItem('payme.app.mock.sugerencias.v1', 'encendido');
-      if (inicio) localStorage.setItem('payme.app.mock.consentimientos_otorgados.v1', 'sugerencias');
-    }, !activar);
+for (const [finalidad, nombre] of [
+  ['sugerencias', 'Sugerencias para dividir'],
+  ['analisis_interno', 'Análisis interno de PayMe'],
+] as const) {
+  const analisis = finalidad === 'analisis_interno';
+  test('C426C · primera lectura fallida y consulta de ' + nombre, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('payme.app.mock.sugerencias.v1', 'encendido'));
     await ingresar(page);
-    await irEnLaApp(page, '/mas');
-    const control = page.getByRole('switch', { name: 'Sugerencias para dividir' });
-    await expect(control).toBeEnabled();
-    await expect(control).toBeChecked({ checked: !activar });
-    const fila = page.locator('.privacidad-fila').filter({ has: control });
-    const ahora = 'Por ahora no está disponible. Prueba de nuevo más tarde.';
-    const fallo = 'No se pudo guardar';
-    for (const [codigo, lecturas, aviso] of [
-      [401, 0, fallo], [403, 0, 'Esta opción no está disponible para tu cuenta.'], [409, 0, ahora],
-      [422, 0, fallo], [429, 0, fallo], ['consent_grant_unavailable', 0, ahora],
-      [408, 1, fallo], [500, 1, fallo], [502, 1, fallo], [503, 1, fallo], ['red', 1, fallo], ['caida', 1, ahora],
-    ] as const) {
-      await test.step(String(codigo), async () => {
-        await page.evaluate(async ({ codigo, activar }) => {
-          const ruta = '/src/api/index.ts', mock = '/src/api/mock/mockApi.ts';
-          const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
-          const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
-          const conteo = { altas: 0, bajas: 0, lecturas: 0 };
-          const registrar = () => { document.body.dataset.pedidos = JSON.stringify(conteo); };
-          registrar();
-          const error = typeof codigo === 'number' ? new MockApiError(codigo, 'rechazo') : new Error(codigo);
-          api.grantConsentimiento = async () => { conteo.altas++; registrar(); throw error; };
-          api.revokeConsentimiento = async () => { conteo.bajas++; registrar(); throw error; };
-          api.getConsentimiento = async f => {
-            conteo.lecturas++;
-            registrar();
-            if (codigo === 'caida') throw new Error('red');
-            return { purpose_key: f, granted: !activar, state: activar ? 'revoked' : 'granted' };
-          };
-        }, { codigo, activar });
-        await control.click();
-        await expect(page.locator('body')).toHaveAttribute('data-pedidos', JSON.stringify({
-          altas: Number(activar), bajas: Number(!activar), lecturas,
-        }));
-        if (codigo === 'caida') {
-          await expect(control).toHaveCount(0);
-          await expect(page.getByRole('button', { name: 'Consultar estado' })).toBeFocused();
-          await expect(page.getByText(ahora)).toBeVisible();
-        } else {
-          await expect(control).toBeEnabled();
-          await expect(control).toBeChecked({ checked: !activar });
-          await expect(fila.getByRole('status')).toHaveText(aviso);
-        }
-      });
-    }
+    if (analisis) await irEnLaApp(page, '/mas');
+    await page.evaluate(async esAnalisis => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+      let lecturas = 0, escrituras = 0;
+      const registrar = () => { document.body.dataset.pedidos = JSON.stringify({ lecturas, escrituras }); };
+      api.grantConsentimiento = api.revokeConsentimiento = async () => {
+        escrituras++;
+        registrar();
+        throw new Error('escritura inesperada');
+      };
+      if (!esAnalisis) api.getConsentimientosOpcionales = async () => {
+        lecturas++;
+        registrar();
+        throw new Error('red');
+      };
+      api.getConsentimiento = async f => {
+        lecturas++;
+        registrar();
+        if (lecturas === 1) throw new Error('red');
+        return { purpose_key: f, granted: true, state: 'granted' };
+      };
+    }, analisis);
+    if (analisis) await page.getByRole('button', { name: 'Mis permisos' }).click();
+    else await irEnLaApp(page, '/mas');
+    const fila = page.locator('.privacidad-fila').filter({ hasText: nombre });
+    const consultar = fila.getByRole('button', { name: 'Consultar estado' });
+    await expect(consultar).toBeEnabled();
+    await expect(fila.getByRole('switch')).toHaveCount(0);
+    await expect(fila.getByRole('status')).toHaveText('Por ahora no está disponible. Prueba de nuevo más tarde.');
+    await expect(page.locator('body')).toHaveAttribute('data-pedidos', JSON.stringify({ lecturas: 1, escrituras: 0 }));
+    await consultar.click();
+    await expect(fila.getByRole('switch', { name: nombre })).toBeChecked();
+    await expect(fila.getByRole('status')).toHaveCount(0);
+    await expect(consultar).toHaveCount(0);
+    await expect(page.locator('body')).toHaveAttribute('data-pedidos', JSON.stringify({ lecturas: 2, escrituras: 0 }));
   });
+
+  for (const activar of [true, false]) {
+    test('C426C · ' + nombre + ' · una escritura por gesto y lecturas según el error, activar ' + activar, async ({ page }) => {
+      await page.addInitScript(inicio => {
+        localStorage.setItem('payme.app.mock.sugerencias.v1', 'encendido');
+        if (inicio) localStorage.setItem('payme.app.mock.consentimientos_otorgados.v1', inicio);
+      }, activar ? null : finalidad);
+      await ingresar(page);
+      await irEnLaApp(page, '/mas');
+      if (analisis) await page.getByRole('button', { name: 'Mis permisos' }).click();
+      const control = page.getByRole('switch', { name: nombre, exact: true });
+      await expect(control).toBeEnabled();
+      await expect(control).toBeChecked({ checked: !activar });
+      const fila = page.locator('.privacidad-fila').filter({ has: control });
+      const ahora = 'Por ahora no está disponible. Prueba de nuevo más tarde.';
+      const fallo = 'No se pudo guardar';
+      for (const [codigo, lecturas, aviso] of [
+        [401, 0, fallo], [403, 0, 'Esta opción no está disponible para tu cuenta.'], [409, 0, ahora],
+        [422, 0, fallo], [429, 0, fallo], ['consent_grant_unavailable', 0, ahora],
+        [408, 1, fallo], [500, 1, fallo], [502, 1, fallo], [503, 1, fallo], ['red', 1, fallo], ['caida', 1, ahora],
+      ] as const) {
+        await test.step(String(codigo), async () => {
+          await page.evaluate(async ({ codigo, activar }) => {
+            const ruta = '/src/api/index.ts', mock = '/src/api/mock/mockApi.ts';
+            const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+            const { MockApiError } = await import(/* @vite-ignore */ mock) as typeof import('../src/api/mock/mockApi');
+            const conteo = { altas: 0, bajas: 0, lecturas: 0 };
+            const registrar = () => { document.body.dataset.pedidos = JSON.stringify(conteo); };
+            registrar();
+            const error = typeof codigo === 'number' ? new MockApiError(codigo, 'rechazo') : new Error(codigo);
+            api.grantConsentimiento = async () => { conteo.altas++; registrar(); throw error; };
+            api.revokeConsentimiento = async () => { conteo.bajas++; registrar(); throw error; };
+            api.getConsentimiento = async f => {
+              conteo.lecturas++;
+              registrar();
+              if (codigo === 'caida') throw new Error('red');
+              return { purpose_key: f, granted: !activar, state: activar ? 'revoked' : 'granted' };
+            };
+          }, { codigo, activar });
+          await control.click();
+          if (codigo === 'caida') {
+            await expect(control).toHaveCount(0);
+            await expect(page.getByRole('button', { name: 'Consultar estado' })).toBeFocused();
+            await expect(page.getByText(ahora)).toBeVisible();
+          } else {
+            await expect(control).toBeEnabled();
+            await expect(control).toBeChecked({ checked: !activar });
+            await expect(fila.getByRole('status')).toHaveText(aviso);
+          }
+          await expect(page.locator('body')).toHaveAttribute('data-pedidos', JSON.stringify({
+            altas: Number(activar), bajas: Number(!activar), lecturas,
+          }));
+        });
+      }
+    });
+  }
 }
 
 test('C426B · el foco de la foto se mantiene durante la consulta en Mis permisos', async ({ page }) => {
