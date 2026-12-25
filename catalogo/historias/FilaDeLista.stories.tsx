@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { FilaDeslizable } from '../../src/components/FilaDeslizable';
+import { Avatar } from '../../src/piezas/Avatar';
 import { FilaDeLista } from '../../src/piezas/FilaDeLista';
 import { Tarjeta } from '../../src/piezas/Tarjeta';
 import { Variante, Variantes } from '../apoyo/Variantes';
@@ -17,6 +18,9 @@ export default {
 };
 
 const nada = () => undefined;
+
+const AVATAR = 'Inventario 9, n.º 6, «Persona, sin flecha» (21 usos en 6 capturas): el avatar con las iniciales y el nombre. En la lista de amigos va sólo el nombre (D944); el @ en gris debajo se ve en las solicitudes recibidas de Amigos. El avatar es el de la librería.';
+const APAGADA = 'Variante derivada: la fila cuando lo que ofrece todavía no está disponible. Baja el contenido a la mitad, no responde y el lector de pantalla la anuncia como no disponible. La app no tiene este formato. Sin decisión encontrada.';
 
 const FLECHA = 'Inventario 9, n.º 1, «Ícono, nombre y flecha larga»: la fila más usada de la app (33 veces), con 60 px de alto. Sin decisión encontrada.';
 const ICONO = 'Inventario 9, n.º 1: el ícono de 16 px a la izquierda del nombre, como en Configuración. Sin decisión encontrada.';
@@ -76,6 +80,18 @@ export const TodasLasVariantes = {
         <Lista>
           <FilaDeLista titulo="Tacos El Güero" detalle="Ayer" importe="$450" />
           <FilaDeLista titulo="Cena del viernes" detalle="12 de diciembre" importe="$1,280" />
+        </Lista>
+      </Variante>
+      <Variante nombre="Con avatar y segundo renglón" estado="propuesto" origen={AVATAR}>
+        <Lista>
+          <FilaDeLista titulo="Sofía Fernández" detalle="@sofia.fernandez" avatar={<Avatar nombre="Sofía Fernández" orden={1} decorativo />} />
+          <FilaDeLista titulo="Leo Paz" detalle="@leopaz" avatar={<Avatar nombre="Leo Paz" orden={2} decorativo />} flecha onClick={nada} />
+        </Lista>
+      </Variante>
+      <Variante nombre="Apagada" estado="propuesto" origen={APAGADA}>
+        <Lista>
+          <FilaDeLista titulo="Tarjetas" icono="card" flecha apagada onClick={nada} />
+          <FilaDeLista titulo="Mostrar en Inicio" detalle="Disponible cuando el viaje tenga fechas" apagada interruptor={{ activo: false, alCambiar: nada }} />
         </Lista>
       </Variante>
       <Variante nombre="Con acciones al deslizar" estado="propuesto" origen={DESLIZAR + ' La segunda fila está deslizada. ' + CORRIDA} telefono={375} relleno={16}>
@@ -143,5 +159,27 @@ export const ConAccionesAlDeslizar = {
         <Tarjeta relleno={false}><Deslizable nombre={LARGO} alInicio /></Tarjeta>
       </Variante>
     </Variantes>
+  ),
+};
+
+export const ConAvatarYSegundoRenglon = {
+  name: 'Con avatar y segundo renglón',
+  tags: ['controles'],
+  parameters: { estado: 'propuesto', origen: AVATAR, nota: 'El avatar es dibujo: el lector de pantalla lee el nombre una sola vez, del título.' },
+  args: { titulo: 'Sofía Fernández', detalle: '@sofia.fernandez' },
+  argTypes: { importe: { table: { disable: true } } },
+  render: ({ titulo, detalle }: { titulo: string; detalle: string }) => (
+    <Lista><FilaDeLista titulo={titulo} detalle={detalle || undefined} avatar={<Avatar nombre={titulo} orden={1} decorativo />} /></Lista>
+  ),
+};
+
+export const Apagada = {
+  name: 'Apagada',
+  parameters: { estado: 'propuesto', origen: APAGADA },
+  render: () => (
+    <Lista>
+      <FilaDeLista titulo="Tarjetas" icono="card" flecha apagada onClick={nada} />
+      <FilaDeLista titulo="Mostrar en Inicio" detalle="Disponible cuando el viaje tenga fechas" apagada interruptor={{ activo: false, alCambiar: nada }} />
+    </Lista>
   ),
 };

@@ -30,7 +30,8 @@ export default {
             'Importe', 'Carga',
           ],
           'Compuestos', [
-            'Encabezado', 'Tarjeta de título', 'Tarjeta', 'Fila de lista', 'Hoja', 'Barra de abajo', 'Estado vacío',
+            'Encabezado', 'Encabezado de flujo', 'Tarjeta de título', 'Tarjeta', 'Fila de lista', 'Fila de plato',
+            'Fichas de iniciales', 'Desplegable', 'Ayuda', 'Hoja', 'Foto del ticket', 'Barra de abajo', 'Estado vacío',
             'Selector de propina',
           ],
         ],

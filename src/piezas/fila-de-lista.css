@@ -49,6 +49,20 @@
   flex: none;
 }
 
+.pz-fila-avatar {
+  display: inline-flex;
+  flex: none;
+}
+
+/* Apagada: baja el contenido, no el fondo, para que la lista no se manche. */
+.pz-fila--apagada {
+  cursor: default;
+}
+
+.pz-fila--apagada > * {
+  opacity: 0.5;
+}
+
 .pz-fila-texto {
   display: flex;
   flex: 1;

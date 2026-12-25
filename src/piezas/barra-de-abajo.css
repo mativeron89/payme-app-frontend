@@ -115,3 +115,77 @@
   color: #fff;
   transform: translateX(-50%);
 }
+
+/* En un paso de flujo el círculo es el de `.appbar-fab` de la app: más chico y
+   con el naranja liso de la marca. */
+.pz-barra-circulo--flujo {
+  top: -26px;
+  width: 56px;
+  height: 56px;
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+
+.pz-barra-escanear:disabled {
+  cursor: default;
+}
+
+.pz-barra-escanear:disabled .pz-barra-circulo {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.pz-barra-escanear:disabled .pz-barra-etiqueta {
+  opacity: 0.7;
+}
+
+/* La acción ancha de la mesa: `.appbar-above`, `.appbar-accion` y
+   `.appbar-continuar` de la app. */
+.pz-barra-arriba {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.pz-barra-accion {
+  padding: var(--sp-3) var(--sp-4) var(--sp-3);
+}
+
+.pz-barra-boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--navy);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pz-barra-boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pz-barra-boton:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.pz-barra-fila--cuatro {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}

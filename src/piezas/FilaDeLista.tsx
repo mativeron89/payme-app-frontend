@@ -19,10 +19,12 @@ export function FilaDeLista({
   titulo,
   detalle,
   icono,
+  avatar,
   importe,
   flecha = false,
   interruptor,
   derecha,
+  apagada = false,
   onClick,
 }: {
   readonly titulo: string;
@@ -30,6 +32,8 @@ export function FilaDeLista({
   readonly detalle?: string;
   /** Ícono a la izquierda. */
   readonly icono?: IconName;
+  /** El avatar de una persona a la izquierda. Con avatar no se dibuja el ícono. */
+  readonly avatar?: ReactNode;
   /** Importe a la derecha, ya con su signo de pesos. */
   readonly importe?: string;
   /** Flecha a la derecha: la fila lleva a otra pantalla. */
@@ -38,16 +42,21 @@ export function FilaDeLista({
   readonly interruptor?: { readonly activo: boolean; readonly alCambiar: (activo: boolean) => void };
   /** Cualquier otra cosa a la derecha. */
   readonly derecha?: ReactNode;
+  /** No disponible por ahora: se ve más clara y no responde. */
+  readonly apagada?: boolean;
   /** Con acción, la fila es un botón. */
   readonly onClick?: () => void;
 }) {
-  const dibujo = icono && <span className="pz-fila-icono"><Icon name={icono} size={16} /></span>;
+  const dibujo = avatar
+    ? <span className="pz-fila-avatar">{avatar}</span>
+    : icono && <span className="pz-fila-icono"><Icon name={icono} size={16} /></span>;
+  const clase = (base: string) => (apagada ? `${base} pz-fila--apagada` : base);
   if (interruptor) {
     return (
-      <div className="pz-fila pz-fila--interruptor">
+      <div className={clase('pz-fila pz-fila--interruptor')}>
         {dibujo}
         <div className="pz-fila-ocupa">
-          <Interruptor etiqueta={titulo} descripcion={detalle} checked={interruptor.activo}
+          <Interruptor etiqueta={titulo} descripcion={detalle} checked={interruptor.activo} disabled={apagada}
             onChange={(evento) => interruptor.alCambiar(evento.currentTarget.checked)} />
         </div>
       </div>
@@ -65,6 +74,6 @@ export function FilaDeLista({
       {flecha && <Icon name="arrow-right" size={16} className="pz-fila-flecha" />}
     </>
   );
-  if (onClick) return <button type="button" className="pz-fila pz-fila--boton" onClick={onClick}>{contenido}</button>;
-  return <div className="pz-fila">{contenido}</div>;
+  if (onClick) return <button type="button" className={clase('pz-fila pz-fila--boton')} disabled={apagada} onClick={onClick}>{contenido}</button>;
+  return <div className={clase('pz-fila')} aria-disabled={apagada || undefined}>{contenido}</div>;
 }

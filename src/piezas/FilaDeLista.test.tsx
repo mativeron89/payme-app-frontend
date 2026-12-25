@@ -66,6 +66,34 @@ describe('FilaDeLista · qué es según lo que hace', () => {
   });
 });
 
+describe('FilaDeLista · con avatar y apagada', () => {
+  it('el avatar va a la izquierda, en lugar del ícono, y el detalle en el segundo renglón', () => {
+    const html = renderToStaticMarkup(<FilaDeLista titulo="Sofía Fernández" detalle="Amiga desde 2026" avatar={<i>SF</i>} icono="card" />);
+    expect(html).toContain('<span class="pz-fila-avatar"><i>SF</i></span><span class="pz-fila-texto"><span class="pz-fila-titulo">Sofía Fernández</span><span class="pz-fila-detalle">Amiga desde 2026</span></span>');
+    expect(html).not.toContain('pz-fila-icono');
+  });
+  it('apagada con acción: el botón no se puede tocar y la fila lo muestra', () => {
+    const html = renderToStaticMarkup(<FilaDeLista titulo="Tarjetas" flecha apagada onClick={nada} />);
+    expect(html).toMatch(/^<button type="button" class="pz-fila pz-fila--boton pz-fila--apagada" disabled="">/);
+  });
+  it('apagada sin acción: un renglón quieto que el lector anuncia como no disponible', () => {
+    const html = renderToStaticMarkup(<FilaDeLista titulo="Tarjetas" apagada />);
+    expect(html).toMatch(/^<div class="pz-fila pz-fila--apagada" aria-disabled="true">/);
+  });
+  it('apagada con interruptor: el interruptor tampoco se puede cambiar', () => {
+    const html = renderToStaticMarkup(<FilaDeLista titulo="Mostrar en Inicio" apagada interruptor={{ activo: true, alCambiar: nada }} />);
+    expect(html).toContain('pz-fila--interruptor pz-fila--apagada');
+    expect(html).toMatch(/<input[^>]*disabled=""/);
+  });
+  it('apagada baja el contraste del contenido sin tocar el fondo, y deja de mostrar la mano', () => {
+    expect(regla('.pz-fila--apagada > *').opacity).toBe('0.5');
+    expect(regla('.pz-fila--apagada').cursor).toBe('default');
+  });
+  it('sin avatar ni apagada, la fila sale igual que antes', () => {
+    expect(renderToStaticMarkup(<FilaDeLista titulo="Tutorial" flecha onClick={nada} />)).not.toMatch(/pz-fila-avatar|pz-fila--apagada|disabled/);
+  });
+});
+
 describe('FilaDeLista · las medidas', () => {
   it('la fila mide lo que mide la de la app y se toca cómoda', () => {
     expect(regla('.pz-fila')).toMatchObject({ 'min-height': '60px', padding: 'var(--sp-3) var(--sp-4)', gap: 'var(--sp-3)' });

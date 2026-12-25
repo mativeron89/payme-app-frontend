@@ -99,6 +99,70 @@ describe('BarraDeAbajo · las medidas de la app', () => {
   });
 });
 
+describe('BarraDeAbajo · en un paso de flujo', () => {
+  const centro = { etiqueta: 'Continuar', icono: 'arrow-right' as const, alTocar: nada };
+  const enFlujo = (extra: Partial<typeof centro> & { apagado?: boolean; ocupado?: boolean; nombre?: string } = {}) =>
+    renderToStaticMarkup(<BarraDeAbajo activo={null} textos={TEXTOS} alElegir={nada} alEscanear={nada} centro={{ ...centro, ...extra }} />);
+
+  it('el círculo del centro cambia de acción: dice «Continuar» y no «Escanear», con los cuatro lugares a los lados', () => {
+    const html = enFlujo();
+    const etiquetas = [...html.matchAll(/<span class="pz-barra-etiqueta">([^<]+)<\/span>/g)].map((m) => m[1]);
+    expect(etiquetas).toEqual(['Inicio', 'Mesas', 'Continuar', 'Amigos', 'Más']);
+    expect(html).toContain('<button type="button" class="pz-barra-escanear pz-barra-escanear--flujo">');
+    expect(html).toContain('<span class="pz-barra-circulo pz-barra-circulo--flujo" aria-hidden="true">');
+    expect(html).not.toContain('aria-current');
+  });
+  it('apagado no se puede tocar y sigue en la barra', () => {
+    expect(enFlujo({ apagado: true })).toContain('<button type="button" class="pz-barra-escanear pz-barra-escanear--flujo" disabled="">');
+  });
+  it('ocupado lo avisa al lector y tampoco se puede tocar', () => {
+    expect(enFlujo({ ocupado: true })).toContain('class="pz-barra-escanear pz-barra-escanear--flujo" aria-busy="true" disabled=""');
+  });
+  it('con un nombre propio, el lector dice ese y no la etiqueta', () => {
+    expect(enFlujo({ nombre: 'Continuar a ¿Cómo dividen?' })).toContain('aria-label="Continuar a ¿Cómo dividen?"');
+  });
+  it('el círculo de flujo es el de la app: 56 px, 26 arriba de la barra y el naranja de la marca, sin degradado', () => {
+    const r = regla('.pz-barra-circulo--flujo');
+    expect(r.width).toBe('56px');
+    expect(r.height).toBe('56px');
+    expect(r.top).toBe('-26px');
+    expect(r.background).toBe('var(--brand)');
+    expect(regla('.pz-barra-escanear:disabled .pz-barra-circulo').opacity).toBe('0.55');
+  });
+});
+
+describe('BarraDeAbajo · con la acción ancha', () => {
+  const html = renderToStaticMarkup(
+    <BarraDeAbajo activo={null} textos={TEXTOS} alElegir={nada} alEscanear={nada}
+      accion={{ etiqueta: 'Finalizar', alTocar: nada }} arriba={<b>Mi parte</b>} />,
+  );
+  it('el botón ancho reemplaza al círculo y va arriba de los cuatro lugares', () => {
+    expect(html).not.toContain('pz-barra-circulo');
+    expect(html).toContain('<div class="pz-barra-accion"><button type="button" class="pz-barra-boton">Finalizar</button></div>');
+    expect(html.indexOf('pz-barra-accion')).toBeLessThan(html.indexOf('<nav'));
+    expect(html).toContain('<nav class="pz-barra-fila pz-barra-fila--cuatro" aria-label="Navegación principal">');
+    const etiquetas = [...html.matchAll(/<span class="pz-barra-etiqueta">([^<]+)<\/span>/g)].map((m) => m[1]);
+    expect(etiquetas).toEqual(['Inicio', 'Mesas', 'Amigos', 'Más']);
+  });
+  it('lo de arriba («Mi parte») va primero, en su renglón, y se anuncia al cambiar', () => {
+    expect(html).toMatch(/^<div class="pz-barra"><div class="pz-barra-arriba" aria-live="polite" aria-atomic="true"><b>Mi parte<\/b><\/div>/);
+  });
+  it('apagada no se puede tocar', () => {
+    const apagada = renderToStaticMarkup(
+      <BarraDeAbajo activo={null} textos={TEXTOS} alElegir={nada} alEscanear={nada} accion={{ etiqueta: 'Finalizar', apagada: true, alTocar: nada }} />,
+    );
+    expect(apagada).toContain('<button type="button" class="pz-barra-boton" disabled="">Finalizar</button>');
+  });
+  it('el botón mide 52 px de alto mínimo y ocupa el ancho', () => {
+    expect(regla('.pz-barra-boton')['min-height']).toBe('52px');
+    expect(regla('.pz-barra-boton').width).toBe('100%');
+    expect(regla('.pz-barra-fila--cuatro')['grid-template-columns']).toBe('repeat(4, minmax(0, 1fr))');
+  });
+  it('sin centro ni acción, la barra sigue siendo la de siempre', () => {
+    expect(barra()).not.toMatch(/pz-barra-(accion|arriba|boton)|--flujo|--cuatro/);
+  });
+});
+
 describe('BarraDeAbajo · las variables', () => {
   it('cada variable que usa la hoja de estilos existe en la app: una que no existe anula la regla entera', () => {
     const usadas = [...new Set([...CSS.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]!))];

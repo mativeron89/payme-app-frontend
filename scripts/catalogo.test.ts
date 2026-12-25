@@ -178,6 +178,9 @@ const COMPONENTES: Record<string, { titulo: string; pieza: string }> = {
   Hoja: { titulo: 'Compuestos/Hoja', pieza: 'Hoja' },
   BarraDeAbajo: { titulo: 'Compuestos/Barra de abajo', pieza: 'BarraDeAbajo' },
   SelectorDePropina: { titulo: 'Compuestos/Selector de propina', pieza: 'SelectorDePropina' },
+  FilaDePlato: { titulo: 'Compuestos/Fila de plato', pieza: 'FilaDePlato' },
+  FichasDeIniciales: { titulo: 'Compuestos/Fichas de iniciales', pieza: 'FichasDeIniciales' },
+  Desplegable: { titulo: 'Compuestos/Desplegable', pieza: 'Desplegable' },
 };
 // La excepción de la orden: lo que ya existe limpio en `src/components` se
 // documenta tal cual, sin pieza nueva. Cada uno, con el módulo de la app que muestra.
@@ -185,6 +188,9 @@ const YA_EN_LA_APP: Record<string, { titulo: string; componente: string }> = {
   Encabezado: { titulo: 'Compuestos/Encabezado', componente: 'AppHeader' },
   TarjetaDeTitulo: { titulo: 'Compuestos/Tarjeta de título', componente: 'TarjetaDeTitulo' },
   EstadoVacio: { titulo: 'Compuestos/Estado vacío', componente: 'EstadoVacio' },
+  EncabezadoDeFlujo: { titulo: 'Compuestos/Encabezado de flujo', componente: 'AppHeader' },
+  Ayuda: { titulo: 'Compuestos/Ayuda', componente: 'AyudaDeOpcion' },
+  FotoDelTicket: { titulo: 'Compuestos/Foto del ticket', componente: 'FotosAlVolver' },
 };
 const TITULOS: Record<string, string> = {
   ...FUNDAMENTOS,
@@ -658,7 +664,7 @@ describe('C433C · la librería por componente', () => {
 
   it('el catálogo tiene la portada y estas páginas de los tres grupos, ni una más', () => {
     expect([...historias.keys()].sort()).toEqual([...LIBRERIA, 'Portada'].sort());
-    expect(historias.size).toBe(25);
+    expect(historias.size).toBe(31);
     // Ningún título fuera de los tres grupos y la portada.
     const titulos = [...historias.values()].map(fuente => /title: '([^']+)'/.exec(fuente)![1]!);
     expect(titulos.filter(t => !/^(?:Catálogo$|(?:Fundamentos|Componentes|Compuestos)\/[^/]+$)/.test(t))).toEqual([]);
@@ -769,7 +775,7 @@ describe('C433C · la librería por componente', () => {
     expect(() => revisarQueDibuja(tarjeta.replaceAll('<Tarjeta', '<Otra').replaceAll('</Tarjeta>', '</Otra>'), 'Tarjeta', true)).toThrow('no dibuja su pieza');
   });
 
-  it('lo que ya existe limpio en la app se documenta tal cual: tres compuestos, sin pieza nueva', () => {
+  it('lo que ya existe limpio en la app se documenta tal cual: seis compuestos, sin pieza nueva', () => {
     for (const [id, { componente: modulo }] of Object.entries(YA_EN_LA_APP)) {
       const fuente = historias.get(id)!;
       expect(lecturas(id, fuente).imports, id).toContain('../../src/components/' + modulo);
@@ -864,7 +870,7 @@ describe('C433C · la librería por componente', () => {
     const propias = fuentes.filter(r => r.startsWith(dePiezas));
     // Una pieza, una hoja y una prueba por componente, más la prueba común de las primarias.
     const piezas = Object.values(COMPONENTES).map(c => c.pieza);
-    expect(piezas.length).toBe(17);
+    expect(piezas.length).toBe(20);
     expect(propias.sort()).toEqual([
       ...piezas.flatMap(pieza => [pieza + '.tsx', pieza + '.test.tsx', hojaDe(pieza)]), 'Primarias.test.tsx',
     ].map(nombre => join('src', 'piezas', nombre)).sort());
