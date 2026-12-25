@@ -1490,7 +1490,7 @@ export function LoginScreen({
       // y el lector descarta la de versiones anteriores. Nunca aplicarla al alta.
       const { permisos, ...solicitud } = ctx;
       if (permisos !== undefined) throw new Error('google_signup_contexto_invalido');
-      const { created } = await canjearAltaGoogle((code) => googleRedirectSignup({ code, ...solicitud, ...verifierDe(inicio) }, permisos));
+      const { created } = await canjearAltaGoogle((code) => googleRedirectSignup({ code, ...solicitud, ...verifierDe(inicio) }));
       olvidarCodigoAlta();
       borrarContextoAlta();
       borrarInicioGoogle('crear');
