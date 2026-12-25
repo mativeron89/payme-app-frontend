@@ -172,6 +172,8 @@ describe('censo de cobertura TypeScript', () => {
     'tsconfig.json', 'tsconfig.test.json', 'tsconfig.node.json', 'tsconfig.e2e.json',
   ] as const;
 
+  const CATALOGO = 'catalogo/tsconfig.json';
+
   /** Los `.ts`/`.tsx` del repo que un proyecto incluye de verdad. */
   function archivosDe(proyecto: string): string[] {
     const salida = execFileSync('npx', ['tsc', '-p', proyecto, '--noEmit', '--listFilesOnly'], {
@@ -196,6 +198,11 @@ describe('censo de cobertura TypeScript', () => {
 
   it('🔴 CERO huérfanos: todo archivo está en al menos un proyecto', () => {
     const cubiertos = new Set(PROYECTOS.flatMap((p) => archivosDe(p)));
+    // El catálogo no viaja con la app. Lo compilamos aquí con las herramientas
+    // de la raíz, incluso en CI donde no se instala Storybook.
+    const separados = new Set(archivosDe(CATALOGO));
+    execFileSync('npx', ['tsc', '-p', CATALOGO, '--noEmit'], { cwd: RAIZ, stdio: 'pipe' });
+    expect(separados.has('catalogo/.storybook/main.ts')).toBe(true);
     const todos = archivosDelRepo();
 
     // Dos sondas antes de la afirmación. Sin ellas, un `git ls-files` que
@@ -203,7 +210,9 @@ describe('censo de cobertura TypeScript', () => {
     expect(todos.length, 'git no listó ningún .ts: el censo pasaría en vacío').toBeGreaterThan(100);
     expect(cubiertos.size, 'ningún proyecto listó archivos').toBeGreaterThan(100);
 
-    const huerfanos = todos.filter((f) => !cubiertos.has(f));
+    const huerfanos = todos.filter((f) => f.startsWith('catalogo/')
+      ? !separados.has(f) || cubiertos.has(f)
+      : !cubiertos.has(f));
     expect(huerfanos, `sin typecheck: ${huerfanos.join(' · ')}`).toEqual([]);
   }, 120_000);
 
@@ -228,7 +237,7 @@ describe('censo de cobertura TypeScript', () => {
     const versionados = execFileSync('git', ['ls-files', 'tsconfig*.json', '*/tsconfig*.json'], {
       cwd: RAIZ, env: entornoGit, stdio: 'pipe', encoding: 'utf8',
     }).split('\n').map((l) => l.trim()).filter(Boolean);
-    expect(new Set(versionados), 'hay un tsconfig versionado fuera del censo').toEqual(new Set(PROYECTOS));
+    expect(new Set(versionados), 'hay un tsconfig versionado fuera del censo').toEqual(new Set([...PROYECTOS, CATALOGO]));
     const typecheck = (JSON.parse(readFileSync(join(RAIZ, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>;
     }).scripts.typecheck ?? '';
