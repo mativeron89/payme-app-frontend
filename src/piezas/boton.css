@@ -1,0 +1,102 @@
+/* Los tres botones que Mati eligió el 25/12/2026 («Naranja», «B, con relieve»
+   y «Relieve en todos.»). Ninguna pantalla los usa todavía: los muestra el
+   catálogo. Las medidas de `.pz-boton` y de las tres variantes son las de esa
+   elección y las fija `Boton.test.tsx`.
+
+   El labio es la primera sombra: 3 px del color de cada variante, por debajo
+   del botón. No ocupa lugar: quien apila dos botones deja el espacio. */
+.pz-boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 51px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--pz-borde);
+  border-radius: 18px;
+  background: var(--pz-fondo);
+  color: var(--pz-letra);
+  box-shadow: 0 3px 0 var(--pz-labio), 0 2px 6px rgba(16, 30, 59, 0.08);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.pz-boton--principal {
+  --pz-fondo: rgb(240, 112, 60);
+  --pz-letra: #fff;
+  --pz-borde: rgb(240, 112, 60);
+  --pz-labio: #c9501f;
+}
+
+.pz-boton--secundario {
+  --pz-fondo: #fff;
+  --pz-letra: rgb(16, 30, 59);
+  --pz-borde: #cbd5e1;
+  --pz-labio: #cbd5e1;
+}
+
+.pz-boton--peligro {
+  --pz-fondo: #fbe7e4;
+  --pz-letra: #b3452f;
+  --pz-borde: rgba(179, 69, 47, 0.22);
+  --pz-labio: #ecc3bb;
+}
+
+/* ─── Estados SIN DECIDIR: una propuesta, no una elección de Mati ───
+   `data-muestra` deja al catálogo mostrar presionado y foco sin tocar nada. */
+
+/* Presionado: el botón baja sobre su labio. */
+.pz-boton:active:not(:disabled),
+.pz-boton[data-muestra='presionado'] {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--pz-labio), 0 1px 3px rgba(16, 30, 59, 0.08);
+}
+
+/* Foco del teclado: el mismo anillo azul de los campos, más separado para que
+   no pise el labio. */
+.pz-boton:focus-visible,
+.pz-boton[data-muestra='foco'] {
+  outline: 2px solid var(--action);
+  outline-offset: 4px;
+}
+
+/* Apagado: como los botones de hoy. */
+.pz-boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Ocupado: conserva su color y suma un giro antes del texto. */
+.pz-boton[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+}
+
+.pz-boton[aria-busy='true']::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: pz-boton-gira 0.9s linear infinite;
+}
+
+@keyframes pz-boton-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-boton[aria-busy='true']::before {
+    animation: none;
+  }
+}
