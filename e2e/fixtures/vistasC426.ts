@@ -34,8 +34,8 @@ export function montar(caso: string) {
   const raiz = createRoot(contenedor);
   const puerta = { busy: false, error: null, onContinuar: nada, onCerrarSesion: nada };
   if (caso === 'arroba') raiz.render(h(PuertaArrobaView, { ...puerta, valor: '', onCambio: nada }));
-  if (caso === 'legal') raiz.render(h(PuertaLegalView, { ...puerta, aceptaMayor: false, aceptaTerminos: false,
-    onAceptaMayor: nada, onAceptaTerminos: nada }));
+  if (caso === 'legal') raiz.render(h(PuertaLegalView, { ...puerta, aceptaTerminos: false,
+    onAceptaTerminos: nada }));
   if (caso === 'correo') raiz.render(h(NotificacionesView, { estado: 'ok', nombreDePila: undefined,
     prefs: { channels: ['email'], notice_version: '1', items: [{ type: 'account_recovery', group: 'seguridad', email: { mode: 'fixed_on' } }] },
     busyType: null, onToggle: nada, onExplicarFijo: nada, onReintentar: nada }));

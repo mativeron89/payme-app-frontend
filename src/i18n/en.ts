@@ -72,8 +72,6 @@ export const EN: Record<string, string> = {
   'No pudimos leer el QR. Saca otra foto con el QR entero y buena luz.': "We couldn't read the QR. Take another photo with the whole QR and good light.",
   'Probar de nuevo': 'Try again',
   "Mis permisos": "My permissions",
-  "Mostrar mi foto": "Show my photo",
-  "Análisis interno": "Internal analysis",
   "Puedes cambiar tu elección en Mis permisos. Tus amigos conservan las reglas del Aviso.": "You can change your choice in My permissions. The Notice still applies to your friends.",
   "Tus términos quedaron aceptados. Revisa los cambios en Mis permisos.": "Your terms were accepted. Check your changes in My permissions.",
   "Esta mesa tiene muchas solicitudes pendientes.": "This table has a lot of pending requests.",
@@ -947,7 +945,7 @@ export const EN: Record<string, string> = {
   "No pudimos completar el ingreso. Prueba de nuevo.": "We couldn't complete sign-in. Try again.",
   "Continuar con Google": "Continue with Google",
   "Parece que Google no terminó. Toca «Continuar con Google» de nuevo.": "It looks like Google didn't finish. Tap “Continue with Google” again.",
-  "Parece que Google no terminó. Marca las casillas y toca «Continuar con Google» de nuevo.": "It looks like Google didn't finish. Check the boxes and tap “Continue with Google” again.",
+  "Parece que Google no terminó. Marca la casilla y toca «Continuar con Google» de nuevo.": "It looks like Google didn't finish. Check the box and tap “Continue with Google” again.",
   "Continuar con Facebook": "Continue with Facebook",
   // AF-16 · tocar Google en el ingreso también sirve para registrarse.
   "Crea tu cuenta con Google": "Create your account with Google",
@@ -1140,11 +1138,8 @@ export const EN: Record<string, string> = {
   "Este aviso no se puede apagar.": "This alert can’t be turned off.",
   "Actualizamos nuestros documentos": "We updated our documents",
   "Para seguir usando PayMe, confirma lo siguiente:": "To keep using PayMe, confirm the following:",
-  "Declaro que tengo 18 años o más.": "I declare that I am 18 or older.",
-  "He leído y acepto los": "I have read and accept the",
-  "Términos de Uso": "Terms of Use",
-  "Aviso de Privacidad: Consulta cómo PayMe trata tus datos personales en nuestro": "Privacy Notice: see how PayMe handles your personal data in our",
-  "Aviso de Privacidad": "Privacy Notice",
+  "Acepto los": "I accept the",
+  "términos y condiciones": "terms and conditions",
   "Sugerencias para dividir": "Split suggestions",
   "PayMe te sugiere cómo dividir según las mesas que abriste. Sólo lo ves tú.": "PayMe suggests how to split based on the tables you opened. Only you see it.",
   "Análisis interno de PayMe": "PayMe internal analysis",
@@ -1185,7 +1180,7 @@ export const EN: Record<string, string> = {
   // AF-GOOGLE-ALTA-REDIRECT · decisión 102 · el paso para terminar el alta con Google en la misma pestaña.
   "Confirma y toca «Crear mi cuenta».": "Confirm and tap “Create my account”.",
   "Escribe tu nombre.": "Enter your name.",
-  "Actualizamos los documentos. Vuelve a marcar las casillas y toca «Crear mi cuenta».": "We updated the documents. Check the boxes again and tap «Create my account».",
+  "Actualizamos los documentos. Vuelve a marcar la casilla y toca «Crear mi cuenta».": "We updated the documents. Check the box again and tap «Create my account».",
   // AF-INVITACION-INICIO · decisión 109 · la invitación en Inicio, con las demás en Avisos.
   "+1 invitación más": "+1 more invitation",
   "+{0} invitaciones más": "+{0} more invitations",
@@ -1193,15 +1188,15 @@ export const EN: Record<string, string> = {
   "Editar perfil": "Edit profile",
   "Perfil actualizado ✓": "Profile updated ✓",
   // AF-CORRECCIONES-AUDITORIA · AF-01 · el 409 de un par nuevo, con el botón de cada pantalla.
-  "Actualizamos los documentos. Vuelve a marcar las casillas y toca «Continuar».": "We updated the documents. Check the boxes again and tap «Continue».",
-  "Actualizamos los documentos. Vuelve a marcar las casillas y toca «Registrarme».": "We updated the documents. Check the boxes again and tap «Sign up».",
+  "Actualizamos los documentos. Vuelve a marcar la casilla y toca «Continuar».": "We updated the documents. Check the box again and tap «Continue».",
+  "Actualizamos los documentos. Vuelve a marcar la casilla y toca «Registrarme».": "We updated the documents. Check the box again and tap «Sign up».",
   // AF-CARTEL-VERSION-NUEVA · decisión 125 · el cartel con la sesión iniciada.
   // «Actualizar» ya existía como "Refresh" (sólo en el botón dormido de invitado
   // de MesaScreen); pasa a "Update", que es lo que pidió la orden.
   "Hay una versión nueva": "A new version is available",
   // AF-POPUP-GOOGLE-409 · el 409 de un par nuevo en el alta con Google en popup.
   // El inglés del botón es el de «Continuar con Google», que ya existe.
-  "Actualizamos los documentos. Vuelve a marcar las casillas y toca «Continuar con Google».": "We updated the documents. Check the boxes again and tap «Continue with Google».",
+  "Actualizamos los documentos. Vuelve a marcar la casilla y toca «Continuar con Google».": "We updated the documents. Check the box again and tap «Continue with Google».",
   // AF-NOMBRE-EN-TICKET · pedido 127 · el nombre del restaurante se edita desde el ticket.
   "Editar el nombre del restaurante": "Edit the restaurant name",
   "Editar en el ticket": "Edit on the receipt",

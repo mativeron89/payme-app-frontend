@@ -254,18 +254,21 @@ for (const width of [320, 390]) for (const en of [false, true]) {
           await ruta.fulfill({ response: respuesta, body: `
             import { api as fachada } from '/src/api/index.ts';
             if (sessionStorage.getItem('regresos')) {
-              // Fallar después de que lleguen los otros textos. Mientras están en vuelo,
-              // su propia guarda podría ocultar la falta de la que se está probando.
+              const canjear = fachada.googleRedirectSignup.bind(fachada);
+              window.canjes = 0;
+              fachada.googleRedirectSignup = (...args) => {
+                window.canjes++;
+                return canjear(...args);
+              };
+              // Esperar el otro documento para que su carga no oculte el error.
               const aviso = '${metodo}' === 'getPrivacyNotice';
               const otro = aviso ? 'getLegalText' : 'getPrivacyNotice';
-              const pendientes = new Set(aviso ? ['terminos_uso', 'aviso_privacidad_simplificado'] : ['aviso']);
               const cargar = fachada[otro].bind(fachada);
               let listo;
               const resto = new Promise(resolve => { listo = resolve; });
               fachada[otro] = async (...args) => {
                 const resultado = await cargar(...args);
-                pendientes.delete(aviso ? args[0] : 'aviso');
-                if (!pendientes.size) listo();
+                if (!aviso || args[0] === 'terminos_uso') listo();
                 return resultado;
               };
               const leer = fachada.${metodo}.bind(fachada);
@@ -280,9 +283,10 @@ for (const width of [320, 390]) for (const en of [false, true]) {
         await page.getByRole('button', { name: en ? 'Create your account' : 'Crea tu cuenta', exact: true }).click();
         const boton = page.getByRole('button', { name: google, exact: true });
         await expect(boton).toHaveAttribute('data-state', /^crear:/);
-        const checks = page.locator('.casillas-legales input[type=checkbox]');
-        await checks.nth(0).check();
-        await checks.nth(1).check();
+        // Al volver simulamos la pérdida del contexto. Antes de salir
+        // Google está activo sin marcar la casilla de correo.
+        await expect(page.getByRole('checkbox')).not.toBeChecked();
+        await expect(boton).toBeEnabled();
         await boton.click();
         const form = page.locator('.ingreso-alta-vuelta');
         await medir(page, form.getByText(red, { exact: true }), metodo);
@@ -295,25 +299,32 @@ for (const width of [320, 390]) for (const en of [false, true]) {
         });
         expect(contenido).toBe(true);
         const crear = form.locator('button[type=submit]');
-        await expect(form.locator('.casillas-legales')).toHaveCount(0);
+        const casilla = form.getByRole('checkbox');
+        const canjes = () => page.evaluate(() => (window as Window & { canjes?: number }).canjes);
+        await expect(casilla).toHaveCount(0);
         await expect(crear).toBeDisabled();
+        await form.evaluate(el => (el as HTMLFormElement).requestSubmit());
+        expect(await canjes()).toBe(0);
         await page.evaluate(() => { Object.assign(window, { conRed: true }); });
         await form.getByRole('button', { name: retry }).click();
         await expect(form.getByRole('alert')).toHaveCount(0);
-        await expect(checks.nth(0)).toBeVisible();
-        await expect(checks.nth(0)).not.toBeChecked();
-        await expect(checks.nth(1)).not.toBeChecked();
-        await checks.nth(0).check();
+        await expect(casilla).toHaveCount(1);
+        await expect(casilla).toBeVisible();
+        await expect(casilla).not.toBeChecked();
         await expect(crear).toBeDisabled();
-        await checks.nth(1).check();
+        expect(await canjes()).toBe(0);
+        // Sólo una aceptación explícita posterior al reintento permite el alta.
+        await casilla.check();
         await expect(crear).toBeEnabled();
-        await checks.nth(0).uncheck();
+        await casilla.uncheck();
         await expect(crear).toBeDisabled();
-        await checks.nth(0).check();
+        expect(await canjes()).toBe(0);
+        await casilla.check();
         await expect(crear).toBeEnabled();
         await crear.click();
         await expect(page.getByRole('button', { name: en ? 'Scan' : 'Escanear', exact: true })).toBeVisible();
         await expect(form).toHaveCount(0);
+        expect(await canjes()).toBe(1);
         expect(await page.evaluate(() => Object.keys(JSON.parse(
           localStorage.getItem('payme.app.mock.google_signup_pending.v1') ?? '{}',
         )))).toHaveLength(0);
@@ -449,3 +460,33 @@ for (const en of [false, true]) {
     });
   }
 }
+
+test('Alta con credencial retenida sin aceptar los términos no llama a googleRegister', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('payme.app.mock.public_signup.v1', 'true');
+    localStorage.setItem('payme.app.mock.google_sin_cuenta.v1', 'true');
+    localStorage.setItem('payme.app.mock.google_continue.v1', 'false');
+    localStorage.setItem('payme.app.mock.legal_3_0_0.v1', 'on');
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click();
+  await page.evaluate(async () => {
+    const ruta = '/src/api/index.ts';
+    const { api } = await import(/* @vite-ignore */ ruta) as typeof import('../src/api');
+    const registrar = api.googleRegister.bind(api);
+    const espia = Object.assign(window, { altas: 0 });
+    api.googleRegister = (...args) => {
+      espia.altas++;
+      return registrar(...args);
+    };
+  });
+  const casilla = page.getByRole('checkbox');
+  await casilla.check();
+  await page.getByRole('button', { name: 'Continuar con Google', exact: true }).click();
+  const crear = page.getByRole('button', { name: 'Crear mi cuenta', exact: true });
+  await expect(crear).toBeVisible();
+  await casilla.uncheck();
+  await expect(casilla).not.toBeChecked();
+  await expect(crear).toBeDisabled();
+  expect(await page.evaluate(() => (window as Window & { altas?: number }).altas)).toBe(0);
+});

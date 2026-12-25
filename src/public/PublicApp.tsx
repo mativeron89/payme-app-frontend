@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { FacebookDataDeletionPage } from './FacebookDataDeletionPage';
 import { PrivacyNoticePage } from './PrivacyNoticePage';
-import { TerminosUsoPage } from './TerminosUsoPage';
+import { TerminosUsoPage, tituloTerminos } from './TerminosUsoPage';
 import type { RutaPublica } from './publicRoute';
 
 /**
@@ -40,16 +40,17 @@ import type { RutaPublica } from './publicRoute';
 
 const TITULO: Readonly<Record<RutaPublica['tipo'], string>> = {
   privacidad: 'Aviso de privacidad · PayMe',
-  terminos: 'Términos de uso · PayMe',
+  terminos: tituloTerminos(false) + ' · PayMe',
   eliminacion: 'Eliminación de datos · PayMe',
 };
 
 export const URL_APP = 'https://app.paymemx.com/';
 
 export function PublicApp({ ruta }: { readonly ruta: RutaPublica }): JSX.Element {
+  const ingles = ruta.tipo === 'terminos' && typeof window !== 'undefined' && window.location.hash === '#en';
   useEffect(() => {
-    document.title = TITULO[ruta.tipo];
-  }, [ruta.tipo]);
+    document.title = ingles ? tituloTerminos(true) + ' · PayMe' : TITULO[ruta.tipo];
+  }, [ruta.tipo, ingles]);
 
   return (
     <div className="pub">
@@ -59,7 +60,7 @@ export function PublicApp({ ruta }: { readonly ruta: RutaPublica }): JSX.Element
 
       <main className="pub-main">
         {ruta.tipo === 'privacidad' && <PrivacyNoticePage />}
-        {ruta.tipo === 'terminos' && <TerminosUsoPage />}
+        {ruta.tipo === 'terminos' && <TerminosUsoPage ingles={ingles} />}
         {ruta.tipo === 'eliminacion' && <FacebookDataDeletionPage code={ruta.code} />}
       </main>
 

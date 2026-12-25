@@ -70,8 +70,7 @@ const canjes = (page: Page) => page.evaluate(() => (window as unknown as { __can
 
 async function aceptarPuerta(page: Page): Promise<void> {
   const puerta = page.getByRole('dialog', { name: PUERTA });
-  await puerta.getByRole('checkbox', { name: 'Declaro que tengo 18 años o más.' }).check();
-  await puerta.getByRole('checkbox', { name: /He leído y acepto los/ }).check();
+  await puerta.getByRole('checkbox', { name: 'Acepto los términos y condiciones' }).check();
   await puerta.getByRole('button', { name: 'Continuar', exact: true }).click();
   await expect(puerta).toHaveCount(0);
 }

@@ -1,6 +1,4 @@
-import { CasillasDePermisos, useDisponibilidadPermisos } from '../components/CasillasDePermisos';
-import { eleccionParaAviso, finalidades, type Eleccion, type EleccionDeAlta } from '../components/permisosDeTerminos';
-import { AvisoSimplificado } from '../components/AvisoSimplificado';
+import { CasillaLegal } from '../components/CasillasDePermisos';
 import { TextoLegal } from '../components/TextoLegal';
 import {
   useEffect,
@@ -59,7 +57,7 @@ import {
   subscribeSignupInvitation,
   type SignupInvitationCapture,
 } from '../api/signupInvitation';
-import { PATH_PRIVACIDAD, PATH_TERMINOS } from '../public/publicRoute';
+import { PATH_PRIVACIDAD } from '../public/publicRoute';
 import { useRecargaPorVersionNueva } from '../api/versionPublicada';
 import type { LegalAcceptanceRequest, LegalTextResponse } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -350,16 +348,15 @@ type LegalState =
 
 /**
  * AF2 · LEGAL-3.0.0 · el paquete que acompaña al aviso en el alta: Términos de
- * uso y aviso simplificado. `unavailable` = el dueño todavía no lo sirve (404,
+ * uso. `unavailable` = el dueño todavía no lo sirve (404,
  * paquete apagado): el alta sigue como hasta hoy, sin casillas. `ready` =
- * casillas obligatorias y `legal_acceptance` viaja en las tres altas.
+ * casilla obligatoria y `legal_acceptance` viaja en las tres altas.
  */
 type PaqueteState =
   | { status: 'idle' | 'loading' | 'error' | 'unavailable' }
   | {
     status: 'ready';
     terminos: LegalTextResponse['legal_text'];
-    simplificado: LegalTextResponse['legal_text'];
   };
 
 export type GoogleActionAuthority =
@@ -567,7 +564,7 @@ export function LoginScreen({
    * (`#google_signup=<código>`, capturada en `main.tsx`):
    * - `canjeando`: el canje está en vuelo (o por salir);
    * - `completar`: el código sigue vivo pero falta volver a confirmar el aviso
-   *   y las casillas (se perdió el `sessionStorage`, cambió el texto legal, o
+   *   y la casilla (se perdió el `sessionStorage`, cambió el texto legal, o
    *   un 429/503 que se puede reintentar);
    * - `perfil`: `422 profile_required`: se piden nombre y apellido y se
    *   reintenta con el MISMO código, sin volver a Google.
@@ -587,13 +584,10 @@ export function LoginScreen({
   const [legal, setLegal] = useState<LegalState>({ status: 'idle' });
   const [legalAttempt, setLegalAttempt] = useState(0);
   const [paquete, setPaquete] = useState<PaqueteState>({ status: 'idle' });
-  // AF-01 · cada casilla guarda el par sobre el que se marcó (`null`: sin marcar).
-  const [aceptaMayor, setAceptaMayor] = useState<string | null>(null);
+  // AF-01 · la casilla guarda el par sobre el que se marcó (`null`: sin marcar).
   const [aceptaTerminos, setAceptaTerminos] = useState<string | null>(null);
-  const disponibles = useDisponibilidadPermisos(paquete.status === 'ready');
-  const [eleccion, setEleccion] = useState<EleccionDeAlta | null>(null);
-  const permisosRef = useRef<EleccionDeAlta | null>(null);
   const aceptacionRef = useRef<LegalAcceptanceRequest | null>(null);
+  const puedeEnviarGoogle = useRef(false);
   const previousSignup = useRef(signup);
   /**
    * AF-19 · el contenedor de GIS vive en ESTADO (callback ref), no en un ref:
@@ -747,7 +741,7 @@ export function LoginScreen({
     // AF-LOGIN-D73 · decisión 73 de Mati: en «Entrar», Google SÓLO hace entrar a
     // quien ya tiene cuenta (`/google/login`, que el dueño nunca usa para crear
     // una). Sin cuenta, el 401 opaco lleva a «Crea tu cuenta con Google», donde
-    // están las casillas. El alta en un toque (`continue`) queda sólo en «Crea tu
+    // está la casilla. El alta en un toque (`continue`) queda sólo en «Crea tu
     // cuenta»: enmienda parcial de la decisión del 18/09.
     if (mode === 'login') {
       return { purpose: 'login', clientId, locale, redirect: social.googleRedirect.enabled };
@@ -1014,6 +1008,7 @@ export function LoginScreen({
         onCredential: (credential) => {
           vigia?.credencialRecibida();
           if (googleAuthorityRef.current !== authority) return;
+          if (authority.purpose !== 'login' && !puedeEnviarGoogle.current) return;
           if (authority.purpose === 'captura') {
             // No viaja nada: el token queda retenido en memoria hasta «Crear mi
             // cuenta». Igual se exige que la autoridad siga viva AHORA —el alta
@@ -1095,7 +1090,7 @@ export function LoginScreen({
                     ? { invitation_token: authority.alta.invitationToken }
                     : {}),
                   ...conAceptacion(),
-                }, permisosRef.current);
+                });
                 // Sólo hay algo que soltar si se usó una invitación.
                 if (authority.alta.tipo === 'invitacion') clearSignupInvitation();
               }
@@ -1189,7 +1184,7 @@ export function LoginScreen({
         ...(authority.nombre !== null
           ? { first_name: authority.nombre.firstName, last_name: authority.nombre.lastName }
           : {}),
-      }, permisosRef.current);
+      });
       // La invitación se consume sólo si la cuenta NACIÓ con ella, y recién
       // con la sesión persistida.
       if (created && authority.invitationToken !== null) clearSignupInvitation();
@@ -1390,11 +1385,6 @@ export function LoginScreen({
       .then((response) => {
         if (!alive) return;
         const aviso = response.legal_text;
-        setEleccion(anterior => eleccionParaAviso(anterior, aviso));
-        const ctx = contextoAlta.current;
-        if (ctx?.permisos && !eleccionParaAviso(ctx.permisos, aviso)) {
-          contextoAlta.current = { ...ctx, permisos: undefined };
-        }
         setLegal({ status: 'ready', value: aviso });
       })
       .catch(() => {
@@ -1412,9 +1402,9 @@ export function LoginScreen({
     }
     let alive = true;
     setPaquete({ status: 'loading' });
-    Promise.all([api.getLegalText('terminos_uso'), api.getLegalText('aviso_privacidad_simplificado')])
-      .then(([terminos, simplificado]) => {
-        if (alive) setPaquete({ status: 'ready', terminos: terminos.legal_text, simplificado: simplificado.legal_text });
+    api.getLegalText('terminos_uso')
+      .then((terminos) => {
+        if (alive) setPaquete({ status: 'ready', terminos: terminos.legal_text });
       })
       .catch((err) => {
         if (!alive) return;
@@ -1423,16 +1413,15 @@ export function LoginScreen({
     return () => { alive = false; };
   }, [quiereAviso, signup, legalAttempt]);
 
-  // Cambiar de «Entrar» a «Crea tu cuenta» (o al revés) desmarca las casillas.
+  // Cambiar de «Entrar» a «Crea tu cuenta» (o al revés) desmarca la casilla.
   useEffect(() => {
-    setEleccion(null);
-    setAceptaMayor(null);
     setAceptaTerminos(null);
   }, [mode]);
 
   const paqueteVigente = legal.status === 'ready' && paquete.status === 'ready';
-  const paqueteIncierto = mode === 'register' && (paquete.status === 'loading' || paquete.status === 'error');
-  aceptacionRef.current = paqueteVigente && legal.status === 'ready' && paquete.status === 'ready'
+  const paqueteIncierto = mode === 'register' && (paquete.status === 'idle' || paquete.status === 'loading'
+    || paquete.status === 'error' || (paquete.status === 'ready' && legal.status !== 'ready'));
+  const par: LegalAcceptanceRequest | null = paqueteVigente && legal.status === 'ready' && paquete.status === 'ready'
     ? {
       aviso_version: legal.value.version,
       aviso_hash: legal.value.hash,
@@ -1444,25 +1433,20 @@ export function LoginScreen({
   /**
    * 🔴 AF-01 (auditoría Codex) · una casilla cuenta sólo si se marcó sobre el par
    * VIGENTE. Un `409 legal_version_mismatch` relee los textos; si el par cambió,
-   * las casillas aparecen desmarcadas y el botón deshabilitado, sin esperar a un
-   * efecto: se deriva en este render. Antes quedaban marcadas y un segundo toque
+   * la casilla aparece desmarcada y el botón deshabilitado, sin esperar a un
+   * efecto: se deriva en este render. Antes quedaba marcada y un segundo toque
    * aceptaba el par nuevo sin que la persona lo viera. Vale para el alta por
-   * correo, el paso de Google y el canje del alta en redirect: son las mismas
-   * casillas. Un error que no cambia el par (503, red) las deja como estaban.
+   * correo, el paso de Google y el canje del alta en redirect: es la misma
+   * casilla. Un error que no cambia el par (503, red) la deja como estaba.
    */
-  const parVigente = aceptacionRef.current ? JSON.stringify(aceptacionRef.current) : null;
-  const mayorMarcada = casillaVigente(aceptaMayor, parVigente);
+  const parVigente = par ? JSON.stringify(par) : null;
   const terminosMarcada = casillaVigente(aceptaTerminos, parVigente);
-  const avisoActual = legal.status === 'ready' ? { version: legal.value.version, hash: legal.value.hash } : null;
-  const elegidas = eleccionParaAviso(eleccion ?? contextoAlta.current?.permisos, avisoActual)?.elecciones;
-  const elecciones: Eleccion = {};
-  for (const f of finalidades) {
-    if (disponibles[f]) elecciones[f] = elegidas?.[f] ?? false;
-  }
-  const pidePermisos = Object.keys(elecciones).length > 0;
-  permisosRef.current = pidePermisos && paqueteVigente && avisoActual && mayorMarcada && terminosMarcada
-    ? { elecciones, aviso: avisoActual } : null;
-  const aceptacionLista = !paqueteVigente || (mayorMarcada && terminosMarcada);
+  const aceptacionLista = !paqueteVigente || terminosMarcada;
+  // El callback de Google puede vivir más que el render que montó su botón.
+  useLayoutEffect(() => {
+    puedeEnviarGoogle.current = !paqueteIncierto && aceptacionLista;
+    aceptacionRef.current = terminosMarcada ? par : null;
+  }, [terminosMarcada, par, paqueteIncierto, aceptacionLista]);
   const conAceptacion = () => (aceptacionRef.current ? { legal_acceptance: aceptacionRef.current } : {});
 
   /**
@@ -1474,15 +1458,15 @@ export function LoginScreen({
    * el alta en un toque (`continuarConGoogle`). Mostraban el genérico y el
    * reintento mandaba el par viejo, así que el alta quedaba trabada.
    *
-   * Ahora se releen los textos (`legalAttempt`). Con el par nuevo las casillas
-   * aparecen desmarcadas (`casillaVigente`) y el aviso nombra el botón que queda
+   * Ahora se releen los textos (`legalAttempt`). Con el par nuevo la casilla
+   * aparece desmarcada (`casillaVigente`) y el aviso nombra el botón que queda
    * en pantalla. En los tres es Google, porque la credencial es de un uso.
    * Devuelve si lo atendió.
    */
   function textoLegalNuevo(code: string): boolean {
     if (code !== 'legal_version_mismatch') return false;
     setLegalAttempt((value) => value + 1);
-    setError(t('Actualizamos los documentos. Vuelve a marcar las casillas y toca «Continuar con Google».'));
+    setError(t('Actualizamos los documentos. Vuelve a marcar la casilla y toca «Continuar con Google».'));
     return true;
   }
 
@@ -1502,8 +1486,11 @@ export function LoginScreen({
       // D268 · S-02 · sólo si este navegador empezó el alta: con su verifier, o «sin binding».
       const inicio = leerInicioGoogle('crear');
       if (!inicio) throw new Error('google_signup_no_iniciado');
+      // Separar la elección local de la solicitud. El contexto actual la prohíbe
+      // y el lector descarta la de versiones anteriores. Nunca aplicarla al alta.
       const { permisos, ...solicitud } = ctx;
-      const { created } = await canjearAltaGoogle((code) => googleRedirectSignup({ code, ...solicitud, ...verifierDe(inicio) }, permisos));
+      if (permisos !== undefined) throw new Error('google_signup_contexto_invalido');
+      const { created } = await canjearAltaGoogle((code) => googleRedirectSignup({ code, ...solicitud, ...verifierDe(inicio) }));
       olvidarCodigoAlta();
       borrarContextoAlta();
       borrarInicioGoogle('crear');
@@ -1522,10 +1509,12 @@ export function LoginScreen({
           return;
         }
         if (code === 'legal_version_mismatch') {
-          // El par aceptado dejó de ser el vigente: se vuelven a leer los
-          // textos y la persona vuelve a marcar sobre el texto nuevo.
+          // Sin aceptación previa es el primer pedido de confirmación, no un cambio.
+          if (ctx.legal_acceptance) {
+            setAceptaTerminos(null);
+            setError(t('Actualizamos los documentos. Vuelve a marcar la casilla y toca «Crear mi cuenta».'));
+          }
           setLegalAttempt((value) => value + 1);
-          setError(t('Actualizamos los documentos. Vuelve a marcar las casillas y toca «Crear mi cuenta».'));
         } else if (status === 429) {
           setError(mensajeContinue(code === 'too_many_auth_attempts' ? 'too_many_auth_attempts' : 'too_many_signup_attempts', t));
         } else {
@@ -1573,7 +1562,7 @@ export function LoginScreen({
 
   // AF-GOOGLE-ALTA-REDIRECT · al volver de Google con un código: con el
   // contexto guardado, se canjea; sin él (se perdió el `sessionStorage`), se
-  // vuelven a pedir el aviso y las casillas, y se canjea con el mismo código.
+  // vuelve a pedir la aceptación, y se canjea con el mismo código.
   // Va ANTES del efecto que guarda el contexto: ése no borra nada mientras
   // haya un código en memoria.
   useEffect(() => {
@@ -1598,40 +1587,35 @@ export function LoginScreen({
     // Sólo al montar: después, los reintentos los dispara la persona.
   }, []);
 
-  // AF-GOOGLE-ALTA-REDIRECT · lo que viaja al canje se deja en `sessionStorage`
-  // ANTES de salir a Google (wire D102 §3). El botón queda inerte hasta marcar
-  // las casillas, así que el contexto existe sólo con ellas marcadas: el toque
-  // que sale a Google siempre lo encuentra. Nunca el código.
-  const claveEleccion = JSON.stringify(permisosRef.current);
-  const claveAceptacion = JSON.stringify(aceptacionRef.current);
-  useEffect(() => {
+  // Guardar el aviso y la invitación antes de salir. Sólo un gesto vigente
+  // agrega la aceptación. Nunca guardar el código del canje.
+  useLayoutEffect(() => {
     if (hayCodigoAlta()) return;
     const a = googleAuthority;
-    if (a?.purpose === 'continue' && a.redirectAlta && aceptacionLista && !paqueteIncierto) {
+    if (a?.purpose === 'continue' && a.redirectAlta && !paqueteIncierto) {
       guardarContextoAlta({
         accepted_notice_version: a.noticeVersion,
-        ...(permisosRef.current ? { permisos: permisosRef.current } : {}),
-        ...(aceptacionRef.current ? { legal_acceptance: aceptacionRef.current } : {}),
+        ...conAceptacion(),
         ...(a.invitationToken !== null ? { invitation_token: a.invitationToken } : {}),
       });
     } else {
       borrarContextoAlta();
     }
-  }, [googleAuthority, aceptacionLista, claveAceptacion, paqueteIncierto, claveEleccion]);
+  }, [googleAuthority, terminosMarcada, parVigente, paqueteIncierto]);
 
   /** «Crear mi cuenta» del paso de la vuelta: el mismo código, lo que hay en pantalla. */
   function onTerminarAlta(e: FormEvent) {
     e.preventDefault();
     const base = contextoAlta.current;
     const version = altaVuelta === 'perfil' && base ? base.accepted_notice_version : versionAvisoContinue;
+    if (altaVuelta !== 'perfil' && (paqueteIncierto || !aceptacionLista)) return;
     if (version === null || !hayCodigoAlta()) return;
     const invitacion = autoridad?.tipo === 'invitacion' ? autoridad.token : base?.invitation_token;
     const ctx: ContextoAlta = altaVuelta === 'perfil' && base
       ? { ...base, first_name: firstName.trim(), last_name: lastName.trim() }
       : {
           accepted_notice_version: version,
-          ...(permisosRef.current ? { permisos: permisosRef.current } : {}),
-          ...(aceptacionRef.current ? { legal_acceptance: aceptacionRef.current } : {}),
+          ...conAceptacion(),
           ...(invitacion !== undefined ? { invitation_token: invitacion } : {}),
           ...(base?.first_name !== undefined && base.last_name !== undefined
             ? { first_name: base.first_name, last_name: base.last_name }
@@ -1664,32 +1648,10 @@ export function LoginScreen({
     </div>
   );
 
-  /**
-   * AF2 · las dos casillas aprobadas (`registro_y_puerta.txt`): sin marcar, y
-   * nada avanza hasta marcarlas. La misma pieza sirve al alta con correo, al
-   * paso de Google y al un-toque.
-   */
   const casillasLegales = paqueteVigente ? (
     <div className="casillas-legales">
-      <label className="casilla-legal">
-        <input type="checkbox" checked={mayorMarcada} disabled={busy || socialBusy} onChange={(e) => setAceptaMayor(e.target.checked ? parVigente : null)} />
-        <span>{t('Declaro que tengo 18 años o más.')}</span>
-      </label>
-      <label className="casilla-legal">
-        <input type="checkbox" checked={terminosMarcada} disabled={busy || socialBusy} onChange={(e) => setAceptaTerminos(e.target.checked ? parVigente : null)} />
-        <span>
-          {t('He leído y acepto los')}{' '}
-          <a href={PATH_TERMINOS} target="_blank" rel="noreferrer">{t('Términos de Uso')}</a>.
-        </span>
-      </label>
-      <CasillasDePermisos elecciones={elecciones} ocupado={busy || socialBusy}
-        cambiar={nuevas => setEleccion(avisoActual ? { elecciones: nuevas, aviso: avisoActual } : null)} />
-      <p className="ingreso-legal">
-        {t('Aviso de Privacidad: Consulta cómo PayMe trata tus datos personales en nuestro')}{' '}
-        <a href={PATH_PRIVACIDAD} target="_blank" rel="noreferrer">{t('Aviso de Privacidad')}</a>.
-      </p>
-      <p className="ingreso-legal" lang="es">Al registrarte, tu nombre de usuario (@), nombre y apellido podrán ser visibles para otros usuarios registrados mediante la función de búsqueda, aun cuando no formen parte de tus contactos.</p>
-      {paquete.status === 'ready' && <AvisoSimplificado texto={paquete.simplificado} />}
+      <CasillaLegal marcada={terminosMarcada} ocupada={busy || socialBusy}
+        cambiar={valor => setAceptaTerminos(valor ? parVigente : null)} />
     </div>
   ) : null;
 
@@ -1711,7 +1673,7 @@ export function LoginScreen({
    */
   async function onCrearConGoogle() {
     const credential = credencialAlta.current;
-    if (!credential || !pasoGoogle || !autoridad || legal.status !== 'ready') return;
+    if (paqueteIncierto || !aceptacionLista || !credential || !pasoGoogle || !autoridad || legal.status !== 'ready') return;
     if (!socialActionEligible({
       mode: 'register',
       providerActionEnabled: true,
@@ -1736,7 +1698,7 @@ export function LoginScreen({
         // D268 · S-01 · sin `email`: el dueño usa el verificado de Google.
         ...(autoridad.tipo === 'invitacion' ? { invitation_token: autoridad.token } : {}),
         ...conAceptacion(),
-      }, permisosRef.current);
+      });
       if (autoridad.tipo === 'invitacion') clearSignupInvitation();
     } catch (err) {
       const { code } = extractApiError(err);
@@ -1760,7 +1722,7 @@ export function LoginScreen({
     e.preventDefault();
     // En el paso de Google no hay contraseña: un Enter no puede disparar el
     // alta con contraseña vacía.
-    if (pasoGoogle) return;
+    if (pasoGoogle || (mode === 'register' && (paqueteIncierto || !aceptacionLista))) return;
     if (!tryAcquireAuthAction()) return;
     setBusy(true);
     setError(null);
@@ -1783,7 +1745,7 @@ export function LoginScreen({
           last_name: lastName,
           ...(autoridad.tipo === 'invitacion' ? { invitation_token: autoridad.token } : {}),
           ...conAceptacion(),
-        }, permisosRef.current);
+        });
         // `register` retorna sólo después de que la sesión quedó persistida.
         // Un 403 opaco conserva el token: puede ser sólo un email mal escrito.
         if (autoridad.tipo === 'invitacion') clearSignupInvitation();
@@ -1795,12 +1757,12 @@ export function LoginScreen({
       if (code === 'registration_unavailable') setLegal({ status: 'error' });
       // AF2 · el par aceptado dejó de ser el vigente (409): se vuelven a leer
       // aviso y paquete; la persona vuelve a marcar sobre el texto nuevo (con
-      // el par nuevo las casillas aparecen desmarcadas: `casillaVigente`).
+      // el par nuevo la casilla aparece desmarcada: `casillaVigente`).
       // AF-01 · el aviso nombra el botón de ESTA pantalla; no va en
       // `ERROR_TEXT`, que también usan vincular y recuperar.
       if (code === 'legal_version_mismatch') {
         setLegalAttempt((value) => value + 1);
-        setError(t('Actualizamos los documentos. Vuelve a marcar las casillas y toca «Registrarme».'));
+        setError(t('Actualizamos los documentos. Vuelve a marcar la casilla y toca «Registrarme».'));
       } else {
         setError(errorMessage(err, t));
       }
@@ -1830,13 +1792,10 @@ export function LoginScreen({
    * que dibuja el botón depende de `googleContainer` (estado): cada elemento
    * nuevo lo vuelve a dibujar.
    */
-  // AF2 · con el paquete vigente, el toque que puede CREAR una cuenta (un-toque
-  // o alta con Google) exige las dos casillas ANTES: el botón de Google queda
-  // inerte —sin puntero ni foco— hasta marcarlas (`registro_y_puerta.txt`).
-  const googlePuedeCrear = googleAuthority?.purpose === 'continue' || googleAuthority?.purpose === 'register';
-  // Igual que los otros tres botones de alta: mientras los textos legales
-  // cargan o fallaron (`paqueteIncierto`) tampoco se puede crear con Google.
-  const googleInerte = googlePuedeCrear && (paqueteIncierto || (paqueteVigente && !aceptacionLista));
+  const googlePuedeCrear = googleAuthority?.purpose === 'continue' || googleAuthority?.purpose === 'register'
+    || googleAuthority?.purpose === 'captura';
+  const canjeEnPestana = googleAuthority?.purpose === 'continue' && googleAuthority.redirectAlta;
+  const googleInerte = googlePuedeCrear && (paqueteIncierto || (!canjeEnPestana && !aceptacionLista));
   // AF-ALTA-POPUP-D106 · de vuelta en la pestaña, el botón no responde hasta
   // releer la capability; si el modo cambió, se vuelve a dibujar con el nuevo.
   // Sin atenuarlo: dura lo que tarda `/api/config` y no es un requisito que falte.
@@ -1852,26 +1811,24 @@ export function LoginScreen({
     && error === null && facebookCallbackPhase !== 'error'
     && altaVuelta === 'nada' && !altaConGoogle && !pasoVincular && !tieneCredencial && !perfilGoogle
     && email === '' && password === '' && firstName === '' && lastName === ''
-    && aceptaMayor === null && aceptaTerminos === null
+    && aceptaTerminos === null
     // P02-b · recargar por versión nueva se llevaría el aviso, que ya se consumió.
     && !avisoGoogle;
   useRecargaPorVersionNueva(
     recargaPorVersion,
     () => pantallaIntacta && !hayCodigoAlta() && !authActionActive.current,
   );
-  // Una sola vez en pantalla: si la ranura de Google ya las muestra (Google
-  // PRIMERO en «Crea tu cuenta»), el formulario de abajo no las repite; las
-  // mismas dos casillas gobiernan los dos caminos.
-  const casillasEnRanura = paqueteVigente && googlePuedeCrear;
+  // El popup pide aceptación antes del botón. En redirect se pide al volver
+  // y el correo conserva su propia casilla al pie del formulario.
+  const casillasEnRanura = paqueteVigente && googlePuedeCrear && !canjeEnPestana;
   const ranuraGoogle = (
     <div className="social-provider-slot">
-      {paqueteVigente && googlePuedeCrear && casillasLegales}
-      {/* P02-b · con las casillas del alta a la vista y sin marcar, Google no responde hasta marcarlas: el aviso lo dice
-          (respuesta de V, punto 8). */}
+      {casillasEnRanura && casillasLegales}
+      {/* P02-b · el aviso distingue el popup condicionado de la redirección activa. */}
       {avisoGoogle && (
         <p className="note note-teal ingreso-aviso-salida-google" role="status">
           {googleInerte
-            ? t('Parece que Google no terminó. Marca las casillas y toca «Continuar con Google» de nuevo.')
+            ? t('Parece que Google no terminó. Marca la casilla y toca «Continuar con Google» de nuevo.')
             : t('Parece que Google no terminó. Toca «Continuar con Google» de nuevo.')}
         </p>
       )}
@@ -1891,7 +1848,7 @@ export function LoginScreen({
       {/* AF-17 · con «Continuar con Google» el toque puede CREAR la cuenta: la
           aceptación del aviso se dice junto al botón y enlaza el mismo aviso
           cuya versión viaja. Sin versión vigente no hay modo un-toque. AF2: con
-          el paquete 3.0.0 vigente, las casillas de arriba reemplazan la frase. */}
+          el paquete 3.0.0 vigente, la casilla reemplaza la frase. */}
       {googleAuthority?.purpose === 'continue' && !paqueteVigente && (
         <p className="ingreso-legal ingreso-aviso-google">
           {t('Al continuar aceptas el')}{' '}
@@ -1956,7 +1913,7 @@ export function LoginScreen({
             {pasoVincular
               ? t('Conecta tu cuenta con Google')
               : altaVuelta !== 'nada'
-                ? t('Crea tu cuenta con Google')
+                ? t('Crea tu cuenta')
               : mode === 'login'
                 // Decisión 74 de Mati, literal: «que diga solo Log in». Va igual en
                 // los dos idiomas y sin `t()`: una clave «Log in → Log in» la
@@ -1966,7 +1923,7 @@ export function LoginScreen({
           </div>
           {/* Decisión 74: la burbuja de «Entrar» lleva SÓLO el título; el
               subtítulo se quitó y la burbuja se ajusta sola (altura automática). */}
-          {altaVuelta === 'completar' && !pasoVincular && (
+          {altaVuelta === 'completar' && !paqueteVigente && !pasoVincular && (
             <div className="ingreso-burbuja-sub" role="status">
               {t('Confirma y toca «Crear mi cuenta».')}
             </div>
@@ -2195,11 +2152,7 @@ export function LoginScreen({
             <div className="legal-notice-state" role="status">{t('Cargando…')}</div>
           )}
           {mode === 'register' && errorLegal}
-          {mode === 'register' && legal.status === 'ready' && paquete.status === 'ready' && (
-            <>
-              {!casillasEnRanura && casillasLegales}
-            </>
-          )}
+          {mode === 'register' && !casillasEnRanura && casillasLegales}
           {mode === 'register' && legal.status === 'ready' && paquete.status !== 'ready' && (
             <section className="legal-notice" aria-label="Aviso de privacidad">
               {idioma === 'en' && (
@@ -2337,10 +2290,6 @@ export function LoginScreen({
               type="button"
               className="login-toggle"
               onClick={() => {
-                // El cambio manual descarta la elección que volvió de Google.
-                // El paso automático a registro durante un reintento sí la conserva.
-                const ctx = contextoAlta.current;
-                if (ctx?.permisos) contextoAlta.current = { ...ctx, permisos: undefined };
                 setMode(mode === 'login' ? 'register' : 'login');
                 setError(null);
                 setRecoveryAccepted(false);
@@ -2356,11 +2305,11 @@ export function LoginScreen({
             Términos no existían y un link a un documento inexistente es un
             callejón sin salida. Desde LEGAL-3.0.0 (AF2) existen —el dueño los
             sirve en `terminos_uso` y este front en `/terminos`—, pero sólo con
-            el paquete vigente, y ahí se aceptan con las casillas, no con esta
+            el paquete vigente, y ahí se aceptan con la casilla, no con esta
             nota: el copy de la nota no cambia (orden AF-NOTA-ALTA, sin texto
             nuevo).
-            AF-NOTA-ALTA · en «Crea tu cuenta» con el paquete 3.0.0 vigente las
-            casillas ya dicen qué se acepta; «Al entrar aceptas el Aviso» sobra
+            AF-NOTA-ALTA · en «Crea tu cuenta» con el paquete 3.0.0 vigente la
+            casilla ya dice qué se acepta; «Al entrar aceptas el Aviso» sobra
             y contradice que la aceptación sea por casilla. Se deja de dibujar
             SÓLO ahí: en «entrar», y con el paquete apagado, queda como antes. */}
         {!(mode === 'register' && paqueteVigente) && (

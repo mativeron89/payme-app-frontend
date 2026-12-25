@@ -1,0 +1,20 @@
+{
+  "name": "catalogo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node guardar.mjs",
+    "prebuild": "node guardar.mjs",
+    "build": "storybook build --disable-telemetry",
+    "dev": "storybook dev --host 127.0.0.1 --port 6006 --exact-port --no-open --no-version-updates --disable-telemetry"
+  },
+  "devDependencies": {
+    "@storybook/react-vite": "10.6.11",
+    "@vitejs/plugin-react": "4.7.0",
+    "storybook": "10.6.11",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "vite": "6.4.6",
+    "typescript": "5.6.3"
+  }
+}

@@ -102,12 +102,14 @@ describe('/privacy · los tres estados', () => {
 
 describe('/terminos · los tres estados (AF2 · LEGAL-3.0.0)', () => {
   const render = (estado: EstadoAviso): string =>
-    renderToStaticMarkup(<TerminosUsoView estado={estado} onReintentar={() => undefined} />);
+    renderToStaticMarkup(<TerminosUsoView estado={estado.fase === 'ok' ? { ...estado, terminos: estado.aviso, aviso: AVISO } : estado} onReintentar={() => undefined} />);
   const TERMINOS = { ...AVISO, kind: 'terminos_uso' as const, version: '1.0.0', body: 'Primer párrafo de los Términos.' };
 
   it('✅ con los Términos: título, versión, vigencia y CUERPO OWNER', () => {
     const html = render({ fase: 'ok', aviso: TERMINOS });
+    expect(html).toContain('Términos y condiciones');
     expect(html).toContain('Términos de uso');
+    expect(html).toContain('Primer párrafo del aviso.');
     expect(html).toContain('Versión 1.0.0');
     expect(html).toContain('2026-08-01');
     expect(html).toContain('Primer párrafo de los Términos.');
@@ -304,6 +306,7 @@ describe('🔴 main.tsx · el grafo privado no se evalúa en una ruta pública',
       './public/PublicApp',
       './public/publicRoute',
       './splash',
+      './styles/crear-cuenta.css',
       './styles/global.css',
       './styles/ux-ui-hojas.css',
       'react',

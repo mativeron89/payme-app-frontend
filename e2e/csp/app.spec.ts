@@ -150,3 +150,35 @@ test('El origen permite la cámara y la ubicación del adulto de prueba', async 
   await expect(page.locator('.visita-mapas a')).toHaveAttribute('href', /[?&]travelmode=walking(?:&|$)/);
   expect(await violaciones(page)).toEqual([]);
 });
+
+for (const bloqueado of [true, false]) {
+  test('C430 · dibujo provisorio con estilo ' + (bloqueado ? 'bloqueado' : 'permitido'), async ({ page }) => {
+    const css = '.doble-gis svg { width: 18px; height: 18px } .doble-gis span + span { display: none }';
+    await page.route('https://accounts.google.com/gsi/style', r => r.fulfill({ contentType: 'text/css', body: css }));
+    await page.goto('/');
+    const contenedor = page.locator('.social-google-container');
+    await expect(contenedor.locator('button')).toBeVisible();
+    const antes = await contenedor.boundingBox();
+    await contenedor.evaluate(async (host, { bloqueado, css }) => {
+      if (bloqueado) {
+        const estilo = document.createElement('style');
+        estilo.textContent = css;
+        document.head.append(estilo);
+      } else {
+        const hoja = document.createElement('link');
+        hoja.rel = 'stylesheet';
+        hoja.href = 'https://accounts.google.com/gsi/style';
+        await new Promise<void>(resolve => { hoja.onload = () => resolve(); document.head.append(hoja); });
+      }
+      host.innerHTML = '<div><div class="doble-gis" role="button"><div><div><svg viewBox="0 0 24 24"></svg></div><span>Continuar con Google</span><span>Texto auxiliar</span></div></div></div>';
+    }, { bloqueado, css });
+    const dibujo = await contenedor.locator('svg').boundingBox();
+    expect(Math.min(dibujo!.width, dibujo!.height)).toBeGreaterThan(0);
+    expect(Math.max(dibujo!.width, dibujo!.height)).toBeLessThanOrEqual(20);
+    await expect(contenedor.getByText('Texto auxiliar')).toBeHidden();
+    await expect(contenedor.getByText('Continuar con Google')).toBeVisible();
+    expect((await contenedor.boundingBox())!.height).toBe(antes!.height);
+    if (bloqueado) expect((await violaciones(page)).map(v => v.directiva)).toContain('style-src-elem');
+    else expect(await violaciones(page)).toEqual([]);
+  });
+}

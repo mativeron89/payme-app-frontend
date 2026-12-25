@@ -20,19 +20,11 @@ export async function prepararCambioDeAviso(page: Page, sinCredencial = false) {
   });
 }
 
-export const fotoOpcional = (page: Page) => page.getByRole('checkbox', { name: 'Mostrar mi foto', exact: true });
-export const analisisOpcional = (page: Page) => page.getByRole('checkbox', { name: 'Análisis interno', exact: true });
-
-export async function elegirAmbosPermisos(page: Page) {
-  await fotoOpcional(page).check();
-  await analisisOpcional(page).check();
-}
-
 export async function confirmarLecturaDelAvisoNuevo(page: Page) {
   await expect(page.getByRole('alert')).toContainText('Actualizamos los documentos');
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('e2e.lecturaAviso'))).toBe('vigente');
-  await expect(fotoOpcional(page)).toBeChecked({ checked: false });
-  await expect(analisisOpcional(page)).toBeChecked({ checked: false });
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
 }
 
 export async function terminarAltaYLeerEventos(page: Page) {

@@ -16,8 +16,15 @@ for (const [path, kind] of [['/privacy', 'aviso_privacidad'], ['/terminos', 'ter
       pedidos.push({ auth: route.request().headers()['authorization'], method: route.request().method() });
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ legal_text: documento }) });
     });
+    if (path === '/terminos') {
+      await page.route('**/api/legal/aviso_privacidad', route => route.fulfill({ json: { legal_text: legal('aviso_privacidad') } }));
+    }
     await page.goto(path);
-    const texto = page.locator('.pub-cuerpo');
+    if (path === '/terminos') {
+      await expect(page.locator('.pub-cuerpo')).toHaveCount(2);
+      expect(await page.locator('.pub-cuerpo').last().textContent()).toBe(cuerpo('aviso_privacidad'));
+    }
+    const texto = page.locator('.pub-cuerpo').first();
     await expect(texto).toBeVisible();
     expect(await texto.textContent()).toBe(documento.body);
     const links = await texto.getByRole('link').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('href')));
@@ -27,7 +34,7 @@ for (const [path, kind] of [['/privacy', 'aviso_privacidad'], ['/terminos', 'ter
   });
 }
 
-test('D456 · alta ofrece Simplificado, Integral y la frase literal, con dos casillas vacías', async ({ page }) => {
+test('D456 · alta enlaza el documento conjunto con una casilla vacía', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('payme.app.mock.legal_3_0_0.v1', 'on');
     localStorage.setItem('payme.app.mock.public_signup.v1', 'true');
@@ -40,16 +47,25 @@ test('D456 · alta ofrece Simplificado, Integral y la frase literal, con dos cas
     api.getLegalText = async (kind) => ({ legal_text: documentos[kind as keyof typeof documentos] });
   }, { aviso_privacidad: legal('aviso_privacidad'), aviso_privacidad_simplificado: legal('aviso_privacidad_simplificado'), terminos_uso: legal('terminos_uso') });
   await page.getByRole('button', { name: 'Crea tu cuenta', exact: true }).click();
-  const frase = cuerpo('alta').split('\n\n')[4]!;
-  await expect(page.getByText(frase, { exact: true })).toBeVisible();
-  const boxes = page.getByRole('checkbox');
-  await expect(boxes).toHaveCount(2);
-  for (const box of await boxes.all()) await expect(box).not.toBeChecked();
-  await page.getByText('Aviso de Privacidad Simplificado', { exact: true }).click();
-  const simplificado = page.locator('details.legal-notice pre');
-  await expect(simplificado).toBeVisible();
-  expect(await simplificado.textContent()).toBe(cuerpo('aviso_privacidad_simplificado'));
-  await expect(page.getByRole('link', { name: 'Aviso de Privacidad Integral', exact: true })).toHaveAttribute('href', '/privacy');
-  await expect(page.getByRole('link', { name: 'Términos de Uso', exact: true })).toHaveAttribute('href', '/terminos');
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await expect(page.getByRole('checkbox')).toHaveAccessibleName(cuerpo('alta').split('☐ ')[1]!);
+  await expect(page.getByRole('link', { name: 'términos y condiciones' })).toHaveAttribute('href', '/terminos');
+  await expect(page.locator('details.legal-notice, p.ingreso-legal')).toHaveCount(0);
   await expect(page.getByRole('switch')).toHaveCount(0);
+});
+
+test('El aviso ausente bloquea el conjunto hasta reintentar', async ({ page }) => {
+  let intentos = 0;
+  await page.route('**/api/legal/terminos_uso', r => r.fulfill({ json: { legal_text: legal('terminos_uso') } }));
+  await page.route('**/api/legal/aviso_privacidad', r => ++intentos === 1
+    ? r.fulfill({ status: 503 }) : r.fulfill({ json: { legal_text: legal('aviso_privacidad') } }));
+  await page.goto('/terminos#en');
+  await expect(page.getByRole('heading', { name: 'Terms and conditions' })).toBeVisible();
+  await expect(page.getByText(/No pudimos leer el aviso/)).toBeVisible();
+  await expect(page.locator('.pub-cuerpo')).toHaveCount(0);
+  expect(intentos).toBe(1);
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.locator('.pub-cuerpo')).toHaveCount(2);
+  expect(intentos).toBe(2);
 });
