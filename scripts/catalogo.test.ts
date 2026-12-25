@@ -162,14 +162,46 @@ const FUNDAMENTOS: Record<string, string> = {
 const COMPONENTES: Record<string, { titulo: string; pieza: string }> = {
   Boton: { titulo: 'Componentes/Botón', pieza: 'Boton' },
   BotonDeIcono: { titulo: 'Componentes/Botón de ícono', pieza: 'BotonDeIcono' },
+  Casilla: { titulo: 'Componentes/Casilla', pieza: 'Casilla' },
+  Radio: { titulo: 'Componentes/Radio', pieza: 'Radio' },
+  Interruptor: { titulo: 'Componentes/Interruptor', pieza: 'Interruptor' },
+  Campo: { titulo: 'Componentes/Campo', pieza: 'Campo' },
+  Etiqueta: { titulo: 'Componentes/Etiqueta', pieza: 'Etiqueta' },
+  Aviso: { titulo: 'Componentes/Aviso', pieza: 'Aviso' },
+  Pestanas: { titulo: 'Componentes/Pestañas', pieza: 'Pestanas' },
+  Avatar: { titulo: 'Componentes/Avatar', pieza: 'Avatar' },
+  Importe: { titulo: 'Componentes/Importe', pieza: 'Importe' },
+  Carga: { titulo: 'Componentes/Carga', pieza: 'Carga' },
+  Tarjeta: { titulo: 'Compuestos/Tarjeta', pieza: 'Tarjeta' },
+  FilaDeLista: { titulo: 'Compuestos/Fila de lista', pieza: 'FilaDeLista' },
+  Hoja: { titulo: 'Compuestos/Hoja', pieza: 'Hoja' },
+  BarraDeAbajo: { titulo: 'Compuestos/Barra de abajo', pieza: 'BarraDeAbajo' },
+  SelectorDePropina: { titulo: 'Compuestos/Selector de propina', pieza: 'SelectorDePropina' },
+};
+// La excepción de la orden: lo que ya existe limpio en `src/components` se
+// documenta tal cual, sin pieza nueva. Cada uno, con el módulo de la app que muestra.
+const YA_EN_LA_APP: Record<string, { titulo: string; componente: string }> = {
+  Encabezado: { titulo: 'Compuestos/Encabezado', componente: 'AppHeader' },
+  TarjetaDeTitulo: { titulo: 'Compuestos/Tarjeta de título', componente: 'TarjetaDeTitulo' },
+  EstadoVacio: { titulo: 'Compuestos/Estado vacío', componente: 'EstadoVacio' },
 };
 const TITULOS: Record<string, string> = {
-  ...FUNDAMENTOS, ...Object.fromEntries(Object.entries(COMPONENTES).map(([id, c]) => [id, c.titulo])),
+  ...FUNDAMENTOS,
+  ...Object.fromEntries(Object.entries({ ...COMPONENTES, ...YA_EN_LA_APP }).map(([id, c]) => [id, c.titulo])),
 };
 const LIBRERIA = Object.keys(TITULOS);
+// Las dos piezas cuya historia no escribe nada propio alrededor.
+const ESTRICTAS = ['Boton', 'BotonDeIcono'];
+// La hoja de una pieza se llama como ella, en minúsculas con guiones (las que
+// llegaron primero, todo junto).
+const hojaDe = (pieza: string) => (['Pestanas'].includes(pieza) || !/[a-z][A-Z]/.test(pieza)
+  ? pieza.toLowerCase() : pieza.replace(/(?!^)([A-Z])/g, '-$1').toLowerCase()) + '.css';
 // «Elegido» también es una lista cerrada: lo que Mati ya decidió, y su origen
 // empieza con la fecha o con el número de la decisión.
-const ELEGIDAS = ['Color/Marca', 'Letra/Familias', 'Letra/Importes', 'Boton/Principal', 'Boton/Secundario', 'Boton/DePeligro'];
+const ELEGIDAS = [
+  'Color/Marca', 'Letra/Familias', 'Letra/Importes', 'Boton/Principal', 'Boton/Secundario', 'Boton/DePeligro',
+  'Encabezado/ConSaludo', 'Encabezado/ConFlecha',
+];
 const DECIDIDO = /^(?:\d\d\/\d\d\/\d{4} · |D\d{2,4}(?:(?:, | y )D\d{2,4})*(?: \(\d\d\/\d\d\/\d{4}\))?: )/;
 
 const cadena = (n: ts.Node | undefined) => (n && ts.isStringLiteralLike(n) ? n.text : undefined);
@@ -191,8 +223,14 @@ function origenEscrito(fuente: string, origen: ts.Node): string | undefined {
   const escrito = cadena(origen);
   if (escrito !== undefined) return escrito;
   const clave = /^ORIGENES\['([\w ]+)'\]\[1\](?: \+ '[^']*')?$/.exec(origen.getText())?.[1];
-  if (!clave) return undefined;
-  return new RegExp("^ {2}'" + clave + "': \\['\\w+', '([^']+)'\\],$", 'm').exec(fuente)?.[1];
+  if (clave) return new RegExp("^ {2}'" + clave + "': \\['\\w+', '([^']+)'\\],$", 'm').exec(fuente)?.[1];
+  return ts.isIdentifier(origen) ? constanteDe(fuente, origen.text) : undefined;
+}
+// Una constante de texto del archivo, declarada una sola vez y arriba de todo.
+function constanteDe(fuente: string, nombre: string): string | undefined {
+  const declaradas = [...fuente.matchAll(new RegExp('^const ' + nombre + " = '([^']+)';$", 'gm'))];
+  const veces = fuente.match(new RegExp('\\b(?:const|let|var|function) ' + nombre + '\\b', 'g'))?.length;
+  return declaradas.length === 1 && veces === 1 ? declaradas[0]![1] : undefined;
 }
 function componente(id: string, fuente: string): { titulo: string; historias: Declarada[] } {
   const sentencias = modulo(fuente);
@@ -236,7 +274,8 @@ function componente(id: string, fuente: string): { titulo: string; historias: De
   if (!historias.length) throw Error('Componente sin historias: ' + id);
   // También las celdas: una variante elegida dentro de una grilla dice de cuándo es.
   const celdas = [
-    ...[...fuente.matchAll(/estado="elegido"([^>]*)/g)].map(m => /\sorigen="([^"]*)"/.exec(m[1]!)?.[1] ?? ''),
+    ...[...fuente.matchAll(/estado="elegido"([^>]*)/g)].map(m => /\sorigen="([^"]*)"/.exec(m[1]!)?.[1]
+      ?? constanteDe(fuente, /\sorigen=\{(\w+)\}/.exec(m[1]!)?.[1] ?? '') ?? ''),
     ...[...fuente.matchAll(/\['elegido', ('[^']*'|[^,\]]*)/g)].map(m => (m[1]!.startsWith("'") ? m[1]!.slice(1, -1) : '')),
   ];
   if (/estado=\{[^}]*elegido|estado: 'elegido' as const/.test(fuente) || celdas.some(origen => !DECIDIDO.test(origen))) {
@@ -522,14 +561,28 @@ const fuentesDelCatalogo = () => archivos('catalogo')
 
 // La historia de una pieza la dibuja con la pieza: sin botones propios, sin
 // clases de la app al lado y sin estilos puestos encima de la pieza.
-function revisarQueDibuja(fuente: string, pieza: string) {
+// Lo que una historia puede escribir a mano alrededor de su pieza. Para el Botón
+// y el Botón de ícono, sólo cajas sin clase: lo demás sería un botón propio. Las
+// otras piezas llevan contenido de ejemplo (un texto, un marco de teléfono), pero
+// nada que se toque ni clases de la app: eso lo ponen las piezas. Las únicas
+// clases admitidas son el velo y el título de hoja de la app, que `Hoja` usa.
+const SIN_ACCION = /^(?:div|span|p|b|strong|em|h[1-6]|ul|ol|li|br|hr)$/;
+const CLASES_DE_LA_APP = ['sheet-overlay'];
+function revisarQueDibuja(fuente: string, pieza: string, conContenido = false) {
   const sf = ts.createSourceFile('historia.tsx', fuente, ts.ScriptTarget.Latest, true);
   let veces = 0;
   const ver = (n: ts.Node): void => {
     if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
       const etiqueta = n.tagName.getText(sf);
       const atributos = n.attributes.properties.map(a => (ts.isJsxAttribute(a) ? a.name.getText(sf) : '...'));
-      if (/^[a-z]/.test(etiqueta) && (etiqueta !== 'div' || atributos.some(a => a !== 'style' && a !== 'key'))) {
+      if (/^[a-z]/.test(etiqueta) && conContenido) {
+        const clase = n.attributes.properties.find(a => ts.isJsxAttribute(a) && a.name.getText(sf) === 'className');
+        const valor = clase && ts.isJsxAttribute(clase) ? cadena(clase.initializer) : undefined;
+        if (!SIN_ACCION.test(etiqueta) || atributos.some(a => /^on[A-Z]|^(?:role|tabIndex|href|id)$|^\.\.\.$/.test(a))
+          || (clase && !CLASES_DE_LA_APP.includes(valor ?? ''))) {
+          throw Error('Marcado propio en la historia de una pieza: ' + etiqueta);
+        }
+      } else if (/^[a-z]/.test(etiqueta) && (etiqueta !== 'div' || atributos.some(a => a !== 'style' && a !== 'key'))) {
         throw Error('Marcado propio en la historia de una pieza: ' + etiqueta);
       }
       if (etiqueta === pieza) {
@@ -599,7 +652,7 @@ describe('C433C · la librería por componente', () => {
 
   it('el catálogo tiene la portada y estas páginas de los tres grupos, ni una más', () => {
     expect([...historias.keys()].sort()).toEqual([...LIBRERIA, 'Portada'].sort());
-    expect(historias.size).toBe(7);
+    expect(historias.size).toBe(25);
     // Ningún título fuera de los tres grupos y la portada.
     const titulos = [...historias.values()].map(fuente => /title: '([^']+)'/.exec(fuente)![1]!);
     expect(titulos.filter(t => !/^(?:Catálogo$|(?:Fundamentos|Componentes|Compuestos)\/[^/]+$)/.test(t))).toEqual([]);
@@ -642,8 +695,18 @@ describe('C433C · la librería por componente', () => {
       expect(fuente.match(/elegido/g)!.length, id).toBe(cuantas);
       expect(fuente, id).not.toMatch(/'aprobado'/);
     }
-    for (const id of LIBRERIA.filter(i => !['Boton', 'Color', 'Letra'].includes(i))) {
-      expect(historias.get(id), id).not.toMatch(/elegido|aprobado/);
+    // En el Encabezado, los dos que Mati ya decidió y, en la grilla, el mismo con
+    // saludo en un teléfono angosto (D1063).
+    const encabezado = historias.get('Encabezado')!;
+    expect([...encabezado.matchAll(/^const (\w+) = '(D\d+(?:(?:, | y )D\d+)*): /gm)].map(m => m[1] + ' ' + m[2])).toEqual([
+      'SALUDO D1094, D1127 y D1166', 'FLECHA D1094 y D1166', 'ANGOSTO D1063',
+    ]);
+    expect([...encabezado.matchAll(/estado: 'elegido', origen: (\w+)/g)].map(m => m[1])).toEqual(['SALUDO', 'FLECHA']);
+    expect([...encabezado.matchAll(/estado="elegido" origen=\{(\w+)\}/g)].map(m => m[1])).toEqual(['SALUDO', 'FLECHA', 'ANGOSTO']);
+    expect(encabezado.match(/elegido/g)!.length).toBe(5);
+    expect(encabezado).not.toMatch(/'aprobado'/);
+    for (const id of LIBRERIA.filter(i => !['Boton', 'Color', 'Letra', 'Encabezado'].includes(i))) {
+      expect(historias.get(id), id).not.toMatch(/['"](?:elegido|aprobado)['"]/);
     }
     // Convención 7 · el contraste del blanco sobre el naranja queda a la vista.
     expect(boton).toContain('contraste de 2,96 a 1');
@@ -672,12 +735,34 @@ describe('C433C · la librería por componente', () => {
     for (const [id, { pieza }] of Object.entries(COMPONENTES)) {
       const fuente = historias.get(id)!;
       expect(lecturas(id, fuente).imports, id).toContain('../../src/piezas/' + pieza);
-      expect(() => revisarQueDibuja(fuente, pieza), id).not.toThrow();
+      expect(() => revisarQueDibuja(fuente, pieza, !ESTRICTAS.includes(id)), id).not.toThrow();
       expect(() => leer(join('src', 'piezas', pieza + '.tsx')), id).not.toThrow();
       expect(() => leer(join('src', 'piezas', pieza + '.test.tsx')), id).not.toThrow();
       const hojas = [...leer(join('src', 'piezas', pieza + '.tsx')).matchAll(/^import '\.\/([a-z-]+\.css)';$/gm)].map(m => m[1]!);
-      expect(hojas.length, id).toBe(1);
+      expect(hojas, id).toEqual([hojaDe(pieza)]);
       expect(leer(join('src', 'piezas', hojas[0]!)), id).toMatch(/^\.pz-/m);
+    }
+    // Sondas de la revisión con contenido: un texto de ejemplo pasa; lo que se toca, no.
+    const tarjeta = historias.get('Tarjeta')!;
+    const con = (de: string, a: string) => { expect(tarjeta).toContain(de); return tarjeta.replace(de, a); };
+    expect(() => revisarQueDibuja(tarjeta, 'Tarjeta')).toThrow('Marcado propio');
+    for (const propio of ['<button type="button">Abrir</button>', '<a href="#">Abrir</a>', '<input />', '<div onClick={nada}>Abrir</div>',
+      '<div role="button">Abrir</div>', '<div className="card">Abrir</div>', '<p {...resto}>Abrir</p>', '<label>Abrir</label>']) {
+      expect(() => revisarQueDibuja(con('<Texto />', propio), 'Tarjeta', true), propio).toThrow('Marcado propio');
+    }
+    expect(() => revisarQueDibuja(con('<Tarjeta>', "<Tarjeta style={{ margin: 0 }}>"), 'Tarjeta', true)).toThrow('no se retoca');
+    expect(() => revisarQueDibuja(tarjeta.replaceAll('<Tarjeta', '<Otra').replaceAll('</Tarjeta>', '</Otra>'), 'Tarjeta', true)).toThrow('no dibuja su pieza');
+  });
+
+  it('lo que ya existe limpio en la app se documenta tal cual: tres compuestos, sin pieza nueva', () => {
+    for (const [id, { componente: modulo }] of Object.entries(YA_EN_LA_APP)) {
+      const fuente = historias.get(id)!;
+      expect(lecturas(id, fuente).imports, id).toContain('../../src/components/' + modulo);
+      expect(lecturas(id, fuente).imports.filter(i => i.includes('/piezas/')), id).toEqual([]);
+      expect(() => leer(join('src', 'components', modulo + '.tsx')), id).not.toThrow();
+      expect(() => leer(join('src', 'piezas', id + '.tsx')), id).toThrow();
+      // Y lo dice: la descripción aclara que es el de la app, sin copiar.
+      expect(/descripcion: '([^']+)'/.exec(fuente)![1], id).toMatch(/de la app \([^)]+\), sin copiar\./);
     }
   });
 
@@ -762,9 +847,12 @@ describe('C433C · la librería por componente', () => {
   it('las piezas nuevas existen y ninguna pantalla las usa todavía', () => {
     const fuentes = [...archivos('src'), ...archivos('landing')].filter(r => /\.(?:[cm]?[jt]sx?|css|html)$/.test(r));
     const propias = fuentes.filter(r => r.startsWith(dePiezas));
-    expect(propias.filter(r => !/\.test\.tsx$/.test(r)).sort()).toEqual([
-      'Boton.tsx', 'BotonDeIcono.tsx', 'boton-de-icono.css', 'boton.css',
-    ].map(nombre => join('src', 'piezas', nombre)));
+    // Una pieza, una hoja y una prueba por componente, más la prueba común de las primarias.
+    const piezas = Object.values(COMPONENTES).map(c => c.pieza);
+    expect(piezas.length).toBe(17);
+    expect(propias.sort()).toEqual([
+      ...piezas.flatMap(pieza => [pieza + '.tsx', pieza + '.test.tsx', hojaDe(pieza)]), 'Primarias.test.tsx',
+    ].map(nombre => join('src', 'piezas', nombre)).sort());
     expect(fuentes.length - propias.length).toBeGreaterThan(100);
     for (const ruta of fuentes) {
       if (!propias.includes(ruta)) expect(usaPiezas.test(leer(ruta)), ruta).toBe(false);
@@ -820,10 +908,15 @@ describe('C433C · la librería por componente', () => {
     expect(gestor).not.toMatch(/brandUrl|brandImage|brandTarget/);
     // Los controles, sólo en las historias marcadas: las que tienen algo que mover.
     expect(gestor).toContain("tags?.includes('controles') ? porDefecto : false");
-    for (const id of Object.keys(COMPONENTES)) {
-      const fuente = historias.get(id)!;
-      expect(fuente.match(/tags: \['controles'\]/g)!.length, id).toBe(fuente.match(/render: Probador/g)!.length);
+    let conControles = 0;
+    for (const id of [...Object.keys(COMPONENTES), ...Object.keys(YA_EN_LA_APP)]) {
+      for (const historia of historias.get(id)!.split(/^export const /m).slice(1)) {
+        const nombre = /^\w+/.exec(historia)![0];
+        expect(/^ {2}tags: \['controles'\],$/m.test(historia), id + ' · ' + nombre).toBe(/^ {2}args: /m.test(historia));
+        if (/^ {2}args: /m.test(historia)) conControles++;
+      }
     }
+    expect(conControles).toBeGreaterThan(30);
     for (const id of Object.keys(FUNDAMENTOS)) expect(historias.get(id), id).not.toMatch(/controles|argTypes|args:/);
   });
 
@@ -869,10 +962,23 @@ describe('C433C · la librería por componente', () => {
     const deLaApp = [...alcanza(entradas)].filter(r => r.startsWith('src/'));
     expect(deLaApp.length).toBeGreaterThanOrEqual(8);
     expect(deLaApp.filter(r => capaDeRed.test(r))).toEqual([]);
-    // Par:P5 · por lo permitido, y medido: hoy las historias no alcanzan ningún módulo
-    // de la capa de datos ni ningún contexto. El que entre, entra a esta lista con su motivo.
-    expect(deLaApp.filter(r => /^src\/(?:api|auth)\//.test(r)).sort()).toEqual([]);
-    expect(deLaApp.filter(r => /\.tsx?$/.test(r) && /createContext|useContext\b/.test(leer(r))).sort()).toEqual([]);
+    // Par:P5 · por lo permitido, y medido: de la capa de datos entran sólo estos dos
+    // módulos (sin red propia: leen la versión del mismo origen y un enlace), por el
+    // encabezado real de la app. Cualquier otro, rojo.
+    expect(deLaApp.filter(r => /^src\/(?:api|auth)\//.test(r)).sort()).toEqual(['src/api/emailChangeLink.ts', 'src/api/versionPublicada.ts']);
+    // Y de contextos, sólo el del idioma y el de los avisos flotantes: ninguno de sesión.
+    expect(deLaApp.filter(r => /\.tsx?$/.test(r) && /createContext|useContext\b/.test(leer(r))).sort())
+      .toEqual(['src/components/ui.tsx', 'src/i18n/idioma.tsx']);
+    // Las piezas de la librería, ni eso: no alcanzan la capa de datos, ningún contexto ni una pantalla.
+    const deLasPiezas = [...alcanza(Object.values(COMPONENTES).map(c => join('src', 'piezas', c.pieza + '.tsx')))].filter(r => r.startsWith('src/'));
+    expect(deLasPiezas.length).toBeGreaterThan(40);
+    expect(deLasPiezas.filter(r => /^src\/(?:api|auth|screens|i18n)\//.test(r)
+      || (/\.tsx?$/.test(r) && /createContext|useContext\b/.test(leer(r)))).sort()).toEqual([]);
+    // De la app toman sólo esto: el ícono, el sistema de hojas, el «9+» y el formato de moneda.
+    expect(deLasPiezas.filter(r => !r.startsWith(dePiezas)).sort()).toEqual([
+      'src/components/Icon.tsx', 'src/components/ManijaDeLaHoja.tsx', 'src/components/burbuja.ts',
+      'src/components/useDeslizarParaCerrar.ts', 'src/components/useHojaModal.ts', 'src/utils/centinelaDeAtras.ts', 'src/utils/format.ts',
+    ]);
     expect(deLaApp.filter(r => /\.tsx?$/.test(r) && llamaAfuera.test(leer(r)))).toEqual([]);
     // Control: la pantalla que tres historias importaban sí la arrastra, y la guarda la ve.
     const pantalla = [...alcanza([join('src', 'screens', 'viajes', 'InsigniaDelViaje.tsx')])];

@@ -1,0 +1,109 @@
+/* Casilla (Checkbox) · propuesta, ninguna pantalla la usa todavía.
+   Medidas de la casilla cuadrada llena de Notas (inventario 11.3, D290):
+   `.nts-casilla` y `.nts-item` de screens/viajes/notas.css. */
+.pz-casilla {
+  display: block;
+}
+
+.pz-casilla__fila {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: var(--tap-min);
+  padding: 11px 0;
+  cursor: pointer;
+}
+
+/* La casilla real queda encima de la caja dibujada, invisible: recibe el
+   toque, el foco y el teclado. */
+.pz-casilla__control {
+  position: absolute;
+  top: 0;
+  left: -11px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pz-casilla__caja {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--text-muted);
+  border-radius: 7px;
+  background: var(--surface);
+  color: transparent;
+}
+
+.pz-casilla__caja path {
+  stroke-width: 3;
+}
+
+.pz-casilla__control:checked + .pz-casilla__caja {
+  border-color: var(--teal-txt);
+  background: var(--teal-txt);
+  color: var(--on-dark);
+}
+
+.pz-casilla__texto {
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* El enlace dentro del texto: el color de enlace de la app, subrayado, como
+   en las casillas de Crea tu cuenta (`.casilla-legal a`). */
+.pz-casilla__enlace {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.pz-casilla__enlace:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ─── Estados propuestos ─── */
+
+.pz-casilla__control:focus-visible + .pz-casilla__caja {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.pz-casilla__control:disabled {
+  cursor: default;
+}
+
+.pz-casilla__control:disabled + .pz-casilla__caja {
+  opacity: 0.6;
+}
+
+.pz-casilla__control:disabled ~ .pz-casilla__texto {
+  color: var(--text-muted);
+}
+
+/* Con error: el marrón de los campos de Entrar y Crea tu cuenta. */
+.pz-casilla--error .pz-casilla__caja {
+  border-color: var(--warning);
+}
+
+.pz-casilla--error .pz-casilla__control:checked + .pz-casilla__caja {
+  background: var(--warning);
+}
+
+.pz-casilla__error {
+  margin: 0 0 0 34px;
+  font: 13px/1.45 var(--font-body);
+  color: var(--warning);
+}
