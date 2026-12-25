@@ -1,0 +1,8 @@
+/* Lo único que el catálogo cambia del CSS de la app. Las pantallas de la app
+   miden el alto del teléfono y se desplazan por dentro; una página del catálogo
+   es larga y se desplaza entera. Sin esto, debajo del primer alto de ventana
+   asoma el fondo del documento de la app, que es azul. */
+body {
+  height: auto;
+  min-height: 100%;
+}
