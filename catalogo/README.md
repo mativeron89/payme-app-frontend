@@ -18,4 +18,8 @@ Abrí http://127.0.0.1:6006 y cerrá el servidor con Ctrl+C. Usá el compilado p
 
 Una historia por archivo en `historias/`. Cada pieza empieza en «Por ratificar». Para pasarla a «Ratificado», agregá a `ratificadas.json` su `id` (nombre de archivo sin .stories.tsx), `componente` de la app, `fecha` (AAAA-MM-DD), `literal` de Mati e `imagen` local que vio. Sólo ejemplos sintéticos.
 
+El catálogo tiene tres secciones. «Ratificado» son las piezas que Mati aprobó acá. «Por ratificar/1 · Elegido por Mati» muestra lo que ya eligió, armado como pieza de la app: los botones viven en `src/piezas/` y los encabezados son los de `src/components/AppHeader.tsx`. «Por ratificar/2 · Como está hoy» tiene una página por familia (`Hoy<NN><Nombre>.stories.tsx`) con todos los formatos que la app usa hoy.
+
+Las piezas de `src/piezas/` todavía no las usa ninguna pantalla: una pieza entra a una pantalla recién cuando está ratificada. En `apoyo/` va lo que comparten las historias (`Familia` y `Muestra` para rotular, los estados de un botón) y lo que arma la vista previa, que carga las mismas hojas y letras que la app.
+
 Cada actualización requiere revisión e08 del código exacto. Piso de Storybook 10.6.2. Ignorá las sugerencias de actualización de storybook.lock.

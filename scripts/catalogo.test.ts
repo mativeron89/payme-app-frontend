@@ -234,3 +234,78 @@ it.each([
   ['curp', 'XXXX' + '0'.repeat(6) + 'HXXXXX00'], ['rfc', 'XXX' + '0'.repeat(6) + 'AAA'],
   ['clabe', '0'.repeat(18)], ['tarjeta', '0'.repeat(16)],
 ] as const)('C8 · detecta %s', (k, muestra) => expect(muestra).toMatch(formas[k]));
+
+// C433 · lo que Mati ya eligió entra al catálogo como pieza real de la app, y
+// lo que hay hoy se muestra con el CSS de la app. Nada de esto ratifica: la
+// sección «Ratificado» sigue dependiendo de `ratificadas.json`.
+const BOTONES = ['ElegidoBotonDePeligro', 'ElegidoBotonPrincipal', 'ElegidoBotonSecundario'];
+const ENCABEZADOS = ['ElegidoEncabezadoConFlecha', 'ElegidoEncabezadoConSaludo'];
+const titulo = (fuente: string) =>
+  (literal(modulo(fuente).filter(ts.isExportAssignment)[0]!.expression) as { title: string }).title;
+const dePiezas = join('src', 'piezas', ' ').trimEnd();
+const usaPiezas = /['"\x60][^'"\x60\n]*\bpiezas\/[^'"\x60\n]*['"\x60]/;
+
+describe('C433 · piezas elegidas y cómo está hoy', () => {
+  it('cada pieza elegida monta el componente de la app y va en su sección', () => {
+    const elegidas = [...historias.keys()].filter(id => id.startsWith('Elegido')).sort();
+    expect(elegidas).toEqual([...BOTONES, ...ENCABEZADOS]);
+    for (const id of BOTONES) {
+      expect(historias.get(id), id).toContain("import { Boton } from '../../src/piezas/Boton';");
+    }
+    // Los encabezados ya existen en la app: se montan los reales, no una copia.
+    for (const id of ENCABEZADOS) {
+      expect(historias.get(id), id).toMatch(/^import \{ [\w, ]+ \} from '\.\.\/\.\.\/src\/components\/AppHeader';$/m);
+    }
+    for (const id of elegidas) {
+      expect(titulo(historias.get(id)!), id).toMatch(/^Por ratificar\/1 · Elegido por Mati\/.+/);
+    }
+  });
+
+  it('«Como está hoy»: el número del título es el del archivo y la pieza se llama Hoy', () => {
+    for (const [id, fuente] of historias) {
+      if (!id.startsWith('Hoy')) continue;
+      const numero = /^Hoy(\d\d)[A-Z]\w+$/.exec(id)?.[1];
+      expect(numero, id).toBeTruthy();
+      expect(titulo(fuente), id).toMatch(new RegExp('^Por ratificar/2 · Como está hoy/' + numero + ' · .+'));
+      expect(fuente, id).toMatch(/^export const Hoy = /m);
+    }
+  });
+
+  it('las piezas nuevas existen y ninguna pantalla las usa todavía', () => {
+    const fuentes = [...archivos('src'), ...archivos('landing')].filter(r => /\.(?:[cm]?[jt]sx?|css|html)$/.test(r));
+    const propias = fuentes.filter(r => r.startsWith(dePiezas));
+    expect(propias).toContain(join('src', 'piezas', 'Boton.tsx'));
+    expect(propias).toContain(join('src', 'piezas', 'boton.css'));
+    expect(fuentes.length - propias.length).toBeGreaterThan(100);
+    for (const ruta of fuentes) {
+      if (!propias.includes(ruta)) expect(usaPiezas.test(leer(ruta)), ruta).toBe(false);
+    }
+    for (const s of ["import { Boton } from '../piezas/Boton'", 'import("./piezas/Boton")', "@import '../piezas/boton.css';"]) {
+      expect(s).toMatch(usaPiezas);
+    }
+    expect("const piezas = ['a', 'b'];").not.toMatch(usaPiezas);
+  });
+
+  it('el catálogo carga todas las hojas de la app, con la global primero', () => {
+    const preview = texto('.storybook/preview.ts');
+    const importes = [...preview.matchAll(/^import '([^']+)';$/gm)].map(m => m[1]);
+    expect(importes).toEqual([
+      '../../src/styles/global.css', '../../src/styles/ux-ui-hojas.css', '../apoyo/hojasDeLaApp', '../apoyo/catalogo.css',
+    ]);
+    // Una sola regla para las demás: una hoja nueva de la app entra sola. Va en
+    // su módulo porque, en el mismo archivo, Vite la adelanta a la hoja global.
+    expect(preview).not.toContain('import.meta.glob');
+    expect(texto('apoyo/hojasDeLaApp.ts')).toContain("import.meta.glob('../../src/**/*.css', { eager: true });");
+    // Lo único propio del catálogo: la página se desplaza entera, la app no.
+    expect(texto('apoyo/catalogo.css').replace(/\/\*[\s\S]*?\*\//g, '').trim()).toBe('body {\n  height: auto;\n  min-height: 100%;\n}');
+    expect(archivos('src').filter(r => r.endsWith('.css')).length).toBeGreaterThan(20);
+  });
+
+  it('la portada nombra las tres secciones y cuenta las piezas de cada una', () => {
+    const portada = historias.get('Portada')!;
+    for (const seccion of ['Ratificado', 'Elegido por Mati', 'Como está hoy']) expect(portada).toContain(seccion);
+    expect(portada).toContain("import.meta.glob(['./*.stories.tsx', '!./Portada.stories.tsx'])");
+    expect(portada).toMatch(/cuenta\('Elegido'\)/);
+    expect(portada).toMatch(/cuenta\('Hoy'\)/);
+  });
+});
