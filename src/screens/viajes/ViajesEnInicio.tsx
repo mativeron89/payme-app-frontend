@@ -4,7 +4,7 @@ import type { DetalleViaje, TipoLugar, ViajeEnLista } from '../../api/viajes';
 import { Icon } from '../../components/Icon';
 import { useIdioma } from '../../i18n/idioma';
 import { navigate } from '../../router';
-import { balancesVisibles } from './monedaView';
+import { balancesDeInicio } from './monedaView';
 import { formatMoneda, formatMonedaDicha, formatMXN } from '../../utils/format';
 import { InsigniaDelViaje, useFotosDeViajes } from './InsigniaDelViaje';
 import { etiquetaTipoLugar, parametroDeTicket, type T } from './viajesView';
@@ -202,7 +202,7 @@ export function ViajesAbiertosVista({ viajes, pendientes = null, fallo, onReinte
   return (
     <section className="home-viajes" aria-label={t('Tus viajes abiertos')}>
       {viajes.map((v) => {
-        const balances = balancesVisibles(v);
+        const balances = balancesDeInicio(v);
         const { cents, moneda } = balances[0]!;
         const principal = montoDeLaBurbuja(cents, moneda);
         const monto = balances.length > 1 ? { ...principal, texto: `${principal.texto} +${balances.length - 1}` } : principal;

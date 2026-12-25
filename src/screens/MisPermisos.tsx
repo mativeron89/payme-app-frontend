@@ -1,12 +1,12 @@
 import { primerNombre } from '../utils/identity';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { type StoredSession } from '../api/storage';
 import { useCapacidadesOpcionales, type EstadoDeConsentimiento } from '../api/sugerencias';
 import { AppHeaderBack } from '../components/AppHeader';
 import { FilaDeTitulo } from '../components/TarjetaDeTitulo';
 import { useControlFoto } from '../components/PrivacidadFotoPanel';
-import { FilaFotoView, FilaPermisoOpcionalView, mensajeDeRechazo, type MensajeDeFila } from '../components/SeccionPrivacidad';
+import { FilaFotoView, FilaPermisoOpcionalView, trasErrorDePermiso, type MensajeDeFila } from '../components/SeccionPrivacidad';
 import { useIdioma } from '../i18n/idioma';
 
 export function MisPermisos({ session, onBack, soloRevocar = false }: {
@@ -18,33 +18,49 @@ export function MisPermisos({ session, onBack, soloRevocar = false }: {
   const [estado, setEstado] = useState<EstadoDeConsentimiento | null>(null);
   const [mensaje, setMensaje] = useState<MensajeDeFila | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [consultas, setConsultas] = useState(0);
+  const sesionRef = useRef(session);
+  sesionRef.current = session;
+  const epoca = useRef(0);
+
   useEffect(() => {
-    let viva = true;
+    setOcupado(false);
+    setMensaje(null);
     setEstado(null);
-    void Promise.resolve().then(async () => {
-      if (!viva) return;
-      try {
-        const actual = await api.getConsentimiento('analisis_interno', session);
-        if (viva) { setEstado(actual); setMensaje(null); }
-      } catch { if (viva) setMensaje('por_ahora'); }
-    });
-    return () => { viva = false; };
-  }, [session, consultas]);
+    void consultar();
+    return () => { epoca.current++; };
+  }, [session.family_id, session.principal_id]);
+
+  async function consultar() {
+    const marca = ++epoca.current;
+    setOcupado(true);
+    await Promise.resolve();
+    if (marca !== epoca.current) return;
+    try {
+      const actual = await api.getConsentimiento('analisis_interno', sesionRef.current);
+      if (marca === epoca.current) { setEstado(actual); setMensaje(null); }
+    } catch { if (marca === epoca.current) setMensaje('por_ahora'); }
+    finally { if (marca === epoca.current) setOcupado(false); }
+  }
 
   const sinAlta = soloRevocar || !capacidad?.enabled;
   async function cambiar(activar: boolean) {
     if (!estado || ocupado || activar === estado.granted || (activar && sinAlta)) return;
+    const marca = ++epoca.current;
     setOcupado(true);
     try {
       const nuevo = activar
         ? await api.grantConsentimiento('analisis_interno', (await api.getPrivacyNotice()).legal_text, session)
         : await api.revokeConsentimiento('analisis_interno', session);
+      if (marca !== epoca.current) return;
       setEstado(nuevo);
       setMensaje(null);
     } catch (e) {
-      setMensaje(mensajeDeRechazo(e));
-    } finally { setOcupado(false); }
+      if (marca !== epoca.current) return;
+      const resultado = await trasErrorDePermiso(e, 'analisis_interno', sesionRef.current, activar);
+      if (marca !== epoca.current) return;
+      if (resultado.estado !== undefined) setEstado(resultado.estado);
+      setMensaje(resultado.mensaje);
+    } finally { if (marca === epoca.current) setOcupado(false); }
   }
 
   return <div className="screen config-screen">
@@ -55,8 +71,7 @@ export function MisPermisos({ session, onBack, soloRevocar = false }: {
       <section className="card config-card" aria-label={t('Mis permisos')}>
         {!foto.noSoportado && <FilaFotoView estado={foto.estado} onCambiar={foto.cambiar} onConsultar={foto.consultar} />}
         <FilaPermisoOpcionalView finalidad="analisis_interno" estado={estado} ocupado={ocupado} mensaje={mensaje}
-          soloRevocar={sinAlta} onCambiar={activar => { void cambiar(activar); }} />
-        {!estado && mensaje && <button className="btn btn-ghost" onClick={() => setConsultas(n => n + 1)}>{t('Consultar estado')}</button>}
+          soloRevocar={sinAlta} onConsultar={consultar} onCambiar={activar => { void cambiar(activar); }} />
       </section>
     </div>
   </div>;

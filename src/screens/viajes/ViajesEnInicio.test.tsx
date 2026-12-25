@@ -515,3 +515,13 @@ it('la burbuja cuenta las otras monedas y lee el saldo con separadores de Méxic
   expect(burbuja!.aria).toContain('1,250.50 euros');
   expect(burbuja!.aria).toContain('542 pesos mexicanos');
 });
+
+it('C426 · al esperar pagos manda el cierre en pesos aunque la moneda principal tenga otro signo', () => {
+  for (const mi_balance_cents of [-54200, 0, 100]) {
+    const viaje = enLista({ estado: 'esperando_pagos', transferencias_pendientes: 2, mi_balance_cents });
+    expect(burbujas(vista([{ ...viaje, moneda: 'EUR', monedas: [
+      { moneda: 'EUR', gasto_del_grupo_cents: 5000, mi_balance_cents: 2300 },
+      { moneda: 'MXN', gasto_del_grupo_cents: 120000, mi_balance_cents: -92000 },
+    ] }]))).toEqual(burbujas(vista([viaje])));
+  }
+});

@@ -122,12 +122,12 @@ describe('C353 · §6.5 · MesaScreen lee el padrón sólo cuando corresponde', 
     expect(init).toMatch(/\bisGuest\b/);
   });
 
-  it('🔴 criterio 4 · costo: el efecto depende de la clave de lo mío y del código, nunca del objeto de la mesa', () => {
+  it('🔴 criterio 4 · costo: el efecto depende de la cantidad de personas, de la clave de lo mío y del código, nunca del objeto de la mesa', () => {
     const efecto = efectoDe(lecturas[0]!)!;
     const deps = efecto.arguments[1];
     expect(deps && ts.isArrayLiteralExpression(deps)).toBe(true);
     const nombres = (deps as ts.ArrayLiteralExpression).elements.map((e) => e.getText(sf)).sort();
-    expect(nombres).toEqual(['cerradaParaReparto', 'claveReparto', 'code', 'leeReparto', 'session?.principal_id']);
+    expect(nombres).toEqual(['cantidadReparto', 'cerradaParaReparto', 'claveReparto', 'code', 'leeReparto', 'session?.principal_id']);
     const clave = [...recorrer(sf)].find(
       (n): n is ts.VariableDeclaration => ts.isVariableDeclaration(n) && n.name.getText(sf) === 'claveReparto',
     );

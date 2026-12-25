@@ -6,6 +6,7 @@ import { ingresar } from './_app';
 
 interface Escenario {
   personas?: number;
+  llegada?: boolean;
   platos?: number;
   recibidos?: number;
   cerrada?: boolean;
@@ -102,7 +103,15 @@ async function preparar(page: Page, opciones: Escenario = {}) {
           await new Promise<void>(r => document.addEventListener('seguir-detalle', () => r(), { once: true }));
         }
       }
-      return detalle(...args);
+      const resultado = await detalle(...args);
+      if (opciones.llegada) {
+        const cantidad = datos.llego ? 2 : 1;
+        resultado.mesa.members = { joined_count: cantidad, expected_count: n, list_more: 0,
+          list: Array.from({ length: cantidad }, (_, ordinal) => ({
+            ordinal, mine: ordinal === 0, initials: ordinal ? 'BB' : 'AA', selection_status: null,
+          })) };
+      }
+      return resultado;
     };
     const leer = api.getReparto.bind(api);
     let revisionNueva = false;
@@ -116,7 +125,7 @@ async function preparar(page: Page, opciones: Escenario = {}) {
       if (opciones.fallaApertura && Number(datos.lecturas) === 2) throw new MockApiError(503, 'service_unavailable');
       if (opciones.fallaInicial) throw new MockApiError(opciones.fallaInicial, 'item_share_not_applicable');
       const r = await leer(...args);
-      const members = Array.from({ length: revisionNueva ? n - 1 : n }, (_, i) =>
+      const members = Array.from({ length: opciones.llegada && !datos.llego ? 1 : revisionNueva ? n - 1 : n }, (_, i) =>
         r.members[i] ?? { ordinal: i, initials: 'AM', mine: false });
       const assignments = opciones.atribucionSinParte
         ? [...r.assignments, { itemId: mesa.items.at(-1)!.id, assignedByInitials: 'ZZ' }]
@@ -787,3 +796,41 @@ test('el cierre de la mesa desde otra cuenta devuelve el foco al comprobante', a
   await expect.poll(() => lecturas(page)).toBe(3);
   await expect.poll(() => page.evaluate(() => document.activeElement?.matches('.screen button'))).toBe(true);
 });
+
+test('C426 · una sola lectura al sumarse otra persona', async ({ page }, info) => {
+  await page.clock.install();
+  await preparar(page, { personas: 2, llegada: true });
+  await marcar(page);
+  await expect.poll(() => lecturas(page)).toBe(1);
+  await expect(abrir(page)).toHaveCount(0);
+  await page.evaluate(() => { document.body.dataset.llego = 'si'; });
+  await page.clock.fastForward(10100);
+  await expect(abrir(page)).toBeVisible();
+  await page.clock.fastForward(10100);
+  expect(await lecturas(page)).toBe(2);
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await encuadrar(abrir(page));
+    await visibleEnCaptura(abrir(page));
+    await foto(page, info, 'reparto-' + width);
+  }
+  expect(await lecturas(page)).toBe(2);
+});
+
+for (const falla of [false, true]) {
+  test('C426 · aviso al soltar, falla ' + falla, async ({ page }) => {
+    await preparar(page);
+    await marcar(page);
+    await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    const aviso = page.locator('.mesa-guardado');
+    await expect(aviso).toBeVisible();
+    if (falla) await page.evaluate(async () => {
+      const ruta = '/src/api/index.ts';
+      const { api } = await import(/* @vite-ignore */ ruta) as { api: Api };
+      api.releaseItems = async () => { throw new Error('sin respuesta'); };
+    });
+    await page.getByRole('button', { name: 'Soltar Pizza de la casa' }).click();
+    await expect(page.getByText(falla ? /No pudimos soltarlo/ : /Listo, lo soltaste/)).toBeVisible();
+    await expect(aviso).toHaveCount(falla ? 1 : 0);
+  });
+}

@@ -632,6 +632,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
   const [busy, setBusy] = useState(false);
   const createInFlightRef = useRef(createInFlightMutex());
   const [ticketContinuing, setTicketContinuing] = useState(false);
+  const turnoContinuacion = useRef(0);
   const ticketContinueInFlightRef = useRef(createInFlightMutex());
   const confirm3dsInFlightRef = useRef(createInFlightMutex());
   const [error, setError] = useState<string | null>(null);
@@ -1014,7 +1015,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
     setEditandoNombre(false);
   }
 
-  async function resolveTicketRestaurant(merchant = ocrMerchant) {
+  async function resolveTicketRestaurant(merchant: OcrMerchant | undefined) {
     // El seguro: con los platos del ejemplo en pantalla no se resuelve nada contra el servidor.
     if (ticketDeEjemploRef.current) return null;
     if (restaurantIdRef.current) {
@@ -1993,7 +1994,6 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
     setScannedTotalCents(null);
     setScannedTotals(null);
     setScannedAdjustments(null);
-    setRestaurantLabel('');
     // 🔴 P3-01 (Codex, 2026-08-20): el ticket vuelve a nacer PLEGADO en cada
     // llegada a la pantalla. Sin este reset, abrir el acordeón, volver y
     // escanear otro ticket lo mostraba abierto — el estado de un ticket que
@@ -2007,14 +2007,22 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
     setStep('ticket');
     // El toque en “Cargarlo a mano” es la acción explícita. Sin merchant, el
     // owner usa el UUID estable del intento y crea un registro privado.
-    if (!restaurantIdRef.current) void resolveTicketRestaurant().catch(() => undefined);
+    if (!restaurantIdRef.current) void resolveTicketRestaurant(ocrMerchant).catch(() => undefined);
   }
 
   async function runScan(image: Blob | readonly Blob[] | undefined, intento: number) {
     setScanning(true);
     setUploadProgress(null);
     setError(null);
-    setRestaurantLabel('');
+    // Otra lectura invalida incluso una resolución que todavía está en vuelo.
+    // El QR y el nombre escrito por la persona no vienen del OCR.
+    if (!enViaje && !restaurantIdRef.current) {
+      resolutionRef.current = null;
+      setOcrMerchant(undefined);
+      setRestaurant(null);
+      setRestaurantRecordOnly(false);
+      setRestaurantError(null);
+    }
     // El cartel del intento anterior se va cuando este intento EMPIEZA, no
     // cuando se toca el botón: si la persona abre la cámara y la cancela, el
     // motivo por el que falló la vez pasada tiene que seguir en pantalla.
@@ -2476,6 +2484,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
   }
 
   async function continueFromTicket() {
+    const turno = ++turnoContinuacion.current;
     let handedOffToCreation = false;
     try {
       // D363 · «Continuar» del ejemplo: ni restaurante, ni `createMesa`, ni journal
@@ -2499,7 +2508,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
       let recordOnly = restaurantRecordOnly;
       if (!resolved) {
         try {
-          const pendiente = resolveTicketRestaurant();
+          const pendiente = resolveTicketRestaurant(ocrMerchant);
           // El UUID del ticket ya quedó fijado por la llamada (no tiene awaits propios).
           const ticketAlContinuar = ticketFallbackRef.current;
           const result = await pendiente;
@@ -2533,7 +2542,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
       void loadCards();
       setStep('garantia');
     } finally {
-      if (!handedOffToCreation) finishTicketContinuation();
+      if (!handedOffToCreation && turno === turnoContinuacion.current) finishTicketContinuation();
     }
   }
 
@@ -2633,6 +2642,10 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
   }
 
   function back() {
+    retroceder(false);
+  }
+
+  function retroceder(repetirFoto: boolean) {
     // B-06: con una apertura sin confirmar, volver a editar el ticket cambia
     // el contenido → clave nueva → segunda mesa con un segundo hold por el
     // total. Primero se resuelve ese intento.
@@ -2650,13 +2663,16 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
       return navigate('home');
     }
     if (step === 'ticket') {
+      turnoContinuacion.current++;
+      setCreateRequested(false);
+      finishTicketContinuation();
       // Volver a cámara inicia OTRO ticket. Sólo acá rota el fallback; los
       // reintentos dentro de Scan conservan el UUID del intento actual.
       ticketFallbackRef.current = null;
       resolutionRef.current = null;
       ocrReceiptRef.current = null;
       setOcrMerchant(undefined);
-      setRestaurantLabel('');
+      if (!repetirFoto) setRestaurantLabel('');
       if (!restaurantId) {
         setRestaurant(null);
         setRestaurantRecordOnly(false);
@@ -3841,7 +3857,7 @@ export function CreateMesaFlow({ viajeId = null }: { readonly viajeId?: string |
                 <p>{t('Para continuar, corrige los consumos o saca otra foto.')}</p>
                 <button className="tk-edit-link" onClick={() => {
                   setTicketAbierto(false);
-                  back();
+                  retroceder(true);
                 }}>
                   <Icon name="camera" size={18} /> {t('Sacar otra foto')}
                 </button>

@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { api } from '../api';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MockApiError } from '../api/mock/mockApi';
 import { aplicarConfigSugerencias, reiniciarSugerenciasParaTests } from '../api/sugerencias';
 import type { StoredSession } from '../api/storage';
 import { traducir } from '../i18n/idioma';
 import type { PermisoFoto } from '../api/fotoPerfilNoAmigos';
 import type { EstadoPrivacidadFoto } from './PrivacidadFotoPanel';
-import { FilaFotoView, FilaPermisoOpcionalView, SeccionPrivacidad, SeccionPrivacidadView, mensajeDeRechazo, modoDeFilaOpcional } from './SeccionPrivacidad';
+import { FilaFotoView, FilaPermisoOpcionalView, SeccionPrivacidad, SeccionPrivacidadView, mensajeDeRechazo, modoDeFilaOpcional, trasErrorDePermiso } from './SeccionPrivacidad';
 
 const SESION = { family_id: 'f', principal_id: 'p' } as unknown as StoredSession;
 const TEXTOS = {
@@ -149,12 +150,12 @@ describe('D499 b5 · la fila simple del permiso de foto', () => {
     expect(html).not.toMatch(/disabled/);
   });
 
-  it('mientras consulta o sin estado confirmado, apagado y deshabilitado; un error ofrece consultar de nuevo', () => {
+  it('mientras consulta se deshabilita y con error ofrece consultar sin afirmar una posición', () => {
     expect(filaFoto(estadoFoto({ ocupado: true }))).toMatch(/role="switch"[^>]*disabled/);
     const error = filaFoto(estadoFoto({ error: 'No pudimos confirmar el estado del permiso. Puedes consultar de nuevo.' }));
     expect(error).toContain('No pudimos confirmar el estado del permiso. Puedes consultar de nuevo.');
     expect(error).toContain('Consultar estado');
-    expect(error).not.toContain('checked');
+    expect(error).not.toContain('role="switch"');
   });
 
   it('Privacidad mantiene las otras finalidades sin ofrecer el permiso de foto', () => {
@@ -215,4 +216,47 @@ describe('O1 · revocar sugerencias y análisis con la capacidad apagada (como l
     expect(html).not.toContain('Análisis interno de PayMe');
     expect(html).toBe('');
   });
+});
+
+describe('C426B · consulta de permisos', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  for (const soloRevocar of [false, true]) {
+    it('ofrece la consulta sin afirmar un estado, soloRevocar ' + soloRevocar, () => {
+      const html = renderToStaticMarkup(<FilaPermisoOpcionalView finalidad="sugerencias" estado={null}
+        soloRevocar={soloRevocar} ocupado mensaje="por_ahora" onCambiar={() => undefined} onConsultar={() => undefined} />);
+      expect(html).toContain('btn btn-ghost btn-sm privacidad-consultar');
+      expect(html).toContain('aria-disabled="true"');
+      expect(html).toContain('Consultar estado');
+      expect(html).not.toContain('role="switch"');
+      expect(modoDeFilaOpcional({ supported: true, enabled: !soloRevocar }, null, true, true))
+        .toBe(soloRevocar ? 'solo_revocar' : 'normal');
+    });
+  }
+
+  for (const activar of [true, false]) {
+    it.each([
+      [401, 'no_se_guardo'], [403, 'no_elegible'], [409, 'por_ahora'], [422, 'no_se_guardo'],
+      [429, 'no_se_guardo'], ['consent_grant_unavailable', 'por_ahora'],
+    ] as const)('rechazo %s sin lectura, activar ' + activar, async (codigo, mensaje) => {
+      const leer = vi.spyOn(api, 'getConsentimiento');
+      const error = typeof codigo === 'number' ? new MockApiError(codigo, 'rechazo') : new Error(codigo);
+      expect(await trasErrorDePermiso(error, 'sugerencias', SESION, activar)).toStrictEqual({ mensaje });
+      expect(leer).not.toHaveBeenCalled();
+    });
+
+    for (const coincide of [true, false, null]) {
+      it.each([408, 500, 502, 503, null])('respuesta incierta %s, activar ' + activar + ', coincide ' + coincide, async codigo => {
+        const error = codigo === null ? new TypeError('red') : new MockApiError(codigo, 'error');
+        const leer = vi.spyOn(api, 'getConsentimiento');
+        const granted = coincide ? activar : !activar;
+        const estado = { purpose_key: 'sugerencias', granted, state: granted ? 'granted' : 'revoked' } as const;
+        if (coincide === null) leer.mockRejectedValueOnce(new Error('red'));
+        else leer.mockResolvedValueOnce(estado);
+        expect(await trasErrorDePermiso(error, 'sugerencias', SESION, activar)).toStrictEqual(
+          coincide === null ? { estado: null, mensaje: 'por_ahora' } : { estado, mensaje: coincide ? null : 'no_se_guardo' });
+        expect(leer).toHaveBeenCalledExactlyOnceWith('sugerencias', SESION);
+      });
+    }
+  }
 });

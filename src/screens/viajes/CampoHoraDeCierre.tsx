@@ -6,7 +6,7 @@ import { horaDeCierreValida } from './crearViajeView';
  * del último día el viaje se cierra solo. La pantalla lo muestra sólo con fecha hasta; en Configuración, sólo a quien
  * creó el viaje. El campo nativo de hora del teléfono, 23:59 por defecto.
  */
-export function CampoHoraDeCierre({ id, hora, onHora }: { id: string; hora: string; onHora: (v: string) => void }) {
+export function CampoHoraDeCierre({ id, hora, onHora, disabled }: { disabled?: boolean; id: string; hora: string; onHora: (v: string) => void }) {
   const { t } = useIdioma();
   const valida = horaDeCierreValida(hora);
   return (
@@ -14,6 +14,7 @@ export function CampoHoraDeCierre({ id, hora, onHora }: { id: string; hora: stri
       <label className="vjc-sub" htmlFor={id}>{t('Hora de cierre')}</label>
       <input
         id={id}
+        disabled={disabled}
         className="input vjc-input"
         type="time"
         value={hora}

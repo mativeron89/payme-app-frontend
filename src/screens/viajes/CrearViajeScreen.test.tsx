@@ -165,3 +165,20 @@ describe('🔴 D279 · Crear viaje: la hora de cierre junto a las fechas', () =>
     expect(render(props({ hasta: '2026-10-23', hora: '23:59' }))).not.toMatch(/id="vjc-hora"[^>]*aria-invalid/);
   });
 });
+
+it('C426B · bloquea todos los campos sólo durante el envío', () => {
+  for (const enviando of [true, false]) {
+    const html = render(props({ enviando, puedeCrear: !enviando, desde: '2027-01-05', hasta: '2027-01-07' }));
+    for (const id of ['vjc-nombre', 'vjc-del', 'vjc-al', 'vjc-hora']) {
+      const campo = html.match(new RegExp('<input[^>]*id="' + id + '"[^>]*>'))?.[0];
+      expect(campo, id).toBeDefined();
+      expect(campo?.includes('disabled'), id).toBe(enviando);
+    }
+    const buscador = html.match(/<fieldset([^>]*)>.*?vjc-buscar-input/);
+    expect(buscador?.[1]?.includes('disabled')).toBe(enviando);
+    expect(html.match(/<input /g)).toHaveLength(5);
+    expect(contar(html, 'class="vjc-quitar" disabled')).toBe(enviando ? 2 : 0);
+    const resultados = render(props({ enviando, busqueda: busqueda({ otros: [LUIS] }) }));
+    expect(resultados).toMatch(enviando ? /<button[^>]*disabled[^>]*>Agregar/ : /<button(?![^>]*disabled)[^>]*>Agregar/);
+  }
+});

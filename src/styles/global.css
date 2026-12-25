@@ -1608,6 +1608,10 @@ html.app-de-inicio-ios .app {
   font-family: var(--font-body);
   padding: 8px;
 }
+.puerta-legal .login-toggle,
+.puerta-arroba .login-toggle {
+  color: var(--link);
+}
 .login-toggle:disabled {
   cursor: default;
   opacity: 0.55;
@@ -1833,7 +1837,7 @@ html.app-de-inicio-ios .app {
   padding: 0;
   font: inherit;
   font-size: var(--fs-legacy-sm);
-  color: var(--gray-b);
+  color: var(--link);
   text-decoration: underline dotted;
   cursor: pointer;
 }

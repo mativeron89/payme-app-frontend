@@ -7,6 +7,7 @@ import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, use
 import { olvidarLoDeMesas, useEsperaVisible } from '../api/ultimoVisto';
 import { useIdioma } from '../i18n/idioma';
 import { api, IS_MOCK, newIdempotencyKey } from '../api';
+import { leerMiembros } from '../api/miembros';
 import { FotosDeParticipantes } from '../api/fotosDeParticipantes';
 import { resultadoDeCerrar } from '../api/cerrarMesa';
 import { useWalletRail } from '../api/walletRail';
@@ -695,7 +696,7 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
   }, [guestToken, code, session?.principal_id]);
 
   /**
-   * Una lectura al abrir la mesa, otra cuando cambia lo mío sin pagar y una al cerrarse.
+   * Una lectura al abrir la mesa, otra cuando cambia el número de personas o lo mío sin pagar y una al cerrarse.
    * Un 404 o item_share_not_applicable suprime las lecturas posteriores en esa mesa.
    * El padrón y las atribuciones viven en memoria y se descartan al cambiar de identidad.
    */
@@ -706,6 +707,7 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
   const leeReparto = !!mesa && repartoAplicaSinLectura({
     mesa, pagosCortados: CORTE.pagosCortados, isGuest, ejemplo, invitacionPendiente,
   }, cerradaParaReparto);
+  const cantidadReparto = cerradaParaReparto ? undefined : leerMiembros(mesa)?.joinedCount;
   const claveReparto = cerradaParaReparto ? 'cerrada' : mesa ? claveDeAsignaciones(mesa.items) : '';
   useEffect(() => {
     repartoNoAplicaRef.current = false;
@@ -730,7 +732,7 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
         setReparto({ estado, lectura: null });
       });
     return () => { repartoLecturaRef.current += 1; };
-  }, [leeReparto, claveReparto, cerradaParaReparto, code, session?.principal_id]);
+  }, [leeReparto, claveReparto, cantidadReparto, cerradaParaReparto, code, session?.principal_id]);
 
   const asignacionesPropias = new Map<string, string>();
   if (leeReparto && reparto.estado === 'listo' && reparto.cerrada === cerradaParaReparto && mesa) {
@@ -1411,7 +1413,9 @@ export function MesaScreen({ code, guestToken, avisoDeIngreso }: { code: string;
     setSoltando(id);
     try {
       const soltado = await api.releaseItems(code, [id]);
-      toast(soltado.some((r) => r.itemId === id)
+      const confirmado = soltado.some((r) => r.itemId === id);
+      if (confirmado) setAvisoGuardado(null);
+      toast(confirmado
         ? t('Listo, lo soltaste. Ya lo puede elegir otra persona.')
         : t('No había nada para soltar.'));
     } catch (err) {

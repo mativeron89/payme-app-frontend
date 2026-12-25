@@ -65,6 +65,12 @@ export function CrearViajeScreen() {
   const [agregados, setAgregados] = useState<readonly Candidato[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const foco = useRef<Element | null>(null);
+  useEffect(() => {
+    if (enviando || !error) return;
+    if (document.activeElement === document.body && foco.current instanceof HTMLElement) foco.current.focus();
+    foco.current = null;
+  }, [enviando, error]);
   const llave = useRef<LlaveDelPedido | null>(null);
   const { texto, setTexto, secciones, vista: busquedaVista, arrobaHabilitada, miArroba } = useBuscadorDeMiembros(agregados);
 
@@ -84,6 +90,7 @@ export function CrearViajeScreen() {
   }
 
   function agregar(clave: string) {
+    if (enviando) return;
     const c = [...secciones.amigos, ...secciones.otros].find((x) => x.clave === clave);
     if (!c) return;
     cambio();
@@ -92,6 +99,7 @@ export function CrearViajeScreen() {
   }
 
   function quitar(clave: string) {
+    if (enviando) return;
     cambio();
     setAgregados((prev) => prev.filter((x) => x.clave !== clave));
   }
@@ -101,6 +109,7 @@ export function CrearViajeScreen() {
     const contenido = contenidoDelPedido(nombre, desde, hasta, agregados, hora, destino);
     const actual = llaveParaElPedido(llave.current, contenido, newIdempotencyKey);
     llave.current = actual;
+    foco.current = document.activeElement;
     setEnviando(true);
     setError(null);
     try {
@@ -206,6 +215,7 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
           <label className="vjc-etiqueta" htmlFor="vjc-nombre">{t('Nombre del viaje')}</label>
           <input
             id="vjc-nombre"
+            disabled={p.enviando}
             className="input vjc-input"
             type="text"
             value={p.nombre}
@@ -226,6 +236,7 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
               <label className="vjc-sub" htmlFor="vjc-del">{t('Del')}</label>
               <input
                 id="vjc-del"
+                disabled={p.enviando}
                 className="input vjc-input"
                 type="date"
                 value={p.desde}
@@ -237,6 +248,7 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
               <label className="vjc-sub" htmlFor="vjc-al">{t('Al')}</label>
               <input
                 id="vjc-al"
+                disabled={p.enviando}
                 className="input vjc-input"
                 type="date"
                 value={p.hasta}
@@ -247,7 +259,7 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
               />
             </div>
             {/* D279 · sin «Al» el viaje no se cierra solo: no hay hora que elegir. */}
-            {p.hasta !== '' && <CampoHoraDeCierre id="vjc-hora" hora={p.hora} onHora={p.onHora} />}
+            {p.hasta !== '' && <CampoHoraDeCierre disabled={p.enviando} id="vjc-hora" hora={p.hora} onHora={p.onHora} />}
           </div>
           {invertidas && (
             <p id="vjc-fechas-error" className="vjc-error" role="alert">
@@ -263,11 +275,13 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
 
         <section className="vj-card" aria-labelledby="vjc-miembros">
           <h2 className="vjc-etiqueta" id="vjc-miembros">{t('Miembros')}</h2>
-          <CampoDeBusqueda texto={p.texto} onTexto={p.onTexto} />
+          <fieldset disabled={p.enviando} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+            <CampoDeBusqueda texto={p.texto} onTexto={p.onTexto} />
+          </fieldset>
           {p.lleno && <p className="vjc-nota">{t('Un viaje admite hasta 20 personas.')}</p>}
 
           {b ? (
-            <ResultadosDeBusqueda b={b} lleno={p.lleno} onAgregar={p.onAgregar} />
+            <ResultadosDeBusqueda b={b} lleno={p.lleno || p.enviando} onAgregar={p.onAgregar} />
           ) : (
             <ul className="vjc-lista">
               <li className="vjc-fila">
@@ -280,7 +294,7 @@ export function CrearViajeView(p: CrearViajeVistaProps) {
               </li>
               {p.agregados.map((x) => (
                 <FilaPersona key={x.clave} persona={x}>
-                  <button type="button" className="vjc-quitar" aria-label={t('Quitar')} onClick={() => p.onQuitar(x.clave)}>
+                  <button type="button" className="vjc-quitar" disabled={p.enviando} aria-label={t('Quitar')} onClick={() => p.onQuitar(x.clave)}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                       <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
                     </svg>
