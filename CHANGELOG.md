@@ -1,3 +1,7 @@
+## 0.322.1 · 2026-12-29
+
+El dominio de la app y los enlaces del sitio web se pueden configurar por ambiente con `VITE_APP_URL` y `VITE_PANEL_URL`. En producción no cambia nada.
+
 ## 0.322.0 · 2026-12-25
 
 Al crear una cuenta o actualizar la aceptación, una sola casilla enlaza los Términos y el Aviso completos. Google en la misma pestaña permite entrar primero y pide la aceptación si hace falta crear la cuenta. La foto y el análisis interno se gestionan en Mis permisos.

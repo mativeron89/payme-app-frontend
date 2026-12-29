@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ORIGEN_APP } from '../config/urlApp';
 import { FacebookDataDeletionPage } from './FacebookDataDeletionPage';
 import { PrivacyNoticePage } from './PrivacyNoticePage';
 import { TerminosUsoPage, tituloTerminos } from './TerminosUsoPage';
@@ -44,7 +45,7 @@ const TITULO: Readonly<Record<RutaPublica['tipo'], string>> = {
   eliminacion: 'Eliminación de datos · PayMe',
 };
 
-export const URL_APP = 'https://app.paymemx.com/';
+export const URL_APP = `${ORIGEN_APP}/`;
 
 export function PublicApp({ ruta }: { readonly ruta: RutaPublica }): JSX.Element {
   const ingles = ruta.tipo === 'terminos' && typeof window !== 'undefined' && window.location.hash === '#en';

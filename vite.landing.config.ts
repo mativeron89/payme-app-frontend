@@ -1,4 +1,7 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { origenConfigurable, URL_APP_POR_DEFECTO } from './src/config/origenConfigurable';
+
+const URL_PANEL_POR_DEFECTO = 'https://panel.paymemx.com';
 
 /**
  * BUILD DE LA LANDING — config PROPIA, y por eso es un archivo aparte.
@@ -25,8 +28,18 @@ import { defineConfig } from 'vite';
  * acotado, sin entry ni grafo de módulos. Por construcción no hay dónde colar
  * `AuthProvider`, la capa de API ni Stripe.
  */
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  return {
   root: 'landing',
+  /**
+   * Los `%VITE_APP_URL%` y `%VITE_PANEL_URL%` de `index.html`. Salen del entorno
+   * de build; sin variable, producción. Un valor inválido frena el build.
+   */
+  define: {
+    'import.meta.env.VITE_APP_URL': JSON.stringify(origenConfigurable(env.VITE_APP_URL, URL_APP_POR_DEFECTO, 'VITE_APP_URL')),
+    'import.meta.env.VITE_PANEL_URL': JSON.stringify(origenConfigurable(env.VITE_PANEL_URL, URL_PANEL_POR_DEFECTO, 'VITE_PANEL_URL')),
+  },
   /**
    * 🔴 RUTAS RELATIVAS, y esto ELIMINA un modo de falla en vez de esquivarlo.
    *
@@ -72,4 +85,5 @@ export default defineConfig({
     // debe viajar como archivo propio y relativo, no inlineado por Vite.
     assetsInlineLimit: 0,
   },
+  };
 });

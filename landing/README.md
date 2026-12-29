@@ -5,7 +5,7 @@ Artefacto **separado** de la webapp, en el mismo repo. Fuente única de diseño:
 
 ```
 paymemx.com          ← esta página
-  ├── Comensal    →  https://app.paymemx.com
+  ├── Comensal    →  https://app.paymemx.com   (VITE_APP_URL)
   └── Restaurante →  https://panel.paymemx.com
 ```
 

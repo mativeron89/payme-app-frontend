@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ORIGEN_APP } from '../config/urlApp';
 import type { AppConfig, SocialSessionResponse } from './types';
 import type { LegalAcceptanceRequest } from './types';
 
@@ -176,11 +177,9 @@ function validRedirectUri(value: unknown): value is string {
   if (!boundedString(value, 2048)) return false;
   try {
     const url = new URL(value);
-    return url.protocol === 'https:'
-      && url.hostname === 'app.paymemx.com'
+    return url.origin === ORIGEN_APP
       && !url.username
       && !url.password
-      && !url.port
       && !url.search
       && !url.hash;
   } catch {

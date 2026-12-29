@@ -1,3 +1,4 @@
+import { ORIGEN_APP } from '../config/urlApp';
 import { mockGoogleRedirectLoginUri } from './mock/mockApi';
 
 /**
@@ -24,8 +25,11 @@ import { mockGoogleRedirectLoginUri } from './mock/mockApi';
  * ni siquiera un fallo de este módulo lo convertiría en una ruta.
  */
 
-/** El `login_uri` registrado en Google Cloud (wire §2 y contrato `google_redirect_flow`). */
-export const GOOGLE_REDIRECT_LOGIN_URI = 'https://app.paymemx.com/auth/google/redirect';
+/**
+ * El `login_uri` registrado en Google Cloud (wire §2 y contrato `google_redirect_flow`).
+ * Con otro `VITE_APP_URL`, ese dominio también tiene que estar registrado en Google.
+ */
+export const GOOGLE_REDIRECT_LOGIN_URI = `${ORIGEN_APP}/auth/google/redirect`;
 
 /** El formato del dueño (`services/googleRedirect.js`, `CODE_RE`). */
 const CODE_RE = /^[A-Za-z0-9_-]{20,200}$/;

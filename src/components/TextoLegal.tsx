@@ -1,9 +1,11 @@
 import { Fragment } from 'react';
+import { ORIGEN_APP } from '../config/urlApp';
 
 // D456 · lista cerrada de ENLACES.json. Sin HTML ni destinos tomados de la red.
+// La clave es lo que dice el documento legal y no cambia; el destino sigue a `VITE_APP_URL`.
 const DESTINOS: Readonly<Record<string, string>> = {
-  'https://app.paymemx.com/privacy': 'https://app.paymemx.com/privacy',
-  'https://app.paymemx.com/terminos': 'https://app.paymemx.com/terminos',
+  'https://app.paymemx.com/privacy': `${ORIGEN_APP}/privacy`,
+  'https://app.paymemx.com/terminos': `${ORIGEN_APP}/terminos`,
   'soporte@paymemx.com': 'mailto:soporte@paymemx.com',
 };
 const REFERENCIA = /https:\/\/[^\s<>"'()\[\]{}]+|[\w.+-]+@[\w.-]+\.[A-Za-z]+/g;
@@ -24,6 +26,6 @@ export function TextoLegal({ texto }: { readonly texto: string }) {
   }
   if (desde < texto.length) partes.push({ texto: texto.slice(desde) });
   return <>{partes.map((p, i) => p.href
-    ? <a key={i} href={p.href} target={p.href.startsWith('https:') ? '_blank' : undefined} rel="noreferrer">{p.texto}</a>
+    ? <a key={i} href={p.href} target={p.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer">{p.texto}</a>
     : <Fragment key={i}>{p.texto}</Fragment>)}</>;
 }

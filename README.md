@@ -27,6 +27,17 @@ npm run build:landing
 
 La CI corre esas mismas suites en cada cambio.
 
+## Dominios de cada ambiente
+
+Son variables de build. Sin ellas, los enlaces apuntan a producción.
+
+| Variable | Build | Por defecto |
+| --- | --- | --- |
+| `VITE_APP_URL` | app y landing | `https://app.paymemx.com` |
+| `VITE_PANEL_URL` | landing | `https://panel.paymemx.com` |
+
+Llevan sólo el origen `https`, sin ruta. Un valor inválido frena el build. Para entrar con Google en otro dominio, ese dominio y su `/auth/google/redirect` tienen que estar registrados en Google, y el hosting tiene que pasar esa ruta al backend del ambiente (en Vercel lo hace `vercel.ts`, fijo a producción).
+
 ## Licencias
 
 Créditos de imágenes en `landing/img/CREDITOS.md`; las fuentes, en `src/assets/fonts/README.md` y `landing/fonts/README.md`.

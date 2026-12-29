@@ -12,6 +12,7 @@ import type {
   GoogleLinkRequest,
 } from '../socialAuth';
 import { CLAIMS_GOOGLE_MOCK } from '../googleIdentity';
+import { ORIGEN_APP } from '../../config/urlApp';
 import { centsToDisplay, fractionAmount, splitEqual, sumCents, tipFromBps } from '../../utils/money';
 import { payloadCanonical, sha256Hex } from '../../utils/payloadIdentity';
 import {
@@ -975,7 +976,7 @@ export async function mockGetConfig(): Promise<AppConfig> {
           registration: true,
           login: true,
           app_id: '1234567890',
-          redirect_uri: 'https://app.paymemx.com/',
+          redirect_uri: `${ORIGEN_APP}/`,
         },
         recovery_email: { enabled: true, completion_route: '#/recovery' },
         password_login: { enabled: true },
@@ -1704,7 +1705,7 @@ async function mockFacebookStart(
   mockFacebookIntents.set(stateValue, { purpose, registration, expiresAt });
   const authorization = new URL('https://www.facebook.com/v99.0/dialog/oauth');
   authorization.searchParams.set('client_id', '1234567890');
-  authorization.searchParams.set('redirect_uri', 'https://app.paymemx.com/');
+  authorization.searchParams.set('redirect_uri', `${ORIGEN_APP}/`);
   authorization.searchParams.set('response_type', 'code');
   authorization.searchParams.set('state', stateValue);
   return delay({

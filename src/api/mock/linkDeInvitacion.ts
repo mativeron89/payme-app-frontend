@@ -1,3 +1,4 @@
+import { ORIGEN_APP } from '../../config/urlApp';
 import { MockApiError, latencia } from './mockApi';
 
 /**
@@ -10,7 +11,7 @@ import { MockApiError, latencia } from './mockApi';
  */
 const CLAVE = 'payme.app.mock.invite_link.estado.v1';
 /** Como `FRONTEND_PUBLIC_URL` en producción, que termina en `/#`. */
-const ORIGEN = 'https://app.paymemx.com/#';
+const ORIGEN = `${ORIGEN_APP}/#`;
 
 interface Estado {
   readonly code: string;

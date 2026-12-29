@@ -10,6 +10,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { loadEnv, type Plugin } from 'vite';
+import { origenConfigurable, URL_APP_POR_DEFECTO } from './src/config/origenConfigurable';
 import { construirServiceWorker } from './src/sw/artefacto';
 
 /**
@@ -87,6 +88,21 @@ function exigirApiUrl(): Plugin {
 }
 
 /**
+ * `VITE_APP_URL` es opcional (sin ella, producción), pero un valor inválido
+ * frena el build: si no, la app publicada fallaría al arrancar.
+ */
+function validarUrlApp(): Plugin {
+  return {
+    name: 'payme-validar-url-app',
+    apply: 'build',
+    config(_config, { mode }) {
+      const env = loadEnv(mode, process.cwd(), 'VITE_');
+      origenConfigurable(env.VITE_APP_URL, URL_APP_POR_DEFECTO, 'VITE_APP_URL');
+    },
+  };
+}
+
+/**
  * APP-PWA-B2 · emite `/sw.js` en el build REAL, y sólo ahí.
  *
  * No vive en `public/` a propósito: `public/` se copia tal cual, y la versión
@@ -142,7 +158,7 @@ function versionPublicada(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), exigirApiUrl(), emitirServiceWorker(), versionPublicada()],
+  plugins: [react(), exigirApiUrl(), validarUrlApp(), emitirServiceWorker(), versionPublicada()],
   server: { port: 5174 },
   define: {
     __ARBOL_SERVIDO__: JSON.stringify(arbolServido()),

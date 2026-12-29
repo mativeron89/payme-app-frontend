@@ -415,7 +415,7 @@ describe('🔴 la carpeta pública entera · sin HTML vivo y sin storage', () =>
     expect(FUENTES['PublicApp.tsx'], 'la prosa que explica el porqué sigue en el archivo')
       .toContain('AuthProvider');
     // …y NO se come una URL con `//` a mitad de línea.
-    expect(codigo(FUENTES['PublicApp.tsx']!)).toContain('https://app.paymemx.com/');
+    expect(codigo("const a = 'https://app.paymemx.com/';")).toContain('https://app.paymemx.com/');
     // Y los detectores ven lo que dicen ver, sobre muestras plantadas.
     expect('const x = window.localStorage;').toMatch(STORAGE);
     expect(codigo('const y = 1; // localStorage\nconst z = localStorage;')).toMatch(STORAGE);
