@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": [".storybook/*.ts", "vite.config.ts", "historias/*.tsx"]
+  "include": [".storybook/*.ts", "vite.config.ts", "historias/*.tsx", "apoyo/*.ts", "apoyo/*.tsx"]
 }

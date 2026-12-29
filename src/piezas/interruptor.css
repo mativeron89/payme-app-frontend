@@ -1,0 +1,96 @@
+/* Interruptor (Switch) · propuesta, ninguna pantalla lo usa todavía.
+   Medidas del interruptor de «Mostrar en Inicio» (inventario 11.7, D1230):
+   `.iti-ajustes label` e `.iti-ajustes input` de screens/viajes/itinerario.css.
+   Allá el riel se recorta con un borde del color de la tarjeta; aquí se dibuja
+   aparte para que sirva sobre cualquier fondo. Se ve igual. */
+.pz-interruptor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.pz-interruptor__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pz-interruptor__etiqueta {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.pz-interruptor__descripcion {
+  font: var(--fs-sm) / var(--lh-sm) var(--font-body);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.pz-interruptor__control {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: var(--tap-min);
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.pz-interruptor__control::before {
+  content: '';
+  position: absolute;
+  inset: 8px 0;
+  border-radius: 14px;
+  background: var(--text-muted);
+}
+
+.pz-interruptor__control::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 120ms ease;
+}
+
+.pz-interruptor__control:checked::before {
+  background: var(--action);
+}
+
+.pz-interruptor__control:checked::after {
+  transform: translateX(20px);
+}
+
+/* ─── Estados propuestos ─── */
+
+.pz-interruptor__control:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -4px;
+  border-radius: 18px;
+}
+
+.pz-interruptor__control:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pz-interruptor:has(:disabled) {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-interruptor__control::after {
+    transition: none;
+  }
+}

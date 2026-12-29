@@ -1,0 +1,62 @@
+/* Selector de propina del catálogo de piezas. Ninguna pantalla lo usa todavía.
+   Las medidas son las de `.propina-mesa` de la app y las fija
+   `SelectorDePropina.test.tsx`. */
+.pz-propina {
+  color: var(--text);
+}
+
+.pz-propina-titulo {
+  margin-bottom: var(--sp-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.pz-propina-opciones {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pz-propina-opcion {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 8px 2px;
+  border: 2px solid var(--border-control);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 180ms ease-in-out, border-color 180ms ease-in-out;
+}
+
+.pz-propina-opcion--monto {
+  grid-column: 1 / -1;
+}
+
+.pz-propina-opcion--elegida {
+  background: var(--brand);
+  border-color: var(--brand-ink);
+  color: var(--text);
+}
+
+.pz-propina-opcion:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* El campo de «Monto en pesos» es el `Campo` de la librería. */
+.pz-propina-monto {
+  margin-top: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-propina-opcion {
+    transition: none;
+  }
+}

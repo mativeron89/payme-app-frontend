@@ -1,0 +1,191 @@
+/* Barra de abajo del catálogo de piezas. Ninguna pantalla la usa todavía. Las
+   medidas son las de `.appbar` de la app, tomadas del estilo calculado, y las
+   fija `BarraDeAbajo.test.tsx`. */
+.pz-barra {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-width: 480px;
+  margin-inline: auto;
+  border-radius: 24px 24px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -2px 8px rgba(16, 30, 59, 0.08);
+}
+
+.pz-barra-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  box-sizing: border-box;
+  height: var(--appbar-alto);
+  padding: 0 6px var(--appbar-pie);
+}
+
+.pz-barra-lugar, .pz-barra-escanear {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 56px;
+  min-height: var(--tap-min);
+  padding: 0 0 1px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pz-barra-escanear {
+  position: static;
+}
+
+.pz-barra-lugar:focus-visible, .pz-barra-escanear:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+  border-radius: var(--r-sm);
+}
+
+.pz-barra-lugar--activo {
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+
+.pz-barra-raya {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 26px;
+  height: 3px;
+  border-radius: var(--r-full);
+  background: var(--brand-ink);
+  transform: translateX(-50%);
+}
+
+.pz-barra-icono {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.pz-barra-numero {
+  position: absolute;
+  top: -6px;
+  left: 13px;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-full);
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--surface);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.pz-barra-etiqueta {
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: inherit;
+  line-height: 1.2;
+}
+
+.pz-barra-circulo {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-full);
+  background: linear-gradient(135deg, var(--escanear-inicio) 0%, #cf4f17 100%);
+  box-shadow: var(--sh-fab);
+  color: #fff;
+  transform: translateX(-50%);
+}
+
+/* En un paso de flujo el círculo es el de `.appbar-fab` de la app: más chico y
+   con el naranja liso de la marca. */
+.pz-barra-circulo--flujo {
+  top: -26px;
+  width: 56px;
+  height: 56px;
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+
+.pz-barra-escanear:disabled {
+  cursor: default;
+}
+
+.pz-barra-escanear:disabled .pz-barra-circulo {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.pz-barra-escanear:disabled .pz-barra-etiqueta {
+  opacity: 0.7;
+}
+
+/* La acción ancha de la mesa: `.appbar-above`, `.appbar-accion` y
+   `.appbar-continuar` de la app. */
+.pz-barra-arriba {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.pz-barra-accion {
+  padding: var(--sp-3) var(--sp-4) var(--sp-3);
+}
+
+.pz-barra-boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--navy);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pz-barra-boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pz-barra-boton:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.pz-barra-fila--cuatro {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}

@@ -1,0 +1,25 @@
+/* Punto de novedad (Notification dot) · propuesta, ninguna pantalla lo usa
+   todavía. Medidas del punto naranja de la fila de Notas (inventario 12.13,
+   D290): `.nts-punto` de screens/viajes/notas.css. */
+.pz-punto {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--brand);
+}
+
+/* ─── Sobre otra cosa: propuesto, la app no lo tiene ─── */
+
+.pz-punto-sobre {
+  position: relative;
+  display: inline-flex;
+}
+
+.pz-punto--esquina {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  box-shadow: 0 0 0 2px var(--surface);
+}

@@ -1,0 +1,58 @@
+/* Opción con tilde (Toggle chip) · propuesta, ninguna pantalla la usa todavía.
+   Medidas de los botones con tilde de «Qué visitar» (inventario 11.9):
+   `.visita-chip` y `.visita-chips` de screens/viajes/queVisitar.css. */
+.pz-opcion {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-1);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 var(--fs-sm)/1.35 var(--font-body);
+  cursor: pointer;
+}
+
+.pz-opcion svg {
+  flex: none;
+}
+
+.pz-opcion__texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pz-opcion[aria-pressed='true'] {
+  background: var(--teal-l);
+  border-color: var(--action-2);
+  box-shadow: inset 0 0 0 1px var(--action-2);
+}
+
+.pz-opciones {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.pz-opciones--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pz-opciones--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ─── Estados propuestos ─── */
+
+.pz-opcion:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.pz-opcion:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

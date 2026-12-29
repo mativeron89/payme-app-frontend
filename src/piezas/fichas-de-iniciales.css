@@ -1,0 +1,66 @@
+/* Fichas de iniciales del catálogo de piezas. Ninguna pantalla las usa todavía.
+   Las medidas son las de `.qc-ficha` de la app y las fija
+   `FichasDeIniciales.test.tsx`. El color de cada persona lo pone la pieza. */
+.pz-fichas {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.pz-fichas--mesa {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.pz-fichas-persona {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+.pz-ficha {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1.5px solid var(--surface);
+  border-radius: var(--r-full);
+  font-family: var(--font-body);
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.pz-ficha + .pz-ficha {
+  margin-left: -4px;
+}
+
+.pz-fichas--mesa > .pz-ficha + .pz-ficha {
+  margin-left: 0;
+}
+
+.pz-ficha--tu {
+  border-color: var(--action);
+  background: var(--surface);
+  color: var(--action);
+}
+
+.pz-ficha--falta {
+  border: 1.5px dashed var(--text-muted);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.pz-ficha--mas {
+  background: var(--border);
+  color: var(--text);
+}

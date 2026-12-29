@@ -1,0 +1,109 @@
+/* Desplegable del catálogo de piezas. Ninguna pantalla lo usa todavía. Las
+   medidas son las de `.desplegable` y `.mes-desplegable` de la app y las fija
+   `Desplegable.test.tsx`. */
+.pz-desplegable {
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.pz-desplegable-cabecera {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'titulo flecha' 'resumen flecha';
+  align-items: center;
+  column-gap: var(--sp-2);
+  row-gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px var(--sp-4);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pz-desplegable-cabecera--sola {
+  grid-template-areas: 'titulo flecha';
+}
+
+.pz-desplegable-cabecera:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: -3px;
+  border-radius: var(--r-lg);
+}
+
+.pz-desplegable-titulo {
+  grid-area: titulo;
+  min-width: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+}
+
+.pz-desplegable-resumen {
+  grid-area: resumen;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.pz-desplegable-flecha {
+  grid-area: flecha;
+  color: var(--text-muted);
+}
+
+.pz-desplegable-flecha--abierta {
+  transform: rotate(180deg);
+}
+
+.pz-desplegable-cuerpo {
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+
+.pz-desplegable-mes-titulo {
+  margin: var(--sp-4) 0 var(--sp-2);
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pz-desplegable-mes-boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pz-desplegable-mes-boton:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+
+.pz-desplegable-mes-boton[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pz-desplegable-flecha, .pz-desplegable-mes-boton svg {
+    transition: transform 120ms ease-out;
+  }
+}

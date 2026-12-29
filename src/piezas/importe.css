@@ -1,0 +1,45 @@
+/* Importe (Amount) · propuesta, ninguna pantalla lo usa todavía.
+   Medidas de la familia 17 del inventario: `.tk-price` (16 / 700),
+   `.mi-parte-amt` (28 / 800) y `.est-total` (40 / 800). */
+.pz-importe {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.pz-importe--chico {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: var(--lh-body);
+}
+
+.pz-importe--mediano {
+  font-size: var(--fs-h1);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.pz-importe--grande {
+  font-size: var(--fs-display);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* Balance (D245): rojo lo que debes, verde lo que te deben. */
+.pz-importe--deuda {
+  color: var(--danger);
+}
+
+.pz-importe--a-favor {
+  color: var(--success);
+}
+
+/* La app sólo tacha textos (Notas, el plan de hoy): gris y con raya. */
+.pz-importe--tachado {
+  color: var(--text-muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
