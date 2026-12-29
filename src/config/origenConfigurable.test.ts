@@ -20,6 +20,7 @@ describe('origenConfigurable', () => {
     'app.dev.example.com', 'http://app.dev.example.com', 'https://app.dev.example.com/ruta',
     'https://app.dev.example.com/?a=1', 'https://app.dev.example.com/#x', 'https://u:p@app.dev.example.com',
     'javascript:alert(1)', '//app.dev.example.com', 'http://localhost.evil.example',
+    'https://*.example.com', 'https://a,b.example.com', "https://a'b.example.com", 'https://$(x).example.com',
   ])('frena con %s', (valor) => {
     expect(() => leer(valor)).toThrow(/VITE_APP_URL/);
   });
@@ -60,7 +61,7 @@ describe('VITE_APP_URL llega a cada lugar que nombraba producción', () => {
     // El documento legal dice lo mismo en todos los ambientes: cambia el destino, no el texto.
     expect(r.html.replace(/<[^>]+>/g, '')).toBe('Lee https://app.paymemx.com/privacy y https://app.paymemx.com/terminos o soporte@paymemx.com');
     expect(r.facebook(`${propio}/`)).toMatchObject({ enabled: true, redirectUri: `${propio}/` });
-    for (const malo of [`${ajeno}/`, `${propio}.evil.example/`, `${propio}:8443/`, `${propio.replace('https', 'http')}/`, `${propio}/?x=1`]) {
+    for (const malo of [`${ajeno}/`, `${propio}.evil.example/`, `${propio}:8443/`, `${propio.replace('https', 'http')}/`, `${propio}/?x=1`, `blob:${propio}/`, `blob:${propio}/abc`]) {
       expect(r.facebook(malo).enabled, malo).toBe(false);
     }
   });

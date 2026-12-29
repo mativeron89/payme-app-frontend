@@ -6,7 +6,7 @@ Artefacto **separado** de la webapp, en el mismo repo. Fuente única de diseño:
 ```
 paymemx.com          ← esta página
   ├── Comensal    →  https://app.paymemx.com   (VITE_APP_URL)
-  └── Restaurante →  https://panel.paymemx.com
+  └── Restaurante →  https://panel.paymemx.com   (VITE_PANEL_URL)
 ```
 
 🔴 **PUBLICADA. El camino vigente es el CI gateado → dos Deploy Hooks de

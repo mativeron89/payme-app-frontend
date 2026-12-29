@@ -177,7 +177,8 @@ function validRedirectUri(value: unknown): value is string {
   if (!boundedString(value, 2048)) return false;
   try {
     const url = new URL(value);
-    return url.origin === ORIGEN_APP
+    // Por `href` y no por `origin`: el origen de un `blob:` es el de la app.
+    return url.href.startsWith(`${ORIGEN_APP}/`)
       && !url.username
       && !url.password
       && !url.search

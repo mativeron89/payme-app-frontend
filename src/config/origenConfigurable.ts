@@ -25,7 +25,8 @@ export function origenConfigurable(valor: string | undefined, porDefecto: string
     throw new Error(`${nombre} no es una URL válida. Ejemplo: ${porDefecto}`);
   }
   const protocolo = url.protocol === 'https:' || (url.protocol === 'http:' && LOCALES.includes(url.hostname));
-  if (!protocolo || (declarado !== url.origin && declarado !== `${url.origin}/`)) {
+  const host = LOCALES.includes(url.hostname) || /^[a-z0-9.-]+$/.test(url.hostname);
+  if (!protocolo || !host || (declarado !== url.origin && declarado !== `${url.origin}/`)) {
     throw new Error(`${nombre} tiene que ser sólo el origen https, sin ruta ni parámetros. Ejemplo: ${porDefecto}`);
   }
   return url.origin;
